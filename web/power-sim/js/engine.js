@@ -10,6 +10,11 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
+  // 指令 g へ、上がり u 秒・下がり w 秒(0⇔1)で動く。弁の開閉に使う
+  function go(x, g, u, w, h) { return x == null ? g : x + clamp(g - x, -h / w, h / u); }
 
   // ---------------------------------------------------------------- 定数
   var BETA_GROUPS = [ // 6群遅発中性子: 分率 beta_i と崩壊定数 lambda_i [1/s] (U-235 熱中性子核分裂の代表値)
@@ -827,7 +832,8 @@
     pumpTarget *= (1 - this.faultState.pumpDegradation);
     // 上昇側: 起動音のピッチ実測 (rbmk-bop.js の PITCH_RUNUP、約 4.3 秒で定格回転) にほぼ一致する時定数。
     // 停止側: フライホイール付き主循環ポンプのコーストダウン (意図的に長い выбег)。
-    var tauPump = pumpTarget < this.pumpSpeedFrac ? 12 : 1.6;
+    // rbmk-bop.js が台ごとの回転から流量を出している時は、その値にすぐ付いて行く。
+    var tauPump = this.pumpFlowEquiv != null ? 0.5 : pumpTarget < this.pumpSpeedFrac ? 12 : 1.6;
     this.pumpSpeedFrac += (pumpTarget - this.pumpSpeedFrac) * (1 - Math.exp(-dt / tauPump));
     this.flowFrac = Math.max(this.pumpSpeedFrac, 0.02);
 
@@ -911,14 +917,16 @@
     var tvEff = (this.faultState.turbineValveStuck != null) ? this.faultState.turbineValveStuck : this.turbineValve;
     tvEff = Math.min(tvEff, ext.turbineValveMax);
     this.turbineValveEff = tvEff;
-    var steamUse = this.turbineTripped ? (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02 * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0.1, 1))   // 所内の蒸気使用は圧力に比例 (低圧では少なく、崩壊熱で昇圧できる 2026-12-16)
-      : tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3) * (ext.genOnline === false ? 0.08 : 1);
+    this.svPos = go(this.svPos, this.turbineTripped ? 0 : 1, 4, 0.3, dt);            // 主蒸気止め弁: トリップで約 0.3 秒で閉じ、復帰で約 4 秒かけて開く
+    this.govF = go(this.govF, ext.genOnline === false ? 0.08 : 1, 3, 1, dt);        // 遮断器が開くと調速機が約 1 秒で蒸気を絞る
+    var steamUse = (1 - this.svPos) * (this.ic.cold && this.drumPressureMPa < 0.5 ? 0 : 0.02 * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0.1, 1))   // 所内の蒸気使用は圧力に比例 (低圧では少なく、崩壊熱で昇圧できる 2026-12-16)
+      + this.svPos * tvEff * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.3) * this.govF;
     var dumpCap = ext.dumpCap != null ? ext.dumpCap : 0.6;   // ダンプの容量(定格蒸気比)。1号機は原作どおり 30%
     var bypass = ext.dumpManual != null ? ext.dumpManual * dumpCap
       : clamp((this.drumPressureMPa - this.pressureSetMPa) * 0.8, 0, dumpCap)
       + (this.turbineTripped && this.drumPressureMPa > d.drumPressureRatedMPa * 1.02 ? 0.35 : 0); // 圧力調整用バイパス/ダンプ
-    bypass *= clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.2);   // 弁を通る量は蒸気の圧力に比例する
-    if (!ext.dumpAvail) bypass = 0;
+    this.dumpPos = go(this.dumpPos, ext.dumpAvail ? bypass : 0, 3 / dumpCap, 5 / dumpCap, dt);   // ダンプ弁: 全開まで約 3 秒、全閉まで約 5 秒
+    bypass = this.dumpPos * clamp(this.drumPressureMPa / d.drumPressureRatedMPa, 0, 1.2);   // 弁を通る量は蒸気の圧力に比例する
     this.dumpFrac = bypass;
     if (ext.sdcFrac > 0 && !subcooledCold) steamUse += ext.sdcFrac;
     var relief = this.drumPressureMPa > 7.6 ? (this.drumPressureMPa - 7.6) * 1.5 : 0;
@@ -938,9 +946,9 @@
       // 給水自動: 蒸気量フィードフォワード + 水位トリム (水位は指示値で動く)
       var levelErr = ext.levelSet - this._indicated('level', this.drumLevel + this.swell);
       var ff = ext.feedOneElement ? 0 : steamGen / (1.25 * clamp(this.drumPressureMPa / 5, 0.3, 1.2));
-      this.feedValve = clamp(ff + levelErr * (ext.feedOneElement ? 1.6 : 0.8), 0, 1);
+      this.feedValve = go(this.feedValve, clamp(ff + levelErr * (ext.feedOneElement ? 1.6 : 0.8), 0, 1), 6, 6, dt);   // 給水調節弁は全閉から全開まで約 6 秒
     }
-    this.feedValve = Math.min(this.feedValve, ext.feedValveMax);
+    if (this.feedValve > ext.feedValveMax) this.feedValve = Math.max(ext.feedValveMax, this.feedValve - dt / 6);
     if (this.faultState.feedValveStuck != null) this.feedValve = this.faultState.feedValveStuck;
     // 給水ポンプの能力 (ext.feedCap) は流量の上限。前は弁の流量に掛けていたので、ポンプ 1 台・起動弁では 12% の蒸気に追いつけず、
     // 分離器の水位が -120 mm (下限) まで下がっていた(保護が無かったので気づかれなかった。2026-12-15 水位の保護を入れて分かった)
@@ -1079,7 +1087,7 @@
       startup: this._startupState(), local: this._localState(),
       rodWorth: this.rodWorthInfo(),
       azActive: this.azActive,
-      pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
+      svPos: this.svPos, pumpsRunning: Math.round(this.pumpsCommanded), flowFrac: this._indicated('flow', this.flowFrac),
       voidFrac: this.voidFrac, fuelTempC: this._indicated('fuelTemp', this.fuelTempC), coolantTempC: this._indicated('coolantTemp', this.coolantTempC),
       drumPressureMPa: this._indicated('pressure', this.drumPressureMPa),
       drumLevelIndicated: this._indicated('level', trueLevel), drumLevelTrue: this.drumLevel,

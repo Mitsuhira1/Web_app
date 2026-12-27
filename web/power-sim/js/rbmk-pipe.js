@@ -562,10 +562,10 @@
     var l1 = 0, l2 = 0, pumps = ui.pumps || [];
     var LF = bs.loopFlow || [1, 1], lfT = Math.max(LF[0] + LF[1], 1e-3), le = [0, 0];
     function spw(k) { var v = (bs.spd || {})["mcp" + (k + 1)]; return v == null ? 1 : v; }
-    bs.mcp.forEach(function (q, k) { if (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) le[k >> 2] += vf(q) * spw(k); });
+    bs.mcp.forEach(function (q, k) { le[k >> 2] += vf(q) * spw(k); });
     function pumpQ(k, v) { var L = k >> 2; return le[L] > 0 ? s.flowFrac * 48000 * (LF[L] / lfT) * v / le[L] : 0; }
     bs.mcp.forEach(function (q, k) {
-      var f = (pumps[k] && q.inl && q.out && !bs.broken["mcp" + (k + 1)]) ? pumpQ(k, vf(q) * spw(k)) : 0, sh = fl(f, 0.006, "mf" + k);
+      var f = pumpQ(k, vf(q) * spw(k)), sh = fl(f, 0.006, "mf" + k);
       if (k < 4) l1 += sh; else l2 += sh;
       D["mf" + k] = f0(cl(sh, 0, 19999)); Mm["mf" + k] = sh / 15000; V["sv" + k] = mv(q, "in"); V["dv" + k] = mv(q, "out"); S["mcp" + k] = lamp("mcp" + (k + 1), q.run);
     });
@@ -618,9 +618,10 @@
     D.dalset = fd(cl(bs.da.lvSet == null ? 2.1 : bs.da.lvSet, 0, 9.99), 2);
     D.dapset = fd(cl(bs.da.pSet == null ? 0.69 : bs.da.pSet, 0, 9.99), 2);
     var fwRun = 0, ft = s.feedFlowFrac * F, fsum = fl(ft, 0.008, "fwt"), frec = 0;
-    bs.fw.forEach(function (f) { if (f.run && f.inl && f.out) fwRun += vf(f); });
+    function sfw(f, k) { var v = (bs.spd || {})["fw" + (k + 1)]; return (v == null ? +!!f.run : v) * vf(f); }   // 回転×弁
+    bs.fw.forEach(function (f, k) { fwRun += sfw(f, k); });
     bs.fw.forEach(function (f, k) {
-      var v = f.run && f.inl && f.out && fwRun > 0 ? ft * vf(f) / fwRun + (f.rec || 0) : 0, sh = fl(v, 0.008, "fw" + k); frec += f.rec || 0;
+      var v = (fwRun > 1e-3 ? ft * sfw(f, k) / fwRun : 0) + (f.rec || 0), sh = fl(v, 0.008, "fw" + k); frec += f.rec || 0;
       D["ff" + k] = f0(cl(sh, 0, 9999)); Mm["ff" + k] = sh / 4000; V["fi" + k] = mv(f, "in"); V["fo" + k] = mv(f, "out"); S["fw" + k] = lamp("fw" + (k + 1), f.run);
     });
     D.fmin = f0(cl(fl(frec, 0.008, "fmin"), 0, 9999));

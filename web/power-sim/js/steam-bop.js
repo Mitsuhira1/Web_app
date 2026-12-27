@@ -15,6 +15,9 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
 
   var C = global.PPBopCommon || (typeof require === 'function' ? require('./bop-common.js') : null);
   if (!C) throw new Error('steam-bop.js requires bop-common.js (PPBopCommon)');
@@ -260,7 +263,7 @@
     // 1. ミル台数・バンカ残量・給炭連動 (コアエンジンへ同期)
     // MFT/消火時は全ミル停止、再点火時は2ミル自動同期 (実機MFT保護と画面表示の整合)
     if (!sim.burning) {
-      coal.mills.forEach(function (ml) { ml.run = ml.warm = false; ml.sweepT = 0; ml.feederPct = 0; ml.flamePct = 0; });
+      coal.mills.forEach(function (ml) { ml.run = ml.warm = false; ml.sweepT = 0; });
       this._wasBurning = false;
     } else if (!this._wasBurning) {
       this._wasBurning = true;
@@ -305,7 +308,7 @@
     if (sim.burning && sim.millsRunning !== activeMills + nTr) sim.setMillsRunning(activeMills + nTr);
     sim.flameByp = this._bypFlag('flame') || this._bypFlag('mft');
     sim.purgeByp = this._bypFlag('purge'); sim.mftByp = this._bypFlag('mft');
-    sim.drainOpen = !!tb.drainOpen;
+    sim.drainOpen = !!tb.drainOpen; sim.drainF = RF(tb, 'drainOpen');
     // 固定子冷却が止まったまま大きな出力を続けられない: 25% までランバックし、間に合わなければタービントリップ
     sim.extCapMW = !this.statorCoolOn && sim.synchronized ? 150 : null;
 
@@ -338,20 +341,22 @@
 
     // 3. 燃焼・ミル出口温・バランスドラフト(-50Pa)・GAH・CO
     var loadF = clamp(st.fuelFlowKgS / 61, 0, 1.2);
+    // 給炭機は、起動で約 10 秒かけて速くなり、停止で約 6 秒かけて止まる (MFT は石炭の流れと一緒に数秒で切れる)
+    var feedN = 0, coalTph = (st.coalKgS == null ? st.fuelFlowKgS : st.coalKgS) * 3.6;
+    coal.mills.forEach(function (ml) { if (ml.fd == null) ml.fd = ml.run ? 1 : 0; ml.fd = clamp(ml.fd + (ml.run ? dt / 10 : st.burning ? -dt / 6 : -dt / 30), 0, 1); if (!st.burning && coalTph < 0.5) ml.fd = 0; feedN += ml.fd; });
     coal.mills.forEach(function (ml) {
+      var burnTph = feedN > 0.001 ? coalTph * ml.fd / feedN : 0;
+      ml.bunkerPct = clamp(ml.bunkerPct - burnTph * hr / 12, 0, 100);
+      ml.feederPct = clamp(burnTph / 50 * 100, 0, 100);
+      ml.flamePct = clamp(relax(ml.flamePct, ml.run && st.burning ? clamp(85 + loadF * 12, 30, 100) : 0, dt, 1.5), 0, 100);
       if (ml.run) {
-        var burnTph = ((st.coalKgS == null ? st.fuelFlowKgS : st.coalKgS) * 3.6) / Math.max(activeMills, 1);
-        ml.bunkerPct = clamp(ml.bunkerPct - burnTph * hr / 12, 0, 100);
-        ml.feederPct = clamp(burnTph / 50 * 100, 0, 100);
-        var mTempTgt = 66 + (pafOn < 2 ? 12 : 0) + (coal.gah.airOutTempC - 300) * 0.15;
+        var mTempTgt = 66 + 12 * Math.max(0, 2 - RFN(coal.paf)) + (coal.gah.airOutTempC - 300) * 0.15;
         ml.outTempC = clamp(relax(ml.outTempC, mTempTgt, dt, 25), 25, 110);
-        ml.flamePct = st.burning ? clamp(85 + loadF * 12, 30, 100) : 0;
         if (ml.outTempC > 85 && !self._bypFlag('millt')) {
           ml.run = false; ml.trip = true;
           self._maint.pushMsg(ml.id + ' 出口高温 (>85℃): 炭じん発火防止トリップ', self.t);
         }
       } else {
-        ml.feederPct = 0; ml.flamePct = 0;
         if (ml.warm || ml.sweepT > 0) ml.outTempC = clamp(relax(ml.outTempC, ml.warm ? 72 : 66, dt, ml.warm ? 140 : 25), 20, 110);
         else ml.outTempC = clamp(relax(ml.outTempC, 28, dt, 1200), 20, 110);   // 止めたミルはゆっくり冷える
       }
@@ -372,15 +377,17 @@
     }
 
     // GAH 空気予熱器 (NH3 スリップ過多で酸性硫安閉塞が進行!)
-    var gahOn = coal.gah.run.filter(Boolean).length;
+    var gahOn = RF(coal.gah.run, 0) + RF(coal.gah.run, 1);
+    if (coal.gah.sootS > 0) { coal.gah.foulingPct = clamp(coal.gah.foulingPct - 0.3 * Math.min(dt, coal.gah.sootS), 2, 80); coal.gah.sootS = Math.max(0, coal.gah.sootS - dt); }   // すす吹き 約 1 分
     var slipFoulRate = Math.max(0, aq.scr.nh3SlipPpm - 3.0) * 1.4;
     var gahFoulRate = (st.burning ? (0.4 + slipFoulRate + (broken.gah ? 4.5 : 0)) : 0) * hr;
     coal.gah.foulingPct = clamp(coal.gah.foulingPct + gahFoulRate, 2, 80);
-    coal.gah.dpKPa = clamp(0.2 + loadF * (0.95 + coal.gah.foulingPct * 0.04) * (gahOn === 1 ? 1.55 : 1.0), 0.1, 6.0);
-    coal.gah.airOutTempC = clamp(relax(coal.gah.airOutTempC, st.burning && gahOn > 0 ? (290 + loadF * 28 - coal.gah.foulingPct * 0.7) : 28, dt, 45), 25, 360);
-    coal.coPpm = st.burning ? clamp(relax(coal.coPpm, st.excessO2Pct < 2.0 ? (28 + (2.0 - st.excessO2Pct) * 260) : 25, dt, 10), 0, 1200) : 0;
+    coal.gah.dpKPa = clamp(0.2 + loadF * (0.95 + coal.gah.foulingPct * 0.04) * (1 + 0.55 * (gahOn >= 1 ? 2 - gahOn : gahOn)), 0.1, 6.0);
+    coal.gah.airOutTempC = clamp(relax(coal.gah.airOutTempC, st.burning ? 28 + Math.min(1, gahOn) * (262 + loadF * 28 - coal.gah.foulingPct * 0.7) : 28, dt, 45), 25, 360);
+    coal.coPpm = clamp(relax(coal.coPpm, !st.burning ? 0 : st.excessO2Pct < 2.0 ? (28 + (2.0 - st.excessO2Pct) * 260) : 25, dt, 10), 0, 1200);
 
     // ボイラ水質 (リン酸塩 PO4・ヒドラジン AVT・pH・連続ブロー CBD)
+    if (blr.cbdSet != null) blr.cbdPct += clamp(blr.cbdSet - blr.cbdPct, -4 * dt, 4 * dt);
     var po4Tgt = blr.po4PumpOn ? (4.2 - (blr.cbdOpen ? blr.cbdPct * 0.015 : -2.0)) : 0.4;
     blr.po4MgL = clamp(relax(blr.po4MgL, po4Tgt, dt, 90), 0, 15);
     var phTgt = 8.4 + clamp(blr.po4MgL * 0.22, 0, 1.1) + (blr.avtPumpOn ? 0.2 : -0.4);
@@ -462,11 +469,12 @@
     // 6. 排煙環境対策 AQCS (SCR / ESP / FGD / CEMS)
     // 6a. SCR 脱硝 (触媒活性温度域 310..420℃)
     aq.scr.catTempC = clamp(relax(aq.scr.catTempC, st.burning ? (320 + loadF * 50) : 30, dt, 35), 25, 450);
-    aq.scr.noxInPpm = st.burning ? clamp(140 + loadF * 95 + Math.max(0, st.excessO2Pct - 3.0) * 24, 0, 420) : 0;
+    aq.scr.noxInPpm = clamp(relax(aq.scr.noxInPpm, st.burning ? clamp(140 + loadF * 95 + Math.max(0, st.excessO2Pct - 3.0) * 24, 0, 420) : 0, dt, 4), 0, 420);
     if (aq.scr.nh3Auto) {
-      aq.scr.nh3ValvePct = st.burning && aq.scr.catTempC > 290 ? clamp(aq.scr.noxInPpm / 3.45, 0, 100) : 0;
-    }
-    if (broken.scr) aq.scr.nh3ValvePct = Math.min(aq.scr.nh3ValvePct, 50);   // 注入制御弁の不調: 半分までしか開かない (負荷を下げれば規制の内に戻る)
+      aq.scr.nh3Set = null;
+      aq.scr.nh3ValvePct = clamp(relax(aq.scr.nh3ValvePct, st.burning && aq.scr.catTempC > 290 ? clamp(aq.scr.noxInPpm / 3.45, 0, 100) : 0, dt, 3), 0, 100);
+    } else if (aq.scr.nh3Set != null) aq.scr.nh3ValvePct += clamp(aq.scr.nh3Set - aq.scr.nh3ValvePct, -2.5 * dt, 2.5 * dt);
+    if (broken.scr) aq.scr.nh3ValvePct = Math.min(aq.scr.nh3ValvePct, Math.max(50, aq.scr.nh3ValvePct - 5 * dt));   // 注入制御弁の不調: 半分までしか開かない (負荷を下げれば規制の内に戻る)
     var scrEffBase = (aq.scr.catTempC >= 300 && aq.scr.catTempC <= 425) ? 0.92 : (aq.scr.catTempC >= 250 ? 0.45 : 0.05);
     var nh3Ratio = aq.scr.noxInPpm > 1 ? (aq.scr.nh3ValvePct * 3.45 / aq.scr.noxInPpm) : 0;
     var deNoxFrac = clamp(Math.min(nh3Ratio, 1.05) * scrEffBase, 0, 0.96);
@@ -479,7 +487,7 @@
     for (var fi = 0; fi < 4; fi++) {
       var on = aq.esp.fields[fi];
       if (on) espOn++;
-      aq.esp.kv[fi] = on ? (58 - fi * 1.5 - (aq.esp.hopperPct > 85 ? 12 : 0)) : 0;
+      aq.esp.kv[fi] += clamp((on ? (58 - fi * 1.5 - (aq.esp.hopperPct > 85 ? 12 : 0)) : 0) - aq.esp.kv[fi], -30 * dt, 12 * dt);   // 整流器は約 5 秒かけて電圧を上げる。切ると約 2 秒で抜ける
     }
     var dustIn = st.burning ? (12000 * loadF) : 0; // 石炭ボイラ入口ばいじん ~12,000 mg/m3
     var espEff = espOn === 4 ? 0.99965 : (espOn === 3 ? 0.9991 : (espOn === 2 ? 0.996 : (espOn === 1 ? 0.96 : 0.2)));
@@ -490,18 +498,19 @@
     aq.esp.hopperPct = clamp(aq.esp.hopperPct + ashIn - ashOut, 5, 100);
 
     // 6c. 湿式石灰石-石膏 FGD 脱硫
-    var fgdPumps = aq.fgd.circPumps.filter(function (p) { return p.run; }).length;
-    aq.fgd.soxInPpm = st.burning ? clamp(180 + loadF * 440, 0, 900) : 0;
+    var fgdPumps = RFN(aq.fgd.circPumps);
+    aq.fgd.soxInPpm = clamp(relax(aq.fgd.soxInPpm, st.burning ? clamp(180 + loadF * 440, 0, 900) : 0, dt, 4), 0, 900);
     if (aq.fgd.limeAuto) {
-      aq.fgd.limeFeedPct = st.burning ? clamp(70 + (5.45 - aq.fgd.slurryPh) * 55, 0, 100) : 0;
-    }
+      aq.fgd.limeSet = null;
+      aq.fgd.limeFeedPct = clamp(relax(aq.fgd.limeFeedPct, st.burning ? clamp(70 + (5.45 - aq.fgd.slurryPh) * 55, 0, 100) : 0, dt, 3), 0, 100);
+    } else if (aq.fgd.limeSet != null) aq.fgd.limeFeedPct += clamp(aq.fgd.limeSet - aq.fgd.limeFeedPct, -2.5 * dt, 2.5 * dt);
     var phTgtFgd = st.burning ? clamp(4.2 + (aq.fgd.limeFeedPct / 100) * 2.15 - loadF * 0.25, 3.8, 6.8) : 5.45;
     aq.fgd.slurryPh = clamp(relax(aq.fgd.slurryPh, phTgtFgd, dt, 35), 3.5, 7.2);
     var pHFactor = clamp(1 - Math.abs(aq.fgd.slurryPh - 5.45) * 0.20, 0.35, 1.0);
-    var fgdEff = fgdPumps >= 2 ? (0.982 * pHFactor) : (fgdPumps === 1 ? (0.88 * pHFactor) : 0.05);
-    if (!aq.fgd.oxBlowerOn) fgdEff *= 0.85;
+    var fgdEff = fgdPumps >= 1 ? (0.88 + 0.102 * Math.min(1, fgdPumps - 1)) * pHFactor : 0.05 + (0.88 * pHFactor - 0.05) * fgdPumps;
+    fgdEff *= 0.85 + 0.15 * RF(aq.fgd, 'oxBlowerOn');
     aq.fgd.soxOutPpm = clamp(relax(aq.fgd.soxOutPpm, aq.fgd.soxInPpm * (1 - fgdEff), dt, 15), 0, 900);
-    aq.fgd.gypsumTph = st.burning ? (aq.fgd.soxInPpm * fgdEff * loadF * 0.019) : 0;
+    aq.fgd.gypsumTph = aq.fgd.soxInPpm * fgdEff * loadF * 0.019;
 
     aq.envPenaltyActive = st.burning && (aq.scr.noxOutPpm > 45 || aq.fgd.soxOutPpm > 25 || aq.esp.dustOutMgM3 > 10);
     // 排ガス規制 保護: 規制値を超えたまま 5 分続くと、戻るまで負荷を 1 分に 10 MW で下げる (下限は定格の 50 %。時間と速さは推定)
@@ -595,7 +604,7 @@
     if (name === 'oil-off') { sim.setOilGun(false); return true; }
     if ((m = /^gah-(start|stop)-(1|2)$/.exec(name))) { coal.gah.run[+m[2] - 1] = m[1] === 'start'; return true; }
     if (name === 'gah-soot') {
-      coal.gah.foulingPct = clamp(coal.gah.foulingPct - 18, 2, 80);
+      coal.gah.sootS = 60;
       pushMsg('GAH スートブロワ完了 (差圧回復)');
       return true;
     }
@@ -619,8 +628,8 @@
     if (name === 'avt-off') { blr.avtPumpOn = false; return true; }
     if (name === 'cbd-open') { blr.cbdOpen = true; return true; }
     if (name === 'cbd-close') { blr.cbdOpen = false; return true; }
-    if (name === 'cbd-up') { blr.cbdPct = clamp(blr.cbdPct + 10, 0, 100); return true; }
-    if (name === 'cbd-dn') { blr.cbdPct = clamp(blr.cbdPct - 10, 0, 100); return true; }
+    if (name === 'cbd-up') { blr.cbdSet = clamp((blr.cbdSet == null ? blr.cbdPct : blr.cbdSet) + 10, 0, 100); return true; }
+    if (name === 'cbd-dn') { blr.cbdSet = clamp((blr.cbdSet == null ? blr.cbdPct : blr.cbdSet) - 10, 0, 100); return true; }
 
     // 給水・復水・加熱器・BFP
     if ((m = /^bfp-(start|stop)-(1|2)$/.exec(name))) {
@@ -684,16 +693,16 @@
     // 排煙環境対策 AQCS (SCR / ESP / FGD)
     if (name === 'scr-auto') { aq.scr.nh3Auto = true; return true; }
     if (name === 'scr-man') { aq.scr.nh3Auto = false; return true; }
-    if (name === 'scr-nh3-up') { aq.scr.nh3Auto = false; aq.scr.nh3ValvePct = clamp(aq.scr.nh3ValvePct + 5, 0, 100); return true; }
-    if (name === 'scr-nh3-dn') { aq.scr.nh3Auto = false; aq.scr.nh3ValvePct = clamp(aq.scr.nh3ValvePct - 5, 0, 100); return true; }
+    if (name === 'scr-nh3-up') { aq.scr.nh3Set = clamp((aq.scr.nh3Auto || aq.scr.nh3Set == null ? aq.scr.nh3ValvePct : aq.scr.nh3Set) + 5, 0, 100); aq.scr.nh3Auto = false; return true; }
+    if (name === 'scr-nh3-dn') { aq.scr.nh3Set = clamp((aq.scr.nh3Auto || aq.scr.nh3Set == null ? aq.scr.nh3ValvePct : aq.scr.nh3Set) - 5, 0, 100); aq.scr.nh3Auto = false; return true; }
     if ((m = /^esp-field-(1|2|3|4)-(on|off)$/.exec(name))) { if (m[2] === 'on' && aq.esp.bad === +m[1] - 1) return '電気集塵機 ' + m[1] + ' 区画は故障中'; aq.esp.fields[+m[1] - 1] = m[2] === 'on'; return true; }
     if (name === 'ash-evac-on') { aq.esp.ashEvacOn = true; return true; }
     if (name === 'ash-evac-off') { aq.esp.ashEvacOn = false; return true; }
     if ((m = /^fgd-cp-(start|stop)-(1|2|3)$/.exec(name))) { if (m[1] === 'start' && aq.fgd.circPumps[+m[2] - 1].bad) return '循環ポンプ ' + m[2] + ' は故障中'; aq.fgd.circPumps[+m[2] - 1].run = m[1] === 'start'; return true; }
     if (name === 'fgd-lime-auto') { aq.fgd.limeAuto = true; return true; }
     if (name === 'fgd-lime-man') { aq.fgd.limeAuto = false; return true; }
-    if (name === 'fgd-lime-up') { aq.fgd.limeAuto = false; aq.fgd.limeFeedPct = clamp(aq.fgd.limeFeedPct + 5, 0, 100); return true; }
-    if (name === 'fgd-lime-dn') { aq.fgd.limeAuto = false; aq.fgd.limeFeedPct = clamp(aq.fgd.limeFeedPct - 5, 0, 100); return true; }
+    if (name === 'fgd-lime-up') { aq.fgd.limeSet = clamp((aq.fgd.limeAuto || aq.fgd.limeSet == null ? aq.fgd.limeFeedPct : aq.fgd.limeSet) + 5, 0, 100); aq.fgd.limeAuto = false; return true; }
+    if (name === 'fgd-lime-dn') { aq.fgd.limeSet = clamp((aq.fgd.limeAuto || aq.fgd.limeSet == null ? aq.fgd.limeFeedPct : aq.fgd.limeSet) - 5, 0, 100); aq.fgd.limeAuto = false; return true; }
     if (name === 'fgd-ox-on') { aq.fgd.oxBlowerOn = true; return true; }
     if (name === 'fgd-ox-off') { aq.fgd.oxBlowerOn = false; return true; }
 
@@ -745,6 +754,7 @@
     var alms = this.collectAlarms(st);
     var fc = this._fc.state;
     return {
+      fr: global.PPDrive ? global.PPDrive.fr(this) : {},   // 機器ごとの回転・開きの割合(画面の圧力・流量)
       t: this.t, icId: this.icId, core: st,
       coal: this.coal, boiler: this.boiler,
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,

@@ -4,15 +4,17 @@
  *
  * 計算: 押した時に変わるのは「指令」だけ。機器の位置 s(0〜1)は時間をかけて動く。
  *  - 電動機(m): 高圧の物は js/motor-bus.js の回転(電圧と負荷で加速が決まる)をそのまま使う。低圧の小さい物は t 秒で一定に回り上がる。
- *    回転が定格の 85% に届くまでは、吐出圧が逆止弁を押し開けられず流れが出ないので、計算には「止まっている」と見せる。止めた時はすぐ流れが切れ、惰性で回り下がる。
- *  - 弁(v): t 秒で全開⇔全閉。半分を越えた所で、計算に見せる開・閉が変わる。
+ *    流量・熱は回転に比例して増減する(2026-12-27 ユーザーの指示「瞬間で起動するのは例外なく絶対NG」「流量は音に合わせて」)。止めた時も、惰性で回り下がる間に減っていく。
+ *  - 弁(v): t 秒で全開⇔全閉。流量は開度に比例する。
+ *  各号機の式は PPDrive.f(入れ物, 名前) で 0〜1 の割合(台数で持つ物は、その合計)を受け取って掛ける。「運転 ? 量 : 0」と書かない(前は回転が 85% に届いた時に急に全量が出ていた)。
+ *  油圧が立ったか・電源があるか、のような「有る・無い」の判定だけは、半分を越えたかで見る。
  *  s は指令の向きへ動くだけなので、途中で何度押し直しても、今の位置から動き続ける(時間を飛ばさない・二重に数えない)。
  * 計算に見せる方法: 号機の step の間だけ、指令の変数を途中の値に置き換え、終わったら指令に戻す(各号機の式は変えない)。
  *  step の中で号機が指令を書き換えた時(保護で止めた・自動で起動した)は、その値を残す。
  * 表示: 途中の間、行き先の押ボタンを点滅させ(class "mv")、もう一方は消す("mvo")。音: 動き始めに遮断器と起動・停止の音(js/sound.js の dev)。 */
 (function (global) {
   'use strict';
-  var THR = 0.85;
+  var THR = 0.5;
   var ST = new WeakMap(), OWN = [];   // 持ち主(BOP・エンジン・4〜7号機の補機) → 機器ごとの状態
 
   function P(path) {   // "safe.ccw.0.run" → [入れ物, 名前]。"fc."・"tb." は各号機の置き場所の違いを吸う
@@ -60,9 +62,9 @@
       seq(2, function (i) { return rpm('edg' + (i + 1), function (b) { var g = b.safe.edg[i]; return [g.run, g.rpm]; }, 900, A('edg', i + 1)); }),
       [D('smfp', 'mfwStartPump', 'm', 10, A('smfp')), D('si', 'sim.siCmd', 'm', 5, A('si'), ['siOn', 'siOff']), D('rhr', 'sim.rhrCmd', 'm', 4, A('rhr'), ['rhrOn', 'rhrOff']), D('cvs', 'sim.cvsCmd', 'm', 5, A('cvs'), ['cvsOn', 'cvsOff'])],
       seq(2, function (i) { return D('mfw' + (i + 1), 'sim.mfwCmd.' + i, 'm', 15, A('mfw', i + 1), ['fwOn' + i, 'fwOff' + i]); }),
-      seq(2, function (i) { return D('afw' + (i + 1), 'sim.afwCmd.' + i, 'm', 5, null, ['fwOn' + (i + 2), 'fwOff' + (i + 2)]); }),
+      seq(2, function (i) { return rpm('afw' + (i + 1), function (b) { var s = b.sim; return s.afwF && s.afwElecRun ? [s.afwElecRun[i], s.afwF[i]] : null; }, 1, null, ['fwOn' + (i + 2), 'fwOff' + (i + 2)]); }),
       [D('chg', 'sim.chgPumpOn', 'm', 4, null, ['chgOn', 'chgOff']),         D('spr', null, 'r', 0, null, ['sprOpen', 'sprClose'], { v: function (b) { var s = b.sim; return s.sprMan < 0 ? null : [!!s.sprMan, s.pzrSprayFrac]; } }),
-        pvb('sgbdV', A('sgbd', null, OC)), D('msr', 'tb.msrOn', 'v', 20, A('msr', null, OO)), D('lph', 'lphOn', 'v', 20, A('lph', null, OO)), D('hph', 'hphOn', 'v', 20, A('hph', null, OO)),
+        pvb('sgbdV', A('sgbd', null, OC)), pvb('msrV', A('msr', null, OO)), D('lph', 'lphOn', 'v', 20, A('lph', null, OO)), D('hph', 'hphOn', 'v', 20, A('hph', null, OO)),
         pvb('accV', A('acc', null, OC)), D('hepa', 'vent.damperOpen', 'v', 8, A('hepa', null, OC)), D('h2rec', 'vent.h2Recomb', 'm', 4, A('h2rec', null, OO))]),
     bwr: [].concat(common(3, 3), turb(),
       seq(3, function (i) { return D('rfp' + (i + 1), 'sim.feedPumpOn.' + i, 'm', i === 2 ? 10 : 15, A('rfp', i + 1), ['fwStart' + i, 'fwStop' + i], i === 2 ? { mb: 'rfpC' } : null); }),
@@ -71,6 +73,7 @@
       AB2('rwcu', 'rwcu.pumps.#.run', 3), AB2('rhr', 'rhr.pumps.#.run', 5), AB2('rcw', 'safe.rcw.#.run', 4), AB2('rsw', 'safe.rsw.#.run', 6), 
       seq(2, function (i) { return D('sjae' + (i + 1), 'og.sjae.' + i + '.run', 'v', 10, A('sjae', i + 1)); }),
       seq(3, function (i) { return rpm('edg' + (i + 1), function (b) { var g = b.safe.edg[i]; return g && [g.run, g.rpm]; }, 900, A('edg', i + 1)); }),
+      ['hpcs', 'lpcs', 'slc'].map(function (k) { return rpm(k, function (b) { var s = b.sim; return s.eccF ? [!!s[k + 'On'], s.eccF[k]] : null; }, 1, [k + '-toggle', null], [k + 'Btn', null]); }),
       [D('sgts', 'sgts.run', 'm', 6, A('sgts')), D('sdv', 'nis.sdvDrainOpen', 'v', 6, A('sdv', null, OC)), D('lph', 'lphOn', 'v', 20, A('lph', null, OO)), D('hph', 'hphOn', 'v', 20, A('hph', null, OO)), D('msr', 'msr.on', 'v', 20, A('msr', null, OO)),
         D('ogrec', 'og.recombOn', 'v', 10, A('og-rec', null, OO)), D('hwc', 'og.hwcOn', 'v', 8, A('hwc', null, OO)), D('n2', 'pcv.n2Makeup', 'v', 8, A('n2-makeup', null, OO)), D('pcvv', 'pcv.ventOpen', 'v', 10, A('pcv-vent', null, OC))]),
     steam: [].concat(common(3, 3), turb(), AB2('paf', 'coal.paf.#.run', 18),
@@ -110,16 +113,39 @@
   function A2(a, b) { return [a, b]; }
   function vbv() { return pvb('vb', A('vb', null, OC)); }
   // 配管操作の弁(js/plants/pipe-valves.js)と同じ 1 つの弁
-  function pvb(id, act) { return D(id, null, 'r', 0, act, null, { v: function (s) { if (!s.pvPos && s.sim) s = s.sim; if (!s.pvPos || !s.pv || !s.pv[id]) return null; var x = s.pvPos(id), t = s.pvGo(id); return [(t == null ? x : t) > 0.5, x]; } }); }
+  function pvb(id, act) { return D(id, null, 'r', 0, act, null, { v: function (s) { if (s.xv && id in s.xv) { var q = s.xvT && s.xvT[id]; return [(q == null ? s.xv[id] : q) > 0.5, s.xv[id]]; } if (!s.pvPos && s.sim) s = s.sim; if (!s.pvPos || !s.pv || !s.pv[id]) return null; var x = s.pvPos(id), t = s.pvGo(id); return [(t == null ? x : t) > 0.5, x]; } }); }
   // 台数で持つ機器: 起動の途中の台は、計算では数えない
   function cnt(k, path, n, act, ids) { return D(k, path, 'c', 12, act, ids, { n: n }); }
 
   function state(own) { var s = ST.get(own); if (!s) { ST.set(own, s = {}); OWN.push(own); if (OWN.length > 6) OWN.shift(); } return s; }
-  function reset(own) { if (own) ST.set(own, {}); }
+  function reset(own) { if (own) { ST.set(own, {}); FR = new WeakMap(); } }
   function mot(own, k) { return own._mb && own._mb.m[k]; }   // js/motor-bus.js の電動機
   function speed(own, d, m) {
     var e = mot(own, d.mb || d.k);
     return e ? e.s : m.s;
+  }
+  /* 途中の機器の割合(0〜1)。計算の式はこれを掛ける。表に無い物は、指令のまま(入 = 1・切 = 0・台数)。
+     表の機器は途中でなくても入れておく: step の中で自動起動・保護停止した瞬間に、指令(1・0)がそのまま見えて値が 1 回だけ飛ぶのを防ぐ */
+  var FR = new WeakMap();
+  function frac(o, k, v) { var m = FR.get(o); if (v == null) { if (m) delete m[k]; return; } if (!m) FR.set(o, m = {}); m[k] = v; }
+  function f(o, k) { var m = o && FR.get(o); if (m && m[k] !== undefined) return m[k]; var v = o ? o[k] : 0; return typeof v === 'number' ? v : v ? 1 : 0; }
+  // 画面の数字(圧力・流量)のための割合 { 機器の名前: 0〜1 }。マルチの参加者の画面では、ホストから届いた途中の値(packF)を重ねる
+  var RF = null;
+  function fr(own) {
+    var o = {}, list = own.__drvList || DEV[plant] || [];
+    for (var i = 0; i < list.length; i++) { var d = list[i]; if (d.kind !== 'm' && d.kind !== 'v') continue; var r; try { r = d.r(own); } catch (e) { r = null; } if (r) o[d.k] = Math.round(f(r[0], r[1]) * 1e3) / 1e3; }
+    var q = RM && RF && RF[own.__drvList ? 'm710' : plant]; if (q) for (var k in q) if (k in o) o[k] = q[k];
+    return o;
+  }
+  // 途中の物(0 でも 1 でもない)だけを送る
+  function packF() {
+    var out = {};
+    OWN.slice(-3).forEach(function (own) { var a = fr(own), b = null; for (var k in a) if (a[k] > 0 && a[k] < 1) (b = b || {})[k] = a[k]; out[own.__drvList ? 'm710' : plant] = b || {}; });
+    return out;
+  }
+  function remoteF(x) {
+    RF = null; if (!x || typeof x !== 'object') return; RF = {};
+    [plant, 'm710'].forEach(function (p) { var a = x[p], b = {}; if (!Object.prototype.hasOwnProperty.call(x, p) || !a || typeof a !== 'object') return; for (var k in a) if (typeof a[k] === 'number' && a[k] >= 0 && a[k] <= 1) b[k] = a[k]; RF[p] = b; });
   }
   // step の前: 途中の機器だけ、計算に見せる値へ置き換える
   function begin(own, list) {
@@ -130,15 +156,19 @@
       var raw = r[0][r[1]], m = st[d.k];
       if (d.kind === 'c') {
         var c = raw | 0; if (!m) m = st[d.k] = { cmd: c };
-        var up = 0; for (var j = 0; j < c; j++) { var e = mot(own, d.k + (j + 1)); if (e ? e.s >= THR || (j < m.cmd && !e.starting && e.on) : j < m.cmd) up++; }
-        if (c !== m.cmd) { say(d, c > m.cmd); m.cmd = c; }
+        var up = 0, sum = 0, any = false;
+        for (var j = 0; j < d.n; j++) { var e = mot(own, d.k + (j + 1)), ej = e ? (e.on || j >= c ? e.s : 0) : +(j < m.cmd); any = any || !!e; sum += ej; if (ej >= THR) up++; }
+        if (!any) sum = up = c;
+        if (c !== m.cmd) { say(d, c > m.cmd, own); m.cmd = c; }
+        frac(r[0], r[1], Math.abs(sum - c) < 0.004 ? c : sum);
         if (up !== c) (T = T || []).push(mask(r, up, c, d));
         continue;
       }
-      var cmd = !!raw; if (!m) { m = st[d.k] = { cmd: cmd, s: cmd ? 1 : 0 }; continue; }
-      if (cmd !== m.cmd) { m.cmd = cmd; say(d, cmd); }
+      var cmd = !!raw; if (!m) { m = st[d.k] = { cmd: cmd, s: cmd ? 1 : 0 }; if (d.kind !== 's') frac(r[0], r[1], m.s); continue; }
+      if (cmd !== m.cmd) { m.cmd = cmd; say(d, cmd, own); }
       if (d.kind === 's') continue;
-      var s = speed(own, d, m), eff = d.kind === 'v' ? (cmd ? s >= 0.5 : s > 0.5) : cmd && s >= THR;
+      var s = speed(own, d, m), eff = s >= THR;
+      frac(r[0], r[1], cmd ? (s < 0.996 ? s : 1) : (s > 0.004 ? s : 0));
       if (eff !== cmd) (T = T || []).push(mask(r, eff, raw, d));
     }
     return T;
@@ -266,7 +296,7 @@
     });
     return r;
   }
-  global.PPDrive = { pack: pack, remote: remote, noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
+  global.PPDrive = { f: f, fr: fr, packF: packF, remoteF: remoteF, pack: pack, remote: remote, noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
     wrap: function (own) { try { Object.defineProperty(own, '__drvList', { value: DEV.m710, configurable: true }); } catch (e) {} } };
   install();
   if (live) setInterval(function () { if (!document.hidden) paint(); }, 120);

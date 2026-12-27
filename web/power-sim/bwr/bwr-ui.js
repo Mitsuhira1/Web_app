@@ -527,6 +527,7 @@
   function render(bs, activeView) {
     buildOnce();
     lastBs = bs;
+    var fr = function (k, on) { var x = bs.fr && bs.fr[k]; return x == null ? (on ? 1 : 0) : x; };   // 途中の割合(js/drive.js)
     var st = bs.core, nis = bs.nis, cm = bs.coreMap, rw = bs.rwcu, tb = bs.tb, cd = bs.cond, og = bs.og, pcv = bs.pcv, rhr = bs.rhr, sf = bs.safe, sg = bs.sgts;
 
     if (hist.length === 0 || st.t - lastHistT >= 2) {
@@ -547,7 +548,7 @@
         rxCnd: rw.rxCond,
         silica: rw.silicaPpb,
         rwHxT: rw.hxOutTempC,
-        crdP: (st.crdPumpOn && (st.crdPumpOn[0] || st.crdPumpOn[1])) ? 9.8 : 0,
+        crdP: 9.8 * fr('crd1', st.crdPumpOn && st.crdPumpOn[0]) + 9.8 * fr('crd2', st.crdPumpOn && st.crdPumpOn[1]) * (1 - fr('crd1', st.crdPumpOn && st.crdPumpOn[0])),
         hw: bs.hw.level,
         feedTph: st.feedFlowKgS * 3.6,
         secCond: bs.secCond,
@@ -572,10 +573,10 @@
     var fpOn = st.feedPumpOn || [false, false, false];
     var fpN = fpOn.filter(Boolean).length;
     var feedTph = st.feedFlowKgS * 3.6;
-    var perRfp = fpN > 0 ? feedTph / fpN : 0;
+    var rfF = [0, 1, 2].map(function (i) { return fr('rfp' + (i + 1), fpOn[i]); }), perRfp = feedTph / Math.max(rfF[0] + rfF[1] + rfF[2], 0.05);   // 分け前は回転に合わせる
     var rcSpd = st.recircLoopSpeed || [st.recircPumpSpeed, st.recircPumpSpeed];
     var rcFcv = st.fcvPos || [1, 1];
-    var crdP = (st.crdPumpOn && (st.crdPumpOn[0] || st.crdPumpOn[1])) ? 9.8 : 0.0;
+    var crdP = 9.8 * (1 - (1 - fr('crd1', st.crdPumpOn && st.crdPumpOn[0])) * (1 - fr('crd2', st.crdPumpOn && st.crdPumpOn[1])));
     var fcvPct = (st.feedValvePos != null ? st.feedValvePos : (st.feedValve != null ? st.feedValve : 0.94)) * 100;
 
     var V = {
@@ -610,17 +611,17 @@
       cpF: fmt(bs.cpFlowTph, 0), cpN: String(bs.cp.filter(function (c) { return c.run; }).length),
       dwFlow: fmt(bs.dw.flow, 0), dwTank: fmt(bs.dw.tank * 100, 0), dwCap: fmt(bs.dw.cap * 100, 0), dwCond: fmt(bs.dw.cond, 2),
       pol0: fmt(bs.pol[0].cap * 100, 0), pol1: fmt(bs.pol[1].cap * 100, 0), secCond: fmt(bs.secCond, 2),
-      rfpN: String(fpN), rfpA: fmt(fpOn[0] ? perRfp : 0, 0), rfpB: fmt(fpOn[1] ? perRfp : 0, 0), rfpC: fmt(fpOn[2] ? perRfp : 0, 0),
+      rfpN: String(fpN), rfpA: fmt(rfF[0] * perRfp, 0), rfpB: fmt(rfF[1] * perRfp, 0), rfpC: fmt(rfF[2] * perRfp, 0),
       feedT: fmt(bs.feedTempC, 1), rpvLvl: sgn(st.waterLevelM * 1000, 0),
       feedTh: fmt(feedTph, 0), stmTh: fmt(st.steamFlowKgS * 3.6, 0), fcvPos: fmt(fcvPct, 0),
       // Turbine / Off-Gas
-      lubeP: fmt(tb.lube ? 0.15 : 0, 2), ehcP: fmt(tb.ehc ? 11.0 : 0, 1),
-      auxP: fmt(tb.auxSt ? 1.20 : 0, 2), glP: fmt(tb.gland ? 0.03 : 0, 2),
+      lubeP: fmt(0.15 * fr('lube', tb.lube), 2), ehcP: fmt(11.0 * fr('ehc', tb.ehc), 1),
+      auxP: fmt(1.20 * fr('auxst', tb.auxSt), 2), glP: fmt(0.03 * fr('gland', tb.gland) * fr('auxst', tb.auxSt), 2),
       tgRpm: fmt(tb.rpm, 0), msrT: fmt(bs.msr.tempC, 0), moist: fmt(bs.msr.moisturePct, 1),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0), gridHz: fmt(bs.gridHz || 60, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
-      cw1f: fmt(cd.cw[0].run ? 56 : 0, 0), cw2f: fmt(cd.cw[1].run ? 56 : 0, 0), cw3f: fmt(cd.cw[2].run ? 56 : 0, 0),
+      cw1f: fmt(56 * fr('cw1', cd.cw[0].run), 0), cw2f: fmt(56 * fr('cw2', cd.cw[1].run), 0), cw3f: fmt(56 * fr('cw3', cd.cw[2].run), 0),
       ogRecT: fmt(og.recombTempC, 0), ogH2: fmt(og.h2Pct, 2), n16Rad: fmt(og.n16Rad, 2),
       // Safety / Mark-II PCV
       dwP: fmt(pcv.dwPressKPa, 1), spT: fmt(pcv.spTempC, 1), spL: fmt(pcv.spLevelM, 2), pcvO2: fmt(pcv.o2Pct, 1), pcvH2: fmt(pcv.h2Pct, 2),

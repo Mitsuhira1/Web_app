@@ -8,6 +8,11 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
+  // 指令 g へ、上がり u 秒・下がり w 秒(0⇔1)で動く。弁の開閉に使う
+  function go(x, g, u, w, h) { return x == null ? g : x + clamp(g - x, -h / w, h / u); }
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function relax(v, target, dt, tau) { return v + (target - v) * (1 - Math.exp(-dt / tau)); }
@@ -750,17 +755,17 @@
     this._acStep(); this._patrol(dt);
 
     // -- 主循環ポンプの弁
-    var eff = 0, loopEff = [0, 0];
+    var eff = 0, loopEff = [0, 0], effS = 0;   // eff・loopEff は回転に合わせた流量。effS は遮断器が入っている台数 (保護の信号)
     this._mcpTrip = [];
     // 故障「主循環ポンプ 流量低下」(mcp.degrade): 故障の pump.trip で止まったループ (無ければループ 1) の、運転中で壊れていない最初の 1 台の流量を下げる。
     // 一度決めた 1 台は、故障が消えるまで変えない
     var dg = (sim.faultState && sim.faultState.mcpDegrade) || 0;
-    if (dg <= 0) this._degIdx = null;
-    else if (this._degIdx == null) {
+    if (dg <= 0 && !(this._degF > 0)) this._degIdx = null;
+    else if (dg > 0 && this._degIdx == null) {
       var LD = this._fTripLoop != null ? this._fTripLoop : 0;
       for (var qd = LD * 4; qd < LD * 4 + 4; qd++) if (pumps[qd] && this.mcp[qd].prev && !this.broken['mcp' + (qd + 1)]) { this._degIdx = qd; break; }
     }
-    this._degF = dg;
+    this._degF = go(this._degF == null ? 0 : this._degF, dg, 10, 10, dt);   // 約 10 秒かけて下がる・戻る
     var sepLv = sim.drumLevel + sim.swell;
     for (var i = 0; i < 8; i++) {
       var m = this.mcp[i], run = !!pumps[i];
@@ -781,7 +786,8 @@
         if (m.outClosedRun > 120) this.breakEq('mcp' + (i + 1), '過熱 (出口弁 閉)');
       } else { m.outClosedRun = 0; m.dW = false; }
       m.prev = run;
-      if (run && m.inl && m.out && !this.broken['mcp' + (i + 1)]) { var e1 = VF(m.inP) * VF(m.outP) * this._degMul(i); eff += e1; loopEff[i >> 2] += e1; }
+      var v1 = VF(m.inP) * VF(m.outP) * this._degMul(i), e1 = v1 * this._spdF('mcp' + (i + 1), run);   // 止めた後は、フライホイールの惰性で少しずつ減る
+      eff += e1; loopEff[i >> 2] += e1; if (run && m.inl && m.out) effS += v1;
     }
     // 故障の「主循環ポンプ トリップ」(engine の pump.trip / 全交流電源喪失) は、運転中のポンプの遮断器を開いて表す
     // (ランプが消え、保護 АЗ-1/АЗ-5 も台数で働く)。台数の多いループから 1 台ずつ。修理は 記録・保守 で
@@ -798,16 +804,16 @@
       for (q = LL * 4; q < LL * 4 + 4; q++) if (pumps[q] && this.mcp[q].prev && tripped.indexOf(q) < 0) { pick = q; break; }
       if (pick < 0) break;
       this._fTripLoop = LL;
-      eff -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick); loopEff[LL] -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick);
+      effS -= VF(this.mcp[pick].inP) * VF(this.mcp[pick].outP) * this._degMul(pick);
       this.breakEq('mcp' + (pick + 1), 'トリップ');
     }
-    eff = Math.max(0, eff); loopEff[0] = Math.max(0, loopEff[0]); loopEff[1] = Math.max(0, loopEff[1]);
+    effS = Math.max(0, effS);
     this._mcpTrip.forEach(function (k) { pumps[k] = 0; self.mcp[k].prev = false; });
     this.mcpEff = eff;
     // 主循環ポンプの振動 [mm/s]: 8 台のうち一番大きい値。羽根車が傷むと、流量が落ちる前から増える
     var fs0 = sim.faultState || {}, vb0 = eff > 0.05 ? 1.8 + (fs0.mcpVib || 0) + 12 * dg + 12 * (fs0.pumpDegradation || 0) : 0;
     this.mcpVib = relax(this.mcpVib == null ? vb0 : this.mcpVib, vb0, dt, 5);
-    sim.setPumpsRunning(eff);
+    sim.setPumpsRunning(effS);
     // ループごとの流量の分け方: 並べたポンプの特性(揚程 = H0(1-(q/1.6)^2))と、ループの配管・チャンネルの抵抗(流量の 2 乗)の釣り合い。
     // 定格(1 ループ 3 台)で 1 台 = 1。台数が多いループほど 1 台あたりは減る(2 台 0.82・4 台 1.10 倍のループ流量)。
     this.loopFlow = [loopQ(loopEff[0]), loopQ(loopEff[1])];
@@ -823,19 +829,19 @@
     // 脱気器 水位 高高高 (2.9 m): 加熱蒸気弁と水位調節弁を閉じる(原作の自動動作「DA 高高で蒸気弁閉」)。2.85 m まで下がると解ける
     if (this.da.level > 2.9) { if (!this._daHH) ev('脱気器 水位 高高高: 加熱蒸気弁・水位調節弁 閉'); this._daHH = true; }
     else if (this.da.level < 2.85) this._daHH = false;
-    if (this._daHH) { this.da.stValve = 0; this.da.lvValve = 0; }
+    if (this._daHH) this.da.stValve = Math.max(0, this.da.stValve - dt / 8);
     var daHeat = this.da.stValve * (p > 0.5 ? 0.05 : 0) * F * Math.min(1, turbSteam * 4); // タービンの抽気
     var toCond = Math.max(0, turbSteam + dumpS - daHeat / F);
 
     // -- 復水貯蔵タンク・補給
     var muFlow = 0;
-    this.mu.forEach(function (u, k) { if (u.run) muFlow += 120 * self._spdF('mu' + (k + 1), true); });
+    this.mu.forEach(function (u, k) { muFlow += 120 * self._spdF('mu' + (k + 1), u.run); });
     // -- 純水製造(80 t/h)。樹脂は 1 回の再生で約 3 万 t 作れる。残りが 1 割を切ると出口の導電率が上がり、尽きると自動で止まる
     if (this.muFailT > 0) this.muFailT = Math.max(0, this.muFailT - dt);
     var dw = this.dw;
     if (!dw) dw = this.dw = { run: false, tank: 0.7, cap: 0.85, regen: 0, cond: 0.1 };
     if (dw.regen > 0) { dw.regen -= dt; if (dw.regen <= 0) { dw.regen = 0; dw.cap = 1; ev('純水製造 樹脂 再生 完了'); } }
-    var dwMake = dw.run && dw.regen <= 0 && dw.cap > 0 && dw.tank < 1 ? 80 : 0;
+    var dwMake = dw.regen <= 0 && dw.cap > 0 && dw.tank < 1 ? 80 * RF(dw, 'run') : 0;
     if (dwMake > 0) {
       dw.cap = Math.max(0, dw.cap - dwMake * dt / 3600 / 30000);
       if (dw.cap <= 0) { dw.run = false; ev('純水製造 停止 (樹脂 寿命)'); }
@@ -848,16 +854,16 @@
     this.dwFlow = dwMake;
 
     // -- ホットウェル
-    var cpN = 0; this.cp.forEach(function (c, k) { if (c.run) cpN += self._spdF('cp' + (k + 1), true) * Math.min(1, self.valvePos('co' + k) / 0.3); });
+    var cpN = 0; this.cp.forEach(function (c, k) { cpN += self._spdF('cp' + (k + 1), c.run) * Math.min(1, self.valvePos('co' + k) / 0.3); });
     var cpCap = cpN * 3000;
     var fwFlow = sim.feedFlowFrac * F;
     // 脱気器の水位調節は自動の時、ホットウェルの水位を優先する(張り込み中にホットウェルを空にして復水ポンプを止めない)
     var daSet = this.da.set == null ? 2.1 : this.da.set, daPset = this.da.pset == null ? 0.69 : this.da.pset;
-    if (this.da.lvAuto) this.da.lvValve = clamp(fwFlow / 6000 + (daSet - this.da.level) * 0.6, 0, 1) * clamp((this.hw.level + 200) / 120, 0, 1);
-    if (this._daHH) this.da.lvValve = 0;
+    if (this.da.lvAuto && !this._daHH) this.da.lvValve = go(this.da.lvValve, clamp(fwFlow / 6000 + (daSet - this.da.level) * 0.6, 0, 1) * clamp((this.hw.level + 200) / 120, 0, 1), 8, 8, dt);   // 調節弁は全閉から全開まで約 8 秒
+    if (this._daHH) this.da.lvValve = Math.max(0, this.da.lvValve - dt / 8);
     var cpFlow = Math.min(cpCap, this.da.lvValve * 6000);
     var hwSet = this.hw.set == null ? 0 : this.hw.set;
-    if (this.hw.auto) this.hw.valve = clamp((cpFlow - toCond * F) / 600 + (hwSet - this.hw.level) * 0.01, 0, 1);
+    if (this.hw.auto) this.hw.valve = go(this.hw.valve, clamp((cpFlow - toCond * F) / 600 + (hwSet - this.hw.level) * 0.01, 0, 1), 8, 8, dt);
     var cstTot = this.cst[0] + this.cst[1];
     var mkFlow = cstTot > 0.02 ? this.hw.valve * 600 : 0;
     // ホットウェル オーバーフロー弁(自動): 設定 +130 mm を超えると開き、復水貯蔵タンクへ戻す。+100 mm を切ると閉じる
@@ -867,7 +873,7 @@
     var rejFlow = hwO * clamp((this.hw.level - hwSet - 60) * 8, 0, 800);
     this.hw.level += (toCond * F + mkFlow - rejFlow - cpFlow) / 0.2 * dt / 3600;
     this.hw.level = clamp(this.hw.level, -400, 400);
-    if (this.hw.level < -300 && cpN > 0 && !this._byp('cp')) { this.cp.forEach(function (c) { c.run = false; }); ev('復水ポンプ トリップ (ホットウェル 水位 低)'); }
+    if (this.hw.level < -300 && this.cp.some(function (c) { return c.run; }) && !this._byp('cp')) { this.cp.forEach(function (c) { c.run = false; }); ev('復水ポンプ トリップ (ホットウェル 水位 低)'); }
     // ホットウェルが空に近いまま回すと、吸込の水が無くキャビテーションで壊れる
     this.cp.forEach(function (c, k) {
       if (c.run && self.hw.level < -370) { c.cavT = (c.cavT || 0) + dt; if (c.cavT > 20) self.breakEq('cp' + (k + 1), 'キャビテーション'); }
@@ -889,7 +895,7 @@
     this.conductivity = relax(this.conductivity, condTarget, dt, 900);
 
     // -- 脱気器
-    if (this.da.stAuto) this.da.stValve = clamp(this.da.stValve + (daPset - this.da.press) * 0.02 * dt, 0, 1);
+    if (this.da.stAuto && !this._daHH) this.da.stValve = clamp(this.da.stValve + (daPset - this.da.press) * 0.02 * dt, 0, 1);
     if (this._daHH) this.da.stValve = 0;
     var pTarget = Math.max(0.1, Math.min(this.da.stValve * p * 0.2, p) * (1 - 0.25 * VF(this.da.vent || 0)));   // ベント弁を開けると蒸気が逃げて圧力が下がる
     this.da.press = relax(this.da.press, pTarget, dt, 60);
@@ -912,9 +918,9 @@
         if (f.outClosedRun > 32 && !f.dW) { f.dW = true; ev(eqName(id) + ' 締切運転 温度上昇 (出口弁・ミニマムフロー弁 閉)'); }
         if (f.outClosedRun > 90) this.breakEq(id, '過熱 (出口弁 閉)');
       } else { f.outClosedRun = Math.max(0, (f.outClosedRun || 0) - dt * 1.5); if (f.outClosedRun < 2) f.dW = false; }
-      if (f.run && f.inl && f.out && !this.broken[id]) fwEff += VF(f.inP) * VF(f.outP) * this._spdF(id, true);
+      fwEff += VF(f.inP) * VF(f.outP) * this._spdF(id, f.run);   // 止めた後・弁を閉じる途中は、回転と開度に合わせて減る
       // ミニマムフロー弁を通って脱気器へ戻る水 [t/h](1 台 450 t/h = 定格の約 25 %。推定)。水は脱気器へ戻るので、水位には出ない(2026-12-26)
-      f.rec = f.run && f.out && !this.broken[id] && this.da.level > 0.3 ? 450 * VF(f.inP) * VF(f.outP) * this._spdF(id, true) * VF(this.fwMfv ? this.fwMfv.p : 0) * PV().fillF(this.fill) : 0;
+      f.rec = this.da.level > 0.3 ? 450 * VF(f.inP) * VF(f.outP) * this._spdF(id, f.run) * VF(this.fwMfv ? this.fwMfv.p : 0) * PV().fillF(this.fill) : 0;
     }
     // -- 主蒸気管 暖管・前後差圧 ΔP・ウォーターハンマー物理
     if (!this.msWarm) this.msWarm = { warm: 1, pDn: p, dp: 0, hammer: 0, tempC: 285, _hEvt: false };
@@ -957,7 +963,7 @@
 
     // -- ECCS
     var e = this.eccs, eflow = 0;
-    e.p.forEach(function (q, k) { if (q.run) eflow += 0.06 * self._spdF('eccsP' + (k + 1), true) * (q.inP == null ? 1 : VF(q.inP) * VF(q.outP)); });
+    e.p.forEach(function (q, k) { eflow += 0.06 * self._spdF('eccsP' + (k + 1), q.run) * (q.inP == null ? 1 : VF(q.inP) * VF(q.outP)); });
     // 非常用ディーゼル: 起動指令 → 0.5 秒で始動空気弁が開き空気で回す(クランキング)→ 1.25 秒で着火し回り上がる(約 3.5 秒で定格)
     // → 電圧が確立して 10 秒で発電機の遮断器が入り、ここで初めて注水できる(非常用 DG の 10 秒起動。起動の音 dg_start と同じ時間)
     if (e.d.run) {
@@ -968,11 +974,12 @@
       else e.d.rpm = relax(e.d.rpm, e.d.set, dt, 0.7);
       if (!e.d.brk && e.d.ts >= 10 && e.d.rpm > 0.95 * e.d.set) e.d.brk = true;
       // 遠心ポンプ: 定格回転を下回ると揚程が炉の圧力に負けて流量が急に減る(原作)。1,425 rpm(定格の 95%)から 1,200 rpm で 0
-      if (e.d.brk) eflow += 0.05 * Math.min(e.d.rpm, 1500) / 1500 * clamp((e.d.rpm - 1200) / 225, 0, 1);
+      e.d.pf = go(e.d.pf, e.d.brk ? 1 : 0, 3, 3, dt);   // 遮断器が入ってから、注水ポンプが約 3 秒で回り上がる
       // 過回転: 1,700 rpm を 5 秒超えると壊れる(原作「上限を超えると壊れる」)。警報は 1,600 rpm 超
       e.d.ovT = e.d.rpm > 1700 ? (e.d.ovT || 0) + dt : 0;
       if (e.d.ovT > 5) this.breakEq('eccsd', '過回転');
-    } else { e.d.ts = 0; e.d.brk = false; e.d.rpm = relax(e.d.rpm, 0, dt, 8); }
+    } else { e.d.ts = 0; e.d.brk = false; e.d.rpm = relax(e.d.rpm, 0, dt, 8); e.d.pf = go(e.d.pf, 0, 3, 3, dt); }
+    eflow += 0.05 * (e.d.pf || 0) * Math.min(e.d.rpm, 1500) / 1500 * clamp((e.d.rpm - 1200) / 225, 0, 1);
     var lvlInd = sim.drumLevel + sim.swell;
     if (e.vMode === 'auto') {
       var want = (lvlInd < -0.55 || (sim.azActive && lvlInd < -0.3)) ? 1 : (lvlInd > 0 ? 0 : (e.vPos > 0 ? 1 : 0));
@@ -1022,7 +1029,7 @@
     this.sdcFlow = [0, 0];
     for (var k = 0; k < 2; k++) {
       var q = this.sdc[k];
-      if (q.run && q.inl && q.out && !this.broken['sdc' + (k + 1)] && p < 2.0) { var sv = VF(q.inP) * VF(q.outP) * this._spdF('sdc' + (k + 1), true); sdcFrac += 0.012 * sv; this.sdcFlow[k] = 450 * sv; }
+      if (p < 2.0) { var sv = VF(q.inP) * VF(q.outP) * this._spdF('sdc' + (k + 1), q.run); sdcFrac += 0.012 * sv; this.sdcFlow[k] = 450 * sv; }
     }
     this.sdcFrac = sdcFrac;
 
@@ -1143,8 +1150,10 @@
     if (tb.exc == null) tb.exc = excNeed;
     if (tb.avr !== false) tb.exc = relax(tb.exc, tb.rpm > 300 ? excNeed + (tb.brk ? 300 : 0) : 0, dt, 3);
     tb.exc = clamp(tb.exc, 0, 7000);
-    tb.kv = tb.brk ? 20 + clamp((tb.exc - excNeed) / 1000, -2, 2) : clamp(20 * sp * tb.exc / 1500, 0, 30);
-    tb.mvar = tb.brk ? (tb.exc - excNeed) * 0.15 : 0;
+    // 界磁の遅れ: 励磁を動かしても、電圧と無効電力は 1〜2 秒かけて動く (遮断器を開けば無効電力はその場で 0)
+    var kvT = tb.brk ? 20 + clamp((tb.exc - excNeed) / 1000, -2, 2) : clamp(20 * sp * tb.exc / 1500, 0, 30), mvT = (tb.exc - excNeed) * 0.15;
+    tb.kv = tb.kv == null ? kvT : relax(tb.kv, kvT, dt, 1);
+    tb.mvar = tb.brk ? (tb.mvar == null ? mvT : relax(tb.mvar, mvT, dt, 1)) : 0;
     // 界磁喪失 (励磁が必要量の 55% 未満、5 秒) と過励磁 (6500 A 超、10 秒) は発電機の遮断器を開く
     this._excLT = tb.brk && tb.exc < 0.55 * excNeed ? (this._excLT || 0) + dt : 0;
     this._excHT = tb.brk && tb.exc > 6500 ? (this._excHT || 0) + dt : 0;
@@ -1160,17 +1169,17 @@
     if (tb.brk) tb.phase = 0;
 
     // -- 復水器
-    var cwN = 0, cwEff = 0; this.cw.forEach(function (c, k) { if (c.run && !self.broken['cw' + (k + 1)]) { var wv = Math.min(1, self.valvePos('wo' + k) / 0.3); if (wv > 0.1) cwN++; cwEff += self._spdF('cw' + (k + 1), true) * wv; } });
+    var cwN = 0, cwEff = 0; this.cw.forEach(function (c, k) { var wv = Math.min(1, self.valvePos('wo' + k) / 0.3); if (c.run && !self.broken['cw' + (k + 1)] && wv > 0.1) cwN++; cwEff += self._spdF('cw' + (k + 1), c.run) * wv; });
     // 循環水ポンプが 1 台でも止まると、負荷 60% 超ではタービン トリップ(→ 自動 AZ)。原作の「循環水 1 台喪失で TG トリップ+AZ」
     if (cwN < (this.cwN || 0) && tb.brk && !sim.turbineTripped && sim.electricMW > 600) { sim.tripTurbine(); ev('タービン トリップ (循環水 ポンプ 停止)'); }
     var cd = this.cond;
     var vbLeak = VF(cd.vbP == null ? (cd.vbOpen ? 1 : 0) : cd.vbP); // 真空破壊弁の開き具合で空気が入る
     // 蒸気噴射式の空気抽出器とグランド蒸気は所内蒸気で動く。受入弁が閉だと抽出器は空気を引けず、軸封も効かない
-    var auxOk = tb.auxSt !== false;
+    var auxOk = tb.auxSt !== false; tb.auxF = tb.auxSt == null ? 1 : RF(tb, 'auxSt');
     var ejOk = cd.vp && auxOk && !this.broken.vp, glOk = tb.gland && auxOk;
     // vacMax = 蒸気の凝縮で決まる真空。空気の漏れ込みは下で別に引く
     var vacMax = this.broken.disk ? 0 : 97 * (1 - vbLeak);
-    vacMax -= toCond * (cwEff >= 1.8 ? 3 : (cwEff >= 0.5 ? 18 : 120));
+    vacMax -= toCond * (cwEff >= 1 ? 18 - 15 * Math.min(1, (cwEff - 1) / 0.9) : 18 + 102 * (1 - cwEff));   // 循環水の量に合わせて連続に変わる
     // ホットウェル 水位 高: 細管が水に浸かって凝縮しなくなる(原作)。+200 mm から浸かり始め、+350 mm で凝縮が止まる
     var hwSub = clamp((this.hw.level - 200) / 150, 0, 1);
     if (hwSub > 0) vacMax -= hwSub * (40 + 60 * Math.min(1, toCond * 5));
@@ -1211,6 +1220,7 @@
     h.rad = relax(h.rad, radT, dt, 60);
 
     // -- カバーガス・黒鉛の温度
+    if (this.cg.heSet != null) this.cg.he += clamp(this.cg.heSet - this.cg.he, -0.02 * dt, 0.02 * dt);   // 充てん・放出の弁で少しずつ
     var g = this.cg, gOn = g.run && !this.broken.cg;
     var tgrT = Math.max(sim.coolantTempC || 30, 30) + Math.max(0, sim.thermalFrac || 0) * 380 * (1.25 - 0.5 * g.he) * (gOn ? 1 : 1.15);
     g.tgr = relax(g.tgr, tgrT, dt, 1800);
@@ -1250,7 +1260,7 @@
     x.dumpManual = this.dump.auto ? null : this.dump.man;
     x.genOnline = tb.brk;
     x.turbineValveMax = tb.main ? 1 : 0.12;
-    x.elecEff = clamp((this.cond.vac - 55) / 40, 0, 1) * (tb.drainOpen && tb.brk ? 0.97 : 1);
+    x.elecEff = clamp((this.cond.vac - 55) / 40, 0, 1) * (1 - 0.03 * (tb.brk ? RF(tb, 'drainOpen') : 0));
     x.autoScram = this.rx.ascram;
     x.rodBlockByp = this._byp('rodblk');
     // 原作: タービンを復帰していないと、原子炉出力 2% を超えて上げられない(引抜阻止)
@@ -1296,7 +1306,7 @@
         if (!m.flowArmed) continue;
         armed++;
         // 1 台の流量 (定格 1 台分 = 8000 m3/h が 1)。弁で絞られた分は loopEff の内訳で配る
-        var e1 = (m.inl && m.out && !this.broken['mcp' + (i + 1)]) ? VF(m.inP) * VF(m.outP) * this._degMul(i) : 0;
+        var e1 = VF(m.inP) * VF(m.outP) * this._degMul(i) * this._spdF('mcp' + (i + 1), true);
         var q1 = loopEff[L] > 0 ? this.loopFlow[L] * e1 / loopEff[L] : 0;
         m.q1 = q1;
         m.lowT = q1 < 0.625 ? (m.lowT || 0) + dt : 0;
@@ -1601,8 +1611,8 @@
         this.money.regen += PRICE.regen; this.money.bal -= PRICE.regen; return true;
       case 'cg-start': this.cg.run = true; return true;
       case 'cg-stop': this.cg.run = false; return true;
-      case 'cg-he-plus': this.cg.he = Math.round(clamp(this.cg.he + 0.05, 0.3, 0.9) * 100) / 100; return true;
-      case 'cg-he-minus': this.cg.he = Math.round(clamp(this.cg.he - 0.05, 0.3, 0.9) * 100) / 100; return true;
+      case 'cg-he-plus': this.cg.heSet = Math.round(clamp((this.cg.heSet == null ? this.cg.he : this.cg.heSet) + 0.05, 0.3, 0.9) * 100) / 100; return true;
+      case 'cg-he-minus': this.cg.heSet = Math.round(clamp((this.cg.heSet == null ? this.cg.he : this.cg.heSet) - 0.05, 0.3, 0.9) * 100) / 100; return true;
       case 'rzm-extract':
         if (this.rzm.st !== 'connected') return '接続していない';
         if (this.cells[this.rzm.ch].b < 0) return 'このチャンネルは空';

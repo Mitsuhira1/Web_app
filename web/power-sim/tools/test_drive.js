@@ -56,10 +56,17 @@ Object.keys(PL).filter(k => !only.length || only.includes(k)).forEach(k => {
 // 途中の計算そのもの(道具だけで): 位置は 1 刻みで決まった量しか動かない・85% まで「止まっている」と見せる・押し直しても続きから動く
 {
   let seen = []; const o = { run: false, t: 0 }, L = [{ k: 'x', r: b => [b, 'run'], kind: 'm', t: 10 }];
-  const st = dt => { const T = DR.begin(o, L); seen.push(o.run); o.t += dt; DR.end(o, L, T, dt); };
-  st(0.1); o.run = true; for (let i = 0; i < 80; i++) st(0.1); ok(!seen.some(x => x), '8 秒(80%)まで、計算には停止に見える'); for (let i = 0; i < 8; i++) st(0.1); ok(seen[seen.length - 1] === true, '85% を過ぎると計算でも運転になる');
-  o.run = false; st(0.1); ok(seen[seen.length - 1] === false, '止めたらすぐ流れが切れる'); o.run = true; st(0.1); ok(DR.look(o, L[0])[1] === true && o.run === true, '押し直すと、続きから回り上がる');
+  let fr = 0; const st = dt => { const T = DR.begin(o, L); seen.push(o.run); fr = DR.f(o, 'run'); o.t += dt; DR.end(o, L, T, dt); };
+  st(0.1); o.run = true; const F = []; for (let i = 0; i < 100; i++) { st(0.1); F.push(fr); } ok(F[0] < 0.1 && F[40] > 0.05 && F[40] < 0.95 && F[99] > 0.95 && F.every((v, i) => !i || v >= F[i - 1] - 1e-9 && v - F[i - 1] < 0.1), '計算が使う割合は、回転に合わせて 0 から 1 まで途切れずに増える'); for (let i = 0; i < 8; i++) st(0.1); ok(seen[seen.length - 1] === true, '回り上がると計算でも運転になる');
+  o.run = false; st(0.1); ok(fr > 0.8, '止めてすぐは、惰性で流れが残る'); { const G = []; for (let i = 0; i < 600; i++) { st(0.1); G.push(fr); } ok(G.every((v, i) => !i || v <= G[i - 1] + 1e-9 && G[i - 1] - v < 0.1) && G[599] < 0.02, '止めた後は、少しずつ 0 まで減る'); } o.run = true; st(0.1); ok(DR.look(o, L[0])[1] === true && o.run === true, '押し直すと、続きから回り上がる');
   o.run = false; st(0.1); o.run = true; o.run = false; o.run = true; o.run = false; st(0.1); ok(o.run === false, '同じ刻みの間に何度押しても、最後の指令だけが残る');
+  // マルチ: ホストの途中の割合が、参加者の画面の圧力・流量にも出る。おかしな値は捨てる
+  const host = { t: 0, lube: { run: false } }, guest = { t: 0, lube: { run: true } }; DR.wrap(host); DR.wrap(guest);
+  const hs = () => { const T = DR.begin(host, DR.DEV.m710); host.t += 0.1; DR.end(host, DR.DEV.m710, T, 0.1); };
+  hs(); host.lube.run = true; for (let i = 0; i < 10; i++) hs();
+  const hv = DR.fr(host).lube, pk = JSON.parse(JSON.stringify(DR.packF())); ok(hv > 0.05 && hv < 0.95 && pk.m710.lube === hv, 'ホストの途中の割合が送る物に入る ' + hv);
+  ok(DR.fr(guest).lube === 1, '参加者: 届く前は指令のまま'); DR.remote('', 0); DR.remoteF(pk); ok(DR.fr(guest).lube === hv, '参加者の画面にホストの途中の割合が出る');
+  DR.remoteF({ m710: { lube: 'x', ehc: 9 } }); ok(DR.fr(guest).lube === 1, 'おかしな割合は使わない'); DR.remoteF('x'); DR.remote(null); DR.remoteF(null);
   console.log('道具の計算 済み');
 }
 console.log(ng ? 'NG ' + ng + ' 件' : 'すべて ok'); process.exit(ng ? 1 : 0);

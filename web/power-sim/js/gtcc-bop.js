@@ -14,6 +14,9 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
 
   var C = global.PPBopCommon || (typeof require === 'function' ? require('./bop-common.js') : null);
   if (!C) throw new Error('gtcc-bop.js requires bop-common.js (PPBopCommon)');
@@ -211,23 +214,22 @@
     // 1. 吸気フォギング / 着氷防止 → コアエンジン setAmbient へ実温度を反映!
     var effAmbT = gt.baseAmbTempC;
     var effRH = gt.baseAmbRH;
-    if (gt.foggingOn && effAmbT > 12) {
+    var fogF = RF(gt, 'foggingOn'), iceF = RF(gt, 'antiIceOn'), tcaF = RF(gt, 'tcaOn');
+    if (fogF > 0 && effAmbT > 12) {
       // 湿球温度差の約70%だけ冷却 (例: 30℃ RH60% → 約24℃, 15℃ → 約12.5℃)
       var wetDrop = Math.max(0, (1 - effRH) * 18) * 0.72;
-      effAmbT = Math.max(10, effAmbT - wetDrop);
-      effRH = Math.min(0.95, effRH + 0.25);
+      effAmbT = Math.max(10, effAmbT - wetDrop * fogF);
+      effRH = Math.min(0.95, effRH + 0.25 * fogF);
     }
-    if (gt.antiIceOn) {
-      effAmbT += 6.5; // 圧縮機抽気加熱による着氷防止
-    }
+    effAmbT += 6.5 * iceF; // 圧縮機抽気加熱による着氷防止
     sim.setAmbient(effAmbT, 101.325, effRH);
 
     // オンライン水洗浄タイマー
     if (gt.onlineWashTimer > 0) {
       gt.onlineWashTimer = Math.max(0, gt.onlineWashTimer - dt);
-      gt.compFoulingPct = Math.max(0.5, gt.compFoulingPct - 0.04 * dt);
+      gt.compFoulingPct = Math.max(Math.min(0.5, gt.compFoulingPct), gt.compFoulingPct - 0.04 * dt);
     } else if (sim.ignited) {
-      gt.compFoulingPct = clamp(gt.compFoulingPct + 0.08 * hr, 0.5, 12);
+      gt.compFoulingPct = clamp(gt.compFoulingPct + 0.08 * hr, 0.2, 12);
     }
 
     // 2. コアエンジン step (昇速の設定・クラッチの切替・煙突のダンパを渡す)
@@ -243,6 +245,10 @@
 
     // 3. 吸気差圧・着氷・サージ余裕・DLN 燃焼器・TCA 冷却・1段動翼温度/EOH
     var icingRisk = (gt.baseAmbTempC < 5 && gt.baseAmbRH > 0.65 && !gt.antiIceOn && st.airFlowKgS > 100);
+    if (gt.pulseS > 0) {   // 1 列ずつ順に空気を吹き、ほこりを落としていく
+      gt.filterFouling = Math.max(Math.min(gt.filterFouling, 0.03), gt.filterFouling - Math.max(0.005, gt.filterFouling / Math.max(gt.pulseS, 1)) * Math.min(dt, gt.pulseS));
+      gt.pulseS = Math.max(0, gt.pulseS - dt); if (gt.pulseS === 0) this._maint.pushMsg('吸気フィルタ パルス逆洗清掃完了', this.t);
+    }
     gt.filterFouling = clamp(gt.filterFouling + (st.airFlowKgS > 50 ? (0.015 + (icingRisk ? 0.8 : 0)) : 0) * hr, 0.02, 1.0);
     gt.inletDpKPa = clamp(0.05 + (st.airFlowKgS / 975) * (0.40 + gt.filterFouling * 2.2) + (broken.inletf ? 1.8 : 0) + (st.inletDpKPa || 0), 0.02, 4.5);   // st.inletDpKPa は故障 (目詰まり) の分
     sim.filterDpKPa = Math.max(0, st.airFlowKgS / 975 * (gt.filterFouling - 0.05) * 2.2) + (broken.inletf ? 1.8 : 0);   // きれいなフィルタより増えた分は、圧縮機の入口の圧力を下げる
@@ -281,11 +287,11 @@
     }
 
     // TCA 冷却空気冷却器 & 1段動翼メタル温度・EOH
-    var ccwOn = aux.ccw.filter(function (c) { return c.run; }).length - (broken.ccw ? 1 : 0);
+    var ccwOn = RFN(aux.ccw) - (broken.ccw ? 1 : 0);
     ccwOn = Math.max(0, ccwOn);
-    aux.ccwTempC = clamp(relax(aux.ccwTempC, ccwOn > 0 ? (24 + loadF * 9 / ccwOn) : 65, dt, 40), 18, 85);
-    var tcaOk = gt.tcaOn && !broken.tca && ccwOn > 0;
-    gt.tcaOutTempC = clamp(relax(gt.tcaOutTempC, st.ignited ? (tcaOk ? 205 : 445) : 25, dt, 22), 20, 520);
+    aux.ccwTempC = clamp(relax(aux.ccwTempC, ccwOn > 0.02 ? Math.min(65, 24 + loadF * 9 / ccwOn) : 65, dt, 40), 18, 85);
+    if (broken.tca) tcaF = 0; tcaF *= Math.min(1, ccwOn);
+    gt.tcaOutTempC = clamp(relax(gt.tcaOutTempC, st.ignited ? (445 - 240 * tcaF) : 25, dt, 22), 20, 520);
     var bldTgt = st.ignited ? clamp(380 + (st.titC - 800) * 0.56 + (gt.tcaOutTempC - 205) * 0.54 + (gt.dlnMode === 'diffusion' ? 28 : 0), 25, 1120) : 25;
     gt.bladeTempC = clamp(relax(gt.bladeTempC, bldTgt, dt, 14), 25, 1120);
     if (st.ignited) {
@@ -300,21 +306,21 @@
     // 4. 3圧 HRSG (HP/IP/LP ドラム水位・蒸気温度) & SCR 脱硝
     hrS.hpTempC = st.hpSteamTempC;
     hrS.rhTempC = clamp(relax(hrS.rhTempC, st.ignited ? Math.min(600, st.exhaustTempC - 48) : (hrS.stackDamperOpen ? 25 : Math.max(120, hrS.rhTempC * 0.999)), dt, 35), 25, 620);
-    var bfpOn = this.bfp.filter(function (b) { return b.run; }).length - (broken.bfp ? 1 : 0);
-    hrS.ipLevelMm = clamp(relax(hrS.ipLevelMm, bfpOn > 0 ? 0 : -220, dt, 25), -350, 350);
-    hrS.lpLevelMm = clamp(relax(hrS.lpLevelMm, bfpOn > 0 ? 0 : -180, dt, 25), -350, 350);
+    var bfpOn = clamp(RFN(this.bfp) - (broken.bfp ? 1 : 0), 0, 1);   // 1 台で全量を送れる
+    hrS.ipLevelMm = clamp(relax(hrS.ipLevelMm, -220 * (1 - bfpOn), dt, 25), -350, 350);
+    hrS.lpLevelMm = clamp(relax(hrS.lpLevelMm, -180 * (1 - bfpOn), dt, 25), -350, 350);
 
     // HRSG SCR 脱硝 (ガスタービン低NOx規制 <= 10 ppm)
     var noxBase = !st.ignited ? 0 : (gt.dlnMode === 'premix' ? 22 : (gt.dlnMode === 'pilot_main' ? 42 : 75));
-    hrS.scr.noxInPpm = clamp(noxBase * (0.6 + 0.4 * loadF), 0, 120);
+    hrS.scr.noxInPpm = clamp(relax(hrS.scr.noxInPpm, noxBase * (0.6 + 0.4 * loadF), dt, 4), 0, 120);   // 燃料の系統の切替は数秒かかる
     if (hrS.scr.nh3Auto) {
-      hrS.scr.nh3ValvePct = st.ignited && st.exhaustTempC > 260 ? clamp(hrS.scr.noxInPpm * 2.4, 0, 100) : 0;
+      hrS.scr.nh3ValvePct = clamp(relax(hrS.scr.nh3ValvePct, st.ignited && st.exhaustTempC > 260 ? clamp(hrS.scr.noxInPpm * 2.4, 0, 100) : 0, dt, 3), 0, 100);
     }
     var scrEff = (!broken.scr && st.exhaustTempC > 260) ? clamp(Math.min(hrS.scr.nh3ValvePct / Math.max(hrS.scr.noxInPpm * 2.4, 1), 1.05) * 0.85, 0, 0.92) : 0.05;
     hrS.scr.noxOutPpm = clamp(relax(hrS.scr.noxOutPpm, hrS.scr.noxInPpm * (1 - scrEff), dt, 10), 0, 120);
     var coTgt = !st.ignited ? 0 : (loadF < 0.45 ? (5 + (0.45 - loadF) * 65) : 5.2);
     hrS.scr.coPpm = clamp(relax(hrS.scr.coPpm, coTgt, dt, 12), 0, 150);
-    hrS.scr.nh3SlipPpm = st.ignited ? clamp(Math.max(0, hrS.scr.nh3ValvePct - hrS.scr.noxInPpm * 2.3) * 0.25, 0, 20) : 0;
+    hrS.scr.nh3SlipPpm = clamp(relax(hrS.scr.nh3SlipPpm || 0, st.airFlowKgS > 50 ? clamp(Math.max(0, hrS.scr.nh3ValvePct - hrS.scr.noxInPpm * 2.3) * 0.25, 0, 20) : 0, dt, 5), 0, 20);
 
     // 5. 復水・復水器真空 (コアエンジン setCoolingWater へ連動)
     var stmTph = (st.hpSteamFlowKgS + st.ipSteamFlowKgS + st.lpSteamFlowKgS) * 3.6;
@@ -344,7 +350,7 @@
       sim.tripST();
       this._maint.pushMsg('復水器真空低 (<65 kPa): ST 保護トリップ', this.t);
     }
-    sim.hrsgFeedCapKgS = bfpOn > 0 ? fcOut.cpCapTph / 3.6 : 0;   // 給水ポンプは 1 台で全量を送れる (100% × 2 台)。復水ポンプが送れる量より多くは送れない
+    sim.hrsgFeedCapKgS = bfpOn * fcOut.cpCapTph / 3.6;   // 給水ポンプは 1 台で全量を送れる (100% × 2 台)。復水ポンプが送れる量より多くは送れない
 
     // 蒸気タービンの制御油・低真空の運転・ドラムの空焚き
     sim.stOilOk = !!tb.ehc;
@@ -411,10 +417,10 @@
     if (aux.edg.run) {
       aux.edg.rpm = clamp(aux.edg.rpm + dt * 150, 0, 1500);
       aux.edg.brk = aux.edg.rpm >= 1470;
-      aux.edg.loadPct = aux.edg.brk ? (aux.loopLost ? 65 : 10) : 0;
+      aux.edg.loadPct = aux.edg.brk ? relax(aux.edg.loadPct, aux.loopLost ? 65 : 10, dt, 1.5) : 0;
     } else {
       aux.edg.rpm = Math.max(0, aux.edg.rpm - dt * 180);
-      aux.edg.brk = false; aux.edg.loadPct = 0;
+      aux.edg.brk = false; aux.edg.loadPct = Math.max(0, aux.edg.loadPct - 20 * dt);
     }
     sim.acLost = !!(aux.loopLost && !aux.edg.brk);
 
@@ -471,7 +477,7 @@
     if (name === 'fog-off') { gt.foggingOn = false; return true; }
     if (name === 'anti-ice-on') { gt.antiIceOn = true; return true; }
     if (name === 'anti-ice-off') { gt.antiIceOn = false; return true; }
-    if (name === 'pulse-clean') { gt.filterFouling = 0.03; pushMsg('吸気フィルタ パルス逆洗清掃完了'); return true; }
+    if (name === 'pulse-clean') { gt.pulseS = 60; return true; }   // 約 1 分で終わると知らせが出る
     if (name === 'comp-wash-on') { gt.onlineWashTimer = 120; pushMsg('圧縮機オンライン水洗浄開始 (120s)'); return true; }
     if (name === 'comp-wash-off') {
       if (sim.ignited || sim.speedFrac > 0.1) return 'オフライン洗浄は停止中のみ実施可';
@@ -487,8 +493,8 @@
     if (name === 'dln-auto') { gt.dlnAuto = true; return true; }
     if ((m = /^dln-(diffusion|pilot_main|premix)$/.exec(name))) { gt.dlnAuto = false; gt.dlnMode = m[1]; return true; }
     if (name === 'igv-auto') { sim.setIGVAuto(); return true; }
-    if (name === 'igv-up') { sim.setIGV(clamp(sim.igvFrac + 0.05, 0.25, 1.0)); return true; }
-    if (name === 'igv-dn') { sim.setIGV(clamp(sim.igvFrac - 0.05, 0.25, 1.0)); return true; }
+    if (name === 'igv-up') { sim.igvStep(0.05); return true; }
+    if (name === 'igv-dn') { sim.igvStep(-0.05); return true; }
     if ((m = /^amb-temp-(-?\d+)$/.exec(name))) { gt.baseAmbTempC = clamp(+m[1], -10, 45); return true; }
 
     // GT/ST コア操作
@@ -549,6 +555,7 @@
     // ST 補機 (潤滑油・EHC・ドレン・補助蒸気・グランド・ターニング・保持回転数・昇速率・励磁)
     if (name !== 'tg-reset' && name !== 'tg-trip') {
       var tbr = this._tb.act(name, {
+        stFree: !this.sim.stCoupled,   // ST は SSS クラッチがつながるまで発電機と別に回るので、GT の並列中でも保持回転数を選べる
         bypHold: this._bypFlag('hold'), bypSync: this._bypFlag('sync'),
         pushMsg: pushMsg, simT: this.t
       });
@@ -598,6 +605,7 @@
     var alms = this.collectAlarms(st);
     var fc = this._fc.state;
     return {
+      fr: global.PPDrive ? global.PPDrive.fr(this) : {},   // 機器ごとの回転・開きの割合(画面の圧力・流量)
       t: this.t, icId: this.icId, core: st,
       gt: this.gt, hrsg: this.hrsg,
       dw: fc.dw, cst: fc.cst, mu: fc.mu, hw: fc.hw, cp: fc.cp, cpFlowTph: fc.cpFlowTph,

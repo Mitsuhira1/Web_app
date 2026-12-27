@@ -14,6 +14,11 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
+  // 指令 g へ、上がり u 秒・下がり w 秒(0⇔1)で動く。ポンプの回り上がり・惰性と、弁の開閉に使う
+  function go(x, g, u, w, h) { return x == null ? g : x + clamp(g - x, -h / w, h / u); }
   var HP = typeof module !== 'undefined' && module.exports ? require('./holdpoint.js') : global.PPSHold;   // 起動の保持点
   var PPV = global.PPValves || (typeof require === 'function' ? require('./pipe-valves.js') : null);
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -214,7 +219,7 @@
     this.scram = false; this.azReason = null; this.trips = []; this.pz1 = false; this._event('AZ_RESET', 'АЗ 復帰');
   };
   Simulator.prototype.doUPZ = function (why) {                  // УПЗ: 第 7 群を落として一気に約 50% へ (推定)
-    if (this.upz || this.scram) return; this.upz = true; this.rod[6] = 0; this.rodTarget[6] = 0;
+    if (this.upz || this.scram) return; this.upz = true; this.upzDrop = true; this.rodTarget[6] = 0;   // 第 7 群が自重で落ちる
     this.powerSet = Math.min(this.powerSet, 0.5); this.powerTarget = Math.min(this.powerTarget, 0.5); if (this.armMode === 'T') this.armMode = 'N';
     this._event('UPZ', 'УПЗ 作動: 第 7 群 落下 (' + why + ')');
   };
@@ -269,7 +274,7 @@
   Simulator.prototype.tgTrip = function (why) {
     if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.brk = false;
     this._event('TG_TRIP', 'タービントリップ' + (why ? ' (' + why + ')' : ''));
-    if (this.bruKAuto && this.vacuum > 75) this.bruK = Math.max(this.bruK, 0.5);
+    if (this.bruKAuto && this.vacuum > 75) this.bruKQ = 0.5;   // 急開 (約 1 秒)
     if (!this.scram && this.n > 0.5) this.doUPZ('タービントリップ');
     if (this.armMode === 'T') this.armMode = 'N';
   };
@@ -325,6 +330,7 @@
     if (this.pz2) for (i = 0; i < 12; i++) if (this.rodTarget[i] > this.rod[i]) this.rodTarget[i] = this.rod[i];
     for (i = 0; i < 12; i++) {
       if (this.scram) { this.rod[i] = Math.max(0, this.rod[i] - h / 3.5); continue; }   // 落下 約 3.5 s (推定)
+      if (i === 6 && this.upzDrop) { this.rod[6] = Math.max(0, this.rod[6] - h / 3.5); if (this.rod[6] === 0) this.upzDrop = false; continue; }
       this.rod[i] += clamp(this.rodTarget[i] - this.rod[i], -this.rodSpeed * h, this.rodSpeed * h);
     }
     // --- ホウ素 (補給水系 ТК: ホウ酸注入弁 borV・純水希釈弁 dilV 連動)
@@ -377,7 +383,7 @@
       if (this.pv.rhrOut && this.pv.rhrOut.t !== 0) this.pv.rhrOut.t = 0;
     }
     var nat = 0.05 * Math.sqrt(clamp((this.tOut - this.tIn) / 30, 0, 4));
-    this.flowFrac = Math.max(flow, this.rhrOn && rhrF > 0.05 ? 0.03 * rhrF : 0, nat);
+    this.flowFrac = Math.max(flow, 0.03 * RF(this, 'rhrOn') * rhrF, nat);
     var cp = 5.7, mdot = this.flowFrac * d.flow;                                         // 15.7 MPa 310 ℃ 付近 kJ/kgK
     var G = d.thermalMW / 620;
     var qFC = G * (this.tFuel - this.tCool);
@@ -400,7 +406,7 @@
     }
     var Cloop = 230e3 * cp / 1e3;
     // 余熱除去: RHR 入口/出口弁開で熱交換する
-    var rhrQ = this.rhrOn ? Math.max(0, Math.min(1.5 * (this.tIn - 50), P + 11)) * rhrF : 0;
+    var rhrQ = RF(this, 'rhrOn') * Math.max(0, Math.min(1.5 * (this.tIn - 50), P + 11)) * rhrF;
     var qPump = 0; for (i = 0; i < 4; i++) qPump += 5 * Math.pow(this.pumpRpm[i] / d.pumpRpmRated, 3);   // ГЦН の入熱 1 台 約 5 MW (推定)。冷態からの昇温はこの熱で行う
     this.qPump = qPump;
     this.tIn += ((mdot * cp * (this.tOut - this.tIn)) / 1e3 - qSG - rhrQ + qPump + (this.n < 0.001 && nOn === 0 ? 0 : 0)) / Cloop * h + (qFC - (qFC)) * 0;
@@ -479,11 +485,14 @@
           });
         })(this, i, fRun);
       }
-      if (fRun) fwpEffN += (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
+      // 台ごとの回転 (数えて i 番目の台の割合)。送れる量はこれに合わせる。破損した台も惰性で止まる
+      if (!this.fwF) this.fwF = [null, null, null];
+      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : clamp(RF(this, 'feedPumps') - i, 0, 1), 1, 12, h);
+      if (this.fwF[i] > 0) fwpEffN += this.fwF[i] * (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
     if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.50 * (fwpEffN - 1) : 1.05 + 0.35 * (fwpEffN - 2)));
-    var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1) + (this.auxFeed ? 0.06 : 0);
+    var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1) + 0.06 * RF(this, 'auxFeed');
     var hfg = 1505, steamGen = 0;
     this._ff = this._ff || [0, 0, 0, 0];
     for (i = 0; i < 4; i++) {
@@ -503,7 +512,8 @@
     var gvFlow = this.gv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msOpen;
     if (this.bruKAuto) { var over = this.vacuum > 75 ? this.steamP - (this.brk ? d.steamP + 0.3 : d.steamP + 0.1) : -2;
       this.bruK = clamp(this.bruK + over * 0.5 * h, 0, 1); }
-    var bruKFlow = this.bruK * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * (this.vacuum > 70 ? 1 : 0) * msOpen;
+    if (this.bruKQ > 0) { this.bruK = Math.max(this.bruK, Math.min(this.bruKQ, this.bruK + 0.5 * h)); if (this.bruK >= this.bruKQ || !this.bruKAuto) this.bruKQ = 0; }
+    var bruKFlow = this.bruK * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * clamp((this.vacuum - 68) / 4, 0, 1) * msOpen;
     var nOpen = this.msiv.filter(Boolean).length, bruAFlow = 0, svFlow = 0, outI = [0, 0, 0, 0];
     var spotF = this.pvF ? this.pvF('spotV') : 1;
     this.spotFlow += ((this.spot ? 0.02 * d.steamFlowRated * clamp(this.steamP / 3, 0, 1) * spotF : 0) - this.spotFlow) * Math.min(1, h / 120);   // СПОТ: 自然循環で約 2% (推定)
@@ -570,7 +580,7 @@
     var cwF = this.pvF ? this._cwOpen() : 1;
     var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
     if (this.cwOn && !vbOpen && cwF > 0.05) {
-      var cwEff = (ax ? (ax.cwN || 4) / 4 : 1) * cwF;
+      var cwEff = (ax ? (ax.cwN == null ? 4 : ax.cwN) / 4 : 1) * cwF;
       vT = ax ? clamp(97.2 - clamp(this.condFlow / d.steamFlowRated, 0, 1.3) * 2.2 / Math.max(cwEff, 0.35), 72, 97.5) - ax.airKPa : 96 * clamp(cwF * 1.1, 0.5, 1);
     }
     this.vacuum = clamp(this.vacuum + (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 12 : (vT < this.vacuum && ax && ax.airKPa > 20 ? 15 : 60))), 0, 98);

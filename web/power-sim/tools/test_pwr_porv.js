@@ -13,7 +13,7 @@ let bad;
 { // 水位の上昇にだまされて安全注入を止める
   let l0; bad = run(3600, (t, s) => { if (s.siCmd && t > 300) s.stopSafety('si'); if (t === 600) l0 = s.pressurizerLevelFrac; });
   const g = bad.getState(); ok(g.rcsVoidM3 > 40 && Math.abs(g.subcoolK) < 1, '安全注入を止めると一次系が沸騰する (蒸気 ' + g.rcsVoidM3.toFixed(0) + ' m3)');
-  ok(g.pressurizerLevelFrac > l0 + 0.2 && g.rvLevelPct < 97, '水が減っているのに加圧器の水位は上がる ' + (l0 * 100).toFixed(0) + ' → ' + (g.pressurizerLevelFrac * 100).toFixed(0) + ' %、容器 ' + g.rvLevelPct.toFixed(0) + ' %');
+  ok(g.pressurizerLevelFrac > l0 + 0.18 && g.rvLevelPct < 97, '水が減っているのに加圧器の水位は上がる ' + (l0 * 100).toFixed(0) + ' → ' + (g.pressurizerLevelFrac * 100).toFixed(0) + ' %、容器 ' + g.rvLevelPct.toFixed(0) + ' %');
 }
 { // そこから元弁を閉じて安全注入を入れ直す
   bad.valveCmd('porvB1', false); bad.startSafety('si'); let t = 0; while (t < 5400 && !(bad.rcsVoidM3 === 0 && bad.subcoolK > 20)) { bad.step(0.5); t += 0.5; }

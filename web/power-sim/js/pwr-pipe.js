@@ -336,13 +336,13 @@
       V.afwTs = v("afwTs");
       var tdOn = !!st.afwOn && !st.afwTsWet && F("afwTs") > 0.3 && st.sgPressureMPa > 0.5;
       S.afp1 = { on: !!er[0] && afw > 0 }; S.afp2 = { on: !!er[1] && afw > 0 }; S.tdp = { on: tdOn, blink: !!st.afwOn && sim.pvGo("afwTs") != null };
-      var apW = [S.afp1.on ? 1 : 0, S.afp2.on ? 1 : 0, S.tdp.on ? 2 : 0], apS = apW[0] + apW[1] + apW[2];
-      for (k = 0; k < 3; k++) { var qk = apS > 0 ? afw * apW[k] / apS : 0; D["ap" + k] = f0(cl(qk, 0, 999)); Mm["ap" + k] = cl(qk / 250, 0, 1); }
+      var af = sim.afwF, apW = af ? [af[0] || 0, af[1] || 0, 2 * (af[2] || 0)] : [S.afp1.on ? 1 : 0, S.afp2.on ? 1 : 0, S.tdp.on ? 2 : 0], apS = apW[0] + apW[1] + apW[2];
+      for (k = 0; k < 3; k++) { var qk = apS > 1e-3 ? afw * apW[k] / apS : 0; D["ap" + k] = f0(cl(qk, 0, 999)); Mm["ap" + k] = cl(qk / 250, 0, 1); }
       var cstPct = st.cstFrac != null ? st.cstFrac * 100 : (bop && bop.cst ? bop.cst[0] * 100 : 98);
       D.cstL = f0(cl(cstPct, 0, 100)); Mm.cstL = cl(cstPct / 100, 0, 1);
       // 主給水
       var fwt = Math.max(0, st.feedFlowFrac * Rt), mfw = Math.max(0, fwt - afw), run = st.mfwRun || [true, true], e = [0, 0];
-      for (k = 0; k < 2; k++) { e[k] = run[k] ? F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)) : 0; V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); V["mfv" + (k + 1)] = v("mfv" + (k + 1)); }
+      for (k = 0; k < 2; k++) { e[k] = (sim.mfwF && sim.mfwF[k] != null ? sim.mfwF[k] : +!!run[k]) * F("fwpS" + (k + 1)) * F("fwpD" + (k + 1)); V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1)); V["mfv" + (k + 1)] = v("mfv" + (k + 1)); }
       var es = e[0] + e[1];
       for (k = 0; k < 2; k++) {
         S["fwp" + (k + 1)] = { on: !!(st.mfwRun ? st.mfwRun[k] : es > 0 && mfw * e[k] / es > 1) };

@@ -19,6 +19,9 @@
  */
 (function (global) {
   'use strict';
+  /* 起動・停止の途中の割合 0〜1 (js/drive.js)。流量・熱は「運転 ? 量 : 0」でなく、これを掛ける (一瞬で変わらない) */
+  function RF(o, k) { var D = globalThis.PPDrive; return D && D.f ? D.f(o, k) : +(o[k] || 0); }
+  function RFN(a, w) { return a.reduce(function (n, x, i) { return n + RF(x, 'run') * (w ? w(x, i) : 1); }, 0); }   // 台数の代わり。w は 1 台ごとの重み (弁の開度など)
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
@@ -235,8 +238,9 @@
     var P = PLANT, src = this.mode === 'pump' ? this.lowerVolumeM3 + LOWER_DEAD : this.upperVolumeM3;
     return VF(this.gatePos) * clamp(src / P.usableVolumeM3 / 0.004, 0, 1);
   };
+  HydroSim.prototype._uFr = function (k) { return this.uF ? this.uF[k] : +!!this.uRun[k]; };   // 1 台ごとのガイドベーンの開き。運転中に 1 台だけ入れる・止める時は約 8 秒かけて変わる
   HydroSim.prototype._uOn = function () {
-    var s = 0; for (var k = 0; k < PLANT.units; k++) if (this.uRun[k]) s += this._uWater(k) * this._uWeight(k);
+    var s = 0; for (var k = 0; k < PLANT.units; k++) s += this._uFr(k) * this._uWater(k) * this._uWeight(k);
     return s * this._srcF();
   };
   HydroSim.prototype._grossHead = function () {
@@ -425,7 +429,7 @@
     var v0 = qPerPenstock / P.penstockAreaM2;
     this.surgeAmpM = maxSurgeHead(v0, closureTimeS, P.penstockLengthM, P.waveSpeedMs);
     this.surgePeakM = this.surgeAmpM;
-    this.surgeT = 0;
+    this.surgeT = 0; this.surgeTc = closureTimeS;
     this._surgeArmed = false;
     this._event('SURGE', '水撃ピーク水頭上昇 ' + this.surgeAmpM.toFixed(0) + 'm (閉鎖 ' + closureTimeS + 's, Tr=' + P.waveRoundTripS.toFixed(2) + 's)');
   };
@@ -437,6 +441,8 @@
     this._pvStep(dt); this._valveSeqStep();
     var P = PLANT, k;
     if (this.uRun.filter(Boolean).length !== this.unitsOnline) for (k = 0; k < P.units; k++) this.uRun[k] = k < this.unitsOnline;   // 古い保存
+    if (!this.uF) this.uF = this.uRun.map(Number);
+    for (k = 0; k < P.units; k++) this.uF[k] = this.synchronized && this.mode !== 'standby' ? clamp(+!!this.uRun[k], this.uF[k] - dt / 8, this.uF[k] + dt / 8) : +!!this.uRun[k];
     this.gatePos += clamp(this.gateCmd - this.gatePos, -dt / 120, dt / 120);
     // 5・6号の可変速: 揚水の入力は回転の約 3 乗。回転のすべり(励磁の周波数)が指令へ約 6 秒で動く
     for (k = 0; k < 2; k++) this.dfimMW[k] += (this.dfimSet[k] - this.dfimMW[k]) * (1 - Math.exp(-dt / 6));
@@ -641,8 +647,9 @@
     if (this.surgeT < 60) {
       this.surgeT += dt;
       var period = 4 * P.penstockLengthM / P.waveSpeedMs;
-      var decay = Math.exp(-this.surgeT / 6);
-      this.surgeHeadM = this.surgeAmpM * Math.cos(2 * Math.PI * this.surgeT / period) * decay;
+      // 閉じ始めてから反射波が戻る (2L/a) までに水頭が上がり、その後は回転が上がって水車が水を通しにくくなるので下がっていく。閉じ終わった後は行き来する波が減っていく (Michaud)
+      var tc = Math.max(this.surgeTc || 4, P.waveRoundTripS), ta = this.surgeT - tc;
+      this.surgeHeadM = this.surgeAmpM * (ta < 0 ? Math.min(1, this.surgeT / P.waveRoundTripS) * (0.2 + 0.8 * Math.exp(-Math.max(0, this.surgeT - P.waveRoundTripS) / (0.08 * tc))) : 0.2 * Math.cos(2 * Math.PI * ta / period) * Math.exp(-ta / 6));
       // 圧力上昇は有効落差を一時的に押し上げる (連成): 流量計算へのフィードバックは
       // 次サブステップの _grossHead には入れず、状態量として公開し回転数側のトルクに効かせる
     } else { this.surgeHeadM *= Math.exp(-dt / 2); }
@@ -659,8 +666,8 @@
       var flowPu = clamp(Math.abs(this.flowM3s) / (P.qGenRatedTotalM3s * Math.max(this.unitsOnline, 1) / P.units), 0, 1.2);
       var fwd = this.mode === 'generate' || (this.mode === 'standby' && this.rotDir > 0);
       var pmPu = fwd ? flowPu * clamp(1 - (omegaPu - 1) / 0.45, 0, 1.3) : -0.8 * flowPu;
-      // サージ圧力はトルクを一時的に押し上げる (連成項)
-      if (fwd) pmPu *= (1 + this.surgeHeadM / Math.max(Hgross, 1) * 0.5);
+      // 水撃で上がった水頭はトルクを押し上げる。回転が上がると水車を通る水が減るので、上がり分は水頭の比より小さい
+      if (fwd) pmPu *= (1 + this.surgeHeadM / Math.max(Hgross, 1) * 0.25);
       var pePu = this.isolated ? 0 : (this.mode === 'pump' ? 0.85 * flowPu : 0);
       // 風損・軸受摩擦損 (定格回転数で 約2.5%): 負荷遮断後にガイドベーン全閉すると緩やかに減速する
       var lossPu = 0.025 * omegaPu * omegaPu;
@@ -683,18 +690,19 @@
     var stC = this._hydraulics(this.gv, Hgross);
     var qNowAbs = Math.abs(this.flowM3s);
     var hLossNow = P.lossK * qNowAbs * qNowAbs;
-    var hHeadNow = this.mode === 'pump' ? (Hgross + hLossNow) : Math.max(Hgross - hLossNow, 0);
+    var hHeadNow = this.mode === 'pump' || this.flowM3s < 0 ? (Hgross + hLossNow) : Math.max(Hgross - hLossNow, 0);
     var qUnitNow = qNowAbs / Math.max(this._uOn(), 0.05);
     var cav = cavitationMargin(qUnitNow, Math.max(stC.hNet, 1), this.speedRpm / P.ratedSpeedRpm);
     this._alarm('CAVITATION', this.mode === 'generate' && qNowAbs > 10 && cav.margin < 1.0, 'キャビテーション指標 余裕なし');
     this._alarm('VIB_HI', (this.coverFatigue || 0) >= 0.6 && (this.currentRough || 0) > 0.3 || !!this.coverFail, this.coverFail ? '水車 上蓋 破損・浸水' : '水車 振動高');
     this._alarm('OVERSPEED', this.speedRpm > P.ratedSpeedRpm * 1.12, '過速度');
     this.currentCavitation = cav;
-    this.currentEta = this.mode === 'generate' && stC.q > 0.5
-      ? turbineEta((stC.q / Math.max(this._uOn(), 0.05)) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm)
+    var qEta = this.mode === 'generate' ? stC.q : this.mode === 'standby' && this.rotDir > 0 ? qNowAbs : 0;   // 停止の途中も、水が流れている間は水車は仕事をしている
+    this.currentEta = qEta > 0.5
+      ? turbineEta((qEta / Math.max(this._uOn(), 0.05)) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm)
       : (this.mode === 'pump' ? pumpEta((qNowAbs / Math.max(this._uOn(), 0.05)) / (P.qPumpRatedTotalM3s / P.units)) : 0);
-    this.currentRough = this.mode === 'generate' && stC.q > 0.5
-      ? roughZoneIndex((stC.q / Math.max(this._uOn(), 0.05)) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm) : 0;
+    this.currentRough = qEta > 0.5
+      ? roughZoneIndex((qEta / Math.max(this._uOn(), 0.05)) / (P.qGenRatedTotalM3s / P.units), stC.hNet / P.designHeadM, this.speedRpm / P.ratedSpeedRpm) : 0;
     this.currentHead = { gross: Hgross, loss: hLossNow, net: hHeadNow };
   };
 
@@ -703,7 +711,7 @@
     var dtSim = Math.max(0, dtReal) * scale;
     if (dtSim === 0) return this.getState();
     // サージ振動 (周期 約2.5秒) を解像するため、サージ中は刻みを細かくする
-    var maxDt = this.surgeT < 10 ? 0.02 : 0.25;
+    var maxDt = this.surgeT < 16 ? 0.02 : 0.25;
     var steps = Math.min(Math.ceil(dtSim / maxDt), 2000000);
     var h = dtSim / steps;
     for (var i = 0; i < steps; i++) this._substep(h);
@@ -723,7 +731,7 @@
 
   // 流量・出力の 1 台ずつの分け前(合計 1)
   HydroSim.prototype._shares = function () {
-    var a = [], s = 0, k; for (k = 0; k < PLANT.units; k++) { a[k] = this.uRun[k] ? this._uWater(k) * this._uWeight(k) : 0; s += a[k]; }
+    var a = [], s = 0, k; for (k = 0; k < PLANT.units; k++) { a[k] = this._uFr(k) * this._uWater(k) * this._uWeight(k); s += a[k]; }
     return a.map(function (v) { return s > 1e-6 ? v / s : 0; });
   };
   HydroSim.prototype.getState = function () {
@@ -744,7 +752,7 @@
       surgeHeadM: this.surgeHeadM, surgePeakM: this.surgePeakM,
       upperVolumeM3: this.upperVolumeM3, lowerVolumeM3: this.lowerVolumeM3, damBreach: !!this.damBreach, spillM3: this.spillM3 || 0,
       coverFatigue: this.coverFatigue || 0, coverFail: !!this.coverFail, floodM3: this.floodM3 || 0,
-      turbineVibMm: this.mode === 'generate' ? 0.15 * (1 + 3 * (this.coverFatigue || 0)) * (0.4 + (this.currentRough || 0)) : 0,
+      turbineVibMm: this.rotDir > 0 && this.mode !== 'pump' ? 0.15 * (1 + 3 * (this.coverFatigue || 0)) * (0.4 * clamp(this.speedRpm / P.ratedSpeedRpm, 0, 1.5) + (this.currentRough || 0)) : 0,
       upperLevelFrac: this.upperVolumeM3 / P.usableVolumeM3,
       lowerLevelFrac: Math.max(0, this.lowerVolumeM3 / P.usableVolumeM3),
       volumeResidualM3: this.volumeResidualM3,
