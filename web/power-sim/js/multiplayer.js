@@ -1178,7 +1178,7 @@ function loseHost() {
 /* ホストが運転の号機の画面にいない(運転中にメニューへ戻った・画面を閉じた後に別の画面で開いた):
  * その号機の画面にいる人へホストを渡す。いなければロビーに戻す */
 /* ロビーに戻す時は、運転の状態(盤の値・続きのための保存)を部屋から消し、手順書のチェックもまっさらにする */
-function lobbyState() { return { phase: "lobby", snap: null, save: null, saveRun: null, man: { r: Date.now() } }; }
+function lobbyState() { return { phase: "lobby", snap: null, save: null, saveRun: null, rec: null, recH: null, man: { r: Date.now() } }; }
 function hostAway() {
   if (!MP.isHost || MP.roomPhase !== "playing") return;
   var c = pickHost(true);
@@ -1245,7 +1245,7 @@ function startRun() {
   if (!MP.isHost || !MP.transport) return;
   var plant = $("#mpPlantSel").value;
   if (!PLANT_NAME[plant]) plant = roomPlant();
-  var st = { phase: "playing", plant: plant, run: Date.now() };
+  var st = { phase: "playing", plant: plant, run: Date.now(), rec: null, recH: null };
   if (MP.roomPhase === "playing") st.man = { r: Date.now() };   // 運転を始め直した時は、チェックをまっさらに
   if (!MENU && plant === myPlant()) { MP.ic = $("#mpIc").value; st.ic = MP.ic; }
   else st.ic = null;
@@ -1436,6 +1436,112 @@ function manBack(man) {
   if (done && !MP.isHost) { if (manKeys().length) manSend(); else { clearTimeout(manT); manCursor(); } }   // 届いた頼みは消す
   return o;
 }
+/* 記録計を全員で同じにする(2026-12-27 ユーザーの指示「記録計で出してる表示も全プレイヤー共通で同期して」)。
+ * - 選んだ項目: 置き場は部屋の state/rec = { r: 運転の番号, pl: 号機, c: { mtrend: "power,press", t9: "power,press,…" } }。ホストだけが書く。
+ *   ホストは自分の盤の印を見て、変わっていたら配る(初期条件を選び直して印が既定に戻った時も)。ほかの操作員は 1 つずつ頼み(rec)を送り、見学の人は見るだけ
+ * - 線: 各画面が自分で書きためるので、途中から入った人の記録計は空(1号機は作り物の過去)だった。運転を始めた時・人が入った時・初期条件を替えた時に、
+ *   ホストの記録を state/recH = { id, r, d } で配り、全員がそれに入れ替える。記録の配列は各盤が window.PPRecs に名前を付けて置く */
+var REC_G = ["mtrend", "trend", "atrend", "pen"], recC = {}, recSeen = {}, recMine = null, recOwn = false, recP = {}, recHs = "", recHat = 0, recHid = 0, recT0 = null, REC_ROWS = 300;
+function recBoxes(g) { return $$("input[type=checkbox][data-" + g + "]"); }
+function recRead(g) {
+  if (g === "t9") { var v = window.RbmkUI && RbmkUI.t9 && RbmkUI.t9(); return v ? v.join(",") : null; }
+  var b = recBoxes(g); return b.length ? b.filter(function (e) { return e.checked; }).map(function (e) { return e.dataset[g]; }).join(",") : null;
+}
+function recPut(g, v) {
+  var l = String(v).split(",");
+  if (g === "t9") { RbmkUI.t9(l); return; }
+  recBoxes(g).forEach(function (e) { var on = l.indexOf(e.dataset[g]) >= 0; if (e.checked !== on) { e.checked = on; e.dispatchEvent(new Event("change", { bubbles: true })); } });
+}
+function recRoom(k) { var s = MP.roomState, r = s && s[k]; return r && r.r === (s.run || 0) && (!r.pl || r.pl === myPlant()) ? r : null; }
+function recWith(g, v, i, x) {   // 1 つだけ替えた形。印は盤の並びの順にそろえる
+  var l = v ? String(v).split(",") : [], n;
+  if (g === "t9") { n = +i; if (l.length === 9 && l.indexOf(x) < 0 && n >= 0 && n < 9) l[n] = x; return l.join(","); }
+  return recBoxes(g).map(function (e) { return e.dataset[g]; }).filter(function (k) { return k === i ? x : l.indexOf(k) >= 0; }).join(",");
+}
+function recReset() {
+  if (recMine) { var m = recMine; recMine = null; Object.keys(m).forEach(function (g) { try { recPut(g, m[g]); } catch (e) {} }); }   // 部屋を出たら、自分の前の選び方に戻す
+  recC = {}; recSeen = {}; recOwn = false; recP = {}; recHs = ""; recHat = 0; recHid = 0; recT0 = null;
+}
+function recTick() {
+  if (!MP.active || MP.phase !== "playing" || MENU || !MP.transport || !hooks()) return;
+  var room = recRoom("rec"), gs = REC_G.concat("t9"), dirty = false;
+  if (!recMine) recMine = {};
+  if (MP.isHost && !recOwn) { recOwn = true; recSeen = {}; recC = Object.assign({}, room && room.c); recP = {}; recHs = ""; }
+  if (!MP.isHost) { recOwn = false; recC = room ? room.c || {} : {}; }
+  gs.forEach(function (g) {
+    var cur = recRead(g); if (cur == null) return;   // この号機に無い・まだ組み立てていないタブ
+    if (!(g in recMine)) recMine[g] = cur;
+    var want = typeof recC[g] === "string" ? recC[g] : null;
+    if (MP.isHost) {
+      if (!recSeen[g]) { recSeen[g] = 1; if (want != null && want !== cur) { recPut(g, want); return; } }
+      if (cur !== want) { recC[g] = cur; dirty = true; }
+      return;
+    }
+    if (want == null) return;
+    Object.keys(recP).forEach(function (k) { var p = recP[k]; if (p.g !== g) return; var w = recWith(g, want, p.i, p.x); if (w === want || Date.now() > p.till) delete recP[k]; else want = w; });
+    if (want !== cur) recPut(g, want);
+  });
+  if (dirty || MP.isHost && !room && Object.keys(recC).length) recWrite();   // room が無いのは、運転を始め直した時
+  if (MP.isHost) recHostHist(); else recTakeHist();
+}
+function recWrite() { MP.transport.updateRoomState({ rec: { r: (MP.roomState && MP.roomState.run) || 0, pl: myPlant(), c: recC } }).catch(function () { setTimeout(function () { if (MP.active && recOwn) recWrite(); }, 3000); }); }
+function recPress(g, i, x) {   // 自分の盤で選んだ
+  if (MP.isHost || MP.role === "observer" || !recRoom("rec")) return;
+  recP[g + "|" + i] = { g: g, i: i, x: x, till: Date.now() + 4000 };
+  MP.transport.pushAction({ kind: "rec", uid: MP.uid, g: g, i: i, x: x }).catch(function () {});
+}
+function recAsk(c) {   // ホスト: ほかの操作員の頼み
+  if (!recOwn || typeof recC[c.g] !== "string" || recRead(c.g) == null) return;
+  recPut(c.g, recWith(c.g, recC[c.g], String(c.i), c.x)); recTick();
+}
+function recPack(a) {
+  if (!a || typeof a !== "object") return null;
+  var R = function (v, t) { return typeof v !== "number" ? (Array.isArray(v) ? v.map(function (x) { return R(x); }) : typeof v === "string" ? null : v) : isNaN(v) ? null : !isFinite(v) ? (v > 0 ? "I" : "-I") : t ? Math.round(v * 10) / 10 : +v.toPrecision(4); };
+  if (!Array.isArray(a)) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k].map(function (v) { return R(v, k === "t"); }); }); return { o: o }; }
+  var st = Math.ceil(a.length / REC_ROWS), r = a.filter(function (p, i) { return (a.length - 1 - i) % st === 0; }); if (!r.length) return null;
+  if (Array.isArray(r[0])) return { r: r.map(function (p) { return p.map(function (v) { return R(v); }); }) };
+  var ks = Object.keys(r[r.length - 1]); return { k: ks, r: r.map(function (p) { return ks.map(function (k) { return R(p[k], k === "t"); }); }) };
+}
+function recUnpack(a, q, now) {   // 配列はそのまま使い、中身だけ入れ替える
+  if (!a || !q) return;
+  var V = function (x) { return x === "I" ? Infinity : x === "-I" ? -Infinity : Array.isArray(x) ? x.map(V) : typeof x === "number" ? x : NaN; };
+  if (q.o) { Object.keys(a).forEach(function (k) { if (Array.isArray(a[k]) && Array.isArray(q.o[k])) { a[k].length = 0; q.o[k].forEach(function (v) { a[k].push(V(v)); }); } }); return; }
+  if (!Array.isArray(a) || !Array.isArray(q.r)) return;
+  var rows = q.r.map(function (p) { if (!q.k) return V(p); var o = {}; q.k.forEach(function (k, i) { if (/^\w+$/.test(k) && k !== "__proto__") o[k] = V(p[i]); }); return o; }).filter(function (p) { return typeof p.t !== "number" || p.t <= now; });
+  if (!rows.length) return;
+  a.length = 0; rows.forEach(function (p) { a.push(p); });
+}
+function recHostHist() {
+  var s = hooks().getSnapshot().state || {}, t = s.t || 0, back = recT0 != null && t < recT0 - 0.5; recT0 = t;
+  var sig = s.icId + "|" + ((MP.roomState && MP.roomState.run) || 0) + "|" + Object.keys(MP.players).sort().map(function (u) { var p = MP.players[u] || {}; return u + (p.offline ? 0 : 1) + (p.pg || "") + (p.joinedAt || ""); }).join();
+  if (sig !== recHs || back) { recHs = sig; recHat = Date.now() + 1200; }
+  if (!recHat || Date.now() < recHat) return;
+  recHat = 0; if (Object.keys(MP.players).length < 2) return;
+  var d = {}, L = window.PPRecs || {}; Object.keys(L).forEach(function (k) { var v = recPack(L[k]()); if (v) d[k.replace(/[.#$\/\[\]]/g, "_")] = v; });
+  MP.transport.updateRoomState({ recH: { id: Date.now(), r: (MP.roomState && MP.roomState.run) || 0, pl: myPlant(), d: JSON.stringify(d) } }).catch(function () { recHat = Date.now() + 5000; });
+}
+function recTakeHist() {
+  var h = recRoom("recH"), now = MP.lastSnap && MP.lastSnap.state && MP.lastSnap.state.t; if (!h || h.id === recHid || typeof now !== "number") return;
+  recHid = h.id;
+  try { var d = JSON.parse(h.d), L = window.PPRecs || {}; Object.keys(L).forEach(function (k) { recUnpack(L[k](), d[k.replace(/[.#$\/\[\]]/g, "_")], now); }); } catch (e) { console.error("[MP] 記録計の記録を読めなかった:", e); }
+}
+function recBind() {
+  document.addEventListener("click", function (e) {   // 見学の人は選べない(盤のほかのボタンと同じ)
+    if (!e.isTrusted || !MP.active || MP.isHost || MP.phase !== "playing" || MP.role !== "observer" || !recRoom("rec") || !e.target.closest) return;
+    var l = e.target.closest("label,input,[data-t9]"), q = l && REC_G.map(function (g) { return "input[data-" + g + "]"; }).join();
+    if (l && (l.matches("[data-t9]," + q) || l.querySelector(q))) { e.preventDefault(); e.stopPropagation(); denyNote(); }
+  }, true);
+  document.addEventListener("change", function (e) {
+    if (!e.isTrusted || !MP.active || MP.phase !== "playing" || !e.target.dataset) return;
+    REC_G.forEach(function (g) { if (e.target.type === "checkbox" && e.target.dataset[g] != null) recPress(g, e.target.dataset[g], e.target.checked); });
+    recTick();
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-t9]"); if (!b || !MP.active || MP.phase !== "playing" || !window.RbmkUI || !RbmkUI.t9) return;
+    recPress("t9", b.dataset.t9, RbmkUI.t9()[+b.dataset.t9]); recTick();
+  });
+  setInterval(function () { try { recTick(); } catch (e) { console.error("[MP] 記録計の共有:", e); } }, 300);
+}
 function onGuestAction(cmd) {
   if (MP.phase !== "playing" || !cmd || !cmd.uid || !SAFE_UID_RE.test(String(cmd.uid))) return;
   var sender = MP.players[cmd.uid]; if (!sender) return;
@@ -1444,6 +1550,7 @@ function onGuestAction(cmd) {
     return;
   }
   if (sender.role === "observer") return;
+  if (cmd.kind === "rec") { try { recAsk(cmd); } catch (e) {} return; }   // 記録計の項目(操作の記録には書かない)
   if (cmd.kind === "mancheck") { if (window.PPSManChk && manOwn) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); manWrite(); } return; }   // 前の版の画面からの頼み
   var roles = rolesOf(cmd);
   if (roles.indexOf(sender.role || "observer") < 0) return; // 権限外は黙って破棄（UI側でもグレーアウト済み）
@@ -1461,7 +1568,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   if (MP.saveTimer) { clearInterval(MP.saveTimer); MP.saveTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null; MP.code = null; MP.roomState = null; MP.roomPhase = null; MP.isHost = false;
-  manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {}; opSeen = null;
+  recReset(); manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {}; opSeen = null;
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   MP.sentBase = null; MP.resyncAt = 0;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
@@ -2140,7 +2247,7 @@ function init() {
   buildUI(); bindUI();
   if (!MENU) { setupCursorSend(); setupIntercept(); }
   requestAnimationFrame(cursorLoop);
-  setInterval(housekeeping, 1000);
+  setInterval(housekeeping, 1000); if (!MENU) recBind();
   window.PPSOpLog = function (cmd) {
     if (!MP.active || !MP.isHost || MP.phase !== "playing") return;
     var h = hooks();

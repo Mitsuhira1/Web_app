@@ -16,6 +16,7 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   var TREND_SPAN = 1200;
+  (window.PPRecs=window.PPRecs||{}).aux=function(){return hist};   // マルチで記録を全員でそろえる(js/multiplayer.js の recTick)
   var hist = [], lastHistT = -99, selRep = null, selEq = null, repRows = null, repWins = {}, noticeTimer = null;
   var B = global.GtccBOP, E = global.PowerPlantSimGTCC;
   var sim = null, bop = null;

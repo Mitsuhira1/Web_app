@@ -77,7 +77,7 @@ function flash(m){
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
 var recMainC=null, recAuxC=null, recTurbC=null;
 var TREND_SPAN=1200;   // 記録紙の幅(秒)
-var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
+(window.PPRecs=window.PPRecs||{}).aux=function(){return hist}; var hist=[]; // {t,power,press,xe,logFlux,period,rodCm,...}
 var demandMW=icDemand(currentIc);
 var MAIN_TRENDS=[
   {k:'power',label:'熱出力',color:'#a0271c',get:function(p){return p.power*100},lo:0,hi:120,unit:'%'},
@@ -104,7 +104,8 @@ function seedHist(){
 }
 // 定格の初期条件は、定格で運転を続けていた状態。記録紙には、始める前の 20 分ぶんの線も入っている(計器の揺らぎは js/fluct.js と同じ物。2026-12-24)
 function seedPast(){
-  histPast=false;var st=sim.getState(),bs=curBs(),f=PPFluct.past('rbmk'),g=PPFluct.past('bop'),o=[];
+  histPast=false;if(hist.length&&hist[0].t<0)return;   // マルチのホストの記録をもう受け取っている
+  var st=sim.getState(),bs=curBs(),f=PPFluct.past('rbmk'),g=PPFluct.past('bop'),o=[];
   for(var t=-TREND_SPAN;t<0;t+=10)o.push(RbmkUI.histPoint(f(st,t),g(bs,t)));
   hist=o.concat(hist.slice(1));
 }

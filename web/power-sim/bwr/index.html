@@ -806,7 +806,7 @@ function setLamp(id, on, cls) { const e = $(id); if (e) PPPut.C(e, "lamp" + (on 
 function fmtClock(sec) { const s = Math.max(0, Math.floor(sec)); return [s / 3600, s % 3600 / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":"); }
 
 let sim = null, bop = null, currentIc = "rated", rate = 1, coverOpen = false, ack = true, buzzerSilenced = false;
-let activeView = "main", isDiag = false, lampTestUntil = 0, prevAlarmKey = "", savedRecircCmd = 1.0, hist = [], lastRecT = -1;
+let activeView = "main", isDiag = false, lampTestUntil = 0, prevAlarmKey = "", savedRecircCmd = 1.0, hist = [], lastRecT = -1; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 let rcStarting = [false, false], rcWasOn = [true, true], manualFeedValve = 0.94;
 
 const ANN = [

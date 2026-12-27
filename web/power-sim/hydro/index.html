@@ -847,7 +847,7 @@ function initSim(icId){
   ui.almTestT = 0; ui.histT = 0; ui.flowPhase = 0;
   ui.prevAlarms = activeAlmKeys(lastState, lastBopState).join(",");
   const p0 = signedPowerMW(lastState), pr0 = penstockMPa(lastState);
-  ui.hist = Array.from({length:150}, ()=>[p0, pr0]);
+  ui.hist = Array.from({length:150}, ()=>[p0, pr0]); (window.PPRecs=window.PPRecs||{}).main=()=>ui.hist;
   ui.recLog = [[lastState.t, p0, pr0]];
   document.querySelectorAll("[data-ic]").forEach(b=>b.classList.toggle("on", b.dataset.ic===currentIcId));
   if(window.HydroPreviewUI) window.HydroPreviewUI.reset();

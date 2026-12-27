@@ -916,7 +916,7 @@ let rcpOn=[true,true,true,true], rcpLit=[true,true,true,true];
 let feedAuto=true, coverOpen=false, acked=true, buzzerSilenced=false;
 let activeView="main", isDiagram=false;
 let prevAlarmSig="", testUntil=0;
-let powHist=[], lastPowT=-9, hist=[], lastHist=-9;
+let powHist=[], lastPowT=-9, hist=[], lastHist=-9; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 
 /* 所内母線の継電器 (js/motor-bus.js) が RCP を止めた時、盤の運転指令も切にする */
 function rcpTripHook(k,i){if(k==="rcp"){rcpOn[i]=false;syncPumps();}}

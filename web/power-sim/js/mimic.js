@@ -297,6 +297,7 @@
     };
   }
   /* 系統盤の記録計(模擬時間で最大 20 分)。series = [[キー, 名前, 下限, 上限, 色, 単位], ...]。span = 画面に出る長さ(秒) */
+  var REC_N = 0;
   function Recorder(series, opt) {
     opt = opt || {};
     var SPAN = opt.span || 1200, buf = [], lastT = null;
@@ -305,12 +306,14 @@
       if (t == null || isNaN(t)) return;
       if (lastT != null && (t < lastT - 0.01 || t - lastT > 3600)) reset();
       var v = series.map(function (s) { var x = vals && vals[s[0]]; return typeof x === "number" && isFinite(x) ? x : s[2]; });
-      if (!buf.length || t - buf[buf.length - 1].t >= 2) {
+      // 一番後ろの点は「今」の点で、2 秒たつまで書き替える。間隔は 1 つ前の点から測る(後ろの点から測ると、いつまでも 1 点のままで線が出ない)
+      if (buf.length < 2 || t - buf[buf.length - 2].t >= 2) {
         buf.push({ t: t, v: v });
         while (buf.length > 2 && t - buf[0].t > SPAN + 30) buf.shift();
       } else buf[buf.length - 1] = { t: t, v: v };
       lastT = t;
     }
+    (window.PPRecs = window.PPRecs || {})["r" + REC_N++ + series.map(function (s) { return s[0]; }).join(".")] = function () { return buf; };   // マルチで記録を全員でそろえる(js/multiplayer.js の recTick)
     return { push: push, draw: function (cv) { paper(cv, series, buf, SPAN, opt); }, reset: reset };
   }
   function two(n) { return (n < 10 ? "0" : "") + n; }

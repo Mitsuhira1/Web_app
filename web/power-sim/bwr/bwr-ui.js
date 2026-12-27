@@ -35,7 +35,7 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 
   var TREND_SPAN = 1200;
-  var hist = [], lastHistT = -99;
+  var hist = [], lastHistT = -99; (window.PPRecs=window.PPRecs||{}).aux=function(){return hist};   // マルチで記録を全員でそろえる(js/multiplayer.js の recTick)
   var pfTrail = [], lastPfT = -99;
   var selRep = null, selEq = null;
   var repRows = null, repWins = {};

@@ -646,7 +646,7 @@ PPDial.fill("gaEgt",{max:900,major:100,minor:5,div:100,red:[[780,900]],unit:"℃
 /* ---------- エンジン状態管理 ---------- */
 let sim=null,currentIc="cold",rate=1,acked=true,buzzerSilenced=false,isDiag=false,xView=null,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
 let prevAlarms=new Set();
-const hist={t:[],gt:[],st:[],tot:[]};
+const hist={t:[],gt:[],st:[],tot:[]}; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 
 function syncUrl(){
   if(!readyForUrl||!window.PPSShell)return;

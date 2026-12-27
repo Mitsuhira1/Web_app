@@ -829,7 +829,7 @@ function setHtml(el, val) { if (!el || el._rawH === val) return; el._rawH = val;
 const ENGINE = window.PowerPlantSimSteam;
 let sim, bop, st, bs, currentIcId = "rated", timeScale = 1, histAcc = 0, mftLatched = false, seenEventsLen = 0, lampTestUntil = 0;
 let buzzerSilenced = false, activeView = "main", isDiag = false;
-const hist = [], recLog = [], unacked = new Set();
+const hist = [], recLog = [], unacked = new Set(); (window.PPRecs=window.PPRecs||{}).main=function(){return recLog};
 let prevAlarmIds = new Set();
 
 const stripsDef = [
