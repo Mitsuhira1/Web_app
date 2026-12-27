@@ -229,7 +229,7 @@
     var timer = null, iv = null, curBtn = null, consumedAt = 0, inStep = false;
     function stepBtn(b) {
       var k = b.getAttribute("data-ma-k"); if (k !== "dn" && k !== "up" && k !== "dn2" && k !== "up2") return;
-      if (d.acts) { inStep = true; try { b.click(); } finally { inStep = false; } return; }
+      if (d.acts) { inStep = true; b.__rep = !!iv; try { b.click(); } finally { inStep = false; b.__rep = false; } return; }
       var s = getSim(); if (!s) return;
       if (d.blocked && d.blocked(s)) { if (!iv) deny(); return; }
       var v0 = d.sp ? d.sp(s) : null;

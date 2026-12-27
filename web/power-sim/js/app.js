@@ -544,12 +544,12 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
   'da-st-plus':'cv-dast-open','da-st-minus':'cv-dast-close','dump-plus':'cv-dump-open','dump-minus':'cv-dump-close'};
 (function(){var held=null;
   function holdAct(b){return b.dataset.hold||CV_HOLD[b.dataset.act]||null}
-  function release(){if(!held)return;held=null;doAct('cv-stop')}
+  function release(){if(!held)return;held=null;RbmkAct('cv-stop',1)}   // 参加者(マルチ)の時は、ホストへ送る
   document.addEventListener('pointerdown',function(e){if(e.button!==0)return;var b=e.target.closest('[data-hold],[data-act]');if(!b||b.disabled||b.classList.contains('nogo'))return;
-    var a=holdAct(b);if(!a)return;release();held=b;doAct(a);
+    var a=holdAct(b);if(!a)return;release();held=b;RbmkAct(a);
     try{b.setPointerCapture(e.pointerId)}catch(x){}},true);
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){document.addEventListener(t,release,true)});
-  document.addEventListener('keydown',function(e){if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return;var b=e.target.closest&&e.target.closest('[data-hold],[data-act]');if(!b||!holdAct(b)||b.disabled||b.classList.contains('nogo'))return;release();held=b;doAct(holdAct(b));e.preventDefault()},true);
+  document.addEventListener('keydown',function(e){if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return;var b=e.target.closest&&e.target.closest('[data-hold],[data-act]');if(!b||!holdAct(b)||b.disabled||b.classList.contains('nogo'))return;release();held=b;RbmkAct(holdAct(b));e.preventDefault()},true);
   document.addEventListener('keyup',function(e){if(e.key==='Enter'||e.key===' ')release()},true);
   addEventListener('blur',release); document.addEventListener('visibilitychange',function(){if(document.hidden)release()});
   // 押し続ける操作なので、クリック(離した時)では何もしない
@@ -557,15 +557,15 @@ var CV_HOLD={'feed-plus':'cv-fv-open','feed-minus':'cv-fv-close','tv-plus':'cv-t
 })();
 // 制御棒の「引抜」「挿入」: 1 回押すと 5%、押し続けると離すまで続けて動く(2026-12-07 ユーザーの指示)
 (function(){var t=null,run=false,skip=false,SEL='[data-act="rod-in"],[data-act="rod-out"]';
-  function stop(){clearTimeout(t);t=null;if(run){run=false;skip=true;doAct('rod-hold')}}
+  function stop(){clearTimeout(t);t=null;if(run){run=false;skip=true;RbmkAct('rod-hold',1)}}
   document.addEventListener('pointerdown',function(e){if(e.button!==0)return;var b=e.target.closest(SEL);if(!b||b.disabled)return;skip=false;clearTimeout(t);
     try{b.setPointerCapture(e.pointerId)}catch(x){}
-    var a=b.dataset.act;t=setTimeout(function(){t=null;run=true;doAct(a==='rod-in'?'rod-run-in':'rod-run-out')},240)},true);
+    var a=b.dataset.act;t=setTimeout(function(){t=null;run=true;RbmkAct(a==='rod-in'?'rod-run-in':'rod-run-out')},240)},true);
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){document.addEventListener(ev,stop,true)});
   addEventListener('blur',stop);
   document.addEventListener('click',function(e){if(skip&&e.target.closest(SEL)){skip=false;e.stopPropagation();e.preventDefault()}},true);
 })();
-window.RbmkAct=function(a){if(mpGuest&&window.PPSMP&&PPSMP.sendAct&&PPSMP.sendAct(a))return;doAct(a)};
+window.RbmkAct=function(a,q){if(mpGuest&&window.PPSMP&&PPSMP.sendAct&&PPSMP.sendAct(a,q))return;doAct(a)};
 // 主操作盤の調節計(js/mastation.js): 給水調節弁・タービン弁。ボタンは今の data-act(長押しは CV_HOLD)をそのまま使う
 if(window.PPSMA){
   PPSMA.sim(function(){return mpGuest?mpFake():sim}); PPSMA.opt({dig:'dig'});

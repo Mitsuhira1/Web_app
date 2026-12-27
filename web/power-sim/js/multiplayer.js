@@ -96,8 +96,8 @@ function actRoles(act) {
   if (/^(repair-|work-req|tqrst-|crew-)/.test(act)) return ["chief", "reactor", "turbine"];
   // 発電所の残りの系統 (rbmk-bop.js)
   if (act.indexOf("byp-") === 0) return ["chief"];   // インターロックの除外は当直長だけ
-  if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|mcp-)/.test(act)) return ["chief", "reactor"];
-  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-|fwvent-|fwiso-|fwmfv-|msbyp-|msdrn-|iac-|sync-|avr-|exc-)/.test(act)) return ["chief", "turbine"];
+  if (/^(eccs-|pset-|tcorr-|ascram-|rzm-|sdc-|drain-|drset-|mcp-)/.test(act)) return ["chief", "reactor"];
+  if (/^(fw-|cp-|cw-|mu-|hw-|da-|lvl|fv-|lube-|hyd-|tdrain-|auxst-|gland-|tgear-|hold-|rate-|sc-|tvsel-|tpset-|brk-|vp-|vb-|dump|pol-|fwvent-|fwiso-|fwmfv-|msbyp-|msdrn-|iac-|sync-|avr-|exc-|cv-|dapset-|daset-)/.test(act)) return ["chief", "turbine"];
   if (act.indexOf("feed-") === 0) return ["chief", "turbine"];
   if (act === "tg-trip" || act === "tg-reset" || act === "msiv-open" || act === "msiv-close" ||
       act === "tv-plus" || act === "tv-minus" || act.indexOf("demand-") === 0) return ["chief", "turbine"];
@@ -789,7 +789,7 @@ function canIDo(cmd) {
  * ほかの人には遮断器と回転機の低い音だけが聞こえていた。操作の記録の uid に「押した人~音の種類」を書き、受け取った人の所で同じ音を鳴らす。
  * p = 押ボタン、r = 切替スイッチ・開閉器、b = 配管図の弁(ピッ)。盤の部品でない物(倍率・初期条件・設定)は付けない */
 function sndKind(cmd) {
-  if (!cmd || cmd.kind === "scale" || cmd.kind === "ic" || cmd.kind === "fault" || cmd.kind === "slider" || cmd.kind === "ack") return "";
+  if (!cmd || cmd.q || cmd.kind === "scale" || cmd.kind === "ic" || cmd.kind === "fault" || cmd.kind === "slider" || cmd.kind === "ack") return "";
   if (cmd.kind === "vcmd") return "b";
   var ph = plantHooks(), el = null;
   try { el = cmd.kind === "ev" ? ph && ph.elOf(cmd) : cmd.kind === "act" ? $('[data-act="' + String(cmd.act).replace(/[^\w.-]/g, "") + '"]') : null; } catch (e) {}
@@ -1450,7 +1450,10 @@ function onGuestAction(cmd) {
   var h = hooks(); if (!h) return;
   var sname = safeName(sender.name, "ゲスト");
   var ok = h.execCommand(cmd, { name: sname });
-  if (ok) { oplog(sname, describeCmd(cmd), cmd, cmd.uid); if (cmd.kind !== "ev") heard(sndKind(cmd)); }   // ev は押した動きをこの画面で起こすので、もう鳴っている
+  // 押し続ける操作の途中で参加者が抜けた・切れた時に、離した事にする(housekeeping)
+  var he = cmd.kind === "ev" ? (cmd.ev === "pd" ? { kind: "ev", ev: "pu", path: cmd.path } : null) : /^cv-.+-(open|close)$/.test(cmd.act) ? { kind: "act", act: "cv-stop" } : /^rod-run-/.test(cmd.act) ? { kind: "act", act: "rod-hold" } : null;
+  if (he) MP.holdBy = { uid: cmd.uid, end: he }; else if (MP.holdBy && MP.holdBy.uid === cmd.uid) MP.holdBy = null;
+  if (ok && !cmd.q) { oplog(sname, describeCmd(cmd), cmd, cmd.uid); if (cmd.kind !== "ev") heard(sndKind(cmd)); }   // ev は押した動きをこの画面で起こすので、もう鳴っている
   publishSnap();
 }
 function exitToSolo() {
@@ -1904,6 +1907,15 @@ function denyNote() {
 /* 2・3・8〜10号機: 盤のボタンの押す・離す・クリックをホストへ送る。ホストは自分の操作の記録と、役割の確かめだけ */
 function setupPlantIntercept(ph) {
   var down = null;
+  // 設定器(下げ・上げ): 押し始めと長押しの繰り返しを、参加者の側で数えて 1 目ずつ送る(2026-12-27。離した知らせが遅れて届くと、ホストの盤で押しっぱなしになり行き過ぎた)
+  var rep = 0;
+  function spSend(el, ev, q) { var c = ph.cmdFor(el, ev, 1); if (!c || !canIDo(c)) return false; if (q) c.q = 1; c.uid = MP.uid; MP.transport.pushAction(c); return true; }
+  function spStop() { clearTimeout(rep); rep = 0; }
+  function spDown(el) {
+    spStop(); if (el.disabled || !spSend(el, "tap")) return;
+    rep = setTimeout(function again() { if (!MP.active || MP.isHost || !spSend(el, "click", 1)) { rep = 0; return; } rep = setTimeout(again, 100); }, 450);
+  }
+  addEventListener("blur", spStop); document.addEventListener("visibilitychange", function () { if (document.hidden) spStop(); });
   var MAP = { pointerdown: "pd", pointerup: "pu", pointercancel: "pc", pointerleave: "pl", click: "click" };
   function on(type, e) {
     if (!MP.active || MP.phase !== "playing" || !MP.transport) return;
@@ -1921,6 +1933,10 @@ function setupPlantIntercept(ph) {
     }
     e.stopPropagation();
     if (type === "click") e.preventDefault();
+    if (el.closest(".ma-sp") && !(type === "click" && !e.detail)) {   // キーボードで押した時(detail 0)は、下でふつうの click として送る
+      if (type === "pointerdown") { down = el; spDown(el); } else { if (type !== "click") down = null; else if (!canIDo(ph.cmdFor(el, "click", 1))) denyNote(); spStop(); }
+      return;
+    }
     var cmd = ph.cmdFor(el, MAP[type], e.detail);
     if (!cmd) return;
     if (type === "pointerdown") down = el;
@@ -1936,6 +1952,8 @@ function setupIntercept() {
   document.addEventListener("click", function (e) {
     if (!MP.active || MP.isHost || MP.phase !== "playing") return;
     if (e.target.closest && e.target.closest("#mpRoot")) return;
+    if (e.defaultPrevented) return;   // 押している間だけ動く弁・制御棒は、js/app.js が押した時・離した時に送ってある
+    if (e.isTrusted && e.detail && e.target.closest && e.target.closest(".ma-sp [data-act]")) { e.preventDefault(); e.stopPropagation(); return; }   // 設定器は押した瞬間に送ってある(js/mastation.js)。離した時の click でもう 1 回送ると、2 倍動く(2026-12-27)
     var cmd = null, t = e.target;
     var pb = t.closest && t.closest("[data-pump]");
     var ao = t.closest && t.closest("[data-ackone]");
@@ -1959,7 +1977,7 @@ function setupIntercept() {
     else if (ic) cmd = { kind: "ic", ic: ic.dataset.ic };
     if (!cmd) return;
     e.preventDefault(); e.stopPropagation();
-    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; MP.transport.pushAction(cmd); }
+    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; if (ab && ab.__rep) cmd.q = 1; MP.transport.pushAction(cmd); }
     else denyNote();
   }, true);
 }
@@ -1969,6 +1987,7 @@ function housekeeping() {
   if (!MP.active) return;
   touchRoom();
   var offline = false;
+  if (MP.isHost && MP.holdBy) { var hp = MP.players[MP.holdBy.uid]; if (!hp || hp.offline) { var hh = hooks(); if (hh) hh.execCommand(MP.holdBy.end, { name: "" }); MP.holdBy = null; } }
   if (!MP.isHost && MP.phase === "playing") {
     if (MP.hostOfflineFlag) offline = true;
     if (MP.transport && MP.transport.kind === "local" && MP.transport.isHostAlive && !MP.transport.isHostAlive()) offline = true;
@@ -2132,10 +2151,11 @@ function init() {
       if (!joining && !MP.active) return false;
       manPress(doc, i, on); return true;
     },
-    sendAct: function (act) {
+    sendAct: function (act, q) {   // q = 離した時など、ほかの人の画面で音を鳴らさず記録にも残さない物
       if (!MP.active || MP.isHost || MP.phase !== "playing" || !MP.transport) return false;
       var cmd = { kind: "act", act: String(act) };
       if (!canIDo(cmd)) { denyNote(); return true; }
+      if (q) cmd.q = 1;
       cmd.uid = MP.uid; MP.transport.pushAction(cmd); return true;
     },
     info: function () { return { active: MP.active, code: MP.code, isHost: MP.isHost, hostUid: MP.hostUid, uid: MP.uid, phase: MP.roomPhase, plant: MP.active ? roomPlant() : null, players: clone(MP.players) }; }
