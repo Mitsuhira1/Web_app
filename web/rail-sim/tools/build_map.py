@@ -7,7 +7,8 @@ src = sys.argv[1]; rd = lambda f: json.load(open(os.path.join(src, f), encoding=
 X0, X1, Y0, Y1 = 134.30, 136.05, 34.30, 35.14; K = 1000                       # 経度 1 度 = 1000。緯度は 34.7 度での縮みに合わせる
 W, H = (X1 - X0) * K, (Y1 - Y0) * K / math.cos(math.radians(34.7))
 P = lambda c: ((c[0] - X0) * K, (Y1 - c[1]) * K / math.cos(math.radians(34.7)))
-OWN = {'神戸線': [34001], 'JR神戸線': [11603, 11608]}                          # 遊べる路線 › 路線番号
+WEST = -560                                                                 # 岡山までの分だけ、西へ広げる(座標の原点は変えない)
+OWN = {'神戸線': [34001], 'JR神戸線': [11603, 11608], '山陽新幹線': [1003]}                          # 遊べる路線 › 路線番号
 def rdp(p, e):
     if len(p) < 3: return p
     a, b = p[0], p[-1]; L = math.hypot(b[0] - a[0], b[1] - a[1]); m, k = 0, 0
@@ -21,7 +22,7 @@ def path(p, close=False):
         if c != l: o += 'l%d %d' % (c[0] - l[0], c[1] - l[1]); l = c
     return o + ('z' if close else '')
 def clip(p, m=8):   # 画面の外を切る。上下は、縦に長い画面で見える分だけ広く取る
-    for ax, lim, s in ((0, -m, 1), (0, W + m, -1), (1, -160, 1), (1, H + 110, -1)):
+    for ax, lim, s in ((0, WEST - m, 1), (0, W + m, -1), (1, -160, 1), (1, H + 110, -1)):
         o = []
         for i, b in enumerate(p):
             a = p[i - 1]; ia, ib = (a[ax] - lim) * s >= 0, (b[ax] - lim) * s >= 0
@@ -52,11 +53,11 @@ for f in sorted(glob.glob(os.path.join(src, 'poly', '*.json'))):
     for l in lines(c):
         run = []
         for p in l + [None]:
-            if p and -10 < p[0] < W + 10 and -170 < p[1] < H + 120: run.append(p)
+            if p and WEST - 10 < p[0] < W + 10 and -170 < p[1] < H + 120: run.append(p)
             else:
                 if len(run) > 1: rail += path(rdp(run, .4))
                 run = []
-ENDS = {'神戸線': ['大阪梅田', '三宮(神戸三宮)'], 'JR神戸線': ['大阪', '姫路']}
+ENDS = {'神戸線': ['大阪梅田', '三宮(神戸三宮)'], 'JR神戸線': ['大阪', '姫路'], '山陽新幹線': ['新大阪', '岡山']}
 def foot(p, q):   # 折れ線 q の上で、点 p に一番近い所(距離、何番目の区間、点)
     best = (1e9, 0, p)
     for i in range(len(q) - 1):
@@ -65,11 +66,15 @@ def foot(p, q):   # 折れ線 q の上で、点 p に一番近い所(距離、�
     return best
 S = [s for s in rd('station.json') if not s['closed']]
 out = {'w': round(W), 'h': round(H), 'land': land, 'rail': rail, 'own': {}}
+SAN = ['新大阪', '新神戸', '西明石', '姫路', '相生', '岡山']
+def only(l):   # 山陽新幹線は岡山まで
+    x0 = next(P((s['lng'], s['lat']))[0] for s in S if s['original_name'] == '岡山')
+    return [p for p in l if p[0] >= x0 - .5]
 for n, cs in OWN.items():
     st = {}
     for s in S:
-        if set(cs) & set(s['lines']): st[s['original_name']] = [round(v, 1) for v in P((s['lng'], s['lat']))]
-    ls = [rdp(l, .15) for c in cs for l in lines(c)]
+        if set(cs) & set(s['lines']) and (n != '山陽新幹線' or s['original_name'] in SAN): st[s['original_name']] = [round(v, 1) for v in P((s['lng'], s['lat']))]
+    ls = [rdp(l, .15) for c in cs for l in ([only(q) for q in lines(c)] if n == '山陽新幹線' else lines(c)) if len(l) > 1]
     for e in ENDS[n]:   # 線の端を、始点・終点の駅の所で切る
         k = min(range(len(ls)), key=lambda i: foot(st[e], ls[i])[0]); d, i, c = foot(st[e], ls[k]); q = ls[k]
         ls[k] = [c] + q[i + 1:] if math.dist(c, q[0]) < math.dist(c, q[-1]) else q[:i + 1] + [c]

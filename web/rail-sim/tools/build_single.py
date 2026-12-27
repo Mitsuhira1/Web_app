@@ -10,7 +10,7 @@ def doc(k, d='docs/'):  # 取扱書も中に入れる(PDF へのつなぎは外�
     t = t.replace('<link rel="stylesheet" href="proc.css">', '<style>' + c + '</style>').replace('<script src="proc.js"></script>', '<script>' + rd('docs/html/proc.js') + '</script>')
     return re.sub(r'src="(img/[^"]+)"', lambda m: 'src="%s"' % uri(d + 'html/' + m[1], 'image/webp'), t)
 h = re.sub(r'\s*<p class="docs">.*?</p>', '', h)
-docs = '<script>(window.RS = window.RS || {}).docs = ' + json.dumps({n + k: doc(k, d) for n, d in (('', 'docs/'), ('jr/', 'docs/jr/')) for k in ('om', 'st', 'op', 'arp', 'eop')}, ensure_ascii=False).replace('</', '<\\/') + ';RS.playImg = ' + json.dumps({d + 'play/%d.webp' % i: uri(d + 'play/%d.webp' % i, 'image/webp') for d in ('docs/', 'docs/jr/') for i in range(1, 6)}) + ';</script>'
+docs = '<script>(window.RS = window.RS || {}).docs = ' + json.dumps({n + k: doc(k, d) for n, d in (('', 'docs/'), ('jr/', 'docs/jr/'), ('sanyo/', 'docs/sanyo/')) for k in ('om', 'st', 'op', 'arp', 'eop')}, ensure_ascii=False).replace('</', '<\\/') + ';RS.playImg = ' + json.dumps({d + 'play/%d.webp' % i: uri(d + 'play/%d.webp' % i, 'image/webp') for d in ('docs/', 'docs/jr/', 'docs/sanyo/') for i in range(1, 6)}) + ';</script>'
 h = h.replace('<script src="js/layout.js">', docs + '<script src="js/layout.js">')
 h = re.sub(r'<script src="(js/[^"]+)"></script>', lambda m: '<script>' + rd(m[1]).replace('</script', '<\\/script') + '</script>', h)
 open(sys.argv[1], 'w', encoding='utf-8').write(h); print(sys.argv[1], len(h) // 1024, 'KB')

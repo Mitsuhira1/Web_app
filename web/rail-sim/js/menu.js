@@ -1,16 +1,17 @@
 /* 始めの画面。左上=関西の地図(路線を押して選ぶ)、左下=選んだ路線・時刻の系統、右=説明・遊び方・設定と着任 */
 (function (root) {
   'use strict';
-  var RS = root.RS, D = RS.draw, H = D.html, el = D.el, ORDER = ['特急', 'こうのとり', '通勤特急', '準特急', '急行', '新快速', '快速', '準急', '普通'];
+  var RS = root.RS, D = RS.draw, H = D.html, el = D.el, ORDER = ['特急', 'こうのとり', 'のぞみ', 'みずほ', 'さくら', 'ひかり', 'こだま', '通勤特急', '準特急', '急行', '新快速', '快速', '準急', '普通'];
   RS.Start = function (host, scale, go) {
     var self = this, f = document.getElementById('f'), line = RS.lines[0], M = RS.map, sel = [], hour = 10, fault = 1, step = 0, click = function () { RS.sound.unlock(); RS.sound.click(); };
     var mapBox = H(null, 'div', 'map'), net = H(null, 'div', 'net'), play = H(null, 'div', 'howto'); host.insertBefore(mapBox, f); host.insertBefore(net, f); host.insertBefore(play, f);
     function trips(l) { if (!l.trips) l.trips = (l.layout.planner || RS.plan)(l.layout); return l.trips; }
 
-    /* 地図 */
-    var svg = el(mapBox, 'svg', { viewBox: M.w * 1.02 + ' ' + M.h * 1.2 + ' ' + M.w * 7.95 + ' ' + M.h * 6.9, preserveAspectRatio: 'xMidYMid meet' }), gr = el(svg, 'g', { class: 'land' }), top;
+    /* 地図。長い路線は、選んだ時に広い範囲を出す */
+    var VB = M.w * 1.02 + ' ' + M.h * 1.2 + ' ' + M.w * 7.95 + ' ' + M.h * 6.9;
+    var svg = el(mapBox, 'svg', { viewBox: VB, preserveAspectRatio: 'xMidYMid meet' }), gr = el(svg, 'g', { class: 'land' }), top;
     for (var k in M.land) el(gr, 'path', { d: M.land[k] });
-    el(svg, 'path', { d: M.rail, class: 'rail' }); (RS.mapNames || []).forEach(function (q) { el(svg, 'text', { x: q[1], y: q[2], class: q[3] || 'pref' }, q[0]); });
+    el(svg, 'path', { d: M.rail, class: 'rail' }); var names = (RS.mapNames || []).map(function (q) { return el(svg, 'text', { x: q[1], y: q[2], class: q[3] || 'pref' }, q[0]); });
     var gl = el(svg, 'g'), gs = el(svg, 'g'), gt = el(svg, 'g');
     RS.lines.forEach(function (l, n) {
       var o = M.own[l.layout.name], g = el(gl, 'g', { class: 'ln' }), t = el(gt, 'g', { class: 'tag hit', 'data-line': n, tabindex: 0, role: 'button', 'aria-label': l.layout.name }), pick = function () { if (line === l) return; click(); line = l; fill(); self.show(); };
@@ -20,6 +21,7 @@
     });
     el(H(mapBox, 'small', 'src'), 'title'); mapBox.lastChild.textContent = '地図: 国土数値情報（国土交通省）、station_database（Seo-4d696b75、CC BY 4.0）を加工';
     function drawMap() {
+      svg.setAttribute('viewBox', line.view || VB); var vr = svg.getBoundingClientRect(); names.forEach(function (e) { e.style.display = ''; var r = e.getBoundingClientRect(); if (r.left < vr.left || r.right > vr.right || r.top < vr.top || r.bottom > vr.bottom) e.style.display = 'none'; });   // 端で切れる地名は出さない
       gs.textContent = ''; var o = M.own[line.layout.name], n = RS.lines.indexOf(line); sel.forEach(function (q, i) { q[0].classList.toggle('on', i === n); q[1].classList.toggle('on', i === n); }); gl.appendChild(sel[n][0]);
       var big = {}, s; for (s in line.names) big[line.names[s][3] || s] = 1; for (s in o.st) el(gs, 'circle', { cx: o.st[s][0] * 10, cy: o.st[s][1] * 10, r: big[s] ? 40 : 18, 'stroke-width': big[s] ? 12 : 9 });
       for (s in line.names) { var q = line.names[s], p = o.st[q[3] || s]; el(gs, 'text', { x: p[0] * 10 + q[0], y: p[1] * 10 + q[1], 'text-anchor': q[2] || 'middle' }, s); }
@@ -56,7 +58,7 @@
     function table(p, heads) { var t = H(H(p, 'div', 'pick'), 'table'), r = H(t, 'tr'); heads.forEach(function (h) { H(r, 'th', '', h); }); return t; }
     function fill() {
       var P = pages.info, L = line.layout, S = L.stations, z = S[S.length - 1], g = RS.buildTrack(L), dl, two, t; P.textContent = ''; H(P, 'h1', '', (line.co === '阪急電鉄' ? '阪急' : '') + L.name); H(P, 'p', '', line.text); dl = H(P, 'dl');
-      [['区間', S[0].name + '—' + z.name + '　' + z.km + ' km'], ['1日の列車', trips(line).filter(function (p) { return p.type !== '入換'; }).length + '本'], ['駅', S.filter(function (s) { return !s.fake; }).length + '（進路を扱う駅 ' + S.filter(function (s) { return s.inter; }).length + '）'], ['信号機', Object.keys(g.signals).length + ''], ['転てつ器', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '']].forEach(function (q) { H(dl, 'dt', '', q[0]); H(dl, 'dd', '', q[1]); });
+      [['区間', S[0].name + '—' + z.name + '　' + z.km + ' km'], ['1日の列車', trips(line).filter(function (p) { return p.type !== '入換'; }).length + '本'], ['駅', S.filter(function (s) { return !s.fake; }).length + '（進路を扱う駅 ' + S.filter(function (s) { return s.inter; }).length + '）'], L.atc ? ['信号', '車内信号(ATC)'] : ['信号機', Object.keys(g.signals).length + ''], ['転てつ器', Object.keys(new RS.Interlock(g, L, function () {}).pt).length + '']].forEach(function (q) { H(dl, 'dt', '', q[0]); H(dl, 'dd', '', q[1]); });
       two = H(P, 'div', 'two'); t = table(two, ['着任時刻', '時間帯']); line.hours.forEach(function (q) { row(t, 'start', q[0], [q[0] + '時', q[1]], q[0] === hour, function (v) { hour = v; drawNet(); }); });
       t = table(two, ['障害', '起きる間隔']); [[0, 'なし', '—'], [1, 'あり', '平均 50分に1件'], [2, '多い', '平均 22分に1件']].forEach(function (q) { row(t, 'fault', q[0], q.slice(1), q[0] === fault, function (v) { fault = v; }); });
       var bk = H(P, 'div', 'form books'); H(bk, 'b', '', '取扱書'); [['om', '運転取扱規程'], ['st', '駅構内図・進路表'], ['op', '運転取扱手順'], ['arp', '警報処置'], ['eop', '異常時取扱']].forEach(function (q) { var a = H(bk, 'a', '', q[1]); a.href = line.docs + q[0] + '.pdf'; a.target = '_blank'; }); H(P, 'small', '', line.note);
@@ -64,7 +66,7 @@
     }
     /* 遊び方: 右で順を選び、左に絵 */
     var im = H(play, 'img'); im.alt = '';
-    function steps() { var P = pages.play; P.textContent = ''; RS.playSteps.forEach(function (q, i) { var b = H(P, 'button', 'stp'); b.type = 'button'; H(b, 'b', '', i + 1 + ''); var d = H(b, 'span'); H(d, 'strong', '', q[0]); H(d, 'span', '', q[1]); b.onclick = function () { click(); step = i; showStep(); }; }); }
+    function steps() { var P = pages.play; P.textContent = ''; RS.playSteps.forEach(function (q, i) { q = (line.steps && line.steps[i]) || q; var b = H(P, 'button', 'stp'); b.type = 'button'; H(b, 'b', '', i + 1 + ''); var d = H(b, 'span'); H(d, 'strong', '', q[0]); H(d, 'span', '', q[1]); b.onclick = function () { click(); step = i; showStep(); }; }); }
     function showStep() { var s = line.docs + 'play/' + (step + 1) + '.webp'; im.src = RS.playImg ? RS.playImg[s] : s; [].forEach.call(pages.play.children, function (e, i) { e.classList.toggle('on', i === step); }); }
     /* 設定 */
     var confUp = RS.confPanel(pages.conf, click);

@@ -1,5 +1,5 @@
 /* はみ出し・見切れ・重なりを、画面の大きさ・時刻・画面・駅を変えて全部調べる。web/ を 8400 番で出しておく。
- * node tools/check_layout.js 幅 高さ 始めの時 [障害]  (環境変数 LINE=1 で 2 つ目の路線 JR神戸線)  /  枠・線と字の重なりも見る */
+ * node tools/check_layout.js 幅 高さ 始めの時 [障害]  (環境変数 LINE=1 で JR神戸線、LINE=2 で山陽新幹線)  /  枠・線と字の重なりも見る */
 const { chromium } = require('playwright');
 (async () => {
   const [, , W = 1920, H = 1080, h = 7, fault = 2] = process.argv, br = await chromium.launch(), p = await br.newPage({ viewport: { width: +W, height: +H } }), err = [], found = {}, shot = process.env.SHOT, LINE = +process.env.LINE || 0; let n = 0;
@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
   for (const t of ['遊び方', '設定', '説明']) { await p.click(`#f .bar button:text-is("${t}")`); await p.waitForTimeout(150); await scan('始め ' + t); } await p.evaluate(q => RS.pick(q[0], q[1]), [h, fault]); await p.click('#f .go'); await p.waitForSelector('#m1 .bar', { timeout: 60000 }); await p.evaluate(() => RS.hold(true));
   const tabs = ['在線・進路', 'ダイヤ', '運転整理', '通告', '設備状態', '取扱'], go = (m, t) => p.click(`${m} .bar button:text-is("${t}")`), T0 = Date.now();
   for (const [i, s] of (await p.evaluate(() => RS.w.L.stations.filter(s => s.inter).map(s => s.i))).entries()) { await p.evaluate(s => { RS.closeMenu(); RS.w.run(170); document.querySelectorAll('[data-i="' + s + '"]').forEach(b => b.click()); RS.draw.now(); }, s); await go('#m1', tabs[0]); await go('#m2', tabs[1 + i % 5]); await p.evaluate(() => RS.draw.now()); await scan('駅' + s + ' ' + tabs[1 + i % 5]); }
-  await go('#m1', tabs[2]); await go('#m2', tabs[3]); await p.evaluate(() => { const w = RS.w; w.setTsr(3, 'R', 45); w.setTsr(3, 'L', 45); w.setTsr(10, 'R', 25); w.fail('body', w.trains.find(t => t.v > 8 && w.g.edges[t.head()].gap !== undefined)); RS.draw.now(); });
+  await go('#m1', tabs[2]); await go('#m2', tabs[3]); await p.evaluate(() => { const w = RS.w; w.setTsr(3, 'R', 45); w.setTsr(3, 'L', 45); w.setTsr(Math.min(10, w.L.stations.length - 2), 'R', 25); w.fail('body', w.trains.find(t => t.v > 8 && w.g.edges[t.head()].gap !== undefined)); RS.draw.now(); });
   for (let i = 0; i < 45 && Date.now() - T0 < 60000; i++) { await p.evaluate(() => { RS.w.run(55); RS.draw.now(); }); await scan('盤 ' + i); }
   const t = await p.locator('#m1 .list tr').nth(4); await t.click(); await scan('メニュー'); const sub = p.locator('#menu1 button.sub:not([disabled])'); for (let i = 0; i < await sub.count(); i++) { await sub.nth(i).click(); await scan('子メニュー' + i); } await p.keyboard.press('Escape'); await go('#m2', '通告'); await p.click('#quit'); await scan('退任');
   const k = Object.keys(found); console.log(`${W}x${H} ${h}時 ${n}画面`, err.length ? err : 'エラーなし', k.length ? '\n  ' + k.slice(0, 30).map(q => q + ' [' + found[q] + ']').join('\n  ') + (k.length > 30 ? '\n  ほか' + (k.length - 30) : '') : '問題なし'); await br.close(); if (k.length || err.length) process.exitCode = 1;
