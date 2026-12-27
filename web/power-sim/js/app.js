@@ -386,7 +386,7 @@ function render(){
   // lamps & pump buttons
   // 制御棒の「引抜」「挿入」は、その向きに棒が動いている間だけ光る(全号機同じ。2026-12-08)
   (function(){var tg=s.rodTarget,mo=!s.azActive&&tg!=null&&tg<s.rodInsertion-1e-4,mi=!s.azActive&&tg!=null&&tg>s.rodInsertion+1e-4;
-    $$('[data-act="rod-out"]').forEach(function(b){b.classList.toggle('on',mo)});$$('[data-act="rod-in"]').forEach(function(b){b.classList.toggle('on',mi)});})();
+    $$('[data-act="rod-out"]').forEach(function(b){b.classList.toggle('on',mo)});$$('[data-act="rod-in"]').forEach(function(b){b.classList.toggle('on',mi)});$$('[data-act="rod-hold"]').forEach(function(b){setLit(b,!s.azActive&&!mo&&!mi)});})();   // 止まっている間は「保持」が点く(2026-12-27)
   // セルシン: 挿入 0..1 → 0..7(×100 cm)。中心・A群・B群・全棒それぞれ実位置を表示
   var rg=s.rodGroups||{C:s.rodInsertion,A:s.rodInsertion,B:s.rodInsertion};
   PPDial.set('syNeedleC',rg.C*7); PPDial.set('syNeedleA',rg.A*7); PPDial.set('syNeedleB',rg.B*7); PPDial.set('syNeedleAll',s.rodInsertion*7);
@@ -587,7 +587,7 @@ if(window.PPSMA){
   // 設定器(前の －/＋。2026-12-08 ユーザーの指示で調節計と同じ形に): 赤い針 = 今の値、黒い三角 = 設定値。下げ・上げ は前の －/＋ の data-act のまま
   var S=function(){var x=mpGuest?mpFake():sim;return x&&x.getState?x.getState():x};
   var spDef=function(o){var g=o.sp;o.kind='sp';o.sp=function(){var b=B();return b?g(b):0};PPSMA.add(o)};
-  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus',dn2:'pset-minus5',up2:'pset-plus5'},btn:['下げ 0.5','上げ 0.5'],btn2:['下げ 5','上げ 5'],
+  spDef({id:'pset',name:'出力設定',tag:'33-01',lo:0,hi:120,labels:[0,60,120],unit:'%',dec:1,cells:4,acts:{dn:'pset-minus',up:'pset-plus'},btn:['下げ','上げ'],
     sp:function(b){return b.rx.pset},pv:function(){var s=S();return s?s.powerFrac*100:NaN}});
   spDef({id:'lvlset',name:'水位設定',tag:'35-02',lo:-200,hi:200,unit:'mm',dec:0,sgn:true,cells:4,acts:{dn:'lvlset-minus',up:'lvlset-plus'},
     sp:function(b){return b.lvl.set},pv:function(){var s=S();return s?s.drumLevelIndicated*100:NaN}});
@@ -850,7 +850,7 @@ function advance(dt){
 }
 function loop(ts){
   var now=performance.now(),dt=Math.min(0.12,(now-lastTs)/1000); lastTs=now;
-  advance(dt);
+  for(var k=Math.max(1,Math.ceil(timeScale/20)),i=0;i<k;i++)advance(dt/k);   // ×100 は 1 こまを 5 つに分け、計算の刻みを ×20 と同じにする
   if(PPPut.due(now))render();
   requestAnimationFrame(loop);
 }

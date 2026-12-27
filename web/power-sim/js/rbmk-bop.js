@@ -372,7 +372,7 @@
   BOP.prototype._msP = function () { return this.msivP == null ? (this.msivOpen ? 1 : 0) : this.msivP; };
   BOP.prototype._msStep = function (dt) {
     var p0 = this._msP(), p = p0, to = this.msivOpen ? 1 : 0, sim = this.sim;
-    if (!(this.vstk && this.vstk.msiv != null)) p = to > p0 ? Math.min(1, p0 + dt / 45) : Math.max(0, p0 - dt / 45);
+    if (!(this.vstk && this.vstk.msiv != null)) p = to ? Math.min(1, p0 + dt / 45) : Math.max(0, p0 - dt / 45);   // 開き切った後も下げてしまい、開の灯が高速で点滅していた(2026-12-27)
     this.msivP = p;
     if (p >= 1) { if (p0 < 1 && this.msivTv != null) sim.setTurbineValve(this.msivTv); this.msivTv = null; return; }
     if (this.msivTv == null) this.msivTv = sim.turbineValve || 0;

@@ -188,3 +188,12 @@ body:not(.sim-mobile) .lcdrec>.mrecb{flex:1 1 0;padding:0;border:0;background:no
 body:not(.sim-mobile) .lcdtall{flex-direction:column;gap:6px}
 #view-pipe .pp-console .pp-vsv{flex:none !important;flex-direction:column !important;justify-content:center;gap:12px !important}
 body.sim-mobile #view-pipe .pp-console .ma-bank:is(#_,*){gap:1px !important}
+
+/* 図の中の帯指示計(盤のほかの帯指示計と同じ計器) */
+.mm .strip.mm-em:is(#_,*){position:absolute;display:block !important;margin:0 !important;padding:0 !important;border:0 !important;background:none !important}
+.mm .mm-em>.bar:is(#_,*){display:block;margin:0 !important}
+.mm .mm-em.nr>.bar:is(#_,*){--emc:3px;--emp:8px;background-image:linear-gradient(90deg,#2b2d2a 0 3px,transparent 3px calc(100% - 3px),#2b2d2a calc(100% - 3px)),linear-gradient(180deg,#3b3d3a 0 2px,transparent 2px calc(100% - 2px),#151614 calc(100% - 2px)),linear-gradient(180deg,#ddd8c4 0,#f0ebd9 26%,#eae4cf 100%) !important}
+.mm .mm-em.nr>.bar:is(#_,*)::before{display:none !important}
+.mm .mm-em>small{position:absolute;left:0;right:0;top:25px;text-align:center;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:8.5px;line-height:10px;color:#1b1e1b;white-space:nowrap}
+:root:not(.mcr) .mm .mm-em.nr>small{top:2px;z-index:1}
+#sdMimic .mm-em:not(.nr)>small{left:100%;right:auto;top:7px;padding-left:4px}

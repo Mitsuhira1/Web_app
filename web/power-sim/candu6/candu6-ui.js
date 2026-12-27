@@ -195,7 +195,7 @@
   var acc = 0, last = performance.now();
   function loop(now) {
     var dt = Math.min(0.5, (now - last) / 1000); last = now;
-    if (rate > 0) { sim.step(dt, rate); simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); } }
+    if (rate > 0) { for (var k = Math.max(1, Math.ceil(rate / 20)), i = 0; i < k; i++) sim.step(dt / k, rate); /* ×100 は 1 こまを 5 つに分け、刻みを ×20 と同じにする */ simT = sim.t; acc += dt * rate; if (acc >= 2) { acc = 0; var g = sim.getState(); hist.push({ at: g.t, n: g.powerFrac * 100, t: g.tOut, p: g.steamP }); if (hist.length > 300) hist.shift(); } }
     if (PPPut.due(now)) render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

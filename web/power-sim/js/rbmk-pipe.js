@@ -314,7 +314,7 @@
         ["l1", "ループ 1", 0, 40000, "#b8321f", "m³/h"], ["l2", "ループ 2", 0, 40000, "#27407e", "m³/h"],
         ["ldr", "分離器水位", -200, 200, "#2f7a3e", "mm"], ["fwt", "給水", 0, 8000, "#8a5a14", "t/h"]
       ] },
-      cv: ["fv", "lvlset", "drset"],
+      cv: ["drset", "lvlset", "fv"],
       valves: [["sv0", "P-1 吸込"], ["dv0", "P-1 吐出"], ["sv4", "P-5 吸込"], ["dv4", "P-5 吐出"]],
       secValves: ["sv0", "dv0", "sv1", "dv1", "sv2", "dv2", "sv3", "dv3", "sv4", "dv4", "sv5", "dv5", "sv6", "dv6", "sv7", "dv7"] },
     { id: "steam", name: "主蒸気・タービン", short: "主蒸気", build: pSteam, plate: "51-21", dialTitle: "主蒸気・タービン 計器", seams: [302, 924],
@@ -328,7 +328,7 @@
         ["tf", "タービン蒸気", 0, 8000, "#b8321f", "t/h"], ["dumpf", "ダンプ", 0, 4000, "#27407e", "t/h"],
         ["vac", "真空", 0, 100, "#2f7a3e", "kPa"], ["rpm", "回転数", 0, 3600, "#8a5a14", "rpm"]
       ] },
-      cv: ["warm", "dumpset", "dump", "hwset"],
+      cv: ["hwset", "warm", "dumpset", "dump"],
       valves: [["msiv", "主蒸気隔離弁"], ["msbyp", "暖管バイパス"], ["msdrn", "ドレン弁"], ["vb", "真空破壊弁"], ["wo0", "CW-1 吐出"], ["wo1", "CW-2 吐出"]],
       secValves: ["msiv", "msbyp", "msdrn", "vb", "wo0", "wo1", "dump"] },
     { id: "feed", name: "復水・給水", short: "復水・給水", build: pFeed, plate: "41-21", dialTitle: "復水・給水 計器", seams: [414, 704],
@@ -338,7 +338,7 @@
         ["dal", "脱気器 水位", { max: 4, major: 1, minor: 5, unit: "m" }, "m", 3, 2],
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
-      cv: ["fv", "dalv", "dast", "hw", "davent", "daset", "dapset"],
+      cv: ["hw", "dast", "davent", "daset", "dapset", "dalv", "fv"],
       valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "給水管ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"], ["co0", "КЭН-1 吐出"], ["co1", "КЭН-2 吐出"], ["co2", "КЭН-3 吐出"]],
       secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "fwvent", "pol0", "pol1", "co0", "co1", "co2"] },
     { id: "eccs", name: "ECCS・停止時冷却", short: "ECCS・冷却", build: pEccs, plate: "61-21", dialTitle: "ECCS・冷却 計器", seams: [412, 850],

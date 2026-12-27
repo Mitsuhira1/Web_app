@@ -88,6 +88,7 @@ function draw(t){
   }else{var n=ld||4,mi=px/n/5>=3.2?5:(px/n/2>=3.2?2:1);
     var nl=ns&&ld?[].map.call(ns.children,function(e){return e.textContent}):null,cw=nl?Math.max.apply(null,nl.map(function(s){return s.length})):0,sk=nl&&px/n<cw*4.9+3?2:1;   // 2・3号機: 数字は帯の中に(狭い時は 1 つおき)
     for(var i=0;i<=n;i++){maj.push(i/n*100);if(nl)lab.push(i%sk?null:nl[i]);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
+  if(!led&&t.parentNode.matches('.mm-em.nr')&&t.parentNode.querySelector('small')){for(var q=1;q<lab.length-1;q++)lab[q]=null}   // 配管操作の細い計器: 目盛板の中央に倍率(×10³)を書くので、数字は両端だけ
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
   maj.forEach(function(x,i){
     svg.appendChild(el('line',{x1:x+'%',x2:x+'%',y1:B-(led?2.8:4.6),y2:B,'stroke-width':'.9'}));

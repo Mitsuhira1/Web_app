@@ -99,7 +99,7 @@
       rodBlock: false,
       rodBlockWhy: [],
       // 物理起動 1/M
-      suOn: n0 < 0.01,
+      suOn: false,   // 物理起動は手順書どおり「入」を押してから(2026-12-27)
       refCps: n0 < 0.01 ? Math.max(n0 * 1e8, 10) : null,
       invMPoints: [], // { x: boronOrStep, invM }
       ecpBoron: null,

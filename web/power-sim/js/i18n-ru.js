@@ -22,7 +22,7 @@
     "PUMP STOP": "НАСОС СТОП", "PUMP START": "ПУСК НАС.", "PUMP INHIBITED": "НАСОС ЗАПРЕТ",
     "ISOL": "ОТКЛ", "PUMP": "НАС.", "STBY": "РЕЗ.", "NEW FUEL": "СВЕЖ. ТВС", "LOAD FUEL": "ЗАГР. ТВС", "DECAY HEAT": "ОСТ. ТЕПЛО", "DRIVE TEMP": "Т ПРИВОДА",
     "REACTIVITY": "РЕАКТИВН.", "ROD POSITION": "ПОЛОЖ. РО", "ROD POSITION (SELSYN)": "ПОЛОЖ. РО (СЕЛЬСИН)", "CPS COOLANT": "ВОДА СУЗ", "REGEN": "РЕГЕН",
-    "SPEED CONTROL": "РЕГ. ОБОР.", "WORK REQ": "НАРЯД", "RENEW": "СМЕНА", "SWAP": "СМЕНА", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
+    "SPEED CONTROL": "РЕГ. ОБОР.", "WORK REQ": "НАРЯД", "WORK": "НАРЯД", "REQ": "ВЫДАТЬ", "RENEW": "СМЕНА", "SWAP": "СМЕНА", "DETACH": "ОТЦЕП", "CRD HYDRAULICS": "ГИДРОПРИВОД", "POWER OP": "НА МОЩН.",
     "AVAIL OUTPUT": "ДОСТ. МОЩН.", "LOAD SETPOINT": "ЗАДАН. НАГР.", "AMBIENT SET": "Т НАР. ЗАД.", "AMBIENT TEMP": "Т НАРУЖН.",
     "LUBE OIL": "МАСЛО СМ.", "LUBE OIL P-A": "МН-А", "LUBE OIL P-B": "МН-Б", "LUBE OIL PRESS": "Р МАСЛА", "LUBE OIL PRESS LO": "Р МАСЛА НИЗК.",
     "FUEL GAS": "ТОПЛ. ГАЗ", "FUEL GAS VLV": "ГАЗ. КЛАПАН", "FUEL GAS PRESS": "Р ГАЗА", "FUEL GAS PRESS LO": "Р ГАЗА НИЗК.",
@@ -129,7 +129,7 @@
     "LOCAL ROD III": "ЛАР III", "LOCAL ROD IV": "ЛАР IV", "UPPER": "ВЕРХ", "LOWER": "НИЗ", "XE UPPER": "XE ВЕРХ", "XE LOWER": "XE НИЗ", "LOCAL_HIGH": "ЛОК_ВЫС",
     "SEP LEVEL": "УРОВ. БС", "FEED DEAER": "ПИТ. ДЕАЭР.", "COND TROUBLE": "КОНД. НЕИСПР.", "WATER QUALITY": "ХИМ. ВОДА", "STM LINE": "ПАРО- ПРОВОД", "TURB TROUBLE": "ТУРБ. НЕИСПР.", "GEN EXCIT": "ГЕН. ВОЗБ.", "ECCS ACT": "САОР РАБОТА", "RAD HIGH": "РАДИАЦ. ВЫС.", "GRAPH GAS": "ГРАФИТ ГАЗ", "EXH HEPA": "ВЫТЯЖ. HEPA", "FUEL MONITOR": "ТОПЛ. КОНТР.", "VALVE FAULT": "АРМАТ. ОТКАЗ", "EQUIP FAULT": "ОБОРУД. ОТКАЗ",
     "IN V": "ВХОД", "OUT V": "НАПОР", "DA VENT V": "ВОЗДУШН. ДА", "DEAER VENT V": "ВОЗДУШН. ДА", "FEED PIPE VENT V": "ВОЗДУШН. ПИТ.",
-    "PUMP VIBR": "ВИБР. ГЦН", "STN PWR LOSS": "ОБЕСТ. СН", "STATION PWR": "ПИТ. СН", "LIVE": "ПОД НАПР.", "CORE INLET": "ВХОД АЗ", "MCP VIBRATION HIGH": "ВИБРАЦИЯ ГЦН ВЫСОКАЯ", "LOSS OF ALL AC": "ПОЛНОЕ ОБЕСТОЧИВАНИЕ", "STATION POWER RESTORED": "ПИТАНИЕ СН ВОССТАНОВЛЕНО", "NO STATION POWER": "НЕТ ПИТАНИЯ СН", "COOLANT / STEAM PIPING": "ТРУБОПРОВОДЫ КМПЦ / ПАРА", "ROD DRIVE": "ПРИВОД СУЗ", "LEAKING": "ТЕЧЬ", "JAMMED": "ЗАКЛИНЕН",
+    "PUMP VIBR": "ВИБР. ГЦН", "STN PWR LOSS": "ОБЕСТ. СН", "STATION PWR": "ПИТ. СН", "LIVE": "ПОД НАПР.", "DEAD": "НЕТ НАПР.", "GRID": "СЕТЬ", "CORE INLET": "ВХОД АЗ", "MCP VIBRATION HIGH": "ВИБРАЦИЯ ГЦН ВЫСОКАЯ", "LOSS OF ALL AC": "ПОЛНОЕ ОБЕСТОЧИВАНИЕ", "STATION POWER RESTORED": "ПИТАНИЕ СН ВОССТАНОВЛЕНО", "NO STATION POWER": "НЕТ ПИТАНИЯ СН", "COOLANT / STEAM PIPING": "ТРУБОПРОВОДЫ КМПЦ / ПАРА", "ROD DRIVE": "ПРИВОД СУЗ", "LEAKING": "ТЕЧЬ", "JAMMED": "ЗАКЛИНЕН",
     "ECP_DEV": "ECP_ОТКЛ"
   });
   /* 記録・保守タブの現場報告の欄(2026-12-11。英語が混じって欄の外まで続いていた。欄に入る長さに) */
