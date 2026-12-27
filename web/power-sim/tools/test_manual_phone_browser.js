@@ -26,7 +26,7 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
   const enter = async (p, c) => { await p.click("label"); await p.keyboard.type(c, { delay: 30 }); };
   try {
     ok(await until(() => fetch(DB + "/.json" + NS).then(() => true), 20000), "試験用サーバーが動く");
-    const rr = await adm(".settings/rules", { method: "PUT", body: fs.readFileSync(path.join(R, "database-rules.json")) }); ok(rr.status === "ok", "規則が読める " + JSON.stringify(rr));
+    const rr = await adm(".settings/rules", { method: "PUT", body: fs.readFileSync(process.env.RULES || path.join(R, "database-rules.json")) }); ok(rr.status === "ok", "規則が読める " + JSON.stringify(rr));
 
     // PC: メニューから部屋を作り、2号機で始める
     const pcc = await ctx({ viewport: { width: 1600, height: 900 } }), pc = await pcc.newPage(); pc.on("pageerror", e => ok(false, "PC の誤り " + e.message));
@@ -48,17 +48,17 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     await Promise.all([toDoc(a), toDoc(b)]); await shot(a, "4-list");
     await Promise.all([a, b].map(p => p.click('a[href="#/quickstart/OP-PWR-01"]'))); await Promise.all([a, b].map(p => p.waitForSelector(".ckb")));
     const K = "1", is = (p) => p.getAttribute(`.ckb[data-k="${K}"]`, "aria-checked");
-    await a.click(`.ckb[data-k="${K}"]`); ok(await is(a) === "true" && await a.locator("#net").isHidden(), "運転が始まる前でも付けられる"); await a.reload(); await a.waitForSelector(".ckb"); ok(await until(async () => await is(a) === "true"), "読み直しても消えない");
+    await a.click(`.ckb[data-k="${K}"]`); ok(await is(a) === "true" && await a.locator("#net").isHidden(), "運転が始まる前でも付けられる"); ok(await until(async () => await is(b) === "true"), "運転が始まる前でも、もう 1 台に出る"); await a.reload(); await a.waitForSelector(".ckb"); ok(await until(async () => await is(a) === "true"), "読み直しても消えない");
 
     // PC の盤のマニュアルの窓
     await pc.click("#mpStart"); ok(await until(() => pc.url().includes("/pwr"), 15000), "PC は盤へ移る");
     ok(await until(() => pc.evaluate(() => !!(window.PPSMP && PPSMP.active() && window.PPSManWin)), 20000) && await until(async () => !!(await adm(room + "/state/snap/seq")), 20000), "盤でも部屋につながる");
-    ok(await until(async () => await is(b) === "true"), "運転前に付けたチェックが、始まると届いて、もう 1 台にも出る");
+    ok(await until(async () => await is(b) === "true"), "運転前に付けたチェックは、始まっても残る");
     ok(await pc.evaluate(() => Object.keys(PPSMP.info().players).length) === 1, "スマホは PC の人数に数えない");
     await b.click(`.ckb[data-k="${K}"]`); ok(await is(b) === "false" && await until(async () => await is(a) === "false"), "外すのも同じ");
     for (let i = 0; i < 7; i++) await a.click(`.ckb[data-k="${K}"]`); ok(await until(async () => await is(b) === "true") && (await sleep(4000), await is(a) === "true" && await is(b) === "true"), "続けて 7 回押しても、最後の形で両方そろう");
     ok(await until(async () => !Object.values(await adm(room + "/cursors") || {}).some(c => /^man/.test(c.a || ""))), "届いた後は、頼みを消す");
-    ok((await adm(room + "/state/snap/man"))["quickstart-pwr"] === K, "ホストが受けて部屋に配る");
+    ok((await adm(room + "/state/man/c"))["quickstart-pwr"] === K, "ホストが受けて部屋に配る");
     ok(/^1／/.test(await a.textContent("#top .ct")), "上の帯の数 " + await a.textContent("#top .ct"));
     await pc.evaluate(() => PPSManWin.openAt("quick", "OP-PWR-01"));
     let fr; ok(await until(async () => { fr = pc.frames().find(f => /quickstart-pwr/.test(f.url())); return fr && await fr.locator(`.ck.on`).count() === 1 && await fr.locator("i.ck").nth(+K).getAttribute("aria-checked") === "true"; }, 10000), "PC の窓にも同じチェックが出る");
@@ -71,7 +71,7 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     // 戻る・つなぎ・全部消す
     await a.goBack(); await a.waitForSelector(".li .ct"); ok(/^1／/.test(await a.textContent('a[href="#/quickstart/OP-PWR-01"] .ct')), "一覧に、付けた数が出る");
     await a.goForward(); await a.waitForSelector(".cl button"); await a.click(".cl button"); await shot(a, "7-clear"); await a.click(".cl button");
-    ok(await until(async () => !(await adm(room + "/state/snap/man")) && await a.locator(".cl").isHidden() && await fr.locator(".ck.on").count() === 0), "文書のチェックを全部消せる");
+    ok(await until(async () => !(await adm(room + "/state/man/c")) && await a.locator(".cl").isHidden() && await fr.locator(".ck.on").count() === 0), "文書のチェックを全部消せる");
     await b.context().setOffline(false);
     const on = (p) => p.evaluate(() => document.querySelectorAll('.ckb[aria-checked=true]').length);
     await fr.locator(".ckc").nth(+K2).click(); await until(async () => await on(a) === 1);
@@ -81,7 +81,7 @@ const adm = (p, o = {}) => fetch(`${DB}/${p}.json${NS}`, { ...o, headers: { Auth
     await a.reload(); ok(await until(async () => await a.locator(".ckb").count() > 5 && /OP-PWR-01/.test(await a.textContent("#top"))), "読み直しても、同じ部屋の同じ文書");
     // 規則: 入っていない部屋・変な番号・値は書けない
     const deny = async (p, v) => { const r = await fetch(`${DB}/powersim/rooms/${p}.json${NS}&auth=${jwt("evil")}`, { method: "PUT", body: JSON.stringify(v) }); return r.status !== 200; };
-    ok(await deny(none + "/cursors/evil", { x: 0, y: 0, active: false, a: "man|pwr|3|" }) && await deny(code + "/cursors/evil", { x: 0, y: 0, active: false, a: "man|pwr|3|" }) && await deny(code + "/state/snap/man", { a: "1" }) && await deny(code + "/state/plant", "bwr"), "席の無い人は書けない");
+    ok(await deny(none + "/cursors/evil", { x: 0, y: 0, active: false, a: "man|pwr|3|" }) && await deny(code + "/cursors/evil", { x: 0, y: 0, active: false, a: "man|pwr|3|" }) && await deny(code + "/state/man", { a: "1" }) && await deny(code + "/state/plant", "bwr"), "席の無い人は書けない");
     // PC が閉じている間: 印は残り、知らせが出て、PC が戻ると届く
     const url = pc.url(); await pc.goto("about:blank"); await a.click('.ckb[data-k="2"]'); ok(await a.getAttribute('.ckb[data-k="2"]', "aria-checked") === "true" && await until(async () => /PC に届いていません/.test(await a.textContent("#net")), 14000), "PC が閉じていると知らせ、印は残る"); await shot(a, "7-late");
     await pc.goto(url); ok(await until(async () => await b.getAttribute('.ckb[data-k="2"]', "aria-checked") === "true", 25000) && await until(async () => await a.locator("#net").isHidden()), "PC が戻ると届き、知らせも消える"); await a.click('.ckb[data-k="2"]'); ok(await until(async () => await b.getAttribute('.ckb[data-k="2"]', "aria-checked") === "false"), "外して戻す");

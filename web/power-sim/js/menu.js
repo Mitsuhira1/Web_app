@@ -1025,7 +1025,12 @@
       : window.PPSMP.join(code, { name: nm, trans: trans });
     pr.then(function () { mpBusy = false; syncMpRoom(); }, function (e) { mpBusy = false; setMpError(null, (e && e.message) || String(e)); });
   }
+  /* 部屋に入っている間の「マニュアル」は、部屋の号機の物を出す(人ごとに別の号機の手順書を開いていると、チェックがそろわない。2026-12-27) */
+  function roomPlantId() { var i = window.PPSMP && window.PPSMP.active() ? window.PPSMP.info() : null; return i && i.plant && PLANTS.some(function (p) { return p.id === i.plant; }) ? i.plant : ''; }
+  var lastRoomPlant = '';
   function syncMpRoom() {
+    var rp = roomPlantId();
+    if (rp !== lastRoomPlant) { lastRoomPlant = rp; if (rp && rp !== state.manualPlantId) { state.manualPlantId = rp; if (state.tab === 'manual') render(); } }
     var on = !!(window.PPSMP && window.PPSMP.active());
     var box = $('#mpRoomBox'); if (box) box.hidden = !on;
     ['.mp-bar', '.mp-cards', '.mp-unit'].forEach(function (sel) { var e = document.querySelector('#viewMp ' + sel); if (e) e.hidden = on; });
@@ -1142,7 +1147,7 @@
 
     $('#tabPlants').addEventListener('click', function () { state.tab = 'plants'; render(); });
     $('#tabManual').addEventListener('click', function () {
-      if (state.tab !== 'manual') state.manualPlantId = state.plantId;
+      if (state.tab !== 'manual') state.manualPlantId = roomPlantId() || state.plantId;
       state.tab = 'manual';
       render();
       var reader = $('#manReader');

@@ -992,6 +992,8 @@ async function enterRoomCommon() {
       if (MP.roomState.ic) MP.ic = MP.roomState.ic;
       var prev = MP.roomPhase, ph = MP.roomState.phase === "playing" ? "playing" : "lobby";
       MP.roomPhase = ph;
+      var pl = roomPlant(); if (pl !== MP.lastPlant) { MP.lastPlant = pl; notifyChange(); }   // メニューの「マニュアル」を部屋の号機に合わせる
+      manState();
       onPhase(prev, ph);
       if (!MENU && !MP.isHost && MP.phase === "playing" && MP.roomState.snap) receiveSnap(MP.roomState.snap);
       renderLobby();
@@ -1037,6 +1039,7 @@ function onPhase(prev, ph) {
     // 運転は別の画面: ホストはその号機へ移る(押した本人)。ゲストは「運転開始」の瞬間と、ルームに入った直後(新しく入った時)だけ移る
     if (MP.isHost) {
       if (prev === "lobby") { go(plantUrl(plant)); return; }
+      if (prev === null && MP.fresh) { go(plantUrl(plant)); return; }   // タブを閉じたホストが番号で入り直した: 盤へ戻って続ける
       if (prev === null) { hostAway(); return; }
       return;
     }
@@ -1118,6 +1121,7 @@ function onHostChange(u) {
   MP.hostUid = u; MP.isHost = u === MP.uid;
   if (MP.isHost && !was) becomeHost();
   else if (!MP.isHost && was) loseHost();
+  if (MP.isHost !== was) { manOwn = false; manState(); manAsk(); }
   renderLobby(); renderMembers(); notifyChange();
 }
 function becomeHost() {
@@ -1150,13 +1154,13 @@ function loseHost() {
 }
 /* ホストが運転の号機の画面にいない(運転中にメニューへ戻った・画面を閉じた後に別の画面で開いた):
  * その号機の画面にいる人へホストを渡す。いなければロビーに戻す */
-/* ロビーに戻す時は、運転の状態(盤の値・続きのための保存)を部屋から消す */
-var LOBBY_STATE = { phase: "lobby", snap: null, save: null, saveRun: null };
+/* ロビーに戻す時は、運転の状態(盤の値・続きのための保存)を部屋から消し、手順書のチェックもまっさらにする */
+function lobbyState() { return { phase: "lobby", snap: null, save: null, saveRun: null, man: { r: Date.now() } }; }
 function hostAway() {
   if (!MP.isHost || MP.roomPhase !== "playing") return;
   var c = pickHost(true);
   if (c) MP.transport.setHost(c).catch(function () {});
-  else MP.transport.updateRoomState(LOBBY_STATE).catch(function () {});
+  else MP.transport.updateRoomState(lobbyState()).catch(function () {});
 }
 function alive(p) {
   if (!p || p.offline) return false;
@@ -1188,7 +1192,7 @@ function checkTakeover() {
 }
 function hostRun() {
   var h = hooks(); if (!h) return;
-  MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1);
+  MP.epoch = Math.max(Date.now(), (MP.epoch || 0) + 1, (MP.lastEpoch || 0) + 1);   // 引き継いだ人の時計が遅れていても、ほかの人が受け取るように
   MP.seq = 0; MP.sentBase = null;
   MP.snapErr = ""; MP.snapErrCount = 0;
   if (window.PPSettle) PPSettle();
@@ -1219,6 +1223,7 @@ function startRun() {
   var plant = $("#mpPlantSel").value;
   if (!PLANT_NAME[plant]) plant = roomPlant();
   var st = { phase: "playing", plant: plant, run: Date.now() };
+  if (MP.roomPhase === "playing") st.man = { r: Date.now() };   // 運転を始め直した時は、チェックをまっさらに
   if (!MENU && plant === myPlant()) { MP.ic = $("#mpIc").value; st.ic = MP.ic; }
   else st.ic = null;
   MP.transport.updateRoomState(st).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
@@ -1226,7 +1231,6 @@ function startRun() {
 
 function startSession() {
   if (MP.phase === "playing" || MENU) return;
-  if (MP.isHost && window.PPSManChk && MP.roomState) PPSManChk.run(MP.roomState.run);
   MP.phase = "playing";
   $("#mpLobby").classList.remove("act"); var en = $("#mpEntry"); if (en) en.classList.remove("act");
   $("#mpDrawer").classList.add("act");
@@ -1257,7 +1261,7 @@ function publishSnap(forceFull) {
     var raw = h.getSnapshot();
     if (!MP.epoch) MP.epoch = Date.now();
     var seq = ++MP.seq, at = Date.now();
-    if (window.PPSManChk) raw.man = PPSManChk.all();   // 手順書の確認の欄のチェック(全員共通)
+    if (window.PPSManChk) raw.man = PPSManChk.all();   // 前の版の画面(部屋の man を読まない)のための写し
     var wire = D.toWire(raw);
     var full = forceFull || !MP.sentBase || MP.sentEpoch !== MP.epoch || seq % FULL_EVERY === 1;
     var meta = { epoch: MP.epoch, seq: seq, at: at };
@@ -1325,7 +1329,6 @@ function receiveSnap(snap) {
   try { checkSnap(snap); } catch (eChk) {}
   snap = window.PPSDelta.fromWire(snap);
   MP.lastSnap = snap;
-  if (window.PPSManChk) { if (MP.roomState && MP.roomState.run) PPSManChk.run(MP.roomState.run); PPSManChk.load(manBack(snap.man)); }
   // 模擬速度: 押してからホストに届くまでの古い写しで、選んだ所が前へ戻ったり進んだりしないようにする(2026-12-26 ユーザーの指示)
   var sh = MP.scaleHold;
   if (sh && snap.ui) { if (snap.ui.timeScale === sh.v || Date.now() > sh.till) MP.scaleHold = null; else { snap = Object.assign({}, snap, { ui: Object.assign({}, snap.ui, { timeScale: sh.v }) }); } }
@@ -1345,11 +1348,29 @@ function receiveSnap(snap) {
     }
   }
 }
-/* スマホのマニュアル(manual/app.js の flush)からの、手順書のチェックの付け外しの頼み。カーソルの a に man|号機|付ける番号|外す番号 で届く。
- * 規則が前から認めている書き方だけを使うので、Firebase の規則の貼り直しは要らない(2026-12-27) */
-var manSeen = {};
-function manAsk() {
-  if (!MP.isHost || MP.phase !== "playing" || !window.PPSManChk) return;
+/* 手順書のチェックの共有(2026-12-27 作り直し。ユーザーの指示「同時に開いているプレイヤーと同期」)。
+ * - 置き場は部屋の state/man = { r: まっさらにした時刻, c: { 綴り: "1.4.7" } } の 1 つだけ。ホストだけが書き、全員(PC・スマホ)が見る。
+ *   ロビー・運転中・メニュー・盤のどこにいても同じに動く(前は運転中の盤の写し snap に入れていたので、運転を始める前は共有されなかった)
+ * - ホストでない人は、自分のカーソルの a に man|号機|付ける番号|外す番号 を書いて頼む。役によらず(見学の人も)書け、Firebase の規則の貼り直しも要らない。
+ *   配られて返るまで 2 秒ごとに繰り返す。押した印は、返る前でも自分の画面に出す */
+var manSeen = {}, manP = {}, manT = 0, manGot = {}, manR = 0, manOwn = false, joining = false;   // manP: "綴り|番号" → { on, at: 押した時刻, back: 配られている形へ戻す押し方か }。manOwn: ホストとして部屋の物を引き継いだか
+function manKeys() { return Object.keys(manP); }
+function manReset() { manP = {}; clearTimeout(manT); }
+function manState() {   // 部屋の state が届いた・ホストになった
+  var v = MP.roomState; if (!window.PPSManChk || !v || !MP.active) return;
+  var m = v.man, c = (m ? m.c : v.snap && v.snap.man) || {}, r = m ? m.r : MP.isHost ? 0 : v.run || 1;   // man が無いのは、前の版の画面がホストの時(盤の写しから読む)
+  if (MP.isHost) {
+    if (manOwn && !(m && m.r !== manR)) return;   // ホストの手元が正本。ロビーへ戻してまっさらになった時だけ読み直す
+    if (manR && r && r !== manR) manReset();
+    manOwn = true; manR = r || Date.now(); PPSManChk.run(MP.code + ":" + manR); PPSManChk.load(manBack(c)); manReset(); manWrite();
+    return;
+  }
+  manOwn = false; if (manR && r !== manR) manReset();
+  manR = r; PPSManChk.run(MP.code + ":" + r); PPSManChk.load(manBack(c));
+}
+function manWrite() { MP.transport.updateRoomState({ man: { r: manR, c: PPSManChk.all() } }).catch(function () { setTimeout(function () { if (MP.active && MP.isHost && manOwn) manWrite(); }, 3000); }); }
+function manAsk() {   // ホスト: ほかの人のカーソルに頼みがあれば、付け外しして配る
+  if (!MP.isHost || !manOwn) return;
   var got = false;
   Object.keys(MP.cursors).forEach(function (u) {
     var c = MP.cursors[u] || {}, q = /^man\|([a-z0-9]+)\|([\d.]*)\|([\d.]*)$/.exec(c.a || ""); if (!q || manSeen[u] === c.at) return;
@@ -1357,48 +1378,39 @@ function manAsk() {
     if (q[2]) PPSManChk.set("quickstart-" + q[1], q[2], true);
     if (q[3]) PPSManChk.set("quickstart-" + q[1], q[3], false);
   });
-  if (got) publishSnap();
+  if (got) manWrite();
 }
-/* 参加者(PC)が手順書のチェックを押した時。見学の人・途中から入った人も付けられる(2026-12-27 ユーザーの指示「チェックが他プレイヤーと共有されない」)。
- * 役のある人は操作の列で、見学の人は(規則で列に書けないので)スマホと同じくカーソルの a で頼む。ホストから配られて返るまで繰り返す。押した印は、返る前でも自分の画面に出す */
-var manP = {}, manRun = 0, manT = 0, manGot = {}, joining = false;   // manP: "綴り|番号" → { on, at: 押した時刻, back: 配られている形へ戻す押し方か }。manGot: 最後に配られた物
-function manKeys() { return Object.keys(manP); }
-function manReset() { manP = {}; clearTimeout(manT); }
 function manPress(doc, i, on) {
-  var run = (MP.roomState && MP.roomState.run) || 0; if (manRun && run && run !== manRun) manReset(); if (run) manRun = run;
+  if (MP.isHost && manOwn) { PPSManChk.set(doc, i, on); manWrite(); return; }
   String(i).split(".").forEach(function (k) { manP[doc + "|" + k] = { on: !!on, at: Date.now(), back: (String(manGot[doc] || "").split(".").indexOf(k) >= 0) === !!on }; });
   PPSManChk.set(doc, i, on); manSend();
 }
-function manText() {   // 見学の人がカーソルに書く頼み(規則で 200 字まで。残りは次に送る)
-  var ks = manKeys(); if (!ks.length) return "";
+function manText() {   // カーソルに書く頼み(規則で 200 字まで。残りは次に送る)
+  var ks = manKeys(); if (!ks.length || MP.isHost) return "";
   var doc = ks[0].split("|")[0], on = [], off = [], n = 0;
   ks.forEach(function (k) { var q = k.split("|"); if (q[0] !== doc || (n += q[1].length + 1) > 160) return; (manP[k].on ? on : off).push(q[1]); });
   return "man|" + doc.replace(/^quickstart-/, "") + "|" + on.join(".") + "|" + off.join(".");
 }
+function manCursor() { writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() }); }
 function manSend() {
   clearTimeout(manT); if (!manKeys().length) return;
-  if (MP.isHost || (!MP.active && !joining)) { manReset(); return; }   // ホストになった時は、押した印がそのまま自分のチェックになる
-  if (!MP.active || MP.phase !== "playing" || !MP.transport) { manT = setTimeout(manSend, 500); return; }   // 部屋へつなぎ終わるのを待って送る
-  if (MP.role === "observer") writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() });
-  else {
-    var g = {}; manKeys().forEach(function (k) { var q = k.split("|"), h = q[0] + "|" + (manP[k].on ? 1 : 0); (g[h] = g[h] || []).push(q[1]); });
-    Object.keys(g).forEach(function (h) { var q = h.split("|"); MP.transport.pushAction({ kind: "mancheck", uid: MP.uid, doc: q[0], i: g[h].join("."), on: q[1] === "1", at: Date.now() }).catch(function () {}); });
-  }
+  if (!MP.active && !joining) { manReset(); return; }
+  if (!MP.active || !MP.transport) { manT = setTimeout(manSend, 500); return; }   // 部屋へつなぎ終わるのを待って送る
+  if (!MP.isHost) manCursor();
   manT = setTimeout(manSend, 2000);
 }
 /* 配られたチェックに、まだ返ってきていない自分の印を重ねる。返ってきた印は待つのをやめる(付けてすぐ外した時は、付けた方が後から返ることがあるので 0.8 秒待つ) */
 function manBack(man) {
   manGot = man || {};
-  var ks = manKeys(); if (!ks.length) return man;
-  var run = (MP.roomState && MP.roomState.run) || 0; if (!manRun) manRun = run; if (run !== manRun) { manReset(); return man; }
-  var o = Object.assign({}, man), L = {}, done = false;
+  var ks = manKeys(); if (!ks.length) return manGot;
+  var o = Object.assign({}, manGot), L = {}, done = false;
   ks.forEach(function (k) {
     var q = k.split("|"), l = L[q[0]] = L[q[0]] || (o[q[0]] ? String(o[q[0]]).split(".") : []), at = l.indexOf(q[1]);
     if ((at >= 0) === manP[k].on) { if (!manP[k].back || Date.now() - manP[k].at > 800) { delete manP[k]; done = true; } }
     else if (manP[k].on) l.push(q[1]); else l.splice(at, 1);
   });
   Object.keys(L).forEach(function (d) { o[d] = L[d].map(Number).sort(function (a, b) { return a - b; }).join("."); });
-  if (done) { if (manKeys().length) manSend(); else { clearTimeout(manT); if (MP.role === "observer") writeMyCursor({ x: 0, y: 0, active: false, name: MP.name, color: myColor(), view: curView(), at: Date.now() }); } }   // 届いた頼みは消す
+  if (done && !MP.isHost) { if (manKeys().length) manSend(); else { clearTimeout(manT); manCursor(); } }   // 届いた頼みは消す
   return o;
 }
 function onGuestAction(cmd) {
@@ -1409,7 +1421,7 @@ function onGuestAction(cmd) {
     return;
   }
   if (sender.role === "observer") return;
-  if (cmd.kind === "mancheck") { if (window.PPSManChk) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); publishSnap(); } return; }
+  if (cmd.kind === "mancheck") { if (window.PPSManChk && manOwn) { PPSManChk.set(String(cmd.doc), cmd.i, !!cmd.on); manWrite(); } return; }   // 前の版の画面からの頼み
   var roles = rolesOf(cmd);
   if (roles.indexOf(sender.role || "observer") < 0) return; // 権限外は黙って破棄（UI側でもグレーアウト済み）
   var h = hooks(); if (!h) return;
@@ -1423,6 +1435,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   if (MP.saveTimer) { clearInterval(MP.saveTimer); MP.saveTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null; MP.code = null; MP.roomState = null; MP.roomPhase = null; MP.isHost = false;
+  manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {};
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   MP.sentBase = null; MP.resyncAt = 0;
   if (wasGuest) { var h = hooks(); if (h) h.setGuestMode(false); }
@@ -1786,7 +1799,7 @@ function cursorLoop() {
 }
 function writeMyCursor(data) {
   if (cursorSend.legacy) { delete data.a; delete data.ax; delete data.ay; }
-  var mt = MP.role === "observer" && !MP.isHost ? manText() : ""; if (mt) { data.active = false; data.a = mt; delete data.ax; delete data.ay; }   // チェックの頼みが返ってくるまでは、頼みを優先する
+  var mt = manText(); if (mt) { data.active = false; data.a = mt; delete data.ax; delete data.ay; }   // チェックの頼みが返ってくるまでは、頼みを優先する
   return MP.transport.writeCursor(data).catch(function (err) {
     /* Firebase の規則がまだ新しい項目(a・ax・ay)を許していない時は、前の送り方(盤の割合)に戻す */
     var m = String((err && (err.code || err.message)) || "");
@@ -1989,7 +2002,7 @@ function bindRoomUI() {
   $("#mpAwayLobby").addEventListener("click", function () {
     away.classList.remove("act");
     flushSave();
-    MP.transport.updateRoomState(LOBBY_STATE).catch(function () {});   // 自分もほかの人も onPhase でメニューへ
+    MP.transport.updateRoomState(lobbyState()).catch(function () {});   // 自分もほかの人も onPhase でメニューへ
   });
   $("#mpAwayPass").addEventListener("click", async function () {
     var c = pickHost(true); if (!c) return;
@@ -2091,9 +2104,9 @@ function init() {
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
     // ゲストが系統盤など data-act を持たない所から操作した時(app.js の RbmkAct)。役割を見てホストへ送る
-    // 手順書の確認の欄。参加者の分だけここで受け持つ(true)。見学の人も付けられる
+    // 手順書の確認の欄。部屋に入っている間は、ホストも参加者もここで受け持つ(true)
     sendCheck: function (doc, i, on) {
-      if (MP.isHost || !(joining || (MP.active && MP.phase === "playing"))) return false;
+      if (!joining && !MP.active) return false;
       manPress(doc, i, on); return true;
     },
     sendAct: function (act) {
@@ -2110,8 +2123,8 @@ function init() {
   try { held = window.parent !== window && !!window.parent.PPSPlayHost && window.parent.PPSPlayHost.isHeld(window); } catch (e) {}
   var resuming = !held && !!sessGet();
   if (resuming) {
-    joining = !MENU;   // 部屋へつなぎ直している間に付けたチェックは、つながってから送る
-    Promise.resolve(resumeSession()).catch(function () {}).then(function () { var t = setInterval(function () { if (MP.active && MP.phase !== "playing" && !(MP.roomState && MP.roomPhase === "lobby")) return; clearInterval(t); joining = false; }, 200); });
+    joining = true;   // 部屋へつなぎ直している間に付けたチェックは、つながってから送る
+    Promise.resolve(resumeSession()).catch(function () {}).then(function () { joining = false; if (!MP.active) manReset(); });
   }
   purgeLocalRooms();
   // ルームに入っていない時: メニューで、前に入った部屋の後片付け(覚えている部屋がある時だけ Firebase を読む)

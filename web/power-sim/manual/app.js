@@ -1,7 +1,7 @@
 /* スマホのマニュアル(部屋番号で開く)。
  * - 紙面の元は PC の窓と同じ docs/html/*.html(tools/manual/build.js が作る)。A4 の頁のままだと字が小さいので、読み込んでスマホの幅に組み直す。原稿は 1 つだけ
- * - 部屋の人数(6 人の枠)には数えない。部屋の hostUid・state の plant・phase・run・snap/man だけを読む
- * - チェックはホストの PC が持ち(js/manwin.js の PPSManChk)、snap/man に {綴り: "1.4.7"}(その綴りの何番目の欄か)で配られる。スマホからの付け外しは下の「チェック」
+ * - 部屋の人数(6 人の枠)には数えない。部屋の hostUid・state の plant・run・man(前の版の PC のために snap/man も)だけを読む
+ * - チェックはホストの PC が持ち(js/multiplayer.js の manState)、部屋の state/man に { r: まっさらにした時刻, c: {綴り: "1.4.7"} }(その綴りの何番目の欄か)で配られる。運転を始める前のロビーでも同じ。スマホからの付け外しは下の「チェック」
  * - 画面の場所は #/綴り/文書番号。端末の「戻る」がそのまま使える */
 (function () {
   "use strict";
@@ -13,7 +13,7 @@
   var ROOM = "pps-man-room", lang = ls.get("pps-lang") || (/^ja/i.test(navigator.language || "ja") ? "ja" : "en"); if (lang !== "ja") lang = "en";
   var T = function (ja, en) { return lang === "en" ? en : ja; };
   var main = $("#main"), top = $("#top"), net = $("#net");
-  var room = null, unit = null, checks = [], pend = {}, playing = false, stack = [], pos = {}, seq = 0;
+  var room = null, unit = null, checks = [], pend = {}, stack = [], pos = {}, seq = 0;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function put(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
@@ -32,7 +32,7 @@
   function ref(path) { return S.m.ref(S.db, "powersim/rooms/" + room + (path ? "/" + path : "")); }
   function leave() {
     if (seated) ["cursors/", "players/"].forEach(function (p) { S.m.remove(ref(p + S.uid)).catch(function () {}); });
-    clearTimeout(tm); clearTimeout(turnT); ls.set(PEND, null); drop(); seated = null; wrote = playing = live = band.was = false; run = 0; man = null;
+    clearTimeout(tm); clearTimeout(turnT); ls.set(PEND, null); drop(); seated = null; wrote = live = band.was = false; run = 0; man = room1 = null; old = { r: 1, c: {} };
     offs.forEach(function (f) { f(); }); offs = []; room = unit = null; checks = []; stack = []; say(""); ls.set(ROOM, null); history.replaceState(null, "", location.pathname);
   }
   function say(s, ms) { clearTimeout(say.t); net.textContent = s; net.hidden = !s; if (ms) say.t = setTimeout(say, ms, ""); }
@@ -50,17 +50,18 @@
       var on = function (r, f) { offs.push(S.m.onValue(r, function (s) { f(s.val()); }, function () {})); };
       on(ref("hostUid"), function (h) { if (h) return; leave(); entry(T("部屋は閉じられました。", "The room was closed.")); });
       on(ref("state/plant"), function (p) { if (!p || plant(p) === unit) return; unit = plant(p); drop(); marks(); stack = []; if (location.hash.length > 2) location.replace("#/"); else route(); });   // 部屋の号機が変わった
-      on(ref("state/phase"), function (p) { playing = p === "playing"; turn(); });
-      on(ref("state/run"), function (r) { run = r || 0; turn(); });
-      on(ref("state/snap/man"), function (c) { man = c || {}; marks(); });
+      on(ref("state/run"), function (r) { old.r = r || 1; turn(); });
+      on(ref("state/snap/man"), function (c) { old.c = c || {}; turn(); });
+      on(ref("state/man"), function (m) { room1 = m; turn(); });
       on(S.m.ref(S.db, ".info/connected"), function (c) { live = !!c; seated = null; if (live) band.was = true; if (since) since = Date.now(); flush(); });
       route();
     });
   }
   function plant(p) { return PPSManuals.findUnit(p || "rbmk").id; }
   /* ---------- チェック ----------
-   * 押した印は、部屋に届く前でもこの端末に残す(pend。端末にも覚えて、読み直しても消えない)。運転が始まる前・通信が切れている間に付けた分も、つながった時に届ける。
-   * 届け方: 見学者の席(icon d:manual。PC の一覧や人数には出ない)を借り、自分のカーソルに頼みを書く。ホストが受けて snap/man で全員に配り、それが返ってくるまで繰り返す */
+   * 押した印は、部屋に届く前でもこの端末に残す(pend。端末にも覚えて、読み直しても消えない)。通信が切れている間に付けた分も、つながった時に届ける。
+   * 届け方: 見学者の席(icon d:manual。PC の一覧や人数には出ない)を借り、自分のカーソルに頼みを書く。ホストが受けて全員に配り、それが返ってくるまで繰り返す */
+  var room1 = null, old = { r: 1, c: {} };   // 部屋の man と、前の版の PC が配る形
   var man = null, live = false, run = 0, PEND = "pps-man-pend", RETRY = 3000;
   var pendRun = 0, sent = {}, since = 0, tm = 0, turnT = 0, seated = null, wrote = false;
   function keep() { ls.set(PEND, Object.keys(pend).length ? JSON.stringify({ room: room, unit: unit, run: pendRun, p: pend }) : null); }
@@ -70,14 +71,15 @@
   function isOn(k) { return pend[k] === undefined ? has(k) : pend[k]; }
   function settle() { if (!man) return; Object.keys(pend).forEach(function (k) { if (has(k) === sent[k]) delete sent[k]; if (pend[k] === has(k) && sent[k] === undefined) delete pend[k]; }); if (!Object.keys(pend).length) drop(); keep(); }
   function marks() { var v = (man || {})["quickstart-" + unit]; checks = typeof v === "string" && v ? v.split(".") : []; settle(); draw(); band(); }
-  function setChecks(keys, on) { keys.forEach(function (k) { pend[k] = on; }); if (!since) since = Date.now(); if (!pendRun && playing) pendRun = run; keep(); draw(); flush(); }
-  function turn() {   // 運転の開始・始め直し(phase と run は同時に変わるので、そろってから見る)
+  function setChecks(keys, on) { keys.forEach(function (k) { pend[k] = on; }); if (!since) since = Date.now(); if (!pendRun) pendRun = run; keep(); draw(); flush(); }
+  function turn() {   // 配られた(読む所が 3 つあるので、そろってから見る)
     clearTimeout(turnT); turnT = setTimeout(function () {
-      if (!room || !playing) return;
-      if (pendRun && run !== pendRun) drop();   // 始め直すと、チェックはまっさらから
-      if (Object.keys(pend).length) { pendRun = run; since = Date.now(); }
+      if (!room) return;
+      run = room1 ? room1.r : old.r; man = (room1 ? room1.c : old.c) || {};
+      if (pendRun && run !== pendRun) drop();   // ロビーへ戻ると、チェックはまっさらから
+      if (Object.keys(pend).length && !pendRun) { pendRun = run; keep(); }
       marks(); flush();
-    }, 60);
+    }, 30);
   }
   function seat() {
     return seated || (seated = (function () {
@@ -86,7 +88,7 @@
     })());
   }
   function flush() {
-    clearTimeout(tm); if (!room || !live || !playing) { band(); return; }
+    clearTimeout(tm); if (!room || !live) { band(); return; }
     if (Date.now() - (flush.at || 0) >= RETRY) settle();
     var K = Object.keys(pend), on = [], off = [], n = 0; band();
     if (!K.length) { draw(); if (wrote) { wrote = false; S.m.remove(ref("cursors/" + S.uid)).catch(function () {}); } return; }
@@ -98,7 +100,7 @@
   function band() {
     if (!room) return;
     if (!live) { if (band.was) say(T("通信が切れています", "Connection lost")); return; }
-    var late = playing && since && Object.keys(pend).length && Date.now() - since > 8000;
+    var late = since && Object.keys(pend).length && Date.now() - since > 8000;
     say(late ? T("PC に届いていません。PC のシミュレータを開き直してください。", "Not reaching the PC. Reload the simulator on the PC.") : "");
   }
 

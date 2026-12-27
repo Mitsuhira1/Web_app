@@ -151,4 +151,41 @@
     LIST: LIST, findUnit: findUnit, renderUnitHTML: renderUnitHTML, setLang: setLang, docFile: docFile, docSpot: docSpot,
     openModal: function () { if (window.PPSManWin) window.PPSManWin.menu(); }
   };
+
+  /* 手順書の「確認」の欄のチェック(2026-12-26 ユーザーの指示)。押す・描くのは docs/html/proc.js。
+   * 綴りごとに、付いている欄の番号(その綴りの何番目の欄か)を持つ。日英で同じ。部屋に入っている間は、ホストの物を全員で見る(js/multiplayer.js)。
+   * メニューの「マニュアル」でも使うので、js/manwin.js からここへ移した(2026-12-27) */
+  var CK = "pps-man-chk", chk = {}, chkRun = 0;
+  function chkClean(o) {
+    var r = {};
+    if (o && typeof o === "object") Object.keys(o).forEach(function (d) { if (/^[a-z]+-[a-z0-9]+$/.test(d) && /^\d{1,3}(\.\d{1,3})*$/.test(o[d]) && o[d].length < 2000) r[d] = o[d]; });
+    return r;
+  }
+  function chkShow() {
+    try { sessionStorage.setItem(CK, JSON.stringify({ run: chkRun, c: chk })); } catch (e) {}
+    draw();
+  }
+  function draw() {
+    [].forEach.call(document.querySelectorAll("iframe"), function (f) { try { if (f.contentWindow.PPSChkDraw) f.contentWindow.PPSChkDraw(); } catch (e) {} });
+  }
+  try { var ck0 = JSON.parse(sessionStorage.getItem(CK)) || {}; chk = chkClean(ck0.c); chkRun = ck0.run || 0; } catch (e) {}
+  addEventListener("storage", function (e) { if (e.key !== CK || !e.newValue) return; try { var o = JSON.parse(e.newValue); chkRun = o.run || 0; chk = chkClean(o.c); } catch (x) { return; } draw(); });   // 同じタブの中の、メニューと盤の枠(js/play-host.js)をそろえる
+  window.PPSManChk = {
+    list: function (d) { return chk[d] ? chk[d].split(".").map(Number) : []; },
+    press: function (d, i, on) {   // 手順書の紙面で押した。部屋に入っている時は js/multiplayer.js が全員へ配る
+      if (on === undefined) on = this.list(d).indexOf(i) < 0;
+      if (window.PPSMP && PPSMP.sendCheck && PPSMP.sendCheck(d, i, on)) return;
+      this.set(d, i, on);
+    },
+    set: function (d, i, on) {   // i は番号、または「0.3.5」のように並べた物(文書のチェックをまとめて消す時)
+      if (!/^[a-z]+-[a-z0-9]+$/.test(d) || !/^\d{1,3}(\.\d{1,3})*$/.test(i)) return;
+      var I = String(i).split(".").map(Number), L = this.list(d).filter(function (x) { return I.indexOf(x) < 0; }), n = {}; if (on) L = L.concat(I);
+      n[d] = L.sort(function (a, b) { return a - b; }).join(".");
+      chk = chkClean(Object.assign({}, chk, n));   // 空になった綴りは chkClean が落とす
+      chkShow();
+    },
+    all: function () { return chk; },
+    load: function (o) { o = chkClean(o); if (JSON.stringify(o) === JSON.stringify(chk)) return; chk = o; chkShow(); },
+    run: function (id) { if (!id || id === chkRun) return; chkRun = id; chk = {}; chkShow(); }   // 別の部屋・ロビーへ戻った後は、まっさらから
+  };
 })();
