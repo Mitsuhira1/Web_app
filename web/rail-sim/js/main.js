@@ -1,7 +1,7 @@
 /* 画面の組み立てと時計 */
 (function () {
   'use strict';
-  var RS = window.RS, D = RS.draw, H = D.html, $ = function (i) { return document.getElementById(i); }, w = null, menu, board, mons = [], acc = 0, last = 0, none = function () {}, k = 1, seen = {}, calls = 0, mute = false, hold = false, M = RS.mp, talk = false;
+  var RS = window.RS, D = RS.draw, H = D.html, $ = function (i) { return document.getElementById(i); }, w = null, menu, board, mons = [], acc = 0, last = 0, none = function () {}, k = 1, seen = {}, calls = 0, page = 0, pageAt = 0, mute = false, hold = false, M = RS.mp, talk = false;
   var TABS = [['yard', '在線・進路', 'Yard'], ['dia', 'ダイヤ', 'Dia'], ['ops', '運転整理', 'Ops'], ['call', '通告', 'Call'], ['equip', '設備状態', 'Equip'], ['help', '取扱', 'Help']], CREW = ['crew', '連絡', 'Crew'];
   var act = {
     /* 操作は全部ここを通す(js/cmd.js の表)。結果(できない理由か null)は done に渡す */
@@ -43,7 +43,8 @@
   M.ui = { begin: function (id, h, e, off, seed, ok) { begin(RS.lines.filter(function (l) { return l.id === id; })[0].layout, h, e, off, seed, ok); }, quit: quit };
   M.on(function (k, c) { if (k === 'chat' && w && c.u !== M.uid() && c.at > Date.now() - 20000 && !mons.some(function (m) { return m.tab === 'crew'; })) { talk = true; RS.sound.note(); } if (k === 'room' && w && M.live()) confUp(); });
   $('stay').onclick = function () { act.click(); $('over').hidden = true; };
-  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.menu')) RS.closeMenu(); }, true); window.addEventListener('blur', RS.closeMenu); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') RS.closeMenu(); });
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.menu')) RS.closeMenu(); }, true); window.addEventListener('blur', RS.closeMenu); document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if ($('menu1')) RS.closeMenu(); else if (!$('conf').hidden) $('confx').onclick(); else if (!$('over').hidden && w && !w.over) $('stay').onclick(); });
+  window.addEventListener('beforeunload', function (e) { if (w && !w.over && !M.live()) e.preventDefault(); });   // 1 人の運転は残らないので、閉じる・読み直す前にブラウザに確かめさせる(マルチは同じ部屋に戻れる)
   var confUp = RS.confPanel($('confs'), act.click); $('confx').onclick = function () { act.click(); $('conf').hidden = true; };
   /* 時計は現実と同じ速さで進む。止める・速めるのは設定の中だけ(盤には置かない。ユーザーの指示 2026-12-26・27)。裏のタブで遅れた分は、戻った時に追いつく */
   function advance() {
@@ -58,7 +59,8 @@
   var ab = [];
   function draw() {
     if (!w) return; board.render(); mons.forEach(function (m) { m.tick(w.unread); });
-    var l = w.alarms.slice().sort(function (a, b) { return b.lv - a.lv || (a.ack - b.ack) || b.t - a.t; }), n = l.length > 8 ? 7 : 8, box = $('alarms'); while (ab.length < 8) { ab.push(H(box, 'div')); ab[ab.length - 1].onclick = function () { if (!this.a) return; act.click(); if (board.at) { var S = w.L.stations, s = this.a.s, i = S.map(function (q) { return [s.indexOf(q.name), -q.name.length, q.i]; }).filter(function (q) { return q[0] >= 0; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })[0]; if (i) board.at(i[2]); } var m = mons[0].tab === 'help' ? mons[0] : mons[1]; m.open('help'); m.v.at('arp', RS.arpOf(this.a, w.L.rule.code)); }; } ab.forEach(function (e, i) { var a = i < n ? l[i] : null, t = a && a.s.replace(/(下|上)り(外|内)側線|(下|上)り(列|電)車線/, '$1$2$3$4').replace(/(下|上)り本線/, '$1り').replace('番線 ', '番 '); e.a = a; D.set(e, '#', a ? D.hm(a.t) + ' ' + t : l.length > n && i === n ? '他' + (l.length - n) : ''); D.set(e, 'class', a ? 'l' + a.lv + (a.ack ? '' : ' new') + (t.length > 18 ? ' lg' : '') : ''); });
+    var l = w.alarms.slice().sort(function (a, b) { return b.lv - a.lv || (a.ack - b.ack) || b.t - a.t; }), n = l.length > 8 ? 7 : 8, box = $('alarms'), top = l.reduce(function (m, a) { return Math.max(m, a.t); }, 0); if (n === 8 || top !== pageAt) { page = 0; pageAt = top; } if (page * n >= l.length) page = 0; var rest = l.length - n; l = l.slice(page * n, page * n + n);   // 「他」を押すと次の 7 件。新しい警報が出たら頭へ戻る
+    while (ab.length < 8) { ab.push(H(box, 'div')); ab[ab.length - 1].onclick = function () { if (this.more) { act.click(); page++; draw(); return; } if (!this.a) return; act.click(); if (board.at) { var S = w.L.stations, s = this.a.s, i = S.map(function (q) { return [s.indexOf(q.name), -q.name.length, q.i]; }).filter(function (q) { return q[0] >= 0; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })[0]; if (i) board.at(i[2]); } var m = mons[0].tab === 'help' ? mons[0] : mons[1]; m.open('help'); m.v.at('arp', RS.arpOf(this.a, w.L.rule.code)); }; } ab.forEach(function (e, i) { var a = i < n ? l[i] : null, t = a && a.s.replace(/(下|上)り(外|内)側線|(下|上)り(列|電)車線/, '$1$2$3$4').replace(/(下|上)り本線/, '$1り').replace('番線 ', '番 '); e.a = a; D.set(e, '#', a ? D.hm(a.t) + ' ' + t : i === n ? '他' + rest : ''); e.more = !a && i === n; D.set(e, 'class', a ? 'l' + a.lv + (a.ack ? '' : ' new') + (t.length > 18 ? ' lg' : '') : ''); });
   }
   RS.cursors.init($('stage'), function () { return mons; }, act.scale); menu = new RS.Start($('menu'), act.scale, start); fit(); menu.show(); RS.pick = menu.pick; setInterval(advance, 100); setInterval(draw, 250); window.addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); RS.draw.now = draw; RS.hold = function (v) { hold = v; }; M.resume().then(function () { if (M.room() && !w) menu.multi(); });   // 検査と撮影だけが使う
 })();

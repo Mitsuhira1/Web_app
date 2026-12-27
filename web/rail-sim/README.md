@@ -45,6 +45,9 @@ node tools/test_ui.js 1920 1080               # 画面の操作(8400 番で web/
 node tools/check_layout.js 1920 1080 7         # はみ出し・見切れ・重なりを約 60 画面で調べる(幅 高さ 時)
 node tools/shot.js 出力.png 1920 1080 7 9 yard dia 1 1 7   # 撮影と、はみ出し・重なり(最後の数字は駅 0〜15)
 sh tools/test_all_sanyo.sh                    # 山陽新幹線の計算の検査 45 件。JR神戸線は test_all_jr.sh
+node tools/test_misc.js                          # 細かい操作(Esc・読み直し・警報の「他」・見出しと欄の見切れ・名前)
+node tools/test_crank.js 0 24                    # 手回し+単独+停止信号越えで割出しが出ないか(路線 種の数)
+node tools/test_noexit.js 4                      # 折返し専用の番線に入れた列車
 node tools/test_chatter.js 0 7 0 3               # 警報が短い間に付いたり消えたりしないか(路線 時 分 種)
 node tools/test_sound.js                         # 警報と呼出音が重ならないか
 node tools/test_mp_same.js 0 30 5                # 操作を入れても、別々の計算が同じになるか

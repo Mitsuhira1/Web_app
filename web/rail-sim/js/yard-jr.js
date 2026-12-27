@@ -24,7 +24,7 @@
     }
     function mark() {
       ['設定', '解除'].forEach(function (n) { K[n].classList.toggle('on', mode === n); });
-      F['発点'].textContent = pick ? pick[0].no : ''; F['着点'].textContent = exit ? g.exits[exit].label : ''; var s = pick && (exit ? sigFor(pick, exit) : pick.length === 1 ? pick[0] : null); F['信号機'].textContent = s ? s.name : '';
+      F['発点'].textContent = pick ? pick[0].no : ''; F['着点'].textContent = exit ? g.exits[exit].label : ''; var s = pick && (exit ? sigFor(pick, exit) : pick.length === 1 ? pick[0] : null); F['信号機'].textContent = s ? s.name.replace(/ /g, '') : '';
       if (up) { up.sig.forEach(function (p) { p.m.classList.toggle('on', p.q === pick); }); up.outs.forEach(function (o) { o.m.classList.toggle('on', o.x === exit); o.m.classList.toggle('can', !!pick && mode === '設定' && !!sigFor(pick, o.x)); }); }
     }
     function goal(id) { // 着点を選ぶ。できた時 true

@@ -101,7 +101,8 @@
       w.live = w.trips.filter(function (p) { return p.state === 'plan' || p.state === 'run'; }); w.waits = []; var ctl = w.trains.map(function (t) { return t.ctl(L.ctl || 2600); }), head = {};   // 信号機ごとに、一番近い列車だけが進路を取る
       ctl.forEach(function (c) { if (c) { var k = c.sigs[0].id; if (head[k] === undefined || c.d < head[k]) head[k] = c.d; } });
       w.trains.forEach(function (t, ti) {
-        if (t.eb || t.fault > 60) return; var c = ctl[ti]; if (!c || !c.target || c.d > head[c.sigs[0].id]) return; var st = c.sigs[0].st, tg = c.target, cur = t.trip.steps[c.j - 1], start = c.sigs[0].kind !== 'home';
+        if (t.eb || t.fault > 60) return; if (t.state === 'dwell' && t.noExit(t.head())) { var z = t.trip.steps[t.i]; if (now >= z.dep && t.dwellT >= t.need) w.waits.push({ at: '発', t: t, s: z.s, why: '進路なし' }); return; }
+        var c = ctl[ti]; if (!c || !c.target || c.d > head[c.sigs[0].id]) return; var st = c.sigs[0].st, tg = c.target, cur = t.trip.steps[c.j - 1], start = c.sigs[0].kind !== 'home';
         if (start && cur) { if (cur.hold || w.holds[st + t.trip.dir]) return; if (t.state === 'dwell' && (now < cur.dep - 25 || t.dwellT < t.need - 20)) return; }
         var r = null; c.sigs.forEach(function (sg) { g.routesOf[sg.id].forEach(function (x) { x = g.routes[x]; var e = g.exits[x.exit]; if (r) return; if (e.edge ? (tg.s === st ? g.edges[e.edge].trk === tg.k && g.edges[e.edge].plat === st : tg.y === e.edge) : !(tg.s === st) && !tg.y && (!start || t.lane(cur, e)) && Object.keys(g.reach(x.edges[x.edges.length - 1], x.dir)).some(function (q) { return t.match(q, tg); })) r = x; }); });
         if (!r) { if (t.state === 'dwell' || t.v < 0.1) w.waits.push({ at: start ? '発' : '着', t: t, s: st, why: '進路なし' }); return; }
@@ -126,7 +127,7 @@
       if (w.il.sig[sig].route) return sg.no + ' は ' + w.g.exits[w.g.routes[w.il.sig[sig].route].exit].label + ' へ設定済み'; var bad = w.il.why(r); if (bad) return bad; w.il.signalLever(sig, true); w.il.setRoute(r.id); w.event('扱い', S[st].name + ' ' + sg.no + '›' + w.g.exits[exit].label + ' 設定'); return null;
     };
     w.clearRoute = function (sig) { var st = w.g.signals[sig].st; if (w.mode[st] !== 'C') return w.mode[st] + '扱い中'; if (!w.il.sig[sig].route) return '進路がありません'; w.il.signalLever(sig, false); w.event('扱い', S[st].name + ' ' + w.g.signals[sig].no + ' 解除'); return null; };
-    w.setMode = function (st, m) { if (m !== '駅' && !w.ctc[st]) return '中央から制御できません'; w.mode[st] = m; w.event('扱い', S[st].name + ' ' + { PRC: 'PRC', C: '中央', '駅': '駅' }[m] + '扱い'); return null; };
+    w.setMode = function (st, m) { if (m !== '駅' && !w.ctc[st]) return '中央から制御できません'; if (m === 'PRC') { var hd = Object.keys(w.il.pt).filter(function (k) { return w.il.pt[k].hand && +k.slice(0, 2) - 1 === st; })[0]; if (hd) return hd.slice(3) + '号 手回し中です'; } w.mode[st] = m; w.event('扱い', S[st].name + ' ' + { PRC: 'PRC', C: '中央', '駅': '駅' }[m] + '扱い'); return null; };
     w.pointCmd = function (id, v) { var st = +id.slice(0, 2) - 1; if (w.mode[st] !== 'C') return w.mode[st] + '扱い中'; if (!w.ctc[st]) return '中央から制御できません'; w.il.pointLever(id, v); w.event('扱い', w.ptName(id) + ' ' + { N: '単独 定位', R: '単独 反位', C: '単独 解除' }[v]); return null; };
 
     /* ---- 線路の支障(人身事故・線路内立入り・倒木)。物があるかぎり列車は手前で止まる */

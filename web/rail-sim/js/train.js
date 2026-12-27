@@ -54,16 +54,18 @@
       for (var i = 0; i < 30; i++) { var s = sigsAt(n); if (s) return { s: s, d: d }; var q = g.next(n, from, t.dir, w.il.ptPos); if (!q.edge) return null; from = q.edge; d += E[from].len; n = g.endNode(from, t.dir); }
       return null;
     };
-    t.willStop = function (s) { return s.stop || s.hold || t.trip.steps[t.i + 1] === undefined || t.fault || (s.s !== undefined && w.holds[s.s + t.trip.dir]); };
+    /* 線 e が、折返し専用の番線(その向きの出発信号機が無い)か。手動の進路でだけ入る */
+    t.noExit = function (e) { var q = E[e]; return !!q && q.plat !== undefined && w.L.stations[q.plat].inter && t.trip.steps[t.i + 1] !== undefined && !sigsAt(g.endNode(e, t.dir)); };
+    t.willStop = function (s, e) { return s.stop || t.noExit(e) || s.hold || t.trip.steps[t.i + 1] === undefined || t.fault || (s.s !== undefined && w.holds[s.s + t.trip.dir]); };
     t.stopHere = function (e) { // この線で止まる位置(線の始めから m)。止まらないなら null
-      var s = t.step1(); if (!s) return null; e = E[e];
+      var s = t.step1(), id = e; if (!s) return null; e = E[e];
       if (s.y) return s.y === e.id ? e.len - 15 : null;
-      return e.plat !== undefined && s.s === e.plat && t.willStop(s) ? e.len - 20 : null;
+      return e.plat !== undefined && s.s === e.plat && t.willStop(s, id) ? e.len - 20 : null;
     };
     /* 進路制御が見る、次の「まだ進路の無い」信号機。止まる駅より先は見ない */
     t.ctl = function (max) {
       var from = t.head(), n = g.endNode(from, t.dir), d = E[from].len - t.pos, j = t.state === 'dwell' ? t.i + 1 : t.i, S = t.trip.steps, first = true;
-      if (t.state !== 'dwell' && E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (t.willStop(S[j])) return null; j++; }
+      if (t.state !== 'dwell' && E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (t.willStop(S[j], from)) return null; j++; }
       function ahead(e) { var on = w.onEdge[e]; return on && on.some(function (o) { return o.t !== t && (e !== t.head() || (t.dir === 'R' ? o.s[1] : E[e].len - o.s[2]) >= t.pos); }); }   // 信号機までの間に別の列車がいる時は、その列車が先
       if (ahead(from)) return null;
       for (var i = 0; i < 60 && d < max; i++) {
@@ -74,7 +76,7 @@
           var ac = w.il.act[r.id]; if (ac.used || (ac.owner && ac.owner !== t.trip.no)) return null;   // 前の列車の進路
           es = r.edges;
         } else { var q = g.next(n, from, t.dir, w.il.ptPos); if (!q.edge) return null; es = [q.edge]; }
-        for (var k = 0; k < es.length; k++) { from = es[k]; if (ahead(from)) return null; d += E[from].len; if (E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (j === t.i ? t.willStop(S[j]) : S[j].stop || S[j].hold || !S[j + 1]) return null; j++; } if (E[from].yard !== undefined || E[from].bound) return null; }
+        for (var k = 0; k < es.length; k++) { from = es[k]; if (ahead(from)) return null; d += E[from].len; if (E[from].plat !== undefined && S[j] && S[j].s === E[from].plat) { if (j === t.i ? t.willStop(S[j], from) : S[j].stop || S[j].hold || !S[j + 1]) return null; j++; } if (E[from].yard !== undefined || E[from].bound) return null; }
         n = g.endNode(from, t.dir);
       }
       return null;
@@ -175,6 +177,8 @@
       if (now < s.dep - 1 || t.dwellT < t.need || s.hold || t.fault > 0 || w.stop || (w.dark && w.dark(E[t.head()])) || (s.s !== undefined && w.holds[s.s + t.trip.dir])) { t.wait = 0; t.ready = 0; return; }
       var ns = t.nextSignal(); t.wait += dt;
       if (ns && ns.d <= E[t.head()].len - t.pos + 0.01 && !t.canGo(ns.s)) { t.stopSig = ns.s; t.ready = 0; if (t.wait > (ATC && t.trip.type === '入換' ? 240 : 90) && !t.told.dep) { t.told.dep = 1; w.radio(t, (s.s !== undefined ? w.L.stations[s.s].name + ' ' + w.tk(s.k) : '引上線') + ' 発車時刻です。' + (ATC ? '出発の進路が開いていません' : '出発信号機 停止現示です')); } return; }
+      // 折返し専用の番線に、手動の進路で入れられた時: その向きの出発信号機が無いので出ない(途中打切りで折返させる)
+      if (t.noExit(t.head())) { t.ready = 0; if (!t.told.dep) { t.told.dep = 1; w.radio(t, w.L.stations[s.s].name + ' ' + w.tk(s.k) + ' この番線からは先へ出られません。折返しの指示を願います'); } return; }
       t.ready = (t.ready || 0) + dt; if (t.ready < 5) return;   // 出発合図から起動まで
       t.ready = 0; t.wait = 0; t.told = {}; s.ad = now; if (s.s !== undefined) { t.late = now - s.dep; w.record(t, s); }
       t.i++; t.state = 'run'; t.last = ns && ns.d < 40 ? 'Y' : 'G';

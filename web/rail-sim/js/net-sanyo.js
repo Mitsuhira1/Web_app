@@ -72,7 +72,7 @@
       E.forEach(function (e) {
         var A = pt[e.a] && pt[e.a].stem === 'L' ? tn(e.a) : null, B = pt[e.b] && pt[e.b].stem === 'R' ? tn(e.b) : null, tc, dx = e.pts[e.pts.length - 1][0] - e.pts[0][0], flat = e.pts.every(function (p) { return p[1] === e.pts[0][1]; });
         if (e.trk) tc = P + e.trk + (/^\d/.test(e.trk) ? '番線' : e.yard ? '線' : '線路');   // 転てつ器の回路と番号が重ならない名前
-        else if (A && B) tc = A === B ? A : A + '|' + B; else tc = A || B || (pt[e.a] ? tn(e.a) : pt[e.b] ? tn(e.b) : P + (/^[RL]l$/.test(e.a) ? NM[e.a[0]] + '左' : NM[e.b[0]] + '右') + 'T');
+        else if (A && B) tc = A === B ? A : A + '|' + B; else tc = A || B || (pt[e.a] ? tn(e.a) : pt[e.b] ? tn(e.b) : P + (/^[RL]l$/.test(e.a) ? NM[e.a[0]] + '左' : /^[RL]r$/.test(e.b) ? NM[e.b[0]] + '右' : '引' + (T.yards.length) + '左') + 'T');
         var v = e.yard ? 45 : flat && mainY(e.pts[0][1]) ? s.v || 300 : i === 0 ? 70 : 80, o = { pts: e.pts, cut: 0.5 };
         if (e.trk && !e.yard) { o.plat = i; o.trk = e.trk; o.nopf = !!T.nopf[e.trk]; } if (e.yard) { o.yard = i; o.trk = e.trk; }
         L.edges.push([P + e.id, P + e.a, P + e.b, e.trk ? TRK : Math.max(30, Math.round(dx * CELL)), tc, v, o]);
