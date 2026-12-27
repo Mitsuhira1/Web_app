@@ -23,7 +23,7 @@
       item('番線変更', bar ? w.tracksFor(p, s).map(function (k) { return [w.tk(k), function () { return w.opTrack(p, s, k); }]; }) : []);
       item('順序変更', bar ? w.queueAt(s, p.dir).filter(function (z) { return z !== p; }).slice(0, 6).map(function (z) { return [z.no + ' より先発', function () { return w.opOrder(p, s, z); }]; }) : []);
       item(q && q.hold ? '抑止解除' : '抑止', null, function () { return w.opHold(p, s, !q.hold); });
-      var sw = w.swapsFor(p); if (sw.length) item('車両振替', sw.slice(0, 8).map(function (z) { var h = w.stepOf(z, p.steps[0].s); return [z.no + '  ' + D.hm(z.steps[h].dep) + (h > 0 ? '  途中から' : z.prev ? '' : '  充当なし'), function () { return w.opSwap(p, z); }]; }));
+      var sw = w.swapsFor(p); item('車両振替', sw.slice(0, 8).map(function (z) { var h = w.stepOf(z, p.steps[0].s); return [z.no + '  ' + D.hm(z.steps[h].dep) + (h > 0 ? '  途中から' : z.prev ? '' : '  充当なし'), function () { return w.opSwap(p, z); }]; }));
       item('折返し変更', live || (p.train && p.train.trip === p) ? w.nextFor(p).slice(0, 8).map(function (z) { var h = w.stepOf(z, p.steps[p.steps.length - 1].s); return [z.no + '  ' + D.hm(z.steps[Math.max(0, h)].dep) + (h > 0 ? '  途中から' : z.prev ? '' : '  充当なし'), function () { return w.opNext(p, z); }]; }) : []);
       item('途中打切り', live ? w.turnsFor(p).map(function (k) { return [nm(k) + ' 折返し', function () { return w.opTurn(p, k); }]; }) : []);
       item('運休', null, function () { return w.opCancel(p); });
@@ -35,9 +35,9 @@
   /* 運転整理: 列車の一覧と、選んだ列車の時刻・番線 */
   RS.Ops = function (host, w, act) {
     var S = w.L.stations, self = this; H(host, 'div', 'tt', '運転整理'); var g = H(host, 'div', 'ops'), l = H(g, 'div', 'list'), r = H(g, 'div', 'side'), tb = H(l, 'table'), hd = H(tb, 'tr'), rows = []; ['列車', '種別', '行先', '現在位置', '遅れ', '折返し'].forEach(function (t) { H(hd, 'th', '', t); });
-    var th = H(r, 'div', 'cap'), tl = H(r, 'div', 'steps'), lg = H(r, 'div', 'chg'), ex = H(r, 'div', 'form'); H(ex, 'b', '', '臨時列車'); var kd = pickS(ex, '種別'), a = pickS(ex, '始発'), b = pickS(ex, '終着'), tm = pickS(ex, '発車'), msg;
+    var th = H(r, 'div', 'cap'), tl = H(r, 'div', 'steps'), lg = H(r, 'div', 'chg'), ex = H(r, 'div', 'form'); H(ex, 'b', '', '臨時列車'); var msg = H(ex, 'div', 'msg'), kd = pickS(ex, '種別'), a = pickS(ex, '始発'), b = pickS(ex, '終着'), tm = pickS(ex, '発車');
     opt(kd, w.L.rule.kinds.map(function (k) { return [k, k]; })); var inter = S.filter(function (s) { return s.inter; }).map(function (s) { return [s.i, s.name]; }); opt(a, inter); opt(b, inter); b.value = inter[inter.length - 1][0];
-    btn(ex, '運転', function () { act.click(); var e = w.opExtra(kd.value, +a.value, +b.value, +tm.value); msg.textContent = e || ''; if (e) act.deny(); self.render(); }); msg = H(ex, 'div', 'msg');
+    btn(ex, '運転', function () { act.click(); var e = w.opExtra(kd.value, +a.value, +b.value, +tm.value); msg.textContent = e || ''; if (e) act.deny(); self.render(); });
     this.show = function () { this.render(); };
     this.render = function () {
       var now = w.il.now, list = w.trips.filter(function (p) { return p.type !== '入換' && (p.state === 'run' || (p.state === 'done' && !p.next && p.train && p.train.trip === p && !p.train.done) || (p.state === 'plan' && (p.from ? p.t : p.steps[0].dep) < now + 1500)); }).sort(function (p, q) { return p.dir === q.dir ? p.steps[0].dep - q.steps[0].dep : p.dir === 'R' ? -1 : 1; });
@@ -54,7 +54,7 @@
 
   /* 通告: 無線・電話の記録と、列車・区間への手配 */
   RS.Call = function (host, w, act) {
-    var S = w.L.stations, self = this; H(host, 'div', 'tt', '通告'); var g = H(host, 'div', 'call'), lg = H(g, 'div', 'log'), f = H(g, 'div', 'side'), n = -1; var msg = H(null, 'div', 'msg'), say = function (e, d) { msg.textContent = e || ''; if (e) d.appendChild(msg); else msg.remove(); if (e) act.deny(); self.render(); }, box = function (t) { var d = H(f, 'div', 'form'); H(d, 'b', '', t); return d; };
+    var S = w.L.stations, self = this; H(host, 'div', 'tt', '通告'); var g = H(host, 'div', 'call'), lg = H(g, 'div', 'log'), f = H(g, 'div', 'side'), n = -1; var msgs = [], say = function (e, d) { msgs.forEach(function (m) { m.textContent = m === d.__m && e || ''; }); if (e) act.deny(); self.render(); }, box = function (t) { var d = H(f, 'div', 'form'); H(d, 'b', '', t); msgs.push(d.__m = H(d, 'div', 'msg')); return d; };   // 知らせは題の右。場所は最初から取っておき、出ても消えてもまわりを動かさない
     var a = box('列車'), tr = pickS(a, '列車'); [['運転再開 15km/h', 'resume'], ['停止信号越え', 'pass'], ['直ちに停止', 'stop']].forEach(function (q) { btn(a, q[0], function () { act.click(); say(w.cmd(tr.value, q[1]), a); }); });
     var b = box('徐行'), gp = pickS(b, '区間'), d1 = pickS(b, '上下'), v = pickS(b, '速度'); btn(b, '手配', function () { act.click(); var r = d1.value.split('').map(function (d) { return w.setTsr(+gp.value, d, +v.value); }); say(r.every(Boolean) ? r[0] : null, b); });
     var c = box('抑止'), s1 = pickS(c, '駅'), d2 = pickS(c, '上下'); btn(c, '抑止', function () { act.click(); hold(true); }); btn(c, '解除', function () { act.click(); hold(false); }); function hold(on) { var n = 0; (d2.value === 'RL' ? ['R', 'L'] : [d2.value]).forEach(function (d) { (s1.value === 'all' ? S.map(function (s) { return s.i; }) : [+s1.value]).forEach(function (i) { if (!!w.holds[i + d] !== on) { w.setHold(i, d, on); n++; } }); }); say(n ? null : on ? '抑止中です' : '抑止していません', c); }
@@ -94,7 +94,7 @@
         else if (o.k === 'tc') { a = q.down ? '在線' : ''; b = q.lock ? '進路' : ''; bad = w.alarms.some(function (z) { return z.key === 'tc' + o.id; }); if (bad) a = '落下'; } else { bad = q.lampOut; a = bad ? '断芯' : ASP[q.aspect]; }
         D.set(o.c[1], '#', dead ? '—' : a); D.set(o.c[2], '#', dead ? '' : b); D.set(o.r, 'class', (sel && sel[1] === o.id && sel[0] === o.k ? 'on ' : '') + (bad && !dead ? 'bad' : ''));
       });
-      nm.textContent = sel ? (sel[0] === 'pt' ? w.ptName(sel[1]) : sel[0] === 'tc' ? w.tcName(sel[1]) : w.sigName(sel[1])) : ''; for (var k in F) F[k].hidden = !sel || sel[0] !== 'pt';
+      nm.textContent = sel ? (sel[0] === 'pt' ? w.ptName(sel[1]) : sel[0] === 'tc' ? w.tcName(sel[1]) : w.sigName(sel[1])) : ''; for (var k in F) F[k].disabled = !sel || sel[0] !== 'pt';
     };
   };
 

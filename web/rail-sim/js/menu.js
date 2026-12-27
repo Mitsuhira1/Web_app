@@ -21,7 +21,7 @@
     el(H(mapBox, 'small', 'src'), 'title'); mapBox.lastChild.textContent = '地図: 国土数値情報（国土交通省）、station_database（Seo-4d696b75、CC BY 4.0）を加工';
     function drawMap() {
       gs.textContent = ''; var o = M.own[line.layout.name], n = RS.lines.indexOf(line); sel.forEach(function (q, i) { q[0].classList.toggle('on', i === n); q[1].classList.toggle('on', i === n); }); gl.appendChild(sel[n][0]);
-      for (var s in o.st) el(gs, 'circle', { cx: o.st[s][0] * 10, cy: o.st[s][1] * 10, r: line.names[s] ? 42 : 24 });
+      var big = {}, s; for (s in line.names) big[line.names[s][3] || s] = 1; for (s in o.st) el(gs, 'circle', { cx: o.st[s][0] * 10, cy: o.st[s][1] * 10, r: big[s] ? 40 : 18, 'stroke-width': big[s] ? 12 : 9 });
       for (s in line.names) { var q = line.names[s], p = o.st[q[3] || s]; el(gs, 'text', { x: p[0] * 10 + q[0], y: p[1] * 10 + q[1], 'text-anchor': q[2] || 'middle' }, s); }
     }
 
@@ -30,7 +30,8 @@
       net.textContent = ''; var L = line.layout, S = L.stations.filter(function (s) { return !s.fake; }), m = {}, tt = H(net, 'div', 'tt'); H(tt, 'span', '', (line.co === '阪急電鉄' ? '阪急' : '') + L.name + '　系統'); H(tt, 'span', 'st now', hour + '時台');
       trips(line).forEach(function (p) {
         if (/入換|回送|貨物/.test(p.type)) return; var q = p.steps.filter(function (x) { return x.s !== undefined; }); if (q[0].dep < hour * 3600 || q[0].dep >= hour * 3600 + 3600) return;
-        var a = q[0].s, b = q[q.length - 1].s, R = p.dir === 'R', x = p.type + '|' + Math.min(a, b) + '|' + Math.max(a, b), z = m[x] || (m[x] = { ty: p.type, a: Math.min(a, b), b: Math.max(a, b), R: 0, L: 0, to: [], st: {} });
+        var a = q[0].s, b = q[q.length - 1].s, R = p.dir === 'R', x = p.type + '|' + Math.min(a, b) + '|' + Math.max(a, b), z = m[x] || (m[x] = { ty: p.type, a: Math.min(a, b), b: Math.max(a, b), R: 0, L: 0, to: [], st: {}, pa: 0, pb: 0 }), thru = function (y) { return y && y.x && !(L.bounds.filter(function (k) { return k.id === y.x; })[0] || {}).depot; };
+        if (R ? thru(p.steps[p.steps.length - 1]) : p.from) z.pb = 1; if (R ? p.from : thru(p.steps[p.steps.length - 1])) z.pa = 1;   // この区間の外から来る・外へ出る
         z[p.dir]++; var to = R ? p.dest : p.ori; if (z.to.indexOf(to) < 0) z.to.push(to); q.forEach(function (y) { if (y.stop && !y.ops) z.st[y.s] = 1; });
       });
       var rows = Object.keys(m).map(function (x) { return m[x]; }).sort(function (a, b) { return ORDER.indexOf(a.ty) - ORDER.indexOf(b.ty) || b.b - b.a - (a.b - a.a) || a.a - b.a; });
@@ -39,7 +40,7 @@
       el(v, 'text', { x: W - 74, y: y0 - 9, class: 'hd' }, '下り'); el(v, 'text', { x: W - 28, y: y0 - 9, class: 'hd' }, '上り');
       rows.forEach(function (z, i) {
         var y = y0 + r * i + r / 2, c = D.col({ L: L }, { type: z.ty }, '#8a909c'); el(v, 'rect', { x: 8, y: y - 9, width: 66, height: 18, fill: c }); el(v, 'text', { x: 41, y: y + 4.5, class: 'ty' }, z.ty); el(v, 'text', { x: 82, y: y + 4.5, class: 'to' }, z.to.slice(0, 2).join('・'));
-        el(v, 'path', { d: 'M' + X[z.a] + ' ' + y + 'H' + X[z.b], stroke: c, 'stroke-width': 7 }); for (var s in z.st) el(v, 'circle', { cx: X[s], cy: y, r: 5.6, stroke: c });
+        var a = X[z.a] - (z.pa ? 14 : 0), b = X[z.b] + (z.pb ? 14 : 0); el(v, 'path', { d: 'M' + a + ' ' + y + 'H' + b, stroke: c, 'stroke-width': 7 }); if (z.pa) el(v, 'path', { d: 'M' + a + ' ' + (y - 7) + 'v14l-9 -7z', fill: c, class: 'go' }); if (z.pb) el(v, 'path', { d: 'M' + b + ' ' + (y - 7) + 'v14l9 -7z', fill: c, class: 'go' }); for (var s in z.st) el(v, 'circle', { cx: X[s], cy: y, r: 5.6, stroke: c });
         el(v, 'text', { x: W - 74, y: y + 4.5, class: 'ct' }, z.R ? z.R + '本' : '—'); el(v, 'text', { x: W - 28, y: y + 4.5, class: 'ct' }, z.L ? z.L + '本' : '—');
       });
     }

@@ -56,13 +56,25 @@ for f in sorted(glob.glob(os.path.join(src, 'poly', '*.json'))):
             else:
                 if len(run) > 1: rail += path(rdp(run, .4))
                 run = []
+ENDS = {'神戸線': ['大阪梅田', '三宮(神戸三宮)'], 'JR神戸線': ['大阪', '姫路']}
+def foot(p, q):   # 折れ線 q の上で、点 p に一番近い所(距離、何番目の区間、点)
+    best = (1e9, 0, p)
+    for i in range(len(q) - 1):
+        (ax, ay), (bx, by) = q[i], q[i + 1]; L = (bx - ax) ** 2 + (by - ay) ** 2; t = max(0, min(1, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L)) if L else 0
+        c = (ax + (bx - ax) * t, ay + (by - ay) * t); best = min(best, (math.dist(p, c), i, c))
+    return best
 S = [s for s in rd('station.json') if not s['closed']]
 out = {'w': round(W), 'h': round(H), 'land': land, 'rail': rail, 'own': {}}
 for n, cs in OWN.items():
     st = {}
     for s in S:
         if set(cs) & set(s['lines']): st[s['original_name']] = [round(v, 1) for v in P((s['lng'], s['lat']))]
-    out['own'][n] = {'d': ''.join(path(rdp(l, .15)) for c in cs for l in lines(c)), 'st': st}
+    ls = [rdp(l, .15) for c in cs for l in lines(c)]
+    for e in ENDS[n]:   # 線の端を、始点・終点の駅の所で切る
+        k = min(range(len(ls)), key=lambda i: foot(st[e], ls[i])[0]); d, i, c = foot(st[e], ls[k]); q = ls[k]
+        ls[k] = [c] + q[i + 1:] if math.dist(c, q[0]) < math.dist(c, q[-1]) else q[:i + 1] + [c]
+    st = {k: [round(v, 1) for v in min(foot(p, l) for l in ls)[2]] for k, p in st.items()}   # 駅の点は線の上に置く
+    out['own'][n] = {'d': ''.join(path(l) for l in ls), 'st': st}
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 open(root + '/js/map-kansai.js', 'w', encoding='utf-8').write('/* 関西の地図。tools/build_map.py で作る(手で直さない)。出典: 国土交通省 国土数値情報(行政区域・鉄道)、station_database(Seo-4d696b75、CC BY 4.0)を加工。座標は w×h の 10 倍 */\n(window.RS = window.RS || {}).map = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(out['w'], out['h'], {k: len(v) for k, v in land.items()}, len(rail), {k: (len(v['d']), len(v['st']), list(v['st'])) for k, v in out['own'].items()})

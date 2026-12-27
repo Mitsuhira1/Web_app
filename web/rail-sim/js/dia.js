@@ -21,7 +21,7 @@
     }
     function line(o, col, wd, dash) { c.beginPath(); o.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](gx(q[0]), q[2] === undefined ? ys[q[1]] : q[2]); }); c.strokeStyle = col; c.lineWidth = wd; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); }
     this.render = function () {
-      if (!W) return; var now = w.il.now, a = t0(), b = a + (W - LEFT) / PX * 60, m, sel = RS.sel; back.hidden = off === null; lines = [];
+      if (!W) return; var now = w.il.now, a = t0(), b = a + (W - LEFT) / PX * 60, m, sel = RS.sel; back.style.visibility = off === null ? 'hidden' : ''; lines = [];
       c.fillStyle = T.bg; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(LEFT, 0, W - LEFT, H); c.clip(); c.textAlign = 'center';
       for (m = Math.ceil(a / 120) * 120; m <= b; m += 120) { var big = m % 600 === 0; c.fillStyle = big ? T.t1 : T.t2; c.fillRect(gx(m) - 0.5, TOP, 1, H - TOP); if (big && gx(m) > LEFT + 18 && gx(m) < W - 24) { c.fillStyle = T.ink; c.font = '12px U'; c.fillText(D.hm(m), gx(m), 16); } }
       if (Z) { c.beginPath(); c.rect(LEFT, TOP, W - LEFT, H); c.clip(); }
