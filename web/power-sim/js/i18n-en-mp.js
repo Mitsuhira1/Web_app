@@ -26,3 +26,9 @@ window.PPS_EN_MP_RE = [
   [/^ルーム「(.+)」が見つかりません（同じブラウザでホストが開いている必要があります）$/, 'Room $1 not found (the host must be open in the same browser)'],
   [/^作成に失敗しました: ?(.*)$/, 'Could not create: $1'], [/^参加に失敗しました: ?(.*)$/, 'Could not join: $1'], [/^最終更新: ?(.*)$/, 'UPDATED: $1']
 ];
+/* ロールの名前が入る知らせ(js/multiplayer.js の mpNote)。ほかの訳と同じく、置き換え先は文字だけにする(関数にすると 1号機のロシア語で関数の文が出る) */
+['当直長', '原子炉操作員', 'タービン操作員', 'インストラクター', '見学', 'ボイラ操作員', 'GT操作員', 'ST・HRSG操作員', '水車操作員', '系統操作員'].forEach(function (r) {
+  [['その操作は ' + r + ' の権限外です', 'NO ACCESS: '], ['ロールが' + r + 'に変わりました', 'NEW ROLE: ']].forEach(function (x) {
+    var en = x[1] + window.PPS_EN_MP[r]; window.PPS_EN_MP[x[0]] = en; window.PPS_EN_MP_RE.push([new RegExp('^' + x[0] + '$'), en, window.PPS_ru && window.PPS_ru(en)]);
+  });
+});
