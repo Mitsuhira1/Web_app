@@ -255,6 +255,17 @@
     this.geIso = !!on;
     if (this.pv) for (var k = 1; k <= 4; k++) if (this.pv['ge' + k]) { this.pv['ge' + k].p = on ? 0 : 1; this.pv['ge' + k].t = null; }
   };
+  // 主給水ポンプ 3 台。fwOn = 台ごとの指令、feedPumps = 運転台数 (読み書きすると、足す時は番号の小さい方から・減らす時は大きい方から)
+  Object.defineProperty(Simulator.prototype, 'feedPumps', { configurable: true, get: function () { return this.fwOn ? this.fwOn.filter(Boolean).length : 0; }, set: function (k) {
+    if (!this.fwOn) this.fwOn = [false, false, false]; var i, B = this.fwpBroken || [];
+    for (i = 0; i < 3 && this.feedPumps < k; i++) if (!this.fwOn[i] && !B[i]) this.fwOn[i] = true;
+    for (i = 2; i >= 0 && this.feedPumps > k; i--) this.fwOn[i] = false;
+  } });
+  Simulator.prototype.feedPump = function (i, on) {
+    if (!(i >= 0 && i < 3) || on && this.fwpBroken && this.fwpBroken[i]) return;
+    if (on && this.aux && this.aux.daLevel < 0.5) { this._event('FW_BLOCK', '給水ポンプ 起動阻止 (脱気器 水位 低)'); return; }
+    this.fwOn[i] = !!on;
+  };
   Simulator.prototype.setFeedPumps = function (k) {
     var avail = 3 - (this.fwpBroken ? this.fwpBroken.filter(Boolean).length : 0);
     k = clamp(k | 0, 0, avail);
@@ -484,7 +495,7 @@
     if (!this.fwpBroken) this.fwpBroken = [false, false, false];
     var fwpEffN = 0;
     for (i = 0; i < 3; i++) {
-      var fRun = i < this.feedPumps && !this.fwpBroken[i];
+      var fRun = this.fwOn[i] && !this.fwpBroken[i];
       if (PPV && PPV.stepPumpGuard) {
         (function (self, idx, run) {
           PPV.stepPumpGuard(self, 'fwp' + (idx + 1), h, {
@@ -492,13 +503,13 @@
             disch: self.pvPos ? self.pvPos('fwpD' + (idx + 1)) : 1,
             minFlow: self.pvPos ? self.pvPos('mfv') : 0, cavSec: 18, deadSec: 90,
             name: '主給水ポンプ ПЭН-' + (idx + 1),
-            onBreak: function () { self.fwpBroken[idx] = true; self.feedPumps = Math.max(0, self.feedPumps - 1); }
+            onBreak: function () { self.fwpBroken[idx] = true; self.fwOn[idx] = false; }
           });
         })(this, i, fRun);
       }
-      // 台ごとの回転 (数えて i 番目の台の割合)。送れる量はこれに合わせる。破損した台も惰性で止まる
+      // 台ごとの回転。送れる量はこれに合わせる。破損した台も惰性で止まる
       if (!this.fwF) this.fwF = [null, null, null];
-      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : clamp(RF(this, 'feedPumps') - i, 0, 1), 1, 12, h);
+      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : RF(this.fwOn, i), 1, 12, h);
       if (this.fwF[i] > 0) fwpEffN += this.fwF[i] * (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
     if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
@@ -674,7 +685,7 @@
       pzrLevel: this.pzrLevel, pzrHeater: this.pzrHeater, pzrSpray: this.pzrSpray, pzrAuto: this.pzrAuto, charging: this.charging, pzrLvlAuto: this.pzrLvlAuto,
       locaKgS: this.locaKgS || 0, trips: this.trips.slice(), sgP: this.sgP.slice(), spArm: this.spArm, mkIso: this.mkIso, feedT: this.feedT, condFlow: this.condFlow || 0,
       ge: this.ge.slice(), geIso: this.geIso, hpi: !!this.hpi, loca: this.loca, sgtrKgS: this.sgtrKgS || 0, sgtrKg: this.sgtrKg || 0, sgtrSG: this.sgtrSG || 0, sgtrP: this.sgtrP == null ? this.steamP : this.sgtrP, sgtrRel: !!this._sgtrAtm,
-      sgLevel: this.sgLevel.slice(), qSg: (this.qSg || [0, 0, 0, 0]).slice(), feedValve: this.feedValve.slice(), feedPumps: this.feedPumps, auxFeed: this.auxFeed, feedAuto: this.feedAuto, feedFlow: this.feedFlow || 0,
+      sgLevel: this.sgLevel.slice(), qSg: (this.qSg || [0, 0, 0, 0]).slice(), feedValve: this.feedValve.slice(), feedPumps: this.feedPumps, fwOn: this.fwOn.slice(), auxFeed: this.auxFeed, feedAuto: this.feedAuto, feedFlow: this.feedFlow || 0,
       steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, bruK: this.bruK, bruKAuto: this.bruKAuto, bruA: this.bruA.slice(), bruAAuto: this.bruAAuto, spot: this.spot, spotFlow: this.spotFlow, msiv: this.msiv.slice(),
       gv: this.gv, rpm: this.rpm, speedTarget: this.speedTarget, rpmRef: this.rpmRef, accel: this.accel, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, cwOn: this.cwOn,
       loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,

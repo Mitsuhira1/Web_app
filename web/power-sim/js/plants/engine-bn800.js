@@ -293,10 +293,23 @@
     this._ap([0.3, 0.3, 0.55][this.pump2On.filter(Boolean).length] || 0.3, 'ГЦН-2-' + (i + 1) + ' 停止');
   };
   Simulator.prototype.pump2Speed = function (i, rpm) { this.pump2RpmSet[i] = clamp(rpm, 0.3 * DEF.pump2RpmRated, DEF.pump2RpmRated); };
+  // 主給水ポンプ 3 台。fwOn = 台ごとの指令、feedOn = 運転台数 (読み書きすると、足す時は番号の小さい方から・減らす時は大きい方から)
+  Object.defineProperty(Simulator.prototype, 'feedOn', { configurable: true, get: function () { return this.fwOn ? this.fwOn.filter(Boolean).length : 0; }, set: function (k) {
+    if (!this.fwOn) this.fwOn = [false, false, false]; var i, B = this.fwpBroken || [];
+    for (i = 0; i < 3 && this.feedOn < k; i++) if (!this.fwOn[i] && !B[i]) this.fwOn[i] = true;
+    for (i = 2; i >= 0 && this.feedOn > k; i--) this.fwOn[i] = false;
+  } });
+  Simulator.prototype.feedPump = function (i, on) {
+    if (!(i >= 0 && i < 3) || !!on === this.fwOn[i] || on && this.fwpBroken && this.fwpBroken[i]) return;
+    this.fwOn[i] = !!on; if (!on) this._fwLess();
+  };
   Simulator.prototype.feedPumps = function (k) {
     var avail = 3 - (this.fwpBroken ? this.fwpBroken.filter(Boolean).length : 0);
-    k = clamp(k | 0, 0, avail); var less = k < this.feedOn; this.feedOn = k;
-    if (less && k < 2 && this.n > (k ? 0.55 : 0.05)) this._ap(k ? 0.5 : 0.3, '給水ポンプ 停止', 0.02);   // 1 台で送れるのは 55 % まで
+    k = clamp(k | 0, 0, avail); var less = k < this.feedOn; this.feedOn = k; if (less) this._fwLess();
+  };
+  Simulator.prototype._fwLess = function () {
+    var k = this.feedOn;
+    if ( k < 2 && this.n > (k ? 0.55 : 0.05)) this._ap(k ? 0.5 : 0.3, '給水ポンプ 停止', 0.02);   // 1 台で送れるのは 55 % まで
   };
   Simulator.prototype.setFeedValve = function (v) { this.feedAuto = false; this.feedValve = clamp(v, 0, 1); };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
@@ -477,7 +490,7 @@
     if (!this.fwpBroken) this.fwpBroken = [false, false, false];
     var fwpEffN = 0;
     for (i = 0; i < 3; i++) {
-      var fRun = i < this.feedOn && !this.fwpBroken[i];
+      var fRun = this.fwOn[i] && !this.fwpBroken[i];
       if (PPV && PPV.stepPumpGuard) {
         (function (self, idx, run) {
           PPV.stepPumpGuard(self, 'fwp' + (idx + 1), h, {
@@ -485,13 +498,13 @@
             disch: self.pvPos ? self.pvPos('fwpD' + (idx + 1)) : 1,
             minFlow: self.pvPos ? self.pvPos('mfv') : 0, cavSec: 18, deadSec: 90,
             name: '主給水ポンプ ПЭН-' + (idx + 1),
-            onBreak: function () { self.fwpBroken[idx] = true; self.feedOn = Math.max(0, self.feedOn - 1); }
+            onBreak: function () { self.fwpBroken[idx] = true; self.fwOn[idx] = false; }
           });
         })(this, i, fRun);
       }
-      // 台ごとの回転 (数えて i 番目の台の割合)。送れる量はこれに合わせる。破損した台も惰性で止まる
+      // 台ごとの回転。送れる量はこれに合わせる。破損した台も惰性で止まる
       if (!this.fwF) this.fwF = [null, null, null];
-      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : clamp(RF(this, 'feedOn') - i, 0, 1), 1, 12, h);
+      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : RF(this.fwOn, i), 1, 12, h);
       if (this.fwF[i] > 0) fwpEffN += this.fwF[i] * (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
     if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
@@ -664,7 +677,7 @@
       tIn: this.tCold, tOut: this.tHot, tCoreOut: this.tCoreNaOut || this.tHot, tFuel: this.tFuel,
       secHot: this.secHot.slice(), secCold: this.secCold.slice(), qLoop: (this.qLoop || [0, 0, 0]).slice(), qSgLoop: (this.qSgLoop || [0, 0, 0]).slice(),
       naLevelMm: this.naLevel, coverGasMPa: this.coverGas,
-      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedT: this.feedT(), feedOn: this.feedOn, feedValve: this.feedValve,
+      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedT: this.feedT(), feedOn: this.feedOn, fwOn: this.fwOn.slice(), feedValve: this.feedValve,
       sgWater: this.sgWater.slice(), h2Sg: this.h2Sg.slice(), sgIsolated: this.sgIsolated.slice(),
       tv: this.tv, rpm: this.rpm, speedTarget: this.speedTarget, accel: this.accel, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
       ahx: this.ahx.slice(), ahxDamper: this.ahxDamper.slice(),

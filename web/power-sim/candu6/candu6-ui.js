@@ -66,7 +66,7 @@
     rrsA: function (s) { s.setRrsAuto(true); }, rrsM: function (s) { s.setRrsAuto(false); s.lzcManual = s.lzc; },
     lzDn: function (s) { s.setLzc((s.lzcManual != null ? s.lzcManual : s.lzc) - 0.05); }, lzUp: function (s) { s.setLzc((s.lzcManual != null ? s.lzcManual : s.lzc) + 0.05); },
     
-    fpDn: function (s) { s.setFeedPumps(s.feedPumps - 1); }, fpUp: function (s) { s.setFeedPumps(s.feedPumps + 1); },
+    fwpOn0: function (s) { s.feedPump(0, true); }, fwpOff0: function (s) { s.feedPump(0, false); }, fwpOn1: function (s) { s.feedPump(1, true); }, fwpOff1: function (s) { s.feedPump(1, false); }, fwpOn2: function (s) { s.feedPump(2, true); }, fwpOff2: function (s) { s.feedPump(2, false); },
     fwA: function (s) { s.setFeedAuto(true); }, fwM: function (s) { s.setFeedAuto(false); },
     cdA: function (s) { s.setCsdvAuto(true); }, cdM: function (s) { s.setCsdv(s.csdv); },
     cdDn: function (s) { s.setCsdv(s.csdv - 0.05); }, cdUp: function (s) { s.setCsdv(s.csdv + 0.05); },
@@ -180,7 +180,7 @@
     g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
     $('bModeN').classList.toggle('on', g.mode === 'normal'); $('bModeA').classList.toggle('on', g.mode !== 'normal');
     $('bRrsA').classList.toggle('on', g.rrsAuto); $('bRrsM').classList.toggle('on', !g.rrsAuto);
-    PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0);
+    for (var fi = 0; fi < 3; fi++) { $('fwpOn' + fi).classList.toggle('on', g.fwOn[fi]); $('fwpOff' + fi).classList.toggle('on', !g.fwOn[fi]); }
     $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn);
     [0, 900, 1800].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 900 && g.speedTarget > 0 && g.speedTarget < 1800)); });
     PPPut.T($('wCdN'), fmt(g.csdv * 100));

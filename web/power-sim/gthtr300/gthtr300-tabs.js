@@ -190,7 +190,7 @@
     var sim = S(), m;
     if (a === 'hold-rel') { sim.holdRelease(); return true; }
     if (a === 'r-auto') { sim.setRodAuto(true); return true; } if (a === 'r-man') { sim.setRodAuto(false); return true; }
-    if ((m = /^fan-(start|stop)-(\d)$/.exec(a))) { sim.setFan(+m[2] - 1, m[1] === 'start'); return true; }
+    if ((m = /^fan-(start|stop)-(\d)$/.exec(a))) { sim[m[1] === 'start' ? 'fanStart' : 'fanStop'](+m[2] - 1); return true; }
     if (a === 'scs-on') { sim.setScs(true); return true; } if (a === 'scs-off') { sim.setScs(false); return true; }
     if (a === 'sfc-on') { sim.setSfc(true); return true; } if (a === 'sfc-off') { sim.setSfc(false); return true; }
     if (a === 'tg-trip') { sim.tgTrip('手動'); return true; } if (a === 'tg-reset') { sim.tgReset(); return true; }

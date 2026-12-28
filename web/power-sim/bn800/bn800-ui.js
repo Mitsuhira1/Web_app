@@ -124,8 +124,7 @@
   PPRodHold.add('#rsOut', function () { sim.commandRS(0); }, function () { sim.stopRS(); });
 
   // ---------------- 給水・蒸気・TG
-  $('fpDn').onclick = function () { sim.feedPumps(sim.feedOn - 1); };
-  $('fpUp').onclick = function () { sim.feedPumps(sim.feedOn + 1); };
+  [0, 1, 2].forEach(function (i) { $('fwpOn' + i).onclick = function () { sim.feedPump(i, true); }; $('fwpOff' + i).onclick = function () { sim.feedPump(i, false); }; });
   $('fwAuto').onclick = function () { sim.setFeedAuto(true); };
   $('fwMan').onclick = function () { sim.setFeedAuto(false); };
   $('byAuto').onclick = function () { sim.setBypassAuto(true); };
@@ -239,7 +238,7 @@
     }
     g.pumpOn.forEach(function (o, i) { pumpBtns(p1[i].b, o, g.pumpRpm[i] - (!o && sim.ponyOn[i] ? 250 : 0), sim.pumpRpmSet[i]); PPPut.T(p1[i].val, fmt(g.pumpRpm[i])); });
     g.pump2On.forEach(function (o, i) { pumpBtns(p2[i].b, o, g.pump2Rpm[i], sim.pump2RpmSet[i]); PPPut.T(p2[i].val, fmt(g.pump2Rpm[i])); });
-    PPPut.T($('wFp'), g.feedOn); $('fpUp').classList.toggle('on', g.feedOn > 0); $('fpDn').classList.toggle('on', !g.feedOn); $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
+    for (var fi = 0; fi < 3; fi++) { $('fwpOn' + fi).classList.toggle('on', g.fwOn[fi]); $('fwpOff' + fi).classList.toggle('on', !g.fwOn[fi]); } $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
     $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); PPPut.T($('wByN'), fmt(g.bypass * 100));
     $('rsAuto').classList.toggle('on', g.rsAuto); $('rsMan').classList.toggle('on', !g.rsAuto);
     PPRodHold.lamp('ksM', sim.ks, '#ksIn', '#ksOut'); PPRodHold.lamp('rsM', sim.rs, '#rsIn', '#rsOut');

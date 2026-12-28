@@ -317,12 +317,12 @@
     var host = el("div", "pps-pistol" + (opt.cls ? " " + opt.cls : ""));
     var id = "pg" + (uid++);
     // 見た目は 2026-12-12 ユーザーが選んだ見本(壬生電機 K-1 形カムスイッチの写真): 黒い枠にステンレスの銘板を 4 本のねじで留め、持ち手は黒い樹脂の太いしずく形。上の白い三角が向き
-    // 2026-12-12 見本の写真に寄せて作り直し: 角の丸い黒い樹脂の枠・無地のステンレスの板(縦縞はやめた)・板の縁の細い黒線・左の小ねじ。
+    // 2026-12-12 見本の写真に寄せて作り直し: 角の丸い黒い樹脂の枠・無地のステンレスの板(縦縞はやめた)・板の縁の細い黒線(左の小ねじは 2026-12-28 ユーザーの指示「よく分からない◯も消して」で外した)。
     // 持ち手は黒い樹脂の平たい棒で、上の頭が広く面取りしてあり、頭の白い三角が向きを差す。影は SVG のフィルター(feDropShadow)で付ける
     // (svg の中の要素に CSS の filter を付けない: Edge が固まる。CLAUDE.md)。影は回さない(外側の g に付ける)
-    host.innerHTML = '<span class="esc"><b></b><i></i></span>'
+    host.innerHTML = '<span class="esc"><b></b></span>'
       + '<i class="lp g"></i><i class="lp r"></i>'
-      + '<svg class="pk" viewBox="-40 -40 80 80" width="48" height="48" aria-hidden="true"><defs>'
+      + '<svg class="pps-pk" viewBox="-40 -40 80 80" width="48" height="48" aria-hidden="true"><defs>'
       + '<linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#030303"/><stop offset=".18" stop-color="#232422"/><stop offset=".3" stop-color="#5d5f5b"/><stop offset=".4" stop-color="#262725"/><stop offset=".78" stop-color="#0c0c0c"/><stop offset="1" stop-color="#000"/></linearGradient>'
       + '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6d69"/><stop offset="1" stop-color="#2a2b29"/></linearGradient>'
       + '<filter id="' + id + 'f" x="-60%" y="-40%" width="220%" height="180%"><feDropShadow dx="1.6" dy="3.4" stdDeviation="2.2" flood-color="#000" flood-opacity=".6"/></filter></defs>'

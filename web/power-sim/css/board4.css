@@ -129,7 +129,6 @@ html body.sim-page:not(#_z) #simStage #views.b4 .b4p .almwrap>:is(#alarms,#annun
 #views.b4 .b4p .bg:is(#_,*):is(#_,*){display:flex;align-items:center;gap:4px}
 #views.b4 .b4p :is(.lp3,.lp4,.azt,.zgrid,.anng,.gsw):is(#_,*):is(#_,*):is(#_,*){margin:0;width:auto}
 #views.b4 .b4p .pps-cells>div:has(>button:nth-of-type(3)):not(:has(>.pps-sel)):is(#_,*):is(#_,*):is(#_,*){grid-template-columns:repeat(3,40px) !important}
-#views.b4 .b4p .b4m:has(.pps-pistol):is(#_,*):is(#_,*):is(#_,*){padding-bottom:12px !important}   /* 取っ手が欄の外へ出ないように */
 #views.b4 .b4p .anng:is(#_,*):is(#_,*):is(#_,*):is(#_,*){width:100%;max-width:none;justify-content:stretch;align-self:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(38px,1fr);align-content:stretch}
 #views.b4 .b4p .anng>span:is(#_,*):is(#_,*):is(#_,*){letter-spacing:0}
 #views.b4 .b4p .pensel:is(#_,*):is(#_,*){grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0}
@@ -157,7 +156,7 @@ html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4p .almwrap>:
 #views.b4 .b4p .stwin:is(#_,*):is(#_,*){display:grid;grid-template-columns:repeat(5,40px);justify-content:space-between;gap:4px;margin:0}
 #views.b4 .b4p .gtops>.cl:is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 #views.b4 .b4p .gtops>.cl>.tag:is(#_,*):is(#_,*):is(#_,*){width:auto !important;height:17px;line-height:15px;padding:0 3px;text-align:center;box-sizing:border-box;margin:0;background:linear-gradient(180deg,#f4f1e4,#dcd8c6);color:#151515;border:1px solid #1a1a1a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45);font-size:11px;font-weight:400}
-#views.b4 .b4p .b4m.pps-pistol:is(#_,*):is(#_,*){height:88px}
+#views.b4 .b4p .b4m.pps-pistol:is(#_,*):is(#_,*){height:76px}
 /* 9号機: 拡張の画面は #extView の中にある */
 #views.b4>#extView:is(#_,*):is(#_,*){display:contents !important}
 #views.b4>#extView>.b4on:is(#_,*):is(#_,*){display:contents !important}
@@ -168,7 +167,7 @@ html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4p .almwrap>:
 #views.b4 .b4p .urow>.win:is(#_,*):is(#_,*){width:auto;min-width:0;height:24px;box-sizing:border-box;margin:0}
 #views.b4 .b4p :is(.umode,.ubtns):is(#_,*):is(#_,*){display:flex;justify-content:space-between;margin:0;gap:4px}
 #views.b4 .b4p .wwmimic:is(#_,*):is(#_,*){height:auto;box-sizing:border-box}
-#views.b4 .b4p .pps-cells>div>.pps-pistol:not(:last-child):is(#_,*):is(#_,*){margin-bottom:12px}
+#views.b4 .b4p .pps-cells>div>.pps-pistol:not(:last-child):is(#_,*):is(#_,*){margin-bottom:2px}
 #views.b4 .b4p .b4m.perm.sq:is(#_,*):is(#_,*):is(#_,*):is(#_,*){max-width:40px !important}
 #views.b4 .b4p .gdials>div>.dig:is(#_,*):is(#_,*){width:100%;min-width:0}
 #views.b4 .b4p .rewrow.b4m:is(#_,*):is(#_,*){display:flex;margin:0}

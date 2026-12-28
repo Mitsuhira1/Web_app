@@ -146,7 +146,7 @@
   sg += cell('2 次 予熱', 'heat-sec-on', '入', 'hsOn', 'heat-sec-off', '切', 'hsOff') + '</div></div>';
   sg += '<div class="panel fix">' + ttl('脱気器', '36-01') + strip('36-02', '水位', 'daL', 0, 3.2, 'm', rzL(16) + rzH(90)) + strip('36-03', '圧力', 'daP', 0, 1, 'MPa', rzL(20)) + strip('36-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
   sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="fpN">3</span><span class="unit">台</span></span></span>') +
-    '<div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) + '</div>' +
+    '<div class="pps-cells winb">' + [1, 2, 3].map(function (k) { return cell('給水ポンプ ' + k, 'fwp-on-' + k, '起動', 'fwp1' + k, 'fwp-off-' + k, '停止', 'fwp0' + k, null, null, 1); }).join('') + '</div>' +
     strip('37-05', '給水 流量', 'fwF', 0, 3600, 't/h') + strip('37-06', '給水調節弁', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 300, '℃') + strip('37-03', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('37-04', '主蒸気 温度', 'stT', 0, 550, '℃', rzH(93)) +
     '<div class="sgiso-wrap"><div class="ma" data-ma="b7fw"></div><div class="pps-cells winb">';
   for (i = 0; i < 3; i++) sg += cell('SG-' + (i + 1) + ' 隔離', 'sg-iso-' + i, '隔離', 'sgiso' + i, 'sg-noop-' + i, '通常', 'sgok' + i);   // 給水・蒸気の隔離。左の列に置くと一番下のドレンのボタンが画面の外に出る
@@ -310,7 +310,7 @@
     if (a === 'heat-pri-on') { M.heat.pri = true; return true; } if (a === 'heat-pri-off') { M.heat.pri = false; return true; }
     if (a === 'heat-sec-on') { M.heat.sec = true; return true; } if (a === 'heat-sec-off') { M.heat.sec = false; return true; }
     if ((m = /^ar-(sup|vent)-(open|close)$/.exec(a))) return sim.valveCmd(m[1] === 'sup' ? 'arSupV' : 'arVntV', m[2] === 'open') || true;
-    if (a === 'fp-up') { sim.feedPumps(sim.feedOn + 1); return true; } if (a === 'fp-dn') { sim.feedPumps(sim.feedOn - 1); return true; }
+    if ((m = /^fwp-(on|off)-(\d)$/.exec(a))) { sim.feedPump(+m[2] - 1, m[1] === 'on'); return true; }
     if (a === 'by-auto') { sim.setBypassAuto(true); return true; } if (a === 'by-man') { sim.setBypassAuto(false); return true; }
     if (a === 'lube-start') { M.lube.run = true; return true; } if (a === 'lube-stop') { if (g.rpm > 10 || M.tgRpm > 0.5) return '回転中は止められない'; M.lube.run = false; return true; }
     if (a === 'ehc-start') { M.ehc.run = true; return true; } if (a === 'ehc-stop') { M.ehc.run = false; return true; }
@@ -454,7 +454,7 @@
     if (sim.arSup) { sim.arSup = false; sim.pv.arSupV.p = 1; } if (sim.arVent) { sim.arVent = false; sim.pv.arVntV.p = 1; }
     var arO = sim.pvPos('arSupV') > 0.5, arV = sim.pvPos('arVntV') > 0.5;
     var O = {
-      fpUpO: g.feedOn > 0, fpDnO: g.feedOn === 0, fwA: sim.feedAuto, fwM: !sim.feedAuto, byA: !!sim.bypassAuto, byM: !sim.bypassAuto,
+      fwp11: g.fwOn[0], fwp01: !g.fwOn[0], fwp12: g.fwOn[1], fwp02: !g.fwOn[1], fwp13: g.fwOn[2], fwp03: !g.fwOn[2], fwA: sim.feedAuto, fwM: !sim.feedAuto, byA: !!sim.bypassAuto, byM: !sim.bypassAuto,
       hpOn: M.heat.pri, hpOff: !M.heat.pri, hsOn: M.heat.sec, hsOff: !M.heat.sec, arsO: arO, arsC: !arO, arvO: arV, arvC: !arV,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
       glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, h1000: g.speedTarget === 1000, h2000: g.speedTarget === 2000, h3000: g.speedTarget === 3000,

@@ -171,7 +171,7 @@
 "復水器真空（55-02）を待つ。約 4 分。": "Wait for VACUUM (55-02). About 4 minutes.",
 "90 kPa 以上": "90 kPa or more",
 "自動": "AUTO",
-"給水ポンプ（37-01）の「起動」を押す。": "Press START of FEED PUMP (37-01).",
+"止まっている給水ポンプ（37-01）の「起動」を押す。": "Press START on a stopped feed pump (37-01).",
 "1 台": "1 set",
 "入": "ON",
 "OP-BN800-01 が終わっている。": "OP-BN800-01 is complete.",
@@ -371,7 +371,7 @@
 "484 MW 以下": "484 MW or less",
 "40〜60 %": "40–60 %",
 "約 1 分で 100 % 未満": "Below 100 % in about 1 minute",
-"給水ポンプの「起動」を押す。": "Press START of FEED PUMP.",
+"止まっている給水ポンプの「起動」を押す。": "Press START on a stopped feed pump.",
 "真空の低下を止める": "Stop the loss of vacuum",
 "トリップしていない": "Not tripped",
 "手順 5 へ。": "Go to Step 5.",
@@ -849,7 +849,7 @@
 "負荷設定を 10 分ごとに 50 MW 下げる。": "Lower LOAD SET by 50 MW every 10 minutes.",
 "出力が追いつく": "Power catches up",
 "РС 挿入が 60 % を超えたら、КС の「挿入」を押し続け、50 % に戻ったら手を離す。": "If РС insertion exceeds 60 %, hold IN of КС, and release it when it returns to 50 %.",
-"負荷設定が 430 MW になったら、給水ポンプの「停止」を 1 回押す。": "When LOAD SET reaches 430 MW, press STOP of a FEED PUMP once.",
+"負荷設定が 430 MW になったら、給水ポンプ 2（37-01）の「停止」を押す。": "When the load set reaches 430 MW, press STOP on FEED PUMP 2 (37-01).",
 "発電機を解列して原子炉を止め、ナトリウムを 260 ℃ まで冷やして保つ。": "Disconnect the generator, shut down the reactor, cool the sodium to 260 °C and hold it.",
 "停止した後、給水調節弁が「自動」の間は、給水が崩壊熱に合わせて減り、炉入口 Na は約 370 ℃ で保たれる。冷やす時だけ「手動」にする。": "After shutdown, while FEED CV is in AUTO, feedwater falls with the decay heat and core inlet Na is held at about 370 °C. Select MAN only to cool down.",
 "給水調節弁を開くほど速く冷える。1 時間に 40〜70 ℃ を目安に、開度を加減する。": "The wider FEED CV is open, the faster the cooldown. Adjust it for 40 to 70 °C per hour.",
@@ -1516,7 +1516,7 @@
 "1 次のコールドトラップ（核計装 31-21）の「運転」を押す。": "Press RUN of the primary COLD TRAP (NIS 31-21).",
 "2 次のトラップ 1〜3（32-21）の「運転」を押す。": "Press RUN of secondary traps 1 to 3 (32-21).",
 "各 9 t/h": "9 t/h each",
-"負荷設定 430 MW を超える前に、2 台目の給水ポンプ（37-01）の「起動」を押す。": "Before LOAD SET exceeds 430 MW, press START of the second FEED PUMP (37-01).",
+"負荷設定 430 MW を超える前に、給水ポンプ 2（37-01）の「起動」を押す。": "Before the load set passes 430 MW, press START on FEED PUMP 2 (37-01).",
 "続けて、CP-2（56-01）の「起動」を押す。": "Then press START of CP-2 (56-01).",
 "a. から h. を 880 MW まで繰り返す。": "Repeat a. to h. up to 880 MW.",
 "保持回転数（53-01）を「3000」にする。": "Set HOLD SPEED (53-01) to 3000.",
@@ -1535,5 +1535,6 @@
 "真空が 90 % 以上に戻ったら、この手順を終わる。": "When vacuum returns to 90 % or more, end this procedure.",
 "0.40 MPa に近づいたら、計装空気の図（系統 47-21）で、弁の横の「FC」「FO」を読む。0.40 MPa 未満で「FC」の弁は閉、「FO」の弁は開になる。": "As it approaches 0.40 MPa, read FC or FO beside each valve on the instrument air diagram (System 47-21). Below 0.40 MPa the FC valves close and the FO valves open.",
 "警報履歴で、この警報の行に出ているポンプの名前を読む。": "Read the name of the pump on the line of this alarm in the alarm history.",
-"1 % 以上（出力運転中）": "1 % or more (at power)"
+"1 % 以上（出力運転中）": "1 % or more (at power)",
+"給水ポンプ 1（37-01）の「起動」を押す。": "Press START on FEED PUMP 1 (37-01)."
 }

@@ -91,7 +91,6 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
   background:linear-gradient(150deg,#2e2f2e,#0a0a0a 55%,#1d1d1c);border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.6)}
 .pps-pistol .esc b{position:relative;display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(165deg,#f1f2ef,#d3d5d1 38%,#e6e7e4 62%,#bfc2be);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.6),inset 0 1px 1px rgba(0,0,0,.25)}
 .pps-pistol .esc b::after{content:"";position:absolute;inset:2px;border:1px solid #1c1c1c;border-radius:3px}   /* 板の縁の細い黒線(見本の写真) */
-.pps-pistol .esc i{position:absolute;left:12px;top:26px;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6f6f2,#8d8f8a 75%);box-shadow:0 0 0 .5px #222}   /* 左の小ねじ(見本の写真) */
 .pps-pistol .lp{position:absolute;top:2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #111,0 0 0 2.5px #8d8f8a}
 .pps-pistol .lp.g{left:20px;background:#22342a}.pps-pistol .lp.r{right:20px;background:#4a201b}
 .pps-pistol.open .lp.g{background:#46dc58}
@@ -103,7 +102,7 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 /* 字は銘板フォントの細字のまま(太字にすると「開」の字形が崩れる: 合成の太字で重なった輪郭が白く抜ける。2026-12-12 の不具合) */
 .pps-pistol .pt{position:absolute;top:25px;text-align:center;font-size:8px;line-height:9px;white-space:nowrap;pointer-events:none;color:#000;font-weight:400;font-synthesis:none}
 .pps-pistol .pt.l{left:21px}.pps-pistol .pt.r{right:21px}
-.pps-pistol .pk{position:absolute;left:50%;top:21px;margin-left:-24px;display:block;overflow:visible;pointer-events:none}
+.pps-pistol .pps-pk{position:absolute;left:50%;top:21px;margin-left:-24px;display:block;overflow:visible;pointer-events:none}
 .pps-pistol .kl:is(#_,*):is(#_,*),.pps-pistol .kr:is(#_,*):is(#_,*){top:0;height:76px;width:42px}
 .pps-pistol .kl{left:0}.pps-pistol .kr{right:0}
 .pps-pistol{touch-action:none;user-select:none;-webkit-user-select:none}   /* 指でドラッグして回す */

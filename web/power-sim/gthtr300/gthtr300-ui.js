@@ -50,7 +50,7 @@
     toDn: function (s) { s.setTOutSet(s.tOutSet - 10); }, toUp: function (s) { s.setTOutSet(s.tOutSet + 10); },
     ivA: function (s) { s.setInvAuto(!s.invAuto); }, ivDn: function (s) { s.setInv(s.invTarget - 0.05); }, ivUp: function (s) { s.setInv(s.invTarget + 0.05); },
     byA: function (s) { s.setBypassAuto(!s.bypassAuto); }, byDn: function (s) { s.setBypass(s.bypass - 0.05); }, byUp: function (s) { s.setBypass(s.bypass + 0.05); },
-    fnDn: function (s) { s.setFans(s.precoolFans - 1); }, fnUp: function (s) { s.setFans(s.precoolFans + 1); },
+    fnDn: function (s) { s.fansStop(); }, fnUp: function (s) { s.fansStart(); },
     scsOn: function (s) { s.setScs(true); }, scsOff: function (s) { s.setScs(false); },
     tgReset: function (s) { s.tgReset(); }, tgTrip: function (s) { s.tgTrip('手動'); },
     sfcOn: function (s) { s.setSfc(true); }, sfcOff: function (s) { s.setSfc(false); },
@@ -148,7 +148,7 @@
     $('bRMan').classList.toggle('on', !g.rodAuto);
     $('sfcOn').classList.toggle('on', g.sfc); $('sfcOff').classList.toggle('on', !g.sfc); $('cbOn').classList.toggle('on', g.brk); $('cbOff').classList.toggle('on', !g.brk);
     $('scsOn').classList.toggle('on', g.scs); $('scsOff').classList.toggle('on', !g.scs);
-    PPPut.T($('wFan'), g.precoolFans); $('fnUp').classList.toggle('on', g.precoolFans > 0); $('fnDn').classList.toggle('on', !g.precoolFans); PPPut.C($('scsLamp'), 'lamp ' + (g.scs ? 'r' : 'g'));
+    PPPut.T($('wFan'), g.precoolFans); $('fnUp').classList.toggle('on', g.precoolFans > 0 || g.fanWait.indexOf(true) >= 0); $('fnDn').classList.toggle('on', !g.precoolFans && g.fanWait.indexOf(true) < 0); PPPut.C($('scsLamp'), 'lamp ' + (g.scs ? 'r' : 'g'));
     PPRodHold.lamp('riM', g.rodIn, '[data-a="riIn"]', '[data-a="riOut"]'); PPRodHold.lamp('roM', g.rodOut, '[data-a="roIn"]', '[data-a="roOut"]');
     // トリップ・停止の押ボタンは、作動している間 光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」)
     $('tgTrip').classList.toggle('on', !!g.tgTripped); $('azBtn').classList.toggle('on', !!g.scram); if ($('rssBtn')) $('rssBtn').classList.toggle('on', !!g.rssTripped);

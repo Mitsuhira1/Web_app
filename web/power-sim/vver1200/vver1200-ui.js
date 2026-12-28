@@ -67,7 +67,7 @@
     armN: function (s) { s.setArmMode('N'); }, armT: function (s) { s.setArmMode('T'); },
     dil: function (s) { s.setMakeup('dilute', s.boronRate || undefined); }, bor: function (s) { s.setMakeup('borate', s.boronRate || undefined); }, mkOff: function (s) { s.setMakeup('off'); },
     mkr: function (s, b) { var m = s.makeup; s.boronRate = +b.dataset.v; if (m !== 'off') s.setMakeup(m, +b.dataset.v); document.querySelectorAll('[data-a="mkr"]').forEach(function (x) { x.classList.toggle('on', x === b); }); },
-    fpDn: function (s) { s.setFeedPumps(s.feedPumps - 1); }, fpUp: function (s) { s.setFeedPumps(s.feedPumps + 1); },
+    fwpOn0: function (s) { s.feedPump(0, true); }, fwpOff0: function (s) { s.feedPump(0, false); }, fwpOn1: function (s) { s.feedPump(1, true); }, fwpOff1: function (s) { s.feedPump(1, false); }, fwpOn2: function (s) { s.feedPump(2, true); }, fwpOff2: function (s) { s.feedPump(2, false); },
     fwA: function (s) { s.setFeedAuto(true); }, fwM: function (s) { s.setFeedAuto(false); },
     auxOn: function (s) { s.setAuxFeed(true); }, auxOff: function (s) { s.setAuxFeed(false); },
     bkA: function (s) { s.setBruKAuto(true); }, bkM: function (s) { s.setBruK(s.bruK); },
@@ -185,7 +185,7 @@
     $('bArmN').classList.toggle('on', g.armMode === 'N'); $('bArmT').classList.toggle('on', g.armMode === 'T');
     $('bSpotOn').classList.toggle('on', !!g.spot); $('bSpotOff').classList.toggle('on', !g.spot); $('bRhrOn').classList.toggle('on', !!g.rhrOn); $('bRhrOff').classList.toggle('on', !g.rhrOn);
     PPRodHold.lamp('g10M', g.rod[9], '[data-a="g10Out"]', '[data-a="g10In"]');
-    PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0); $('cwOn').classList.toggle('on', !!g.cwOn); $('cwOff').classList.toggle('on', !g.cwOn); [0, 1500, 3000].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 1500 && g.speedTarget > 0 && g.speedTarget < 3000)); }); $('bFwA').classList.toggle('on', g.feedAuto); $('bFwM').classList.toggle('on', !g.feedAuto);
+    for (var fi = 0; fi < 3; fi++) { $('fwpOn' + fi).classList.toggle('on', g.fwOn[fi]); $('fwpOff' + fi).classList.toggle('on', !g.fwOn[fi]); } $('cwOn').classList.toggle('on', !!g.cwOn); $('cwOff').classList.toggle('on', !g.cwOn); [0, 1500, 3000].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 1500 && g.speedTarget > 0 && g.speedTarget < 3000)); }); $('bFwA').classList.toggle('on', g.feedAuto); $('bFwM').classList.toggle('on', !g.feedAuto);
     $('bBkA').classList.toggle('on', g.bruKAuto); $('bBkM').classList.toggle('on', !g.bruKAuto); PPPut.T($('wBkN'), fmt(g.bruK * 100));
     if ($('wG10') && $('wG10') !== DUM) PPPut.T($('wG10'), fmt(g.rod[9] * 100, 1));
     if ($('wXeV') && $('wXeV') !== DUM) PPPut.T($('wXeV'), fmt(g.xeRel, 2));
