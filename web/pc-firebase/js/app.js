@@ -2149,17 +2149,13 @@ function openLocalSetup(id, clickCount) {
 function startGame() {
   if (S.setup.online) return onlineChooseAndStart();
   store.fresh();
-  const id = S.setup.id, all = store.get('saved', []).filter((x) => x.moves > 0 && gInfo(x.id));
-  const old = all.find((x) => x.id === id);
-  const evict = !old && all.length >= SAVE_MAX ? all[all.length - 1] : null;
-  if (!old && !evict) return startMatch(null);
-  const nm = (x) => `${esc(gInfo(x.id).name)}(${x.moves}手目)`;
+  const old = store.get('saved', []).find((x) => x.id === S.setup.id && x.moves > 0 && gInfo(x.id));
+  // 途中の対局が SAVE_MAX 件ある時も、確認は出さない(2026-12-28 ユーザーの指示)。1 手指した時に、いちばん古い続きが消える
+  if (!old) return startMatch(null);
   setTimeout(focusPrimary, 0);
-  openSheet(old
-    ? `<h2>途中の対局があります</h2><p>新しく始めて 1 手指すと、${nm(old)}の続きは消えます。</p><div class="btns" style="flex-wrap:wrap"><button class="btn" data-sheetback>キャンセル</button><button class="btn" id="ngResume">続きから</button><button class="btn gold" id="ngNew">新しく始める</button></div>`
-    : `<h2>途中の対局は ${SAVE_MAX} 件まで</h2><p>新しく始めて 1 手指すと、いちばん古い${nm(evict)}の続きが消えます。</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="ngNew">新しく始める</button></div>`);
+  openSheet(`<h2>途中の対局があります</h2><p>新しく始めて 1 手指すと、${esc(gInfo(old.id).name)}(${old.moves}手目)の続きは消えます。</p><div class="btns" style="flex-wrap:wrap"><button class="btn" data-sheetback>キャンセル</button><button class="btn" id="ngResume">続きから</button><button class="btn gold" id="ngNew">新しく始める</button></div>`);
   $('#ngNew').onclick = () => { closeSheet(); startMatch(null); };
-  const r = $('#ngResume'); if (r) r.onclick = () => { closeSheet(); resume(old); };
+  $('#ngResume').onclick = () => { closeSheet(); resume(old); };
 }
 app.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
