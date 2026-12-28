@@ -63,7 +63,7 @@ window.PPS_EN_TABS = {
   "500kV 外部系統 復旧": "500kV GRID RESTORED",
   "500kV 母線": "500kV BUS",
   "500kV 送電線/LOOP": "500kV LINE / LOOP",
-  "500kV 送電線・同期・AFC": "500kV LINES / SYNC / AFC",
+  "500kV 送電線・同期": "500kV LINES / SYNC",
   "500kV 送電線全開放: 負荷遮断 (水撃注意)": "ALL 500kV LINES OPEN: LOAD REJECTION (WATER HAMMER)",
   "5分経過後に自動記録": "AUTO LOG AFTER 5 min",
   "5号": "5",

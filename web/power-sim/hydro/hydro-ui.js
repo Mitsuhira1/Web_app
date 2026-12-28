@@ -371,7 +371,6 @@
         [A('spill-auto'), A('spill-man')],
         [A('start-sfc'), A('start-b2b')],
         [A('sump-auto'), A('sump-man')],
-        [A('afc-on'), A('afc-off')],
         [A('tariff-peak'), A('tariff-mid'), A('tariff-offpeak')]
       ];
       if (B && B.BYP_DEF) {
@@ -637,7 +636,6 @@
       sump2On: aux.sump.pumps[1].run, sump2Off: !aux.sump.pumps[1].run,
       edgOn: aux.edg.run, edgOff: !aux.edg.run, edgBrk: aux.edg.brk,
       l1C: gr.line1Closed, l1O: !gr.line1Closed, l2C: gr.line2Closed, l2O: !gr.line2Closed,
-      afcOn: gr.afcOn, afcOff: !gr.afcOn,
       loopOk: !gr.loopLost, loopLost: gr.loopLost,
       syncOn: !!st.synchronized, emer: st.tripCause === '全機 緊急停止',
       tPeak: gr.tariff === 'peak', tMid: gr.tariff === 'mid', tOff: gr.tariff === 'offpeak',

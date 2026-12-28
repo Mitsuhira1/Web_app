@@ -324,7 +324,7 @@
     "TURB/PUMP η": "η ТУРБ./НАС.", "6 UNITS / AUX / GIS": "6 АГРЕГАТОВ / СН / КРУЭ", "6 PUMP-TURBINES": "6 НАСОС-ТУРБИН", "NO.1–4 CONST 303MW / NO.5–6 DFIM 360MW": "№1–4 ПОСТ. 303 MW / №5–6 DFIM 360 MW", "6 PUMP-TURBINES DATA": "ДАННЫЕ 6 НАСОС-ТУРБИН", "PHASE": "ФАЗА",
     "THRUST": "ПОДПЯТН.", "GUIDE": "НАПР. ПОДШ", "SEAL W": "УПЛ. ВОДА", "BRAKE": "ТОРМОЗ", "ALL UNITS / PUMP START": "ВСЕ АГРЕГАТЫ / ПУСК НАС.", "ALL PUMP": "ВСЕ НАС.",
     "ALL STBY": "ВСЕ РЕЗ.", "GRID TRIP": "СБРОС", "EMERG STOP": "АВАР. СТОП", "DFIM NO.5/6 PUMP CTRL": "УПР. НАС. DFIM №5/6", "NO.5 SLIP": "СКОЛЬЖ. №5", "NO.6 SLIP": "СКОЛЬЖ. №6",
-    "DFIM OK": "DFIM НОРМ", "PUMP AFC": "АРЧ НАС.", "PHASE PMP": "НАС. ПО ОЧ.", "NO.5 PUMP": "НАС. №5", "NO.6 PUMP": "НАС. №6", "500kV LINES / SYNC / AFC": "ВЛ 500 kV / СИНХР. / АРЧ",
+    "DFIM OK": "DFIM НОРМ", "PUMP AFC": "АРЧ НАС.", "PHASE PMP": "НАС. ПО ОЧ.", "NO.5 PUMP": "НАС. №5", "NO.6 PUMP": "НАС. №6", "500kV LINES / SYNC": "ВЛ 500 kV / СИНХР.",
     "500kV LINE 1": "ВЛ 500 kV 1", "500kV LINE 2": "ВЛ 500 kV 2", "GRID AFC": "АРЧ СЕТИ", "GRID LOOP": "СЕТЬ", "BLACK START EDG": "ДГ АВТОНОМН. ПУСКА", "EMERG EDG": "АВАР. ДГ",
     "EDG LOAD": "НАГР. ДГ", "OIL UNIT OPU / AIR TANK": "МНУ OPU / ВОЗДУХОСБ.", "OIL UNIT OPU": "МНУ OPU", "OPU PRESS": "ДАВЛ. МНУ", "AIR TANK": "ВОЗД-СБ.", "BRG CW / SUMP": "ОХЛ. ПОДШ. / ДРЕН. КОЛОДЕЦ",
     "DRAIN 1": "ДРЕН. 1", "DRAIN 2": "ДРЕН. 2", "DRAIN RUN": "ДРЕН. НАС.", "500kV GIS / MOTOR-GEN": "КРУЭ 500 kV / ДВИГ.-ГЕН.", "GEN FREQ": "ЧАСТ. ГЕН.", "ACTIVE P": "АКТ. МОЩН",

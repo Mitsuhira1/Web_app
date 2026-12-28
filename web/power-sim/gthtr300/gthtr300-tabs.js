@@ -299,7 +299,7 @@
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;
     var rp = g.rhoPcm; NUM.rRod = rp.rods; NUM.rXe = rp.xe; NUM.rFu = rp.fuel; NUM.rMo = rp.mod; NUM.rTot = rp.total;
     var V = {};
-    Object.keys(NUM).forEach(function (k) { V[k] = fmt(NUM[k], /^(su|xe|iR|p|vcs|lr)$/.test(k) ? 2 : /^(nP|pa|pb|pc|tCi|rTot|vib)$/.test(k) ? 1 : 0); });
+    Object.keys(NUM).forEach(function (k) { V[k] = fmt(NUM[k], /^(su\d?|xe|iR|p|vcs|lr)$/.test(k) ? 2 : /^(nP|pa|pb|pc|tCi|rTot|vib)$/.test(k) ? 1 : 0); });
     V.suC = n < 1e-3 ? fmt(n * 1e9) : '------'; V.sur = per ? fmt(26 / per, 2) : '0.00'; V.per = per ? fmt(per) : '∞';
     V.toSet = fmt(g.tOutSet); V.ldRef = fmt(g.loadRef || 0); V.grid = '60.00'; V.amb = fmt(g.tAmb); V.why = g.scramReason || '—';
     V.qRec = fmt(Math.max(0, g.flowMain * 5.193 * (g.tRecHp - g.tCompOut) / 1000)); V.eRec = fmt(g.tTurbOut > g.tCompOut + 1 ? (g.tRecHp - g.tCompOut) / (g.tTurbOut - g.tCompOut) * 100 : 0, 1);
