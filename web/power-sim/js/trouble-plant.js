@@ -47,6 +47,7 @@
   } else {
     // シナリオ: 盤ができてから設定のウィンドウを開き、シナリオの欄へ
     window.addEventListener('load', function () {
+      if (qs.get('scen')) return;   // メニューでシナリオを選んだ時は js/scenwin.js がすぐ始める
       setTimeout(function () {
         if (guest() || !window.PPSWin || !PPSWin.openSettings) return;
         PPSWin.openSettings(document.querySelector('#gearBtn, #setBtn'));

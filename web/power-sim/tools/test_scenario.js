@@ -213,5 +213,38 @@ const says = (ev) => ev.filter(e => e.type === 'say').length;
   s.manualScram('A'); s.step(1, 1); ok(!s.getState().scramActive && s.getState().rpsHalfA, 'BWR 手動スクラム A だけでは片系トリップ');
   s.manualScram('B'); s.step(1, 1); ok(s.getState().scramActive, 'BWR 手動スクラム A・B の両方でスクラム');
 }
+// 全号機共通: 給電指令による出力降下と復帰(2026-12-29)。何もしないと目標に届かず、正しく下げて戻すと成功
+{
+  const def = load('common.load-follow.json');
+  const mk = { pwr: () => PWR.createSimulator('rated'), bwr: () => require('../js/plants/engine-bwr.js').createSimulator('rated') };
+  const op = { pwr: (t, s, r) => { if (t === 60) s.setTurbineValve(0.8); if (r.marks.up != null && !r._u) { r._u = 1; s.setTurbineValve(1); } },
+               bwr: (t, s, r) => { if (t === 60) s.setRecircSpeed(0.72); if (r.marks.up != null && !r._u) { r._u = 1; s.setRecircSpeed(1); } } };
+  ok(def.plants.length === 10, '負荷追従は全 10 号機で選べる');
+  Object.keys(mk).forEach(k => {
+    let sim = mk[k](), run = SC.create(def, { plant: k, sim, seed: 1 });
+    for (let t = 0; t < 1200 && run.status === 'running'; t++) { sim.step(1, 1); run.tick(1); }
+    ok(run.status === 'running' && !Object.keys(run.objDone).length, k + ' 何もしないと目標に届かない');
+    sim = mk[k](); run = SC.create(def, { plant: k, sim, seed: 1 });
+    for (let t = 0; t < def.maxSimSec && run.status === 'running'; t++) { op[k](t, sim, run); sim.step(1, 1); run.tick(1); }
+    ok(run.status === 'success', k + ' 80% に下げて 5 分保ち、定格に戻すと成功 (' + run.status + ' t=' + Math.round(run.t) + ')');
+  });
+}
+// 10号機 揚水: 上池の水位計が低く指示(Taum Sauk 2005 型)。放っておくと越流で失敗、揚水を止めると成功
+{
+  const H = require('../js/plants/engine-hydro.js'), def = load('hydro.upper-level-sensor.json');
+  const go = (op) => { const sim = H.createHydroSimulator(def.initial.ic), run = SC.create(def, { plant: 'hydro', sim, seed: 1 });
+    for (let t = 0; t < def.maxSimSec && run.status === 'running'; t++) { if (op) op(t, sim); sim.step(1, 1); run.tick(1); } return run; };
+  let run = go(null);
+  ok(run.status === 'fail' && run.result.reason && /overtop|breach/.test(run.result.reason.limit), '揚水 水位計が低いまま放っておくと越流で失敗 (' + run.status + ')');
+  run = go((t, s) => { if (t === 300) s.setMode('standby'); });
+  ok(run.status === 'success', '揚水 満水の前に揚水を止めると成功 (' + run.status + ' t=' + Math.round(run.t) + ')');
+}
+// 全号機に、その号機のみのシナリオが 1 つ以上ある(2026-12-29 ユーザーの指示「その号機のみのものを選択可」)
+{
+  const idx = JSON.parse(fs.readFileSync(path.join(__dirname, '../scenarios/index.json'), 'utf8')).files.map(load);
+  const miss = ['rbmk', 'pwr', 'bwr', 'steam', 'gtcc', 'hydro', 'bn800', 'candu6', 'vver1200', 'gthtr300'].filter(k =>
+    !idx.some(d => !/^common\./.test(d.id) && d.plants.indexOf(k) >= 0 && (d.status === 'ready' || d.status === 'ready-' + k)));
+  ok(!miss.length, '全号機に専用のシナリオがある ' + miss.join(' '));
+}
 console.log(bad ? bad + ' 件 NG' : 'すべて ok');
 process.exit(bad ? 1 : 0);

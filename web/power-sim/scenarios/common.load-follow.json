@@ -1,0 +1,41 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "common.load-follow",
+  "status": "ready",
+  "plants": ["rbmk", "pwr", "bwr", "steam", "gtcc", "hydro", "bn800", "candu6", "vver1200", "gthtr300"],
+  "category": "normal",
+  "priority": "P1",
+  "difficulty": 1,
+  "title": { "ja": "給電指令による出力降下と復帰(負荷追従)", "en": "Dispatch order: load reduction and return (load following)", "ru": "Диспетчерская команда: разгрузка и возврат мощности" },
+  "brief": {
+    "ja": "給電指令: 開始から 1 分後に出力を定格の 80% まで下げ、5 分保ったら定格に戻す。出力の変化は 1 分あたり定格の 5% 以内とする。指令は盤の出力の設定で受ける(自動で動く所はない)。",
+    "en": "Dispatch order: from 1 min after start, reduce output to 80% of rated, hold 5 min, then return to rated. Keep the rate within 5% of rated per minute. Enter the order on the panel yourself.",
+    "ru": "Команда диспетчера: через 1 мин снизить мощность до 80% номинальной, держать 5 мин, затем вернуть к номиналу. Скорость не более 5% Nном в минуту."
+  },
+  "sources": [
+    "OECD/NEA (2011) Technical and Economic Aspects of Load Following with Nuclear Power Plants: フランスの原子力発電所は給電指令で 100%↔低出力の負荷追従を行い、変化の速さは 1 分あたり定格の数 %(最大 5%)",
+    "IAEA Nuclear Energy Series NP-T-3.23 (2018) Non-baseload Operation in Nuclear Power Plants: Load Following and Frequency Control Modes of Flexible Operation"
+  ],
+  "initial": { "ic": "rated" },
+  "maxSimSec": 5400,
+  "timeline": [
+    { "id": "down", "at": 60, "do": [ { "mark": "down" } ] },
+    { "id": "up", "when": { "all": [ { "since": "down", "op": ">", "value": 0 }, { "sig": "gen.frac", "op": ">=", "value": 0.77, "for": 300 }, { "sig": "gen.frac", "op": "<=", "value": 0.83, "for": 300 } ] }, "do": [ { "mark": "up" } ] }
+  ],
+  "limits": [
+    { "id": "scram", "severity": "fail", "when": { "sig": "core.scram", "op": "==", "value": 1 }, "text": { "ja": "原子炉が自動停止した", "en": "Reactor tripped", "ru": "Срабатывание АЗ" } },
+    { "id": "ttrip", "severity": "fail", "when": { "sig": "turb.tripped", "op": "==", "value": 1 }, "text": { "ja": "タービンがトリップした", "en": "Turbine tripped", "ru": "Отключение турбины" } },
+    { "id": "rate", "severity": "warn", "when": { "any": [ { "rate": "gen.frac", "op": ">", "value": 0.000834, "window": 60 }, { "rate": "gen.frac", "op": "<", "value": -0.000834, "window": 60 } ] }, "text": { "ja": "出力の変化が 1 分あたり定格の 5% を超えた", "en": "Output changed faster than 5% of rated per minute", "ru": "Скорость изменения мощности более 5% Nном/мин" } }
+  ],
+  "objectives": [
+    { "id": "low", "text": { "ja": "出力を定格の 80%(±3%)に下げて 5 分保つ", "en": "Reduce to 80% (±3%) of rated and hold 5 min", "ru": "Снизить до 80% (±3%) и держать 5 мин" },
+      "when": { "mark": "up" } },
+    { "id": "back", "text": { "ja": "出力を定格(97% 以上)に戻して 5 分保つ", "en": "Return to rated (≥97%) and hold 5 min", "ru": "Вернуть к номиналу (≥97%) и держать 5 мин" },
+      "when": { "all": [ { "since": "up", "op": ">", "value": 0 }, { "sig": "gen.frac", "op": ">=", "value": 0.97, "for": 300 } ] } }
+  ],
+  "debrief": {
+    "ja": "負荷追従は、出力を下げる時も戻す時も、炉や缶の温度・圧力の変化の速さに合わせて行う。原子炉ではキセノンが変わるので、下げた後と戻す時に制御棒・ほう素で補う量が変わる。",
+    "en": "Load following is paced by the allowed rates of temperature and pressure change. In reactors xenon shifts after the reduction, so the rod or boron compensation changes on the way back.",
+    "ru": "Скорость изменения мощности ограничена скоростями изменения температуры и давления. В реакторе меняется ксенон, и компенсация стержнями или бором меняется при возврате."
+  }
+}
