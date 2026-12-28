@@ -156,8 +156,11 @@
   // 横の位置と幅(px)。行の右に空きが残る時は、欄の右端までそろうように広げる。
   // 数字の窓と指示計(窓つき)は、欄の中で全部同じ割合で広げる(同じ欄の窓は同じ幅)。残りはボタン・灯・切替スイッチの組を広げる(同じ大きさの組は同じ幅)
   function justify(M, b) {
-    var pt = b.W / b.u; b.x = []; b.w = [];
-    M.forEach(function (m, i) { b.x[i] = Math.round(b.pos[i][0] * pt); b.w[i] = Math.round((b.pos[i][0] + m.w) * pt) - b.x[i] - G; });
+    var pt = b.W / b.u, R = 0; b.x = []; b.w = [];
+    // 指示計の欄で右に少しだけ空きが残る時は、部品を同じ割合で欄の右端まで伸ばす(指示計の目盛が長くなる)
+    M.forEach(function (m, i) { if (m.u !== '*' && !m.e.matches(HEAD)) R = Math.max(R, b.pos[i][0] + m.w); });
+    var z = R && R < b.u && b.u / R < 1.36 && M.some(function (m) { return m.e.matches('.strip') || m.e.querySelector('.strip'); }) && !document.body.classList.contains('sim-mobile') ? b.u / R : 1;
+    M.forEach(function (m, i) { var q = m.u === '*' || m.e.matches(HEAD) ? pt : pt * z; b.x[i] = Math.round(b.pos[i][0] * q); b.w[i] = Math.round((b.pos[i][0] + m.w) * q) - b.x[i] - G; });
   }
   // 部品の幅は 2 升(押ボタン 1 個)の倍数。欄の中でも、上下の欄の間でも、縦の線がそろう(2026-12-28)
   function even(w) { return w + w % 2; }
@@ -184,7 +187,8 @@
     measure(best.u);
     var b = arrange(M, best.u, 160, grow);
     var tt = p.querySelector(HEAD), mp = tt && (tt.querySelector('.mp,.t,.nm') || tt.querySelector('.tag:first-child'));   // 題が銘板からはみ出す時は、字を入る大きさまで詰める
-    if (mp && mp.scrollWidth > mp.clientWidth + 1) { var fs = parseFloat(getComputedStyle(mp).fontSize), pad = 16; own(mp); put(mp, 'font-size', Math.max(9.5, Math.floor(fs * (mp.clientWidth - pad) / (mp.scrollWidth - pad) * 10) / 10) + 'px'); put(mp, 'letter-spacing', '0'); }
+    if (mp && mp.clientWidth) { var rg = document.createRange(); rg.selectNodeContents(mp); var tw = rg.getBoundingClientRect().width * mp.offsetWidth / (mp.getBoundingClientRect().width || 1);   // 字の右端が銘板の縁に付かないようにする
+      if (tw > mp.clientWidth - 14) { var fs = parseFloat(getComputedStyle(mp).fontSize); own(mp); put(mp, 'font-size', Math.max(9.5, Math.floor(fs * (mp.clientWidth - 16) / tw * 10) / 10) + 'px'); put(mp, 'letter-spacing', '0'); } }
     p.__m = M; p.__b = b; b.u = best.u; b.W = W; justify(M, b);
     put(p, 'grid-template-columns', 'minmax(0,1fr)');
     M.forEach(function (m, i) { put(m.e, 'justify-self', 'start'); put(m.e, 'margin', '0 0 0 ' + b.x[i] + 'px'); put(m.e, 'width', b.w[i] + 'px'); at(m, b.pos[i][1], m.h); });
@@ -228,12 +232,12 @@
       F.forEach(function (q) { if (q.h) stretch(q, T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
     });
     // 列が盤の高さに入りきらない時は、欄が次の列へこぼれて右の盤が画面の外へ出る。形の高さを足りない分だけ足して、盤ごと並べ直す(部品が増えた・言語で背が伸びた時)
-    if (!mob && avail > 0 && need > avail + 1 && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h += need - avail; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
+    if (READY && !mob && avail > 0 && need > avail + 1 && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h += need - avail; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
     V.__need = need; redraw(V); keep(V, br); watch();
   }
   function redraw(V) { [].forEach.call(V.querySelectorAll('canvas'), function (c) { if (c._re && c.offsetWidth) c._re(); }); }
   // 同じ大きさ・同じ言葉で前に並べたタブは、計算せずにその時の並びを戻す(部品の高さが違っていたら、watch が並べ直す)
-  var KEEP = {};
+  var KEEP = {}, READY = false;
   function keyOf(V) { return [cur, F0.n, V.clientWidth, V.clientHeight, document.body.className.indexOf('sim-mobile'), document.documentElement.lang].join('|'); }
   function keep(V, br) {
     var seen = new Map(); set.forEach(function (q) { if (!seen.has(q[0])) seen.set(q[0], q[1]); });
@@ -322,7 +326,10 @@
       [].forEach.call(document.querySelectorAll('#views .pps-cells>div:not([class])'), function (e) { var k = e.children; if (k.length === 2 && k[0].matches('.lab,.lbl') && k[1].matches('.dig,.dwin,.win')) { e.className = 'vc'; k[0].classList.add('pps-npl'); } });
       (c.cells || []).forEach(function (q) { [].forEach.call(document.querySelectorAll(q), cells); });
       window.addEventListener('load', mergeTop);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (cur) layout(); });
+      // 盤の高さを足すのは、字と画面がそろってから(途中の寸法で足すと、盤の下が空く。2026-12-28)
+      function ready() { READY = true; KEEP = {}; if (cur) { layout(); window.dispatchEvent(new Event('resize')); } }
+      function wait() { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready); else ready(); }
+      if (document.readyState === 'complete') wait(); else window.addEventListener('load', function () { setTimeout(wait, 0); });
     },
     on: function () { return !!C; },
     // 元の画面 v(要素の id)の欄が、今の盤に出ているか(各号機の描く処理が使う)
@@ -331,10 +338,11 @@
     // 元の画面の名(手順・リンクの ?view=turb など)から、今のタブの名へ
     tabFor: function (v) {
       if (!C || C.src[v]) return v;
+      if (C.moved && C.moved[v]) return C.moved[v];
       for (var t in C.src) if (t !== 'main' && C.src[t].indexOf(v) >= 0) return t;
       return C.src.main && C.src.main.indexOf(v) >= 0 ? 'main' : v;
     },
-    show: function (tab) { cur = tab; again = 0; if (!recall()) layout(); },
+    show: function (tab) { cur = tab = C.moved && C.moved[tab] || tab; again = 0; if (!recall()) layout(); },
     // 画面の縦横比に一番大きく収まる盤の形を選び、盤の大きさを返す。top = 盤の上の帯の高さ
     size: function (ratio, top) {
       var best = null;
@@ -352,8 +360,8 @@
     probe: function (tab, us) {
       restore(); PT = 24.5; var R = {}; C.src[tab].forEach(function (v) { root(v).classList.toggle('b4on', true); }); C.src[tab].forEach(function (v) { [].forEach.call(root(v).querySelectorAll(PAN), function (p) {
         if (p.matches(BOX)) { var kb = tagOf(p) || 'AZ', w0 = p.style.cssText; put(p, 'width', 'max-content'); var bw = Math.ceil((p.offsetWidth + G - 2 * PAD) / 24.5), bh = p.offsetHeight; p.style.cssText = w0; R[kb] = {}; us.forEach(function (U) { R[kb][U] = [U < bw ? 9999 : bh, 100, U, 0]; }); return; }
-        if (p.querySelector('.almwrap,.anng,#tilesC')) return; var k = tagOf(p); if (!k || (R[k] && !p.offsetWidth)) return; own(p); p.classList.toggle('b4p', true); put(p, 'display', 'grid'); R[k] = {};
-        us.forEach(function (U) { var s0 = set.length; put(p, 'width', (U * 24.5 - G + 2 * PAD) + 'px'); put(p, 'flex', 'none'); var h = pack(p, U, !!p.querySelector('.tbox,.fcbox,.evlog')), b = p.__b, a = p.__m.reduce(function (s, m, i) { return s + Math.min(m.nw * 1.35 || 1e9, b.w[i] + G) * m.h; }, 0); var ov = [].filter.call(p.querySelectorAll('.mp,.t,.nm,.lb,.pps-npl,.tagplate~.lab,.lh,.anng>span,.atile,.tile,.tleg .lab,.rleg'), function (e) { if (!e.offsetWidth || !e.textContent.trim()) return false; var g = document.createRange(); g.selectNodeContents(e); var t = g.getBoundingClientRect(), r = e.getBoundingClientRect(), z = r.width / e.offsetWidth; return t.width > r.width + 1.5 * z || t.height > r.height + 3 * z; }).length;
+        if (p.querySelector('.almwrap,.anng,#tilesC')) return; var k = tagOf(p); if (!k || R[k]) return; own(p); p.classList.toggle('b4p', true); put(p, 'display', 'grid'); R[k] = {};
+        us.forEach(function (U) { var s0 = set.length; put(p, 'width', (U * 24.5 - G + 2 * PAD) + 'px'); put(p, 'flex', 'none'); var h = pack(p, U, !!p.querySelector(GR)), b = p.__b, a = p.__m.reduce(function (s, m, i) { return s + Math.min(m.nw * 1.35 || 1e9, b.w[i] + G) * m.h; }, 0); var ov = [].filter.call(p.querySelectorAll('.mp,.t,.nm,.lb,.pps-npl,.tagplate~.lab,.lh,.anng>span,.atile,.tile,.tleg .lab,.rleg'), function (e) { if (!e.offsetWidth || !e.textContent.trim()) return false; var g = document.createRange(); g.selectNodeContents(e); var t = g.getBoundingClientRect(), r = e.getBoundingClientRect(), z = r.width / e.offsetWidth; return t.width > r.width + 1.5 * z || t.height > r.height + 3 * z; }).length; var pb = p.getBoundingClientRect(); [].forEach.call(p.querySelectorAll('button,td,th,.dig,.dwin,.strip,.vc,.lab,.pttl *'), function (e) { if (!e.offsetWidth || !e.checkVisibility() || e.closest('svg')) return; var r = e.getBoundingClientRect(); if (r.right > pb.right + 3 || (e.children.length === 0 && e.closest('.pttl') && e.scrollWidth > e.clientWidth + 3 && e.clientWidth)) ov += 50; });
           R[k][U] = [h, Math.round(100 * a / (b.W * b.h)), U, ov]; for (var i = set.length; i > s0; i--) { var q = set.pop(); q[0].style.cssText = q[1]; } });
       }); }); return R;
     }
