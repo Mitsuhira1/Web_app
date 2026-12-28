@@ -9,7 +9,8 @@ const X = (i) => { const c = i >= 12 ? i - 12 : 11 - i; return c < 6 ? -XF + c +
 const CAP = [5, 4, 3, 2, 1], layer = (k, cap = CAP) => { let l = 0; while (l < cap.length - 1 && k >= cap[l]) k -= cap[l++]; return [l, k]; };
 const pileAt = (i, k) => { const [l, j] = layer(k), z = ZH - R - .03 - (j + l / 2) * .9; return V(X(i), l * (H + .004), top(i) ? -z : z); };
 const barAt = (side, k) => { const [l, j] = layer(k, [4, 3, 2, 1, 5]), z = .98 + (j + l / 2) * .9; return V(0, WH + l * (H + .004), side ? -z : z); };
-const offAt = (side, k) => V(XT, R + .01, (side ? -1 : 1) * (ZH - .28 - k * (H + .008)));
+// far = 奥の溝。立てた駒の上が奥の枠に重なって見えないように、手前へ寄せる
+const offAt = (side, k, far) => V(XT, R + .01, (side ? -1 : 1) * (ZH - (far ? 1.02 : .28) - k * (H + .008)));
 const QE = new THREE.Quaternion().setFromAxisAngle(T.X, Math.PI / 2);
 let CG = null, CM = null, DG = null, PG = null, DM = null;
 // ---- サイコロ
@@ -70,7 +71,7 @@ export function render(b, A) {
   const make = (s) => () => { const g = new THREE.Group(); T.mesh(CG, CM[s], { parent: g, at: [0, H / 2, 0] }); return t.piece(g, '', { foot: 1.05, blobOp: .55 }); };
   const wants = (S, sel) => { // S = { points, bar, off }
     const w = new Map(); for (let i = 0; i < 24; i++) { const n = Math.abs(S.points[i]), s = S.points[i] > 0 ? 0 : 1; for (let k = 0; k < n; k++) { const p = pileAt(i, k), l = layer(k)[0]; if (sel === i && k === n - 1) p.y += .42; w.set(`p${i}-${k}`, { key: '' + s, pose: { p, q: T.yaw(i + k), floor: l * H }, cell: k === n - 1 ? 'p' + i : null, make: make(s) }); } }
-    for (const s of [0, 1]) { for (let k = 0; k < S.bar[s]; k++) { const p = barAt(s, k); if (sel === 24 && s === side && k === S.bar[s] - 1) p.y += .4; w.set(`b${s}-${k}`, { key: '' + s, pose: { p, q: T.yaw(k), floor: WH + layer(k, [4, 3, 2, 1, 5])[0] * H }, cell: k === S.bar[s] - 1 ? 'p24' : null, make: make(s) }); } for (let k = 0; k < S.off[s]; k++) { const p = offAt(s, k); w.set(`o${s}-${k}`, { key: '' + s, pose: { p: p.clone().add(V(0, 0, -H / 2)), q: QE, floor: 0 }, cell: null, make: make(s) }); } }
+    for (const s of [0, 1]) { for (let k = 0; k < S.bar[s]; k++) { const p = barAt(s, k); if (sel === 24 && s === side && k === S.bar[s] - 1) p.y += .4; w.set(`b${s}-${k}`, { key: '' + s, pose: { p, q: T.yaw(k), floor: WH + layer(k, [4, 3, 2, 1, 5])[0] * H }, cell: k === S.bar[s] - 1 ? 'p24' : null, make: make(s) }); } for (let k = 0; k < S.off[s]; k++) { const p = offAt(s, k, s !== side && !t.port); w.set(`o${s}-${k}`, { key: '' + s, pose: { p: p.clone().add(V(0, 0, -H / 2)), q: QE, floor: 0 }, cell: null, make: make(s) }); } }
     return w;
   };
   const st = t.state, fresh = st && st.h === A.handle && t.pieces.size > 0, stepd = fresh && A.view.moves === st.mv + 1, moved = stepd && b.last >= 1000, rolled = stepd && b.last === 0, now = performance.now(), sp = A.speed; let landAt = 0, end = 0;
