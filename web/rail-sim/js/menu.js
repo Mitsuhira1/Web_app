@@ -59,8 +59,8 @@
 
     /* 右 */
     var bar = H(f, 'div', 'bar'), pages = {}, tabs = {}; [['info', '説明'], ['multi', 'マルチ'], ['play', '遊び方'], ['conf', '設定']].forEach(function (q) { var b = tabs[q[0]] = H(bar, 'button', '', q[1]); b.type = 'button'; b.onclick = function () { click(); open(q[0]); }; pages[q[0]] = H(null, 'div', 'fbody ' + q[0]); });
-    ['info', 'multi', 'play', 'conf'].forEach(function (p) { f.appendChild(pages[p]); }); var foot = H(f, 'div', 'foot'), b = H(foot, 'button', 'go', '着任');
-    function open(t) { for (var p in pages) { pages[p].hidden = p !== t; tabs[p].classList.toggle('on', p === t); } play.hidden = t !== 'play'; mapBox.hidden = net.hidden = t === 'play'; if (t === 'play') showStep(); if (t === 'multi') lob.open(); }
+    ['info', 'multi', 'play', 'conf'].forEach(function (p) { f.appendChild(pages[p]); }); var foot = H(f, 'div', 'foot'), b = H(foot, 'button', 'go', '着任'), tab = 'info';
+    function open(t) { for (var p in pages) { pages[p].hidden = p !== t; tabs[p].classList.toggle('on', p === t); } play.hidden = t !== 'play'; mapBox.hidden = net.hidden = t === 'play'; if (t === 'play') showStep(); tab = t; if (lob) { lob.open(t === 'multi'); foot1(); } }
     function row(t, name, val, cells, on, fn) { // 行を押して選ぶ。中身はラジオボタン(キーボードでも選べる)
       var r = H(t, 'tr'), i = H(null, 'input'); i.type = 'radio'; i.name = name; i.value = val; i.checked = on; cells.forEach(function (c, k) { var d = H(r, 'td', '', c); if (!k) { i.setAttribute('aria-label', c); d.insertBefore(i, d.firstChild); } });
       r.onclick = function (e) { if (e.target !== i) i.click(); }; i.onchange = function () { click(); fn(val); }; return r;
@@ -88,12 +88,16 @@
     this.size = function () { drawMap(true); };
     this.busy = function (v) { busy = v; foot1(); };
     /* マルチプレイ: 部屋の路線・時刻・障害はホストが選ぶ。ほかの人の画面は、それに合わせる */
-    var MP = RS.mp, busy = false, lob = new RS.Lobby(pages.multi, { get: function () { return { line: line.id, hour: hour, fault: fault }; } }, click);
-    function tell() { if (MP.host() && !MP.playing()) MP.set(lob.pick = { line: line.id, hour: hour, fault: fault }); }
-    function foot1() { var R = MP.room(), w = R && !MP.host() && !MP.playing(), d = R && (!R.link || w); b.textContent = busy ? '準備中' : w ? 'ホストの着任待ち' : '着任'; b.disabled = busy || !!d; f.querySelectorAll('.lines input, .two input').forEach(function (i) { i.disabled = !!R && (!MP.host() || MP.playing()); }); f.classList.toggle('lock', !!R && (!MP.host() || MP.playing())); }
-    MP.on(function (k) { if (k !== 'room') return; var R = MP.room(), s = R && R.set, l = s && RS.lines.filter(function (q) { return q.id === s.line; })[0]; if (l && !host.hidden && !(MP.host() && !MP.playing()) && (l !== line || s.hour !== hour || s.fault !== fault)) { line = l; hour = s.hour; fault = s.fault; fill(); self.show(); f.querySelector('[data-line="' + RS.lines.indexOf(l) + '"] input').checked = true; } foot1(); });
+    var MP = RS.mp, busy = false, lob = new RS.Lobby(pages.multi, { foot: function () { foot1(); }, get: function () { return { line: line.id, hour: hour, fault: fault }; }, opts: [
+      { t: '路線', items: RS.lines.map(function (l) { return [l.id, (l.co === '阪急電鉄' ? '阪急' : '') + l.layout.name, l.color]; }), get: function () { return line.id; }, set: function (v) { line = RS.lines.filter(function (l) { return l.id === v; })[0]; mark(); fill(); self.show(); tell(); } },
+      { t: '着任時刻', items: line.hours.map(function (q) { return [q[0], q[0] + '時']; }), get: function () { return hour; }, set: function (v) { hour = v; fill(); drawNet(); tell(); } },
+      { t: '障害', items: [[0, 'なし'], [1, 'あり'], [2, '多い']], get: function () { return fault; }, set: function (v) { fault = v; fill(); tell(); } }] }, click);
+    function mark() { f.querySelector('[data-line="' + RS.lines.indexOf(line) + '"] input').checked = true; }
+    function tell() { lob.render(); if (MP.host() && !MP.playing()) MP.set(lob.pick = { line: line.id, hour: hour, fault: fault }); }
+    function foot1() { var R = MP.room(); if (!R && tab === 'multi' && !busy) { var q = lob.foot(); b.textContent = q[0]; b.disabled = !q[1]; f.classList.remove('lock'); f.querySelectorAll('.lines input, .two input').forEach(function (i) { i.disabled = false; }); return; } var w = R && !MP.host() && !MP.playing(), d = R && (!R.link || w); b.textContent = busy ? '準備中' : w ? 'ホストの着任待ち' : '着任'; b.disabled = busy || !!d; f.querySelectorAll('.lines input, .two input').forEach(function (i) { i.disabled = !!R && (!MP.host() || MP.playing()); }); f.classList.toggle('lock', !!R && (!MP.host() || MP.playing())); }
+    MP.on(function (k) { if (k !== 'room') return; var R = MP.room(), s = R && R.set, l = s && RS.lines.filter(function (q) { return q.id === s.line; })[0]; if (l && !host.hidden && !(MP.host() && !MP.playing()) && (l !== line || s.hour !== hour || s.fault !== fault)) { line = l; hour = s.hour; fault = s.fault; fill(); self.show(); mark(); lob.render(); } foot1(); });
     this.multi = function (s) { open('multi'); lob.say(s || ''); };
     this.pick = function (h, e) { hour = h; fault = e; fill(); drawNet(); };   // 検査と撮影だけが使う
-    f.onsubmit = function (e) { e.preventDefault(); if (!MP.room()) go(hour, fault); else { click(); if (MP.host() && !MP.playing()) MP.start(); else MP.play(); } }; fill(); open('info'); foot1();
+    f.onsubmit = function (e) { e.preventDefault(); if (!MP.room()) { if (tab === 'multi') lob.submit(); else go(hour, fault); } else { click(); if (MP.host() && !MP.playing()) MP.start(); else MP.play(); } }; fill(); open('info'); foot1();
   };
 })(window);

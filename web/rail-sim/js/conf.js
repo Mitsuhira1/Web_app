@@ -11,6 +11,7 @@
   RS.confItems = [
     ['時計', [['時計の速さ', 'speed', [[0, '停止'], [1, '1倍'], [2, '2倍'], [5, '5倍'], [10, '10倍']]]]],
     ['音', [['音量', 'vol', [[0, '切'], [1, '小'], [2, '中'], [3, '大']]], ['操作音', 'click', on], ['列車無線の呼出音', 'radio', on], ['指令電話の呼出音', 'phone', on], ['無線・電話の読み上げ', 'voice', on], ['警報音', 'alarm', on], ['室内の音', 'room', on]]],
+    ['マルチ', [['名前', 'name', null]]],
     ['画面', [['着任した時の左の画面', 'm1', tab], ['着任した時の右の画面', 'm2', tab], ['全画面で着任する', 'full', on]]],
     ['起きる障害', [['信号・転てつ器・伝送の故障', 'off.equip', on], ['車両故障', 'off.train', on], ['急病のお客さま', 'off.sick', on], ['線路内立入り', 'off.intrude', on], ['人身事故', 'off.body', on], ['強風', 'off.wind', on], ['地震（新幹線）', 'off.quake', on]]]
   ];
@@ -18,7 +19,7 @@
   RS.confPanel = function (host, click) {
     var H = RS.draw.html, U = []; RS.confItems.forEach(function (g) {
       H(host, 'h2', '', g[0]); g[1].forEach(function (q) {
-        var r = H(host, 'div', 'cf'); H(r, 'span', '', q[0]); if (q[2].length > 5) { var s = H(r, 'select'); s.setAttribute('aria-label', q[0]); q[2].forEach(function (o) { var e = H(s, 'option', '', o[1]); e.value = o[0]; }); s.onchange = function () { RS.setConf(q[1], s.value); click(); }; U.push(function () { s.value = RS.getConf(q[1]); }); return; }
+        var r = H(host, 'div', 'cf'); H(r, 'span', '', q[0]); if (!q[2]) { var n = H(r, 'input', 'free'); n.maxLength = 16; n.placeholder = '指令員'; n.setAttribute('aria-label', q[0]); n.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); n.blur(); } }; n.onchange = function () { RS.mp.rename(n.value); all(); }; U.push(function () { if (document.activeElement !== n) n.value = RS.mp ? RS.mp.name() : ''; }); return; } if (q[2].length > 5) { var s = H(r, 'select'); s.setAttribute('aria-label', q[0]); q[2].forEach(function (o) { var e = H(s, 'option', '', o[1]); e.value = o[0]; }); s.onchange = function () { RS.setConf(q[1], s.value); click(); }; U.push(function () { s.value = RS.getConf(q[1]); }); return; }
         var lk = q[1] === 'speed' || q[1].slice(0, 4) === 'off.', w = H(r, 'div', 'seg'), bs = q[2].map(function (o) { var b = H(w, 'button', '', o[1]); b.type = 'button'; b.setAttribute('aria-label', q[0] + ' ' + o[1]); b.onclick = function () { RS.setConf(q[1], o[0]); upd(); click(); }; return b; }), upd = function () { bs.forEach(function (b, i) { b.classList.toggle('on', RS.getConf(q[1]) === q[2][i][0]); b.disabled = lk && live() && !RS.mp.host(); }); }; U.push(upd);
       });
     }); var all = function () { U.forEach(function (f) { f(); }); }; all(); return all;

@@ -16,13 +16,16 @@
   M.me = function () { return R && R.players[uid]; };
   M.people = function () { return R ? Object.keys(R.players).map(function (u) { return R.players[u]; }).filter(function (p) { return p && p.uid; }).sort(function (a, b) { return a.joinedAt - b.joinedAt || (a.uid < b.uid ? -1 : 1); }) : []; };
   M.name = function (v) { if (v !== undefined) { v = clean(v); store(localStorage, 'rail-mp-name', v || null); } return store(localStorage, 'rail-mp-name') || ''; };
+  /* 名前を付けていない人は「指令員」「指令員2」… */
+  function plain(ps, me) { var h = ps.filter(function (p) { return p && p.uid !== me; }).map(function (p) { return p.name; }), n = 1; while (h.indexOf('指令員' + (n > 1 ? n : '')) >= 0) n++; return '指令員' + (n > 1 ? n : ''); }
+  M.rename = function (v) { M.name(v); if (R) N.me({ name: M.name() || plain(M.people(), uid) }).catch(function (e) { emit('msg', N.why(e)); }); };
   function clean(s) { return String(s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16); }
   function put(o) { return N.put(o).catch(function (e) { emit('msg', N.why(e)); }); }
 
   /* ---- 部屋 */
   function person(room) {
     var ps = Object.keys(room && room.players || {}).map(function (u) { return room.players[u]; }), has = function (k, v) { return ps.some(function (p) { return p[k] === v; }); };
-    return { uid: uid, name: M.name() || '指令員', role: room ? ['train', 'route', 'gear'].filter(function (r) { return !has('role', r); })[0] || 'train' : 'lead', color: COLORS.filter(function (c) { return !has('color', c); })[0] || COLORS[ps.length % 6], joinedAt: Date.now(), v: 'menu' };
+    return { uid: uid, name: M.name() || plain(ps, uid), role: room ? ['train', 'route', 'gear'].filter(function (r) { return !has('role', r); })[0] || 'train' : 'lead', color: COLORS.filter(function (c) { return !has('color', c); })[0] || COLORS[ps.length % 6], joinedAt: Date.now(), v: 'menu' };
   }
   M.create = async function (set, pub) {
     uid = await N.connect(); var p = {}; p[uid] = person(null); var c = await N.create({ set: Object.assign({ phase: 'lobby', no: 0 }, set), run: { t: 0, c: 0 }, players: p }, pub); enter(c); return c;

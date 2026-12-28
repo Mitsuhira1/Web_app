@@ -23,27 +23,39 @@
     };
   }
 
-  /* 始めの画面の「マルチ」 */
+  /* 始めの画面の「マルチ」。1 画面に用事は 1 つで、押す所はいつも下の大きいボタン(menu.js の .go)。menu = 路線・時刻・障害の選び(opts)と、変わった知らせ(foot) */
   RS.Lobby = function (P, menu, click) {
-    var self = this, out = H(P, 'div', 'lob'), inn = H(P, 'div', 'lob'), msg = H(P, 'div', 'msg'), busy = false, list = [], isPub = 1;
-    var go = async function (f) { if (busy) return; click(); busy = true; msg.textContent = 'つないでいます'; msg.classList.add('ok'); var e = ''; try { await f(); } catch (x) { e = N.why(x); RS.sound.deny(); } busy = false; msg.classList.remove('ok'); msg.textContent = e; self.render(); };
-    var name = function (p) { var r = H(p, 'div', 'cf'); H(r, 'span', '', '名前'); var i = free(H(r, 'input')); i.maxLength = 16; i.value = M.name(); i.placeholder = '指令員'; i.setAttribute('aria-label', '名前'); i.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; i.onchange = function () { M.name(i.value); if (M.room()) N.me({ name: M.name() || '指令員' }).catch(function () {}); }; return i; };
+    var self = this, out = H(P, 'div', 'lob'), inn = H(P, 'div', 'lob'), msg = H(P, 'div', 'msg'), busy = false, list = null, isPub = 1, mode = 'make', open = false;
+    var go = async function (f) { if (busy) return; click(); busy = true; msg.textContent = 'つないでいます'; msg.classList.add('ok'); menu.foot(); var e = ''; try { await f(); } catch (x) { e = N.why(x); RS.sound.deny(); } busy = false; msg.classList.remove('ok'); msg.textContent = e; self.render(); menu.foot(); };
+    var row = function (p, t) { var r = H(p, 'div', 'fr'); H(r, 'span', '', t); return r; };
+    /* 横に並んだ中から 1 つ選ぶ */
+    function Seg(p, t, items, get, set) { var s = H(row(p, t), 'div', 'seg'), b = items.map(function (q) { var e = btn(s, q[1], function () { if (get() === q[0]) return; click(); set(q[0]); self.render(); }); if (q[2]) { var c = H(null, 'i'); c.style.background = q[2]; e.insertBefore(c, e.firstChild); } return e; }); s.setAttribute('role', 'group'); s.setAttribute('aria-label', t); return function (off) { b.forEach(function (e, i) { var on = items[i][0] === get(); e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); e.disabled = !!off && !on; }); }; }
+    var picks = function (p) { return menu.opts.map(function (o) { return Seg(p, o.t, o.items, o.get, o.set); }); }, all = [];
     /* 部屋に入る前 */
-    name(out); H(out, 'h2', '', '部屋を作る'); var r1 = H(out, 'div', 'cf'); H(r1, 'span', '', '部屋の一覧に出す'); var sg = H(r1, 'div', 'seg'), sb = [[1, '出す'], [0, '出さない']].map(function (q) { return btn(sg, q[1], function () { click(); isPub = q[0]; mark(); }); }); function mark() { sb.forEach(function (b, i) { b.classList.toggle('on', isPub === 1 - i); }); } mark();
-    btn(H(out, 'div', 'lb'), '部屋を作る', function () { go(function () { return M.create(menu.get(), isPub); }); }, 'big');
-    H(out, 'h2', '', '番号で入る'); var r2 = H(out, 'div', 'cf'); H(r2, 'span', '', '部屋の番号'); var num = H(r2, 'input', 'num'), into = function () { go(function () { return M.join(num.value); }); }; num.maxLength = 4; num.inputMode = 'numeric'; num.setAttribute('aria-label', '部屋の番号'); num.oninput = function () { num.value = num.value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).replace(/\D/g, ''); }; num.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); into(); } }; btn(r2, '入る', into);
-    var h3 = H(out, 'h2', 'rl', '部屋の一覧'); btn(h3, '更新', function () { click(); look(); }); var tb = H(H(out, 'div', 'pick rooms'), 'table');
-    function look() { N.rooms().then(function (l) { list = l; if (!M.room()) rooms(); }, function (e) { if (!M.room() && !busy) msg.textContent = N.why(e); }); }   // 読んでいる間も、ほかのボタンは使える
-    function rooms() { tb.textContent = ''; var h = H(tb, 'tr'); ['番号', 'ホスト', '路線', '人数', '状態'].forEach(function (x) { H(h, 'th', '', x); }); for (var i = 0; i < Math.max(5, list.length); i++) (function (q) { var r = H(tb, 'tr'); [q ? q.code : '', q ? q.host : '', q ? lname(lineOf(q.line)) : '', q ? q.n + '/6' : '', q ? (q.on ? '運転中' : '待機') : ''].forEach(function (x, k) { var d = H(r, 'td', '', x); if (k === 1) free(d); }); if (q) r.onclick = function () { go(function () { return M.join(q.code); }); }; else r.className = 'no'; })(list[i]); }
+    var sw = H(out, 'div', 'sw'), tabs = [['make', '部屋を作る'], ['join', '部屋に入る']].map(function (q) { return [q[0], btn(sw, q[1], function () { click(); mode = q[0]; msg.textContent = ''; self.render(); menu.foot(); if (mode === 'join') { look(); num.focus(); } })]; });
+    var fm = H(out, 'div', 'frm'), mk = H(fm, 'div', 'frm'), jn = H(fm, 'div', 'frm'); all = picks(mk); all.push(Seg(mk, '一覧に出す', [[1, '出す'], [0, '出さない']], function () { return isPub; }, function (v) { isPub = v; }));
+    var r2 = row(jn, '部屋の番号'), num = H(r2, 'input', 'num'); r2.classList.add('tall'); num.maxLength = 4; num.inputMode = 'numeric'; num.autocomplete = 'off'; num.setAttribute('aria-label', '部屋の番号'); num.oninput = function () { num.value = num.value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).replace(/\D/g, ''); msg.textContent = ''; rooms(); menu.foot(); };
+    var tb = H(H(out, 'div', 'pick rooms'), 'table');
+    function look() { N.rooms().then(function (l) { list = l; rooms(); }, function (e) { if (!M.room() && !busy) msg.textContent = N.why(e); }); }
+    setInterval(function () { if (open && mode === 'join' && !busy && !M.room() && P.offsetParent && !document.hidden) look(); }, 8000);
+    function rooms() {
+      tb.textContent = ''; var h = H(tb, 'tr'); ['番号', 'ホスト', '路線', '人数', '状態'].forEach(function (x) { H(h, 'th', '', x); }); if (list && !list.length) { var z = H(H(tb, 'tr', 'no'), 'td', '', '部屋はありません'); z.colSpan = 5; }
+      (list || []).forEach(function (q) { var r = H(tb, 'tr', num.value === q.code ? 'on' : ''); [q.code, q.host, lname(lineOf(q.line)), q.n + '/6', q.on ? '運転中' : '待機'].forEach(function (x, k) { var d = H(r, 'td', '', x); if (k === 1) free(d); }); r.onclick = function () { click(); num.value = q.code; msg.textContent = ''; rooms(); menu.foot(); }; });
+    }
     /* 部屋に入った後 */
-    var top = H(inn, 'div', 'code'), cd = H(top, 'b'), st = H(top, 'span'); var nm = name(inn), cw = new Crew(H(inn, 'div', 'pick'), click), dl = H(inn, 'dl'), F = {}; ['路線', '着任時刻', '障害'].forEach(function (x) { H(dl, 'dt', '', x); F[x] = H(dl, 'dd'); });
-    var bs = H(inn, 'div', 'lb two2'), bye = btn(bs, '部屋を出る', function () { go(M.leave); }), end = btn(bs, '部屋を閉じる', function () { go(M.dissolve); });
-    this.open = function () { if (!M.room()) look(); this.render(); };
+    var top = H(inn, 'div', 'code'), cd = H(top, 'b'), st = H(top, 'span'), cw = new Crew(H(inn, 'div', 'pick'), click), f2 = H(inn, 'div', 'frm'), all2 = picks(f2);
+    var bs = H(inn, 'div', 'lb'); btn(bs, '部屋を出る', function () { go(M.leave); }); var end = btn(bs, '部屋を閉じる', function () { go(M.dissolve); });
+    this.open = function (v) { open = v; if (v && !M.room() && mode === 'join') look(); this.render(); };
+    /* 下の大きいボタン: 字と、押せるか */
+    this.foot = function () { return busy ? ['つないでいます', false] : mode === 'make' ? ['作る', true] : ['入る', num.value.length === 4]; };
+    this.submit = function () { go(function () { return mode === 'make' ? M.create(menu.get(), isPub) : M.join(num.value); }); };
     this.render = function () {
-      var R = M.room(); out.hidden = !!R; inn.hidden = !R; if (!R) return rooms(); D.set(cd, '#', R.code); D.set(st, '#', !R.link ? '通信が切れています' : M.playing() ? '運転中' : '待機'); cw.render(); var s = R.set; if (s.line) { F['路線'].textContent = lname(lineOf(s.line)); F['着任時刻'].textContent = s.hour + '時'; F['障害'].textContent = ['なし', 'あり', '多い'][s.fault]; } end.hidden = !M.host(); if (document.activeElement !== nm && M.me()) nm.value = M.me().name; void bye;
+      var R = M.room(); out.hidden = !!R; inn.hidden = !R;
+      if (!R) { tabs.forEach(function (q) { q[1].classList.toggle('on', q[0] === mode); }); mk.hidden = mode !== 'make'; jn.hidden = tb.parentNode.hidden = mode === 'make'; all.forEach(function (f) { f(); }); return rooms(); }
+      D.set(cd, '#', R.code); D.set(st, '#', !R.link ? '通信が切れています' : M.playing() ? '運転中' : '待機'); cw.render(); all2.forEach(function (f) { f(!M.host() || M.playing()); }); end.hidden = !M.host();
     };
     this.say = function (s) { msg.textContent = s; };
-    M.on(function (k, x) { if (k === 'msg') self.say(x); if (k === 'room') self.render(); }); rooms();
+    M.on(function (k, x) { if (k === 'msg') self.say(x); if (k === 'room') self.render(); }); this.render();
   };
 
   /* 盤の「連絡」 */
