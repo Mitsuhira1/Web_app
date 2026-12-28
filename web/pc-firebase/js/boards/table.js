@@ -42,7 +42,21 @@
   const strip = (b, A) => A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat && A.face ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(s.v)}</span></span></div>`).join(''));
   const zoneOf = (b, re) => b.zones.find((z) => re.test(z.label)) || { cards: [] };
   const handRow = (cards, html, cls = '') => `<div class="hand2 ${cls}" style="--n:${Math.max(1, cards.length)}">${html}</div>`;
-  const wrap = (cls, table, hand) => `<div class="tw ${cls} ${hand == null ? 'nohand' : ''}"><div class="table"><div class="feltin">${table}</div></div>${hand == null ? '' : hand}</div>`;
+  // 名札が卓の木のふちに乗らないように、席を卓の布の中へ寄せる(名札・手札・掛け金の行の数で高さが変わるので、描いた後に測る)
+  function fitSeats() {
+    const felt = document.querySelector('#boardwrap .tw .feltin'), F = felt && felt.getBoundingClientRect(); if (!F || F.width < 60) return;
+    const R = Math.min(parseFloat(getComputedStyle(felt).borderTopLeftRadius) || 0, F.width / 2, F.height / 2) * (F.width / felt.offsetWidth || 1), pad = Math.max(4, F.height * .014);
+    const seats = [...felt.querySelectorAll('.tseat')].map((e) => ({ e, x: parseFloat(e.style.left), y: parseFloat(e.style.top), rs: [...e.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width) }));
+    // 角の丸い所では、その高さで布がどこまであるか
+    const inset = (d) => d >= R ? 0 : R - Math.sqrt(Math.max(0, R * R - (R - d) * (R - d)));
+    for (const s of seats) {
+      if (!s.rs.length) continue; const top = Math.min(...s.rs.map((r) => r.top)) - F.top, bot = F.bottom - Math.max(...s.rs.map((r) => r.bottom)); let dy = top < pad ? pad - top : bot < pad ? bot - pad : 0, l = 0, r = 0;
+      if (s.x > 24 && s.x < 76) for (let k = 0; k < 40 && s.rs.some((q) => { const d = Math.min(q.top + dy - F.top, F.bottom - q.bottom - dy), i = inset(Math.max(0, d)) + pad; return q.left - F.left < i || F.right - q.right < i; }); k++) dy += s.y < 50 ? 2 : -2;
+      for (const q of s.rs) { const d = Math.min(q.top + dy - F.top, F.bottom - q.bottom - dy), i = inset(Math.max(0, d)) + pad; l = Math.max(l, i - (q.left - F.left)); r = Math.max(r, i - (F.right - q.right)); }
+      const dx = l > 0 ? l : r > 0 ? -r : 0; if (dx) s.e.style.left = (s.x + dx / F.width * 100).toFixed(2) + '%'; if (dy) s.e.style.top = (s.y + dy / F.height * 100).toFixed(2) + '%';
+    }
+  }
+  const wrap = (cls, table, hand) => (queueMicrotask(fitSeats), `<div class="tw ${cls} ${hand == null ? 'nohand' : ''}"><div class="table"><div class="feltin">${table}</div></div>${hand == null ? '' : hand}</div>`);
   // 今の盤にある札の場所と絵(描き直す前に呼ぶ)
   const nowAt = (A, sel) => document.querySelector('#boardwrap .tw') && prev.at === A.handle ? [...document.querySelectorAll('#boardwrap ' + sel)].map((e) => ({ id: e.dataset.fc ?? e.dataset.cid, r: e.getBoundingClientRect(), html: e.outerHTML.replace(/ (new|tap|can|on|no)(?=[ "])/g, '').replace(/ data-[a-z]+="[^"]*"/g, '') })) : (prev.at = A.handle, []);
   // 場から無くなる札: under = 次の札が上に重なるまで残す。そうでなければ、まとめて場の外へ流す
@@ -612,7 +626,7 @@
     const key = A.handle + ':' + t.hand; if (pkSeen.has(key)) return; pkSeen.add(key);
     const win = new Set(t.prevWin || []);
     const rows = t.prev.map((cs, p) => `<li class="${win.has(p) ? 'win' : ''} ${t.prevFold && t.prevFold[p] ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(t.prevFold && t.prevFold[p] && p !== A.mySeat ? -1 : c, 'mini')).join('')}</span>${win.has(p) ? '<i>勝ち</i>' : t.prevFold && t.prevFold[p] ? '<i class="f">降り</i>' : ''}</li>`).join('');
-    setTimeout(() => A.sheet(`<h2>${t.hand}ゲーム目の結果${t.result ? '・' + esc(t.result) : ''}</h2><ul class="pkres">${rows}</ul><div class="btns"><button class="btn gold" id="pkResOk">次のゲームへ</button></div>`, (box) => {
+    setTimeout(() => A.sheet(`<h2>${t.hand}ゲーム目の結果${t.result ? '・' + esc(t.result) : ''}</h2><ul class="pkres five">${rows}</ul><div class="btns"><button class="btn gold" id="pkResOk">次のゲームへ</button></div>`, (box) => {
       const ok = box.querySelector('#pkResOk'); if (ok) { ok.onclick = () => A.closeSheet(); setTimeout(() => ok.focus(), 0); }
     }), 0);
   }

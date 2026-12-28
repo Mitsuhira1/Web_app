@@ -405,7 +405,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .cc3-nm{display:flex;align-items:center;gap:6px;line-height:1.15}
 .cc3-nmt{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
 .cc3-chips{font-size:12px;color:#6B5322;white-space:nowrap}
-.cc3-chips b{display:inline-block;min-width:36px;text-align:left;font-variant-numeric:tabular-nums;font-size:13.5px;color:#3A2A18}
+.cc3-chips b{font-variant-numeric:tabular-nums;font-size:13.5px;color:#3A2A18}
 .cc3-res{grid-column:1/3;height:24px;overflow:hidden}
 .cc3-res .cc-res-lab{color:#7A4A12;font-weight:800}
 .cc3-res .cc-res-lab.pinzoro,.cc3-res .cc-res-lab.arashi{color:#C21847}
@@ -511,6 +511,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .ld3-bubble::before{content:"";position:absolute;width:14px;height:14px;background:inherit;transform:rotate(45deg)}
 .ld3-bubble.l::before{left:-6px;top:calc(50% - 7px)}
 .ld3-bubble.r::before{right:-6px;top:calc(50% - 7px)}
+.ld3-bubble.t{transform:translateX(-50%)}.ld3-bubble.t::before{left:calc(50% - 7px + var(--ax,0px));top:-6px}
 .ld3-bubble.b::before{left:40px;bottom:-6px}
 .ld3-tray{position:absolute;height:112px;border-radius:20px;background:radial-gradient(80% 90% at 50% 30%,#6a4630 0%,#533421 70%,#452a1a 100%);box-shadow:inset 0 0 0 2px #2a170c,inset 0 5px 14px #0008,0 2px 0 #ffffff12}
 .ld3-tray::after{content:"";position:absolute;inset:7px;border-radius:15px;border:1.5px dashed #e7c98d55}

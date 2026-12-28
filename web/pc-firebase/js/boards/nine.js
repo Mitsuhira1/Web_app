@@ -405,7 +405,7 @@ function renderLiarsdice(b, A) {
     if (!mob) { const sp = Math.min(280, 820 / k); return [450 + (i - (k - 1) / 2) * sp, 22]; }
     if (k <= 3) { const sp = Math.min(180, 520 / k); return [280 + (i - (k - 1) / 2) * sp, 16]; }
     const top = Math.ceil(k / 2), row = i < top ? 0 : 1, j = row ? i - top : i, n2 = row ? k - top : top;
-    return [280 + (j - (n2 - 1) / 2) * 170, row ? 150 : 12];
+    return [280 + (j - (n2 - 1) / 2) * 170, row ? 204 : 12];
   };
   const match = (v, bid) => bid && (v === bid.face || (b.wildOnes && v === 1 && bid.face !== 1));
   let html = `<div class="ld3-wood${mob ? ' mob' : ''}"></div>`;
@@ -422,6 +422,7 @@ function renderLiarsdice(b, A) {
     // 今の宣言は、言った人のカップの横に吹き出しで
     if (!revealing && b.currentBid && b.lastBidder === seat) {
       const right = x > (mob ? 380 : 640);
+      if (mob) { html += `<div class="ld3-bubble t" style="left:${Math.min(478, Math.max(82, x)).toFixed(0)}px;--ax:${(x - Math.min(478, Math.max(82, x))).toFixed(0)}px;top:${(y + cupW * 1.05 + 62).toFixed(0)}px">${ldDie(b.currentBid.face, 30, { shadow: false })}<span class="x">×</span><span class="q">${b.currentBid.qty}</span><span class="u">個</span></div>`; return; }   // スマホは隣のカップが近いので、名前の下に出す
       html += `<div class="ld3-bubble ${right ? 'r' : 'l'}" style="${right ? `right:${((mob ? 560 : 900) - x + cupW / 2 + 12).toFixed(0)}px` : `left:${(x + cupW / 2 + 12).toFixed(0)}px`};top:${y + cupW * .28}px">${ldDie(b.currentBid.face, mob ? 30 : 34, { shadow: false })}<span class="x">×</span><span class="q">${b.currentBid.qty}</span><span class="u">個</span></div>`;
     }
   });
@@ -1976,12 +1977,12 @@ function renderBattleship(b, A) {
     const onEnemy = fxOn && la.seat === me, onOwn = fxOn && la.seat !== me;
     const fxHide = (on) => on ? new Set([la.cell]) : null;
     const eGeo = G.big, oGeo = G.small;
-    html += plate(mob ? 30 : 44, mob ? 25 : 29, '敵の海域', b.shotsLeft > 1 ? `あと ${b.shotsLeft} 発` : '');
+    html += plate(mob ? 30 : 44, mob ? 23 : 29, '敵の海域', b.shotsLeft > 1 ? `あと ${b.shotsLeft} 発` : '');
     html += bsBoardSvg({ id: 'e', x: eGeo.x, y: eGeo.y, cell: eGeo.cell, labels: true, board: b.enemyBoard, ships: b.enemyShips, tap: myTurn ? 'unknown' : null, hide: fxHide(onEnemy), hideShip: onEnemy && la.sunk ? la.shipIdx : undefined });
     // 敵の艦隊(見つかっていない艦は点線の輪郭)
     const ec = mob ? 15 : 15;
     html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 562 : 502}px"><span class="bs-ftag foe">敵の艦隊<b>${alive(b.enemyShips)}</b></span>${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
-    html += mob ? plate(30, 609, '自分の海域') : plate(560, 35, '自分の海域');
+    html += mob ? plate(30, 605, '自分の海域') : plate(560, 35, '自分の海域');
     html += bsBoardSvg({ id: 'o', sea: 2, x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: !isMob(), board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
     // 自分の艦隊(被弾したマスに赤い点、沈んだ艦は黒ずんだ絵と赤い斜線)
     const mc = mob ? 21 : 22;
@@ -2051,7 +2052,7 @@ function renderChinchiro(b, A) {
   const settleDelay = lrJust && session ? session.settleDelay : 0;
   const holdDelay = session ? (lrJust ? session.releaseDelay : resultDelay) : 0;
   const rolling = resultDelay > 0;
-  const D = mob ? 420 : 360;
+  const D = mob ? 420 : 326;
   const bowlCx = mob ? 280 : 450, bowlCy = mob ? 470 : 276;
   const ownTurn = A.canPlay && b.turn === b.me && !b.reason;
   const canRoll = ownTurn && !holdDelay;
@@ -2059,8 +2060,8 @@ function renderChinchiro(b, A) {
   html += at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
   // 席のパネル(自分以外は周囲、自分は下)
   const POS = mob
-    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[106, 116], [280, 80], [454, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
-    : { 2: [[450, 64]], 3: [[150, 110], [750, 110]], 4: [[140, 120], [450, 64], [760, 120]], 5: [[140, 130], [252, 64], [648, 64], [760, 130]], 6: [[136, 140], [228, 64], [450, 64], [672, 64], [764, 140]] };
+    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[113, 116], [280, 82], [447, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
+    : { 2: [[450, 77]], 3: [[150, 120], [750, 120]], 4: [[140, 126], [450, 77], [760, 126]], 5: [[140, 176], [252, 77], [648, 77], [760, 176]], 6: [[136, 176], [228, 77], [450, 77], [672, 77], [764, 176]] };
   // ラウンドの最後の一振り: 精算の札を見せ終えるまで、席のチップ・役・親は振る前のままにし、止まったら最後の人の役だけ足す
   // (前は、サイコロが転がっている間にチップ数と親が次のラウンドの物に変わり、勝ち負けが先に分かった 2026-12-22)
   const was = lrJust && willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : null;
@@ -2082,7 +2083,7 @@ function renderChinchiro(b, A) {
     const [x, y] = positions[k - 1];
     html += at(x, y, seatPanel(seat));
   }
-  html += at(bowlCx, mob ? 806 : 490, `<div class="cc-me">${seatPanel(me)}</div>`);
+  html += at(bowlCx, mob ? 804 : 475, `<div class="cc-me">${seatPanel(me)}</div>`);
   // ラウンド精算のパネル(最後の振りの目と全員の結果をゆっくり見せてから、間を置いてふわりと出す)
   if (lrJust && lr) {
     const bk = lr.results[lr.banker];

@@ -151,7 +151,7 @@ boards.hearts = (b,A) => {
       const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,58):slot(58);
     })));
   }
-  html+=at(450,407,lab(passing?'手札交換':'第'+b.trickNo+'トリック'));
+  html+=at(450,418,lab(passing?'手札交換':'第'+b.trickNo+'トリック'));
   const w=handWidth(63,b.myHand.length,5);
   // 交換の札を 3 枚選んだ後は、ほかの札は押せない(押しても何も変わらないのに手数と時計だけ進んだ。QA PC-HEARTS-01)。選んだ札を押すと外せる
   const full=passing&&b.myPassPicks.length>=3;
@@ -355,7 +355,7 @@ boards.ginrummy = (b,A) => {
     const face=card(c,w,selected?'hi':'','gin-hand-'+c.id);
     return b.phase==='discard'?control(face,`data-src="${c.id}"`,c.t+'を選ぶ',A.canPlay&&(A.legal.has(10+c.id)||A.legal.has(100+c.id))):face;
   }),1)}</div>`);
-  if (b.me>=0) html+=at(450,402,lab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
+  if (b.me>=0) html+=at(450,417,lab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
   ginResult(b,A);
   return table(html,'handtable');
 };
@@ -391,7 +391,7 @@ boards.goita = (b,A) => {
   if(b.activeAttack>=0) html+=at(450,241,`<span class="attack-name">攻め <strong>${b.activeAttackName}</strong></span>`);
   // 配った時の「し」の特別処理(配り直し・6枚以上の加点)は、だれもまだ出していない間、真ん中に理由を出す(QA PC-GOITA-01: 0 手で 50 点から始まった理由が出なかった)
   else if(b.dealNotes&&b.dealNotes.length&&b.played.every(p=>!p.length)) html+=at(450,241,lab(b.dealNotes.map(n=>n.bonus?`${esc(A.name(n.seat))} の「し」${n.shi}枚で ${['先手組','後手組'][n.seat%2]} +${n.bonus}点`:`${esc(A.name(n.seat))} の「し」${n.shi}枚で配り直し`).join('／')));
-  if(b.me>=0) html+=at(450,489,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+(b.phase==='hide'?'を伏せる':'を出す'))),12)}</div>`);
+  if(b.me>=0) html+=at(450,501,`<div class="wood-rack">${row(b.myHand.map(p=>move(A,p,piece(p,b,63),b.pieceNames[p]+(b.phase==='hide'?'を伏せる':'を出す'))),12)}</div>`);
   goitaResult(b,A);
   return html;
 };
@@ -604,7 +604,7 @@ boards.rummikub = (b,A) =>{
  }).join('');
  const hand=b.racks[b.me]||[],cut=Math.ceil(hand.length/2);
  const rack=hand.map((t,i)=>move(A,100+i,tile(t),t.t+'を選ぶ',b.selected?.src==='rack'&&b.selected.idx===i?'tile-picked':''));
- const rackHtml=b.me<0?'':at(450,458,`<div class="tile-rack">${row(rack.slice(0,cut),4)}${cut<rack.length?row(rack.slice(cut),4):''}</div>`);
+ const rackHtml=b.me<0?'':at(450,470,`<div class="tile-rack">${row(rack.slice(0,cut),4)}${cut<rack.length?row(rack.slice(cut),4):''}</div>`);
  return table(at(450,67,lab('山 '+b.poolCount+'枚'))+at(450,224,`<div class="tile-melds ${scrollTable?'scroll-table':''}">${groups}</div>`)+rackHtml,'rect tile-table');
 };
 // 取った駒の順番。盤の記録には数しか無いので、この画面で見た順に覚える(数が合わない時は種類ごとに並べる)

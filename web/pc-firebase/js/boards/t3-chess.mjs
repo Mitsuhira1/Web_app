@@ -15,9 +15,9 @@ function boardOf(sc, { light, dark, line = '#1c0f09', frame, trim }) {
 }
 // ------------------------------------------------------------ 駒の形
 const foot = (r) => [[0, 0, 1], [r * .96, 0, 1], [r, .02], [r, .055], [r * .965, .078, 1], [r * .90, .084, 1], [r * .935, .112], [r * .90, .15], [r * .74, .195], [r * .66, .212, 1]];
-const ringG = (r, y, h) => T.lathe(T.curve([[r - .05, y - h / 2, 1], [r - .012, y - h / 2], [r, y], [r - .012, y + h / 2], [r - .05, y + h / 2, 1]], 4), 48);
+const ringG = (r, y, h) => T.lathe(T.curve([[r - .05, y - h / 2, 1], [r - .012, y - h / 2], [r, y], [r - .012, y + h / 2], [r - .05, y + h / 2, 1]], 3), 36);
 const ball = (r, x, y, z) => { const g = new THREE.SphereGeometry(r, 20, 14); g.translate(x, y, z); return g; };
-const L = (list) => T.lathe(T.curve(list, 6), 56);
+const L = (list) => T.lathe(T.curve(list, 4), 42);
 function shapes() {
   const pawn = [T.merge([L([...foot(.285), [.165, .245], [.108, .34], [.088, .45, 1], [.150, .465, 1], [.156, .485], [.148, .505, 1], [.088, .52, 1], ...Array.from({ length: 9 }, (_, i) => { const t = -1.02 + (Math.PI / 2 + 1.02) * i / 8; return [Math.cos(t) * .138, .645 + Math.sin(t) * .138]; })])]), ringG(.292, .028, .036)];
   const rook = [T.merge([L([...foot(.335), [.245, .25], [.205, .36], [.196, .52], [.212, .60, 1], [.262, .615, 1], [.270, .64], [.262, .665, 1], [.235, .675, 1], [.232, .70], [.262, .77], [.268, .80, 1], [.178, .80, 1], [.172, .73, 1], [0, .722]]),

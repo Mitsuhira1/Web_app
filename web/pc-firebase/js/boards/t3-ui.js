@@ -9,7 +9,7 @@
     window.RENDER[k] = (b, A) => {
       if (bad || (core && core.failed())) return flat(b, A);
       if (mods[k]) { try { if (mods[k].render(b, A) !== false) return; } catch (e) { console.warn('[t3]', k, e); bad = true; core.leave(); } return flat(b, A); }
-      const hd = A.handle; load(k).then(() => { if (S.screen === 'play' && view && view.board && view.board.kind === k) drawPlay(true); }); A.board('<div class="t3 wait"></div>', () => {});
+      const hd = A.handle; load(k).then(() => { if (S.screen === 'play' && view && view.board && view.board.kind === k) drawPlay(true); }); A.board('<div class="t3view wait"></div>', () => {});
     };
   }
   window.T3D = { leave: () => core && core.leave(), warm: (kind) => { if (!bad && SCENES[kind]) load(kind); }, on: (kind) => !!mods[kind] && !bad, get core() { return core; } };

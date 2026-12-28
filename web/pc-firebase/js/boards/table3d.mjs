@@ -126,7 +126,7 @@ function boot() {
   camera = new THREE.PerspectiveCamera(26, 1, .5, 200); env = studio();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('描画が止まりました')); });
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 3, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.92)'); gr.addColorStop(.52, 'rgba(255,255,255,.62)'); gr.addColorStop(.8, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); blobTex = new THREE.CanvasTexture(c);
-  ro = new ResizeObserver(() => { if (cur) { layout(); dirty(); } });
+  ro = new ResizeObserver(() => { if (!cur) return; layout(); dirty(); const s = shapeNow(); if (cur.shape && s && s !== cur.shape) { clearTimeout(turnT); turnT = setTimeout(turned, 90); } });
   return true;
 }
 
@@ -209,10 +209,13 @@ let rsq = null; const ringSquare = () => rsq || (rsq = flat(1, 1));
 
 // ------------------------------------------------------------ カメラ合わせ
 function regionOf() {
-  const el = document.querySelector('#boardwrap .t3'); if (!el || !stageEl) return null;
+  const el = document.querySelector('#boardwrap .t3view'); if (!el || !stageEl) return null;
   const s = stageEl.getBoundingClientRect(), r = el.getBoundingClientRect(), z = s.width / stageEl.offsetWidth || 1; if (!r.width || !r.height) return null;
   return { x: (r.left - s.left) / z, y: (r.top - s.top) / z, w: r.width / z, h: r.height / z, W: stageEl.offsetWidth, H: stageEl.offsetHeight };
 }
+// 画面の向き(縦・横・横持ちのスマホ)が変わったら、駒の置き場も変わるので描き直す
+let turnT = 0; const shapeNow = () => { const w = document.querySelector('#boardwrap'); const land = !!document.querySelector('.play-screen.mp-h'); return !w || !w.clientHeight ? '' : land ? 'hm' : w.clientWidth / w.clientHeight < 1.12 ? 'v' : 'h'; };
+function turned() { if (!cur || !cur.A || shapeNow() === cur.shape) return; let wait = false; try { wait = busy || performance.now() < animUntil; } catch (e) { } if (wait || dragging) { turnT = setTimeout(turned, 200); return; } cur.A.redraw(); }
 let lastFit = '';
 function layout(force) {
   if (!cur || !stageEl) return; const g = regionOf(); if (!g || g.w < 20 || g.h < 20) return;
@@ -233,7 +236,7 @@ function layout(force) {
   camera.near = Math.max(.5, d - 30); camera.far = d + 80; camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); camera.setViewOffset(g.w, g.h, -g.x, -g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   cur.region = g; place();
 }
-/** 世界の点 → #boardwrap .t3 の中の位置(割合) */
+/** 世界の点 → #boardwrap .t3view の中の位置(割合) */
 const pv = new THREE.Vector3();
 export function toRegion(p) { const g = cur.region; pv.copy(p).project(camera); const x = (pv.x + 1) / 2 * g.W, y = (1 - pv.y) / 2 * g.H; return [(x - g.x) / g.w, (y - g.y) / g.h]; }
 /** 画面の点 → 高さ y の面の上の世界の点 */
@@ -247,7 +250,7 @@ export function pxAt(p) { const a = p.clone().project(camera), rt = new THREE.Ve
 
 // 透明なボタンを、投影した位置へ
 function place() {
-  const root = document.querySelector('#boardwrap .t3'); if (!root || !cur || !cur.region) return;
+  const root = document.querySelector('#boardwrap .t3view'); if (!root || !cur || !cur.region) return;
   root.querySelectorAll('[data-bx]').forEach((e) => {
     const [x, y, z, w, d, h = 0] = e.dataset.bx.split(',').map(Number); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const a of [-.5, .5]) for (const b of [-.5, .5]) for (const c of h ? [0, h] : [0]) { const [px, py] = toRegion(pv2.set(x + a * w, y + c, z + b * d)); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
@@ -275,12 +278,13 @@ export function show(def, A) {
   if (stageEl !== st || canvas.parentElement !== st) { if (stageEl) ro.disconnect(); stageEl = st; st.prepend(canvas); st.classList.add('t3on'); ro.observe(st); lastFit = ''; }
   if (st.dataset.t3 !== def.name) { st.dataset.t3 = def.name; const [a, b] = def.ink || ['#2b2118', '#5b4a37']; st.style.setProperty('--t3ink', a); st.style.setProperty('--t3sub', b); }
   if (cur !== t) { cur = t; lastFit = ''; R.setClearColor(t.bg); }
-  const w = document.querySelector('#boardwrap'); t.port = !!w && w.clientHeight > 0 && w.clientWidth / w.clientHeight < 1.12; // 縦長の画面(取った駒は盤の上下へ)
+  const w = document.querySelector('#boardwrap'); t.port = shapeNow() === 'v'; // 縦長の画面(取った駒は盤の上下へ)
+  t.shape = shapeNow();
   return t;
 }
 export function board(t, A, html, onTap, o = {}) {
-  const inner = `<div class="t3" data-t3b="${t.def.name}">${html}</div>`;
-  A.board(o.wrap ? o.wrap(inner) : inner, (d, el) => onTap(d, el)); const root = document.querySelector('#boardwrap .t3'); if (!root) { dirty(); return; }
+  const inner = `<div class="t3view" data-t3b="${t.def.name}">${html}</div>`;
+  A.board(o.wrap ? o.wrap(inner) : inner, (d, el) => onTap(d, el)); const root = document.querySelector('#boardwrap .t3view'); if (!root) { dirty(); return; }
   t.btns = new Map(); root.querySelectorAll('.t3b').forEach((e) => { const k = o.keyOf ? o.keyOf(e.dataset) : Object.keys(e.dataset).filter((q) => q !== 'bx').map((q) => q + e.dataset[q])[0]; t.btns.set(k, e); });
   t.A = A; t.drag = o.drag || null; layout(); place(); pointer(root, t); ro.observe(root); dirty();
 }
