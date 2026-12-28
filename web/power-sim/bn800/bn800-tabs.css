@@ -116,7 +116,8 @@
 .b7v .pensel .lab{display:inline-flex;align-items:center;gap:5px;font-size:12px}
 .b7v .pensel i{display:inline-block;width:16px;height:3px}
 .b7v .evlog{flex:1;height:auto;overflow:auto;font-size:11.5px;line-height:15px;padding:4px 6px}
-.b7v .slotinfo{font-weight:400;font-size:11px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 字の長さで枠の幅を変えない(前は保存すると日付が隣の枠にかぶり、「読込」が押せなかった 2026-12-28)。2 行ぶんの高さを初めから取る */
+.b7v .slotinfo{font-weight:400;font-size:11px;line-height:14px;width:0;min-width:100%;min-height:28px;white-space:normal;overflow:hidden}
 .b7v .panel.evp{flex:1 1 0 !important;min-height:0;display:flex;flex-direction:column}
 .b7v .panel .tbox{min-height:0}
 

@@ -1187,7 +1187,7 @@
     vacMax = Math.max(vacMax, 0);
     if (ejOk && !glOk) vacMax = Math.min(vacMax, 60);
     if (!ejOk && vacMax > cd.vac) vacMax = cd.vac;   // 空気を引く物が無ければ、真空は良くならない
-    var tauV = vbLeak > 0.02 ? 15 + 45 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
+    var tauV = this.broken.disk ? 15 : vbLeak > 0.02 ? 120 + 180 * (1 - vbLeak) : (vacMax > cd.vac ? 150 : (cwN === 0 && toCond > 0.05 ? 30 : 300));
     var vac0 = cd.vac;
     cd.vac = relax(cd.vac, vacMax, dt, tauV);
     // 抽出器が止まっても、真空は少しずつしか落ちない: 漏れ込む空気は毎分 1 kPa ほど (軸封に蒸気が無ければ 4 kPa ほど)。2026-12-23
@@ -1336,6 +1336,7 @@
   BOP.prototype.rodAuto = function (dt) {
     var sim = this.sim;
     if (sim.azActive) { this._autoRun = false; return; }
+    if (sim.az1Active) return;   // АЗ-1 が棒を動かしている間は、自動は待つ
     // 自動は臨界前から入れておける。棒を動かし始めるのは中性子束 4% から (原作)。一度動き出したら 0.5% までは保つ
     if (sim.autoPermit && sim.autoPermit()) this._autoRun = true;
     else if (!this._autoRun || sim.n < 0.005) { this._autoRun = false; return; }

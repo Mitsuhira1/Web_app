@@ -977,7 +977,7 @@
     var tHot = this.tAvgC + dT / 2, tCold = this.tAvgC - dT / 2;
     return {
       t: this.t, plantId: d.id, icId: this.ic.id,
-      powerFrac: this.n, coreHeatFrac: Math.max(d.uaFuelCoolantMWperK * (this.fuelTempC - this.tAvgC), 0) / d.ratedThermalMW, thermalFrac: heatFrac, thermalMW: heatFrac * d.ratedThermalMW,
+      powerFrac: this.n, coreHeatFrac: Math.max(d.uaFuelCoolantMWperK * (this.fuelTempC - this.tAvgC), 0) / d.ratedThermalMW, thermalFrac: heatFrac, thermalMW: Math.max(d.uaFuelCoolantMWperK * (this.fuelTempC - this.tAvgC), 0),
       electricMW: this.electricMW, gridDemandMW: this.gridDemandMW,
       reactivity: rb,
       rodBanks: { A: this.banks.A, B: this.banks.B, C: this.banks.C, D: this.banks.D },

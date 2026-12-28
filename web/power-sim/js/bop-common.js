@@ -424,7 +424,8 @@
       // グランド蒸気が無いと、軸の隙間から空気が入り続けて真空ポンプが引き切れない (55 kPa 前後で釣り合う。推定)
       if (inp.gland === false && vacTgt > 55) vacTgt = 55;
       if (fc.hw.level > 250 && vacTgt > 0) vacTgt = Math.max(0, vacTgt - (fc.hw.level - 250) * 0.25);
-      var tauVac = (fc.cond.vbOpen || inp.diskBroken) ? 8 : (vacTgt > fc.cond.vac ? 32 : 22);
+      var tauVac = inp.diskBroken ? 8 : fc.cond.vbOpen ? 120 :   // 真空破壊弁から入る空気で、真空は数分かけて無くなる (推定)
+        (vacTgt > fc.cond.vac ? 32 : 22);
       fc.cond.vac = clamp(relax(fc.cond.vac, vacTgt, dt, tauVac), 0, 98.5);
       if (fc.cond.vac < 65 && !inp.bypVac && typeof inp.onTripVac === 'function') {
         inp.onTripVac();

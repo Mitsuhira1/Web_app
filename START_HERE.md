@@ -73,6 +73,8 @@
 
 (`ORDER` は `js/app.js` 34 行目。ゲームを足したらここと上の表を直す)
 
+**発電所シミュレータの Windows アプリ版**(`windows/power-sim/`): `web/power-sim/` をそのまま読む Electron の入れ物。中身を直すのはブラウザ版の方。作り方は `windows/power-sim/README.md`。
+
 **鉄道の運転指令シミュレータ**(`web/rail-sim/`。2026-12-24〜): `web/rail-sim/README.md` だけを読めば直せる。列車の絵・3D は作らない。パソコン専用(スマホは考えない)。公開: https://mitsuhira1.github.io/Web_app/rail-sim/
 
 ## 6. 守ること

@@ -743,12 +743,13 @@
     // 連動が無いと、停止した炉から分離器の保有蒸気だけで発電機が回り続ける非物理な状態になる (2026-12-09 物理改善 第1段)
     this.tripTurbine();
   };
-  // АЗ-1 (出力を 60% Nном まで下げる): 全群を AZ の速さで挿入し、中性子出力が 60% 以下になったら止めて保持する。
+  // АЗ-1 (出力を 60% Nном まで下げる): 出力の目標を 2 %/秒 (終わりの方はゆっくり。推定) で 60% まで下げ、実際の出力がそれより高い間だけ全群を挿入する。
+  // 前は 60% を切るまで AZ の速さで入れ続け、遅れて減る分で 40% 以下まで沈み、手動ではそのまま止まっていた (2026-12-28)。
   // 主循環ポンプの停止・流量低下 (rbmk-bop.js) から入る。出典: チェルノブイリ原子力発電所 運転規程 (КМПЦ) p.54-55
   Simulator.prototype.az1 = function (why) {
     if (this.azActive || this.az1Active) return;
     if (this.n <= 0.6) { this._event('AZ1', 'AZ-1 (' + why + '): 出力 60% 以下のため棒は動かさない'); return; }
-    this.az1Active = true;
+    this.az1Active = true; this.az1Ref = this.n; this.autoReq = true;   // 下げた後は自動調整器が 60% を保つ (盤が制御棒を自動に入れる)
     this._event('AZ1', 'AZ-1 (' + why + '): 出力を 60% まで下げる');
   };
   Simulator.prototype.resetAZ = function () {
@@ -799,13 +800,14 @@
 
     // 制御棒の移動 (AZ時は全挿入へ azInsertionSeconds で、手動時は 3 段速度 slow/med/fast で群ごとに移動)
     var spDef = ROD_SPEEDS[this.rodSpeed] || ROD_SPEEDS.med;
-    if (this.az1Active && (this.azActive || this.n <= 0.6)) {
+    if (this.az1Active) { if (this.az1Ref == null) this.az1Ref = this.n; this.az1Ref = Math.max(0.6, this.az1Ref - clamp((this.az1Ref - 0.59) * 0.15, 0.001, 0.02) * dt); }
+    if (this.az1Active && (this.azActive || (this.az1Ref <= 0.6 && this.n <= 0.605))) {
       this.az1Active = false;
       if (!this.azActive) { this.holdRods(); this._event('AZ1_END', 'AZ-1 完了: 出力 ' + Math.round(this.n * 100) + '%'); }
     }
     var azIns = this.azActive || this.az1Active;
     if (azIns) { if (!this.azX0) this.azX0 = { C: this.rodGroups.C, A: this.rodGroups.A, B: this.rodGroups.B }; } else this.azX0 = null;   // 一度に入れ始めた位置 (黒鉛先端の効果)
-    var speed = azIns ? (1 / d.azInsertionSeconds) : spDef.rate; // 割合/秒
+    var speed = azIns ? (1 / d.azInsertionSeconds) * (this.azActive ? 1 : clamp((this.n - this.az1Ref) * 5, 0, 1)) : spDef.rate; // 割合/秒
     var lagAlpha = 1 - Math.exp(-dt / d.boronLagTau);
     var rxSum = 0, rxeSum = 0, rtSum = 0;
     for (var ri = 0; ri < ROD_GROUPS.length; ri++) {

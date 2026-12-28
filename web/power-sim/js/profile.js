@@ -359,7 +359,8 @@
     paintAll();
     window.addEventListener("storage", function (e) { if (e.key === KEY) { cur = load(); paintAll(); } });
     new MutationObserver(paintAll).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
-    if (!cur.done && !/[?&]noprofile=1/.test(location.search)) setTimeout(function () { openProfile("first"); }, 400);
+    // メニューの中に置かれた盤(play-host.js)では聞かない。メニューが聞くので、両方で聞くと 2 回出る(2026-12-28)
+    if (!cur.done && window.parent === window && !/[?&]noprofile=1/.test(location.search)) setTimeout(function () { openProfile("first"); }, 400);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 

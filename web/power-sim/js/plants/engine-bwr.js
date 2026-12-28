@@ -171,7 +171,7 @@
     fuelTauS: 4.5,                               // 燃料ペレット熱時定数 (熱拡散からの代表値)
     fluxRated: 3.0e13,                           // 定格平均熱中性子束 [n/cm2/s] (BWR代表値)
     rodBlockFrac: 1.08,                          // 制御棒引抜阻止 (APRM 高) の値 [定格比]。スクラム (1.18) より下
-    rodRatePerS: 0.005,                          // 通常駆動 (水圧CRD) の速度制限 [割合/s]
+    rodRatePerS: 0.002,                          // 通常駆動の速度制限 [割合/s]。1 ノッチ約 10 秒 (全部の棒を順に動かすのにかかる時間の目安: 推定)
     scramSeconds: 3.8,                           // スクラム全挿入所要 [s] (90%挿入 約3.5s の技術仕様に対応)
     recircLoops: 2,
     // 再循環ポンプの低速/高速(2026-12-12)。BWR-5 の実機どおり、ポンプは低周波の電源(低周波 MG)で低速 25% で起動し、
@@ -613,10 +613,12 @@
     if (!this.pumpFast) this.pumpFast = [!!this.pumpOn[0], !!this.pumpOn[1]];   // 低速/高速の無い古い保存データは、回っているポンプを高速とする
     if (!this.loopF) { this.loopF = [1, 1]; this.loopTrip = [false, false]; }
     var degr = 1 - clamp(this._fsum('pump.degrade'), 0, 1) / 2;   // 故障: 劣化は両台に効く
+    if (this.pumpRef == null) this.pumpRef = this.pumpCmd;
+    this.pumpRef += clamp(this.pumpCmd - this.pumpRef, -0.01 * dt, 0.01 * dt);   // 速度指令の変化率の制限 1 %/秒 (推定)。設定器を下げ続けても、出力はゆっくり変わる
     for (var lp = 0; lp < 2; lp++) {
-      var tgt = (this.pumpOn[lp] && !this.pumpTripped && !this.loopTrip[lp]) ? (this.pumpFast[lp] ? this.pumpCmd : d.recircLowSpeed) * degr : 0;   // 低速は速度指令によらず一定
+      var tgt = (this.pumpOn[lp] && !this.pumpTripped && !this.loopTrip[lp]) ? (this.pumpFast[lp] ? this.pumpRef : d.recircLowSpeed) * degr : 0;   // 低速は速度指令によらず一定
       this.pumpSpd[lp] += (tgt - this.pumpSpd[lp]) * (1 - Math.exp(-dt / (tgt < this.pumpSpd[lp] ? 15 : 6)));
-      this.loopF[lp] = clamp(this.pumpSpd[lp] / (this.pumpCmd > 0.01 ? this.pumpCmd : d.recircLowSpeed), 0, 1.2);
+      this.loopF[lp] = clamp(this.pumpSpd[lp] / (this.pumpRef > 0.01 ? this.pumpRef : d.recircLowSpeed), 0, 1.2);
     }
     this.pumpSpeed = (this.pumpSpd[0] + this.pumpSpd[1]) / 2;
     this._pvStep(dt);
@@ -637,7 +639,7 @@
     this.loopK = (this.loopF[0] * this.loopV[0] + this.loopF[1] * this.loopV[1]) / 2;
     // 流量調節弁 FCV: 自動では速度指令へ追随 (tau 5s)、手動では盤の開度を保持する。開度はループの実効回転に直列に入る
     if (this.fcvPos) for (var fv = 0; fv < 2; fv++) {
-      if (this.flowAuto) this.fcvPos[fv] += (clamp(this.pumpCmd, 0, 1) - this.fcvPos[fv]) * (1 - Math.exp(-dt / 5));
+      if (this.flowAuto) this.fcvPos[fv] += (clamp(this.pumpRef, 0, 1) - this.fcvPos[fv]) * (1 - Math.exp(-dt / 5));
     }
     this.spMean = (this.pumpSpd[0] * this.loopV[0] * (this.fcvPos ? this.fcvPos[0] : 1) + this.pumpSpd[1] * this.loopV[1] * (this.fcvPos ? this.fcvPos[1] : 1)) / 2;   // ループ別の実効回転 (弁開度・FCV 込み) の平均
     // 水位が燃料上端 (−4.5 m) より下がると、ジェットポンプの吸込口 (炉心の高さの約 2/3) に水が届かなくなり、強制循環が失われる (範囲は推定)
