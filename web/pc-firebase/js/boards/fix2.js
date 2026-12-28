@@ -356,8 +356,9 @@
     if (d.moves.length) {
       const [f, t] = d.moves[0], path = ccJumpPath(b, f, t), pts = path.map(P);
       let dist = 0; for (let k = 1; k < pts.length; k++) dist += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
-      const ms = Math.min(700 + 260 * (pts.length - 2), 260 + dist * 14) * A.speed;
-      animSlide(q(`[data-pc="${t}"]`), pts, ms, dist > 6 ? .25 : .08); A.land(ms / A.speed - 10); A.anim(ms / A.speed + 50);
+      // 隣へは持ち上げて置く。飛び越える時は 1 つずつ弾んで進む
+      if (pts.length === 2 && dist < Dd * 1.5) A.land(FLY.svg(q(`[data-pc="${t}"]`), pts[0], pts[1], A, { ms: 340, h: 2.4, grow: .2, bounce: .08 }) - 10);
+      else { const ms = Math.min(300 * (pts.length - 1) + 60, 2200); animHop(q(`[data-pc="${t}"]`), pts, ms * A.speed, 5); for (let k = 1; k < pts.length - 1; k++) A.sfx('MARBLE', ms * k / (pts.length - 1), { volume: .5 }); A.land(ms - 10); A.anim(ms + 50); }
     }
   }
   // 連続ジャンプの道筋(記録には始めと終わりしか無いので、跳べる穴をたどって探す。折れる跳び方も、その通りに動かす)
@@ -545,7 +546,10 @@
       if (z > a) { pts = []; for (let p = Math.max(a, -1); p <= z; p++) { if (p === -1 && a >= 0) continue; pts.push(P0(p)); } } else pts = [P0(a), P0(z)];
       const ms = Math.min(2400, 230 * (pts.length - 1) + 60) * A.speed;
       if (z > a) { animHop(el, pts, ms, U * .9); for (let k2 = 1; k2 < pts.length - 1; k2++) A.sfx('WOOD', (ms * k2 / (pts.length - 1)) / A.speed, { volume: .45, rate: 1.2 }); A.land(ms / A.speed - 20); A.anim(ms / A.speed + 80); }
-      else { animSlide(el, pts, ms, .05, arriveMs); A.anim((arriveMs + ms) / A.speed + 80); }
+      else {   // はじかれた駒: 押し出されて高く飛び、家に落ちて弾む
+        const at = arriveMs / A.speed - 40, far = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]), fly = 460 + far * 2.2;
+        el.parentNode.appendChild(el); A.sfx('MARBLE', at, { volume: .8, rate: .8 }); A.sfx('WOOD', FLY.svg(el, pts[0], pts[1], A, { ms: fly, h: 16 + far * .16, grow: .55, bounce: .13, delay: at }), { volume: .7 });
+      }
     }
   }
   function starPath(x, y, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q2 = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * q2).toFixed(1) + ' ' + (y + Math.sin(a) * q2).toFixed(1); } return d + 'Z'; }

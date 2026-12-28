@@ -214,7 +214,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp .mp-auto>.boardwrap{flex:0 1 calc((100cqw - 16px)*var(--ar,9));width:100%;display:grid;place-items:center;overflow:visible}
 .mp-opps:empty,.mp-me:empty,.mp-info:empty{display:none}
 .mp-dock>.btn[hidden],.mp-dock #acts .btn[hidden]{display:none!important}
-.k-chess{--ar:.84}.k-checkers{--ar:.84}.k-c4{--ar:.9}.k-reversi,.k-dots,.k-ludo{--ar:1}.k-gomoku,.k-morris,.k-go{--ar:.985}.k-hex{--ar:1.5}.k-hare{--ar:.56}.k-chinese{--ar:.97}.k-backgammon{--ar:1.43}.k-geister{--ar:1.02}.k-pegsolitaire{--ar:1.02}
+.k-chess{--ar:.84}.k-checkers{--ar:.84}.k-c4{--ar:.9}.k-reversi,.k-dots,.k-ludo{--ar:1}.k-gomoku,.k-morris,.k-go{--ar:.985}.k-hex{--ar:1.5}.k-hare{--ar:.56}.k-chinese{--ar:.97}.k-backgammon{--ar:1.43}.k-geister{--ar:1.3}.k-pegsolitaire{--ar:1.28}
 .boardwrap:is(.k-coyote,.k-skull,.k-liarsdice,.k-incangold,.k-take6,.k-blokus,.k-quoridor,.k-battleship,.k-chinchiro){--ar:1.58}
 /* 縦持ちだけ縦長に組み直した盤(js/boards/fix.js の hex・js/boards/fix2.js の backgammon) */
 .play-screen.mp-v .boardwrap.k-hex>.plate{width:min(100cqw,calc(100cqh/1.36))}

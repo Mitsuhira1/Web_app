@@ -43,6 +43,16 @@
   const zoneOf = (b, re) => b.zones.find((z) => re.test(z.label)) || { cards: [] };
   const handRow = (cards, html, cls = '') => `<div class="hand2 ${cls}" style="--n:${Math.max(1, cards.length)}">${html}</div>`;
   const wrap = (cls, table, hand) => `<div class="tw ${cls} ${hand == null ? 'nohand' : ''}"><div class="table"><div class="feltin">${table}</div></div>${hand == null ? '' : hand}</div>`;
+  // 今の盤にある札の場所と絵(描き直す前に呼ぶ)
+  const nowAt = (A, sel) => document.querySelector('#boardwrap .tw') && prev.at === A.handle ? [...document.querySelectorAll('#boardwrap ' + sel)].map((e) => ({ id: e.dataset.fc ?? e.dataset.cid, r: e.getBoundingClientRect(), html: e.outerHTML.replace(/ (new|tap|can|on|no)(?=[ "])/g, '').replace(/ data-[a-z]+="[^"]*"/g, '') })) : (prev.at = A.handle, []);
+  // 場から無くなる札: under = 次の札が上に重なるまで残す。そうでなければ、まとめて場の外へ流す
+  function sweep(A, gone, under) {
+    const wr = document.getElementById('boardwrap'), tb = wr && wr.querySelector('.tw .table'); if (!gone.length || !tb || A.reduce) return;
+    const els = gone.map((g) => { const d = FLY.copy(wr, g.html, g.r); d.firstElementChild.style.cssText = 'width:100%;margin:0'; d.style.zIndex = 1; return d; }), T = tb.getBoundingClientRect();
+    let end = 420;
+    if (!under) { end = FLY.gather(els, { left: T.left + T.width * .78, top: T.top + T.height * .1, width: 0, height: 0 }, A, { delay: 120, meet: 170, ms: 300, small: .55 }); A.sfx('CARD', 160, { volume: .5 }); }
+    setTimeout(() => els.forEach((e) => e.remove()), (end + 30) * A.speed);
+  }
   // 新しく場に出た札を、出した人の席(自分なら手札の方)から飛ばす
   function fly(A, sel, fromSeat, ms = 380) {
     requestAnimationFrame(() => {
@@ -137,16 +147,18 @@
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.passed[s.seat] ? 'パス' : '', dim: t.place[s.seat] >= 0 })).join('');
     // 11バックの間も、強さが逆になっていることを出す(QA PC-DF-02)。革命と重なると元の強さに戻る
     const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.jback ? '<span class="tag2 red">11バック</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
-    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '')).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
+    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '', `data-fc="${c.id}"`)).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${picked.has(c.id) ? 'on' : ''} ${human && !can.has(c.id) ? 'no' : ''} ${human && can.has(c.id) ? 'tap' : ''}`, `data-card="${c.id}"`)).join(''));
     // 自分の札の前(卓の下の真ん中)にも、ほかの人と同じ名札と残りの枚数
     const mine = mb(A) ? '' : seatHtml(A, { seat: me, x: 50, y: 93 }, { count: t.n[me], note: t.place[me] >= 0 ? `${t.place[me] + 1}位` : t.passed[me] ? 'パス' : '', dim: t.place[me] >= 0 }).replace('class="tseat', 'class="tseat myseat');
+    const gone = nowAt(A, '.pile2 .pc[data-fc]');   // 描き直す前の場の札
     A.board(wrap('oval m2', seats + mine + center, handHtml), (d) => {
       if (d.card == null || !human) return; const id = +d.card;
       if (picked.has(id)) picked.delete(id); else if (can.has(id)) picked.add(id); else if (usable.has(id)) { picked.clear(); picked.add(id); } else return;
       A.sel = { ids: [...picked] }; A.sfx('TAP'); A.redraw();
     });
     if (nf.length) fly(A, '.pile2 .pc.new', t.fieldOwner);
+    sweep(A, gone.filter((g) => !field.some((c) => c.id === +g.id)), field.length > 0);
     A.drag({
       src: '.hand2 [data-card]',
       dst: '.feltin',
@@ -186,7 +198,8 @@
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${human && c.m == null ? 'no' : ''} ${human && c.m != null ? 'tap' : ''}`, c.m != null ? `data-card="${c.id}"` : '')).join(''));
     A.board(wrap('rect sev m2', seats + `<div class="sgrid7">${grid}</div>`, handHtml), (d) => { if (d.card != null && human && playable.has(+d.card)) A.play(+d.card); });
     A.drag({ src: '.hand2 [data-card]', dst: '.feltin', drop: (sEl) => { const id = +sEl.dataset.card; if (playable.has(id)) A.play(id); } });
-    if (nf.length && nf.length < 4) fly(A, '.sgrid7 .pc.new', A.view.toMove === me ? -9 : me, 300);
+    const pk = A.handle + ':svn', pn = prev[pk]; prev[pk] = t.n.slice();   // 札が減った人 = 出した人
+    if (nf.length && nf.length < 4) { const from = pn ? pn.findIndex((v, i) => v > t.n[i]) : -1; fly(A, '.sgrid7 .pc.new', from < 0 ? me : from, 340); }
     A.acts(b.buttons.map((x) => ({ label: x.label, move: x.m, enabled: human && x.en !== false, cls: '' })));
   }
 
@@ -216,8 +229,16 @@
       if (memSt.pend >= 0 && newNoHi.length === 1 && !z.cards[memSt.pend].back && !z.cards[memSt.pend].hi) {
         const pair = [memSt.pend, newNoHi[0]];
         memSt.pairHold = pair;
-        setTimeout(() => { if (memSt.h === A.handle && memSt.pairHold === pair) { pair.forEach((i) => memSt.hidden.add(i)); memSt.pairHold = null; A.redraw(); } }, 1000 * A.speed);
-        A.anim(1100);
+        // そろった 2 枚は、見せてから重なり、取った人の方(自分は手前・相手は向こう側)へ持って行かれる
+        const taker = up.length ? (b.scores.findIndex((s) => s.turn)) : -1, mine = taker === A.mySeat;
+        setTimeout(() => {
+          if (memSt.h !== A.handle || memSt.pairHold !== pair) return;
+          const wr = document.getElementById('boardwrap'), r = wr.getBoundingClientRect(), els = pair.map((i) => wr.querySelector(`[data-pos="${i}"]`));
+          const ms = FLY.gather(els, { left: r.left + r.width * .5, top: mine ? r.bottom - 10 : r.top + 10, width: 0, height: 0 }, A, { meet: 230, ms: 330, small: .6 });
+          if (ms) A.sfx('CARD', 200, { volume: .5 });
+          setTimeout(() => { if (memSt.h === A.handle && memSt.pairHold === pair) { pair.forEach((i) => memSt.hidden.add(i)); memSt.pairHold = null; A.redraw(); } }, ms * A.speed);
+        }, 760 * A.speed);
+        A.anim(1360);
         memSt.pend = -1;
       // 前の外れ(表のまま・印つき)が残っていても、新しくめくった1枚はこの手番の1枚目(QA5: 速くめくると
       // 1枚目が「取った札」と見なされて消え、外れて押せる札になっても空欄のままだった)
@@ -434,6 +455,16 @@
   // ------------------------------------------------------------ 花札(こいこい)
   const LIGHTS = new Set([0, 8, 28, 40, 44]), ANIMALS = new Set([4, 12, 16, 20, 24, 32, 36, 41, 29]), RIBBONS = new Set([1, 5, 9, 13, 17, 21, 25, 33, 37, 42]);
   const kindOf = (c) => LIGHTS.has(c) ? 0 : ANIMALS.has(c) ? 1 : RIBBONS.has(c) ? 2 : 3;
+  let hanaSlots = { h: -1, a: [] };
+  const HORDER = [0, 6, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11];
+  // 場札の置き場所: 取られた所は空けたままにして、残りの札を動かさない。新しい札は空いた所に入る
+  function hanaPlace(A, ids) {
+    if (hanaSlots.h !== A.handle) hanaSlots = { h: A.handle, a: [] };
+    const a = hanaSlots.a.map((id) => (ids.includes(id) ? id : null));
+    for (const id of ids) if (!a.includes(id)) { let k = HORDER.find((i) => a[i] == null); if (k == null) { k = 12; while (a[k] != null) k++; } a[k] = id; }
+    while (a.length < 12) a.push(null); while (a.length > 12 && a[a.length - 1] == null) a.pop();
+    return (hanaSlots.a = Array.from(a, (x) => x ?? null));
+  }
   function hana(b, A) {
     const t = b.tbl, me = A.mySeat, opp = 1 - me, human = A.view.human;
     // 終わった後は、最後に遊んだ局の番号のまま(QA 2026-12-04: 3 局の設定で終わると「4局目」と出ていた)
@@ -451,15 +482,16 @@
       if (same.length === 3 && ms.length === 1) same.forEach((c) => tgt.set(c.id, ms[0]));
     }
     if (human && t.phase === 1) for (const m of A.view.legal) { const f = m - t.mTake - 1; if (f >= 0) tgt.set(f, m); }
-    const caps = (p, cls) => { const g = [[], [], [], []]; t.cap[p].forEach((c) => g[kindOf(c)].push(c)); return `<div class="hcap ${cls}">${['光', 'タネ', '短冊', 'カス'].map((n, k) => `<div class="hgrp"><small>${n} ${g[k].length}</small><div style="--n:${g[k].length || 1}">${g[k].map((c) => `<span class="pc svgc hana mini">${window.HANA(c)}</span>`).join('')}</div></div>`).join('')}</div>`; };
+    const caps = (p, cls) => { const g = [[], [], [], []]; t.cap[p].forEach((c) => g[kindOf(c)].push(c)); return `<div class="hcap ${cls}">${['光', 'タネ', '短冊', 'カス'].map((n, k) => `<div class="hgrp"><small>${n} ${g[k].length}</small><div style="--n:${g[k].length || 1}">${g[k].map((c) => `<span class="pc svgc hana mini" data-cap="${c}">${window.HANA(c)}</span>`).join('')}</div></div>`).join('')}</div>`; };
     const hinfo = String(b.info || '').replace(/^\d+局目[・\s]*/, ''); // 何局目かは左上の札に出ている
     const nfF = fresh(A, 'hf', field.map((c) => c.id)), nfC = fresh(A, 'hc' + me, t.cap[me]), nfO = fresh(A, 'ho', t.cap[opp]);
     const table = `<div class="hopp"><span class="face">${esc(A.name(opp)[0])}</span><b>${esc(A.name(opp))}</b><span class="hbacks">${Array.from({ length: t.opp }, () => '<span class="pc hback mini"></span>').join('')}</span></div>
       ${caps(opp, 'top')}
-      <div class="hmid"><div class="hstock"><span class="pc hback"></span><small>山札 ${t.stock}</small>${t.drawn >= 0 ? `<span class="pc svgc hana drawn">${window.HANA(t.drawn)}</span>` : ''}</div>
-       <div class="hfield">${field.map((c) => face('hanafuda', c, `${tgt.has(c.id) ? 'can tap' : ''} ${nfF.includes(c.id) ? 'new' : ''}`, `data-tgt="${c.id}"`)).join('')}</div></div>
+      <div class="hmid"><div class="hstock"><span class="pc hback"></span><small>山札 ${t.stock}</small>${t.drawn >= 0 ? `<span class="pc svgc hana drawn" data-cid="${t.drawn}">${window.HANA(t.drawn)}</span>` : ''}</div>
+       <div class="hfield">${hanaPlace(A, field.map((c) => c.id)).map((id) => { const c = id == null ? null : field.find((x) => x.id === id); return c ? face('hanafuda', c, `${tgt.has(c.id) ? 'can tap' : ''} ${nfF.includes(c.id) ? 'new' : ''}`, `data-tgt="${c.id}" data-cid="${c.id}"`) : '<i class="hgap"></i>'; }).join('')}</div></div>
       ${caps(me, 'bottom')}${hinfo ? `<div class="pinfo hinfo">${esc(hinfo)}</div>` : ''}`;
-    const handHtml = handRow(hand, hand.map((c, k) => face('hanafuda', c, `${k === sel ? 'on' : ''} ${human && t.phase === 0 && movesOf(c).length ? 'tap' : ''}`, `data-k="${k}"`)).join(''), 'hanah');
+    const handHtml = handRow(hand, hand.map((c, k) => face('hanafuda', c, `${k === sel ? 'on' : ''} ${human && t.phase === 0 && movesOf(c).length ? 'tap' : ''}`, `data-k="${k}" data-cid="${c.id}"`)).join(''), 'hanah');
+    const was = new Map(nowAt(A, '.tw.hanat [data-cid]').map((g) => [+g.id, g])), oppHand = document.querySelector('#boardwrap .hbacks .pc:last-child'), oppR = oppHand && oppHand.getBoundingClientRect();
     A.board(wrap('rect hanat', table, handHtml), (d) => {
       if (!human) return;
       if (d.tgt != null && tgt.has(+d.tgt)) { const m = tgt.get(+d.tgt); A.sel = null; return A.play(m); }
@@ -470,8 +502,24 @@
     A.drag({ src: '.hand2 [data-k]', dst: '[data-tgt], .feltin', drop: (sEl, dEl) => { if (t.phase !== 0) return; const k = +sEl.dataset.k, ms = movesOf(hand[k]);
       const tid = dEl.dataset.tgt != null ? +dEl.dataset.tgt : -1; const hit = ms.find((m) => (m - t.mPlay) % 64 - 1 === tid); const plain = ms.find((m) => (m - t.mPlay) % 64 === 0);
       const m = hit != null ? hit : ms.length === 1 ? ms[0] : plain; if (m != null) { A.sel = null; A.play(m); } } });
-    if (nfF.length && nfF.length < 3) fly(A, '.hfield .pc.new', t.phase === 1 || A.view.toMove === me ? -1 : opp, 320);
-    if (nfC.length || nfO.length) A.anim(300);
+    const dKey = A.handle + ':hd', newDraw = t.drawn >= 0 && prev[dKey] !== t.drawn; prev[dKey] = t.drawn;
+    if (!A.reduce && was.size) {
+      // 手札(または山からめくった札)を場に出す → 合う札に重ねる → 取り札へ運ぶ → 次の札を山からめくる
+      const wr = document.getElementById('boardwrap'), one = (sel) => wr.querySelector(sel), box = (e) => e && e.getBoundingClientRect();
+      const FULL = (id) => `<span class="pc svgc hana" style="width:100%;height:100%;margin:0">${window.HANA(id)}</span>`, size = (r, w) => ({ left: r.left + (r.width - w.width) / 2, top: r.top + (r.height - w.height) / 2, width: w.width, height: w.height });
+      const got = nfC.length ? nfC : nfO, card0 = box(one('.hfield .pc') || one('.hstock .pc')), start = (id) => (was.get(id) || {}).r || oppR; let next = 0;
+      const carry = (id, stops, end) => { const el = one(end); if (!el || !stops[0].r) return; const d = FLY.copy(wr, FULL(id), size(stops[0].r, card0)); d.style.zIndex = 20; el.style.visibility = 'hidden'; FLY.route(d, stops, A); setTimeout(() => { el.style.visibility = ''; d.remove(); }, stops[stops.length - 1].t * A.speed); return d; };
+      if (got.length && got.length < 6 && card0) {
+        const c0 = got[0], ms = got.slice(1), m0 = ms.length && was.get(ms[0]) ? was.get(ms[0]).r : card0, put = { left: m0.left + card0.width * .2, top: m0.top + card0.height * .16, width: card0.width, height: card0.height };
+        const from = start(c0), at = 260, go = 480, ar = 820; A.sfx('PLACE', at - 20, { volume: .8 }); A.sfx('CARD', go + 40, { volume: .5 });
+        ms.forEach((id) => { const g = was.get(id), to = box(one(`[data-cap="${id}"]`)); if (g && to) carry(id, [{ r: g.r, t: 0 }, { r: g.r, t: go }, { r: to, t: ar }], `[data-cap="${id}"]`); });
+        const to = box(one(`[data-cap="${c0}"]`)), d = from && to && carry(c0, [{ r: from, t: 0 }, { r: put, t: at }, { r: put, t: go }, { r: to, t: ar }], `[data-cap="${c0}"]`);
+        if (d && !was.has(c0)) FLY.open(d, '<span class="pc hback" style="width:100%;height:100%"></span>', A, { ms: at });
+        next = ar;
+      }
+      nfF.slice(0, 2).forEach((id) => { const to = box(one(`.hfield [data-cid="${id}"]`)), from = start(id); if (!to || !from) return; const d = carry(id, [{ r: from, t: 0 }, { r: to, t: 260 }], `.hfield [data-cid="${id}"]`); if (d && !was.has(id)) FLY.open(d, '<span class="pc hback" style="width:100%;height:100%"></span>', A, { ms: 240 }); A.sfx('PLACE', 240, { volume: .8 }); next = Math.max(next, 300); });
+      if (newDraw) { const el = one('.hstock .drawn'), st = box(one('.hstock .pc.hback')), to = box(el); if (el && st) { const d = FLY.copy(wr, FULL(t.drawn), size(st, card0 || to)); d.style.zIndex = 19; el.style.visibility = d.style.visibility = 'hidden'; setTimeout(() => { d.style.visibility = ''; }, next * A.speed); FLY.route(d, [{ r: st, t: 0 }, { r: to, t: 300 }], A, { delay: next }); FLY.open(d, '<span class="pc hback" style="width:100%;height:100%"></span>', A, { delay: next, ms: 300 }); A.sfx('CARD', next, { volume: .6 }); setTimeout(() => { el.style.visibility = ''; d.remove(); }, (next + 300) * A.speed); } }
+    }
     const acts = b.buttons.filter((x) => t.phase !== 1 || x.m === 10000).map((x) => ({ label: x.label, move: x.m, enabled: human, cls: x.label === 'こいこい' ? 'ohno' : t.phase === 1 && x.m === 10000 ? 'gold' : undefined }));
     if (t.phase === 1 && human && tgt.size && !MOBUI.on()) acts.push({ label: '光っている場札から、取る札を選んでください', enabled: false, cls: '' });
     if (t.phase === 0 && human && sel >= 0 && hand[sel]) { const ms = movesOf(hand[sel]); const plain = ms.find((m) => (m - t.mPlay) % 64 === 0); if (ms.length === 1) acts.push({ label: tgt.size ? '合わせて取る' : '場に出す', enabled: true, cls: 'gold', fn: () => { A.sel = null; A.play(ms[0]); } }); else if (plain != null) acts.push({ label: '場に出す', enabled: true, cls: '', fn: () => { A.sel = null; A.play(plain); } }); }
