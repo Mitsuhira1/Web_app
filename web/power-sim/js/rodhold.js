@@ -31,5 +31,13 @@
   document.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') stop(function (h) { return h.key; }); }, true);
   function mine() { stop(function (h) { return h.own; }); }
   window.addEventListener('blur', mine); document.addEventListener('visibilitychange', function () { if (document.hidden) mine(); });
-  window.PPRodHold = { add: function (sel, on, off) { L.push({ sel: sel, on: on, off: off }); }, drop: function () { stop(function (h) { return !h.own; }); }, held: function () { return held.length; } };
+  // 「挿入」「引抜」の灯: 棒が今 動いている向き(1=値が増えている・-1=減っている・0=止まっている)。自動で動いている時も同じ
+  var mv = {};
+  function dir(id, v) {
+    var o = mv[id] || (mv[id] = { v: v, d: 0, at: -1e9 }), n = performance.now();
+    if (Math.abs(v - o.v) > 2e-5) { o.d = v > o.v ? 1 : -1; o.at = n; o.v = v; }
+    return n - o.at < 400 ? o.d : 0;
+  }
+  function lamp(id, v, up, dn) { var d = dir(id, v); [[up, d > 0], [dn, d < 0]].forEach(function (x) { [].forEach.call(document.querySelectorAll(x[0]), function (b) { if (b.classList.contains('on') !== x[1]) b.classList.toggle('on', x[1]); }); }); }
+  window.PPRodHold = { dir: dir, lamp: lamp, add: function (sel, on, off) { L.push({ sel: sel, on: on, off: off }); }, drop: function () { stop(function (h) { return !h.own; }); }, held: function () { return held.length; } };
 })();

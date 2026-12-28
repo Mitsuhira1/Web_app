@@ -149,6 +149,7 @@
     $('sfcOn').classList.toggle('on', g.sfc); $('sfcOff').classList.toggle('on', !g.sfc); $('cbOn').classList.toggle('on', g.brk); $('cbOff').classList.toggle('on', !g.brk);
     $('scsOn').classList.toggle('on', g.scs); $('scsOff').classList.toggle('on', !g.scs);
     PPPut.T($('wFan'), g.precoolFans); $('fnUp').classList.toggle('on', g.precoolFans > 0); $('fnDn').classList.toggle('on', !g.precoolFans); PPPut.C($('scsLamp'), 'lamp ' + (g.scs ? 'r' : 'g'));
+    PPRodHold.lamp('riM', g.rodIn, '[data-a="riIn"]', '[data-a="riOut"]'); PPRodHold.lamp('roM', g.rodOut, '[data-a="roIn"]', '[data-a="roOut"]');
     // トリップ・停止の押ボタンは、作動している間 光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」)
     $('tgTrip').classList.toggle('on', !!g.tgTripped); $('azBtn').classList.toggle('on', !!g.scram); if ($('rssBtn')) $('rssBtn').classList.toggle('on', !!g.rssTripped);
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('sfcLamp'), 'lamp ' + (g.sfc ? 'r' : 'g')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));

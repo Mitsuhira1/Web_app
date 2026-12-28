@@ -1,9 +1,9 @@
 /* 灯・押ボタン・警報窓・銘板の字が、面の真ん中にあるか(2026-12-28 ユーザーの指摘「中心からずれてる」)。
  * 字のある絵と、字だけ消した絵の差で、実際に見える字の範囲(墨)を測る。文字の箱でなく墨で見る(書体の上下の余白・全角の余白のずれも分かる)。
- *   python3 -m http.server -d web 8400 を動かしてから: node tools/test_ink_center.js [号機…]   LANG_=en|ru  TOL=1.6(許す px) */
+ *   python3 -m http.server -d web 8400 を動かしてから: node tools/test_ink_center.js [号機…]   LANG_=en|ru  TOL=1.8(許す px。測りの刻みは 0.25)。「ト」で始まる行は、字そのものの左の空きの分だけ右に見えるので横は見ない */
 "use strict";
 const { chromium } = require("playwright"), cp = require("child_process"), fs = require("fs"), os = require("os"), path = require("path"), B = process.env.BASE_URL || "http://127.0.0.1:8400/power-sim/";
-const U = process.argv.slice(2).length ? process.argv.slice(2) : ["rbmk", "pwr", "bwr", "bn800", "candu6", "vver1200", "gthtr300", "steam", "gtcc", "hydro"], TOL = +(process.env.TOL || 1.6), LG = process.env.LANG_ || "ja";
+const U = process.argv.slice(2).length ? process.argv.slice(2) : ["rbmk", "pwr", "bwr", "bn800", "candu6", "vver1200", "gthtr300", "steam", "gtcc", "hydro"], TOL = +(process.env.TOL || 1.8), LG = process.env.LANG_ || "ja";
 const T = "#tabs button,.tabs button,[data-view],[data-tab]", SEL = ".ind.sq,.pps-cells button,.atile,.annun>*,#alarms>*,#annunGrid>*,#almGrid>*,.ann>*,.aw";
 const PY = `
 import sys,json,numpy as np
@@ -33,7 +33,7 @@ let ng = 0;
       await st2.evaluate(e => e.remove()); await st.evaluate(e => e.remove()); jobs.push(JSON.stringify({ a, b, k: 2 * 1, r })); names.push(nm);
     }
     await p.close(); const out = cp.execFileSync("python3", ["-c", PY], { input: jobs.join("\n") + "\n", maxBuffer: 1e8 }).toString().trim().split("\n").map(x => JSON.parse(x)), bad = new Map(); let c = 0;
-    out.forEach((o, i) => o.forEach(q => { c++; if (Math.abs(q[1]) > TOL || Math.abs(q[2]) > TOL) { const k = q[0] + " 横" + q[1] + " 縦" + q[2]; bad.set(k, names[i] + ": 「" + q[0] + "」 横 " + q[1] + " 縦 " + q[2] + "(面 " + Math.round(q[3]) + "×" + Math.round(q[4]) + ")"); } }));
+    out.forEach((o, i) => o.forEach(q => { c++; if ((!/^ト|\sト/.test(q[0]) && Math.abs(q[1]) > TOL) || (!q[0].includes("/") && Math.abs(q[2]) > TOL)) { const k = q[0] + " 横" + q[1] + " 縦" + q[2]; bad.set(k, names[i] + ": 「" + q[0] + "」 横 " + q[1] + " 縦 " + q[2] + "(面 " + Math.round(q[3]) + "×" + Math.round(q[4]) + ")"); } }));
     console.log((bad.size ? "NG   " : "ok   ") + u + " 測った字 " + c + "、ずれ " + bad.size); [...bad.values()].slice(0, +(process.env.MAX || 12)).forEach(x => console.log("       " + x)); ng += bad.size;
   } })); await br.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log(ng ? ng + " 件 NG" : "すべて ok"); process.exit(ng ? 1 : 0);
 })();

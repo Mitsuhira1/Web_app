@@ -93,6 +93,7 @@
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
   function nrun(k) { return '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="' + k + '">0</span><span class="unit">台</span></span></span>'; }
   var i;
+  function avg(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
 
   /* ---- 核計装・反応度 ---- */
   var nis = '<div class="c8v"><div class="vgrid g3c">';
@@ -455,7 +456,7 @@
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     var O = {
-      adjIn: g.adjBank.every(function (v) { return v > 0.99; }), adjOut: g.adjBank.every(function (v) { return v < 0.01; }), mcaIn: g.mca.every(function (v) { return v > 0.99; }), mcaOut: g.mca.every(function (v) { return v < 0.01; }),
+      adjIn: PPRodHold.dir('adj', avg(g.adjBank)) > 0, adjOut: PPRodHold.dir('adj', avg(g.adjBank)) < 0, mcaIn: PPRodHold.dir('mca', avg(g.mca)) > 0, mcaOut: PPRodHold.dir('mca', avg(g.mca)) < 0,
       rrsA: g.rrsAuto, rrsM: !g.rrsAuto, modeA: g.mode !== 'normal', modeN: g.mode === 'normal', sbOn: g.setback != null, stbOn: g.stepback,
       pzA: !!sim.htPAuto, pzM: !sim.htPAuto, sdcOn: g.sdcOn, sdcOff: !g.sdcOn, purOn: g.purifyOn, purOff: !g.purifyOn, poiOn: g.poisonOn, msO: g.mssvOpen, msC: !g.mssvOpen, poiOff: !g.poisonOn, gssOn: g.gss, gssS: g.gss || g.gssIn, gssR: !g.gss && !g.gssIn,
       fpUpO: g.feedPumps > 0, fpDnO: g.feedPumps === 0, fwA: !!sim.feedAuto, fwM: !sim.feedAuto,

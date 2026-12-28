@@ -58,7 +58,7 @@
     strip('13-54', '燃料 ドップラー', 'rFu', -3000, 500, 'pcm') + strip('13-55', '黒鉛 (減速材)', 'rMo', -3000, 500, 'pcm') + strip('13-56', '合計', 'rTot', -300, 300, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('キセノン・ヨウ素', '13-61') + strip('13-62', 'Xe 相対', 'xe', 0, 2.5, '比') + strip('13-63', 'I 相対', 'iR', 0, 2.5, '比') + '</div>';
   nis += '<div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
-    strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') + '</div></div>';
+    strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '</div>';   // 棒の操作は主操作盤だけ(同じ押ボタンを 2 か所に置かない。2026-12-28)
   nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-15') + strip('13-14', '炉出口 温度', 'tOut', 400, 950, '℃', rzH(85)) +
     '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
     '<div><span class="lab">引抜阻止</span><span class="grow">' + ind('阻止', 'blk', 'am') + '</span></div></div></div><div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div></div></div>';

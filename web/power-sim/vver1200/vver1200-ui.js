@@ -183,7 +183,8 @@
     PPPut.T($('wPs'), fmt(g.powerSet * 100, 1));
     $('bArmOn').classList.toggle('on', g.armOn); $('bArmOff').classList.toggle('on', !g.armOn);
     $('bArmN').classList.toggle('on', g.armMode === 'N'); $('bArmT').classList.toggle('on', g.armMode === 'T');
-    $('bDil').classList.toggle('on', g.makeup === 'dilute'); $('bBor').classList.toggle('on', g.makeup === 'borate'); $('bMkOff').classList.toggle('on', g.makeup === 'off');
+    $('bSpotOn').classList.toggle('on', !!g.spot); $('bSpotOff').classList.toggle('on', !g.spot); $('bRhrOn').classList.toggle('on', !!g.rhrOn); $('bRhrOff').classList.toggle('on', !g.rhrOn);
+    PPRodHold.lamp('g10M', g.rod[9], '[data-a="g10Out"]', '[data-a="g10In"]');
     PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0); $('cwOn').classList.toggle('on', !!g.cwOn); $('cwOff').classList.toggle('on', !g.cwOn); [0, 1500, 3000].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 1500 && g.speedTarget > 0 && g.speedTarget < 3000)); }); $('bFwA').classList.toggle('on', g.feedAuto); $('bFwM').classList.toggle('on', !g.feedAuto);
     $('bBkA').classList.toggle('on', g.bruKAuto); $('bBkM').classList.toggle('on', !g.bruKAuto); PPPut.T($('wBkN'), fmt(g.bruK * 100));
     if ($('wG10') && $('wG10') !== DUM) PPPut.T($('wG10'), fmt(g.rod[9] * 100, 1));

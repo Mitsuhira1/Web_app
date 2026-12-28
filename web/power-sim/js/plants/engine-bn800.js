@@ -220,7 +220,8 @@
     var a = this._ksAt; this._ksAt = null;
     this.ksTarget = !a ? this.ks : a[1] > 0 ? Math.min(1, Math.max(this.ks, a[0] + 0.002)) : Math.max(0, Math.min(this.ks, a[0] - 0.002));
   };
-  Simulator.prototype.commandRS = function (target) { if (this.azActive) return; this.rsAuto = false; this.rsTarget = clamp(target, 0, 1); };
+  Simulator.prototype.commandRS = function (target) { if (this.azActive) return; this.rsAuto = false; this.rsTarget = clamp(target, 0, 1); this._rsAt = [this.rs, target > this.rs ? 1 : -1]; };
+  Simulator.prototype.stopRS = function () { var a = this._rsAt; this._rsAt = null; if (!a || this.azActive || this.rsAuto) return; this.rsTarget = a[1] > 0 ? Math.min(1, Math.max(this.rs, a[0] + 0.002)) : Math.max(0, Math.min(this.rs, a[0] - 0.002)); };
   // АРМ の下限 17 %。自動の目標はこれより下がらない (余った蒸気は БРУ-К へ)。КС の挿入などで 16 % を切ると手動に切り替わる
   // (下限があることは出力領域の自動調整器の作り。17 % と、ばたつき防止の 1 % は推定)
   var ARM_MIN = 0.17, ARM_OUT = 0.16;

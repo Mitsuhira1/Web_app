@@ -194,6 +194,7 @@
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); PPPut.T($('wHtP'), fmt(g.htP, 2));
     $('gssSet').classList.toggle('on', g.gss || g.gssIn); $('gssSet').classList.toggle('blink', !!g.gssIn); $('gssRel').classList.toggle('on', !g.gss && !g.gssIn); $('gssRel').classList.toggle('blink', !g.gss && sim._gssTo != null);
     
+    $('bSdcOn').classList.toggle('on', !!g.sdcOn); $('bSdcOff').classList.toggle('on', !g.sdcOn); PPRodHold.lamp('mcaM', mca, '[data-a="mcaIn"]', '[data-a="mcaOut"]');
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
     if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }

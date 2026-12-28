@@ -120,8 +120,8 @@
   });
   $('rsAuto').onclick = function () { sim.setRsAuto(true); };
   $('rsMan').onclick = function () { sim.setRsAuto(false); };
-  $('rsIn').onclick = function () { sim.commandRS(Math.min(1, sim.rs + 0.05)); };
-  $('rsOut').onclick = function () { sim.commandRS(Math.max(0, sim.rs - 0.05)); };
+  PPRodHold.add('#rsIn', function () { sim.commandRS(1); }, function () { sim.stopRS(); });
+  PPRodHold.add('#rsOut', function () { sim.commandRS(0); }, function () { sim.stopRS(); });
 
   // ---------------- 給水・蒸気・TG
   $('fpDn').onclick = function () { sim.feedPumps(sim.feedOn - 1); };
@@ -242,6 +242,7 @@
     PPPut.T($('wFp'), g.feedOn); $('fpUp').classList.toggle('on', g.feedOn > 0); $('fpDn').classList.toggle('on', !g.feedOn); $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
     $('byAuto').classList.toggle('on', sim.bypassAuto); $('byMan').classList.toggle('on', !sim.bypassAuto); PPPut.T($('wByN'), fmt(g.bypass * 100));
     $('rsAuto').classList.toggle('on', g.rsAuto); $('rsMan').classList.toggle('on', !g.rsAuto);
+    PPRodHold.lamp('ksM', sim.ks, '#ksIn', '#ksOut'); PPRodHold.lamp('rsM', sim.rs, '#rsIn', '#rsOut');
     // トリップ・停止の押ボタンは、作動している間 光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」)
     $('tgTrip').classList.toggle('on', !!g.tgTripped); $('azBtn').classList.toggle('on', !!g.azActive);
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
