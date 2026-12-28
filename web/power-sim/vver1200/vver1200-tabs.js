@@ -416,7 +416,7 @@
   function render() {
     var drF = window.PPDrive ? PPDrive.fr(M) : {};   // 補機の回転・開きの割合(js/drive.js)
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
+    var tab = ['nisTab', 'priTab', 'tbTab', 'safTab', 'recTab'].some(vis); if (!tab) { var mt = performance.now(); if (!vis('mainTab') || mt - (render.t || -1e9) < 500) return; render.t = mt; } if (!$('views')) return;   // 主操作盤に入れた警報窓の分
     var root = $('views');
     var n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e11), 0, 6), lgI = clamp(Math.log10(n), -7, 1), rp = g.rhoPcm;
     var per = g.period > 0 && g.period < 9999 ? g.period : null, dH = g.decayFrac * MWT, qT = sum(g.qSg);

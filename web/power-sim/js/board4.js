@@ -45,16 +45,35 @@
   // 警報窓の帯(盤の一番上)
   function norm(t) { return t.replace(/\s+/g, '').replace(/中性子(出力|束)|АКНП/g, '出力').replace(/圧力/g, '圧').replace(/出力出力/, '出力').replace(/^一次|^1次/, '1次').replace(/Na温度/, '温度').replace(/^冷却材温度高$/, '炉出口温度高').replace(/^RSS作動$/, '後備停止作動').replace(/^He/, 'He'); }
   var STATE = /(運転|手動|中|切|スプレイ作動|全出力|隔離|待機)$|仕事|低速|外気|ΔT|除熱過大|送風機\d停止|弁全開|温度効率|遮断器開|停止あり|余裕低|偏差大/;
+  // 訳す前の日本語(英語・ロシア語の画面でも、同じ名前かどうかは日本語で比べる)
+  function ja(e, body) { var t = '', w = document.createTreeWalker(e, 4), n; while ((n = w.nextNode())) if (!body || !n.parentNode.closest('.tno,.tag,.stag,.tg')) t += (typeof _orig !== 'undefined' && _orig.get(n)) || n.nodeValue; return t; }
+  // ほかの帯に入れた窓: 試験・未確認の点滅・確認を、その帯の窓と同じに動かす
+  var MV = [];
+  function mvTick() {
+    if (!MV.length) return; var now = Date.now(); if (!mvTick.t0) mvTick.t0 = now;
+    MV.forEach(function (e) {
+      var on = e.classList.contains('on'), test = now < (mvTick.test || 0);
+      if (!on) e.__ack = 0; else if (now - mvTick.t0 < 3000) e.__ack = 1;
+      e.classList.toggle('y', on || test); e.classList.toggle('blink', on && !e.__ack && !test);
+    });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('#almAck,#almTest'); if (!b) return;
+    if (b.id === 'almAck') MV.forEach(function (e) { if (e.classList.contains('on')) e.__ack = 1; }); else mvTick.test = Date.now() + 3000;
+    mvTick();
+  }, true);
+  setInterval(mvTick, 200);
   function mergeTop() {
     var T = C.top; if (!T) return;
     var main = {}, m = T.main && find('main', T.main[0]);
-    if (m) [].forEach.call(m.querySelectorAll('#alarms>*,#annunGrid>*,#almGrid>*,#tilesC>*'), function (e) { main[norm(e.textContent)] = 1; });
+    if (m) [].forEach.call(m.querySelectorAll('#alarms>*,#annunGrid>*,#almGrid>*,#tilesC>*'), function (e) { main[norm(ja(e))] = 1; });
     Object.keys(T).forEach(function (t) {
       if (t === 'main') return;
       var P = T[t].map(function (k) { return find(t, k); }).filter(Boolean), g = P[0] && P[0].querySelector('.anng'), seen = {};
       if (!g || g.__top) return; g.__top = 1; g.dataset.fill = '1';
+      if (C.topIn && C.topIn[t]) g = (m && t && find(C.topIn[t], T[C.topIn[t]][0]) || g).querySelector('#alarms,#annunGrid,#almGrid,.anng') || g;   // 窓が数枚しかない帯は作らず、ほかの帯に入れる
       P.forEach(function (p) { [].slice.call(p.querySelectorAll('.anng>span')).forEach(function (s) {
-        var n = norm(s.textContent); if (!n || main[n] || seen[n] || STATE.test(n)) { s.remove(); return; } seen[n] = 1; g.appendChild(s); }); });
+        var n = norm(ja(s)); if (!n || (C.topSkip || []).indexOf(s.dataset.bo) >= 0 || main[n] || seen[n] || STATE.test(n)) { s.remove(); return; } seen[n] = 1; if (C.topIn && C.topIn[t]) { s.classList.add('atile', 'mv'); MV.push(s); } g.appendChild(s); }); });
     });
   }
   // 窓の枚数から、段と列を決める。穴(窓の無い升)が一番少ない並べ方
@@ -63,13 +82,13 @@
     return best;
   }
   function band(V) {
-    var K = C.top && C.top[cur], p = K && find(cur, K[0]); V.style.paddingTop = ''; if (!p) return 0;
+    var K = C.top && !(C.topIn && C.topIn[cur]) && C.top[cur], p = K && find(cur, K[0]); V.style.paddingTop = ''; if (!p) return 0;
     var g = p.querySelector('#alarms,#annunGrid,#almGrid,#tilesC,.anng'), N = [].filter.call(g.children, function (e) { return e.textContent.trim(); }), PD = 'b4pad', W = V.clientWidth - 12;
     [].forEach.call(g.children, function (e) { if (N.indexOf(e) < 0 && !e.classList.contains(PD)) { own(e); put(e, 'display', 'none'); } });
     if (!N.length) return 0;
     N.forEach(function (e) { if (e.textContent.trim().split(/\s+/).length > 2) e.dataset.w3 = '1'; else delete e.dataset.w3; });   // 語が 3 つ以上の窓は 3 段にしない
     own(p); p.classList.add('b4p', 'b4top'); var kw = p.querySelector('.almkeys,.annb') ? 178 : 0, q = bandGrid(N.length, W - 84 - kw);
-    own(g); put(g, 'grid-template-columns', 'repeat(' + q.c + ',minmax(0,1fr))'); put(g, 'max-width', q.c * 132 + 'px');   // 窓は横に伸ばさない
+    own(g); put(g, 'grid-template-columns', 'repeat(' + q.c + ',minmax(0,1fr))'); put(g, 'max-width', q.c * 168 + 'px');   // 窓は横に伸ばさない
     put(g, '--r', q.r);
     var fill = q.c * q.r - N.length; g.classList.add('b4ann');
     [].forEach.call(g.querySelectorAll(':scope>.b4pad'), function (x) { x.remove(); });
@@ -189,13 +208,35 @@
     var tt = p.querySelector(HEAD), mp = tt && (tt.querySelector('.mp,.t,.nm') || tt.querySelector('.tag:first-child'));   // 題が銘板からはみ出す時は、字を入る大きさまで詰める
     if (mp && mp.clientWidth) { var rg = document.createRange(); rg.selectNodeContents(mp); var tw = rg.getBoundingClientRect().width * mp.offsetWidth / (mp.getBoundingClientRect().width || 1);   // 字の右端が銘板の縁に付かないようにする
       if (tw > mp.clientWidth - 14) { var fs = parseFloat(getComputedStyle(mp).fontSize); own(mp); put(mp, 'font-size', Math.max(9.5, Math.floor(fs * (mp.clientWidth - 16) / tw * 10) / 10) + 'px'); put(mp, 'letter-spacing', '0'); } }
-    p.__m = M; p.__b = b; b.u = best.u; b.W = W; justify(M, b);
+    p.__m = M; b.u = best.u; b.W = W; place(p, M, b);
+    return b.h + 2 * PAD;
+  }
+  function place(p, M, b) {
+    p.__b = b; justify(M, b);
     put(p, 'grid-template-columns', 'minmax(0,1fr)');
     M.forEach(function (m, i) { put(m.e, 'justify-self', 'start'); put(m.e, 'margin', '0 0 0 ' + b.x[i] + 'px'); put(m.e, 'width', b.w[i] + 'px'); at(m, b.pos[i][1], m.h); });
     if (!document.body.classList.contains('sim-mobile')) [].forEach.call(p.querySelectorAll('.azt>.lab:not(.sv),.pps-npl,.b4m>.lab,.b4m .tn>.lab'), function (e) {   // 銘板の字が入り切らない時は、入る大きさまで詰める(1 行)
       if (!e.offsetWidth || e.children.length) return; if (e.closest('.azt')) put(e, 'white-space', 'nowrap');
       if (e.scrollWidth <= e.clientWidth + 1) return; var fs = parseFloat(getComputedStyle(e).fontSize); own(e); put(e, 'letter-spacing', '-.2px'); put(e, 'font-size', Math.max(8, Math.floor(fs * (e.clientWidth - 6) / (e.scrollWidth - 2) * 10) / 10) + 'px'); });
-    return b.h + 2 * PAD;
+  }
+  // 空いている所に、実機の盤にある計器を足す(js/fillinst.js)。room = 欄の高さを増やしてよい分。入った数だけ欄の高さが増える
+  // 同じ画面に同じ名前の計器を 2 つ出さない
+  function nm(t) { return norm(t.replace(/[（(].*?[)）]/g, '')).replace(/一次|1次系|1次/g, '1').replace(/%\/s$|計$|MW[te]?$|%|℃|MPa|kPa|pcm|rpm|ppm|step/g, '').replace(/冷却材流量/, '1流量').replace(/電力$/, '電気出力').replace(/TIT$/, ''); }
+  function names(U) {
+    var S = {}; U.forEach(function (q) { [].forEach.call(q.e.querySelectorAll('.lab,.lbl,.nm,.lb,.slab,.sv,.tn'), function (l) { if (!l.closest('.xi') && l.offsetWidth) S[nm(ja(l, 1))] = 1; }); }); return S;
+  }
+  function fill(q, room, S) {
+    var p = q.e, M = p.__m, b = p.__b, h0, X = p.__xi, ok = 0; if (!X || !M || !M.length) return 0; h0 = b.h;
+    X.forEach(function (o) {
+      if (o.on || S[nm(o.d[0])]) return;
+      [o.s, o.v].some(function (e) {
+        if (!e) return false; var m = { e: e, u: e === o.s ? 8 : 4, h: 41 }; m.w = Math.min(b.u, even(Math.ceil((m.u * 24.5 - 1.5) / (b.W / b.u)))); if (e === o.s && m.w > b.u) return false;
+        var M2 = M.concat([m]), b2 = arrange(M2, b.u, 60, q.g); if (b2.h > h0 + room) return false;
+        b2.u = b.u; b2.W = b.W; M = M2; b = b2; o.on = e; ok++; S[nm(o.d[0])] = 1; own(e); e.style.removeProperty('display'); e.classList.add('b4m'); return true;
+      });
+    });
+    if (!ok) return 0;
+    p.__m = M; place(p, M, b); q.h = b.h + 2 * PAD; return b.h - h0;
   }
   function layout() {
     var V = document.querySelector(C.views), src = C.src[cur], mob = document.body.classList.contains('sim-mobile');
@@ -208,7 +249,7 @@
     var BH = mob ? 0 : band(V), TK = (C.top && C.top[cur]) || [];
     L.forEach(function (c, i) {
       if (i && !mob) { br[i - 1].style.display = ''; br[i - 1].style.order = o++; }
-      c.p.forEach(function (key) { if (TK.indexOf(key.replace(/\+$/, '')) > (mob ? 0 : -1)) return; var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; g = g && !!e.querySelector(GR); used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++);});
+      c.p.forEach(function (key) { if (TK.indexOf(key.replace(/\+$/, '')) > (mob ? 0 : -1)) return; var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; g = g && !!e.querySelector(GR); used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++); if (window.PPFill) PPFill.mount(e, key.replace(/\+$/, '')); });
     });
     // このタブの表に無い欄は出さない(ほかのタブに置いた欄)
     var D = [], done = new Set();   // 先に全部見てから、まとめて書く
@@ -224,16 +265,22 @@
       var h = pack(q.e, U, q.g);
       put(q.e, 'height', h + 'px'); put(q.e, 'min-height', h + 'px'); put(q.e, 'flex', '0 0 ' + h + 'px'); q.h = h;
     });
-    var need = 0, avail = V.clientHeight - 12 - BH;
+    var NS = !mob && window.PPFill ? names(used) : null, need = 0, avail = V.clientHeight - 12 - BH;
     L.forEach(function (c) {
       var F = used.filter(function (q) { return q.c === c; }), S = F.reduce(function (a, q) { return a + (q.h || q.e.offsetHeight); }, 0) + (F.length - 1) * 4;
       need = Math.max(need, S);
-      var d = mob ? 0 : Math.max(0, avail - S), g = F.filter(function (q) { return q.g; }), T1 = (g.length ? g : F.filter(function (q) { return q.h; }).slice(-1)), sum = T1.reduce(function (a, q) { return a + q.h; }, 0);
+      var d = mob ? 0 : Math.max(0, avail - S);
+      if (!mob && window.PPFill) {
+        F.forEach(function (q) { (q.e.__xi || []).forEach(function (o) { o.on = null; }); });
+        F.forEach(function (q) { d -= fill(q, 0, NS); });
+        if (!F.some(function (q) { return q.g; })) F.slice().sort(function (a, b) { return (b.e.__xi || []).length - (a.e.__xi || []).length; }).forEach(function (q) { if (d >= 40) d -= fill(q, d, NS); });
+      }
+      var g = F.filter(function (q) { return q.g; }), T1 = (g.length ? g : F.filter(function (q) { return q.h; }).slice(-1)), sum = T1.reduce(function (a, q) { return a + q.h; }, 0);
       F.forEach(function (q) { if (q.h) stretch(q, T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
     });
     // 列が盤の高さに入りきらない時は、欄が次の列へこぼれて右の盤が画面の外へ出る。形の高さを足りない分だけ足して、盤ごと並べ直す(部品が増えた・言語で背が伸びた時)
     if (READY && !mob && avail > 0 && need > avail + 1 && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h += need - avail; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
-    V.__need = need; redraw(V); keep(V, br); watch();
+    if (window.PPFill) PPFill.tick(); V.__need = need; redraw(V); keep(V, br); watch();
   }
   function redraw(V) { [].forEach.call(V.querySelectorAll('canvas'), function (c) { if (c._re && c.offsetWidth) c._re(); }); }
   // 同じ大きさ・同じ言葉で前に並べたタブは、計算せずにその時の並びを戻す(部品の高さが違っていたら、watch が並べ直す)
@@ -314,6 +361,7 @@
     });
   }
   window.PPBoard4 = {
+    ja: ja,
     init: function (c) {
       if (window.PPGen) PPGen.mount();   // 発電機の計器(js/genpanel.js)
       heads(); C = c; F0 = c.forms[0]; document.documentElement.classList.add('b4page');

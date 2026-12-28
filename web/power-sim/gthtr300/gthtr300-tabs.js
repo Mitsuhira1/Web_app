@@ -298,7 +298,7 @@
   }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].some(vis); if (!tab) return;
+    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].some(vis); if (!tab) { var mt = performance.now(); if (!vis('mainTab') || mt - (render.t || -1e9) < 500) return; render.t = mt; } if (!$('views')) return;   // 主操作盤に入れた警報窓の分
     var root = $('views'), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
     var NUM = cur(g);
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;

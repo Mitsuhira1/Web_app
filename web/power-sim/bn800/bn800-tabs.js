@@ -410,7 +410,7 @@
   function render() {
     var drF = window.PPDrive ? PPDrive.fr(M) : {};   // 補機の回転・開きの割合(js/drive.js)
     var sim = S(); if (!sim) return; var g = sim.getState(), f = fc.state;
-    var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].some(vis); if (!tab) return;
+    var tab = ['priTab', 'tbTab', 'nisTab', 'safTab', 'recTab'].some(vis); if (!tab) { var mt = performance.now(); if (!vis('mainTab') || mt - (render.t || -1e9) < 500) return; render.t = mt; } if (!$('views')) return;   // 主操作盤に入れた警報窓の分
     var root = $('views');
     var o2s = Math.max(M.ct[1].o2, M.ct[2].o2, M.ct[3].o2), heatT = M.heat.pri ? Math.max(g.tIn, 230) : g.tIn;
     var cwN = f.cond.cw.filter(function (c) { return c.run; }).length;

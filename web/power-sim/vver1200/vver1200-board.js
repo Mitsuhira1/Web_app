@@ -3,6 +3,8 @@ PPBoard4.init({
   wrap: ['mainTab', 'nisTab', 'priTab', 'tbTab', 'safTab', 'recTab', 'sysTab'],
   views: '#views', id: function (v) { return v + 'Tab'; }, alias: {},
   top: { main: ['12-01'], nis: ['13-82', '63-12'], pri: ['31-52', '31-53', '37-21', '54-21'] },   // 警報窓: 盤の一番上に 1 か所だけ
+  topSkip: ['anA3', 'anA4'],   // 主操作盤の「ПЗ-2 引抜阻止・УПЗ 作動」と同じ物
+  topIn: { nis: 'main' },   // 枚数の少ない警報窓は、主操作盤の警報窓にまとめる
   cells: ['#views .panel>div:not([class])', '#views .panel div:not([class]):has(>.lab+.dig)', '#views .fz', '#views .kvc', '#views .kv2col', '#views .kv4'],
   src: { main: ['main', 'pri', 'nis', 'saf', 'tb'], nis: ['nis', 'saf', 'pri', 'tb', 'main'], pri: ['pri', 'tb', 'saf'], rec: ['rec'] },
   order: {   // スマホで縦に積む順

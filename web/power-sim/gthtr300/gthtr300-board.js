@@ -3,6 +3,7 @@ PPBoard4.init({
   wrap: ['mainTab', 'nisTab', 'priTab', 'tbTab', 'recTab', 'sysTab'],
   views: '#views', id: function (v) { return v + 'Tab'; }, alias: {},
   top: { main: ['12-01'], nis: ['13-82', '63-12'], pri: ['22-41', '34-31', '22-31', '52-31', '54-21', '25-21'] },   // 警報窓: 盤の一番上に 1 か所だけ
+  topIn: { nis: 'main' },   // 枚数の少ない警報窓は、主操作盤の警報窓にまとめる
   cells: ['#views .panel>div:not([class])', '#views .panel div:not([class]):has(>.lab+.dig)', '#views .fz', '#views .kvc', '#views .kv2col', '#views .kv4'],
   src: { main: ['main', 'tb', 'pri'], nis: ['nis', 'pri', 'tb', 'main'], pri: ['pri', 'tb', 'main'], rec: ['rec'] },
   order: {   // スマホで縦に積む順
