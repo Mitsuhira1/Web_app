@@ -922,3 +922,6 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 .play-screen.mp-v .boardwrap.k-cards .tw.hanat .pinfo.hinfo{right:auto;left:50%;bottom:25%}
 @media (max-height:382px){.mp-h .mp-gin{--tw:76px}}
 .mp .bs-plate{font-size:calc(12px/var(--ns,1));line-height:1}
+.mp-h .tw.pk .mybet{display:none} /* 横持ちは自分の名札に賭けた額が出ているので、チップは出さない(ボタンの下に入っていた) */
+@media (max-height:700px){.mp-v .tw.pk .mybet{bottom:9px}.mp-v.mpg-holdem .tw.pk .pot small{display:none}}
+@media (max-width:380px){.mp-v .mp-pl:not(.self) .nm:has(.dlr){font-size:12.5px;letter-spacing:-.02em;text-overflow:clip}.mp-v .mp-pl:not(.self):has(.dlr) .num{font-size:14px}}

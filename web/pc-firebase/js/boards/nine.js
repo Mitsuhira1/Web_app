@@ -695,7 +695,6 @@ function t63Scene(A, b, o) {
     html += at(x, y + G.nm, `<div class="cy3-name t63-name${o.turn === s ? ' turn' : ''}" data-public-seat="${s}" style="max-width:${G.nw}px">${esc(A.name(s))}</div>`);
     if (t) html += at(x, y, t63Card(G, t.card, t.card ? `data-c="${t.card}" data-piece="t6-card-${t.card}" data-in="${s}"` : `data-piece="t6-back-${s}" data-in="${s}"`));
   });
-  const ask = isMob() && o.live && o.pick; // スマホは横の案内の文が無いので、この時は使わない手札の上に出す
   if (o.turn >= 0) for (let r = 0; r < 4; r++) { // 引き取る列を選ぶ
     const bar = `<span class="t63-pick" data-row="${r}" style="width:${w * 5 + (G.row(0, 1)[0] - G.row(0, 0)[0] - w) * 4 + 8}px;height:${h + 8}px"></span>`;
     html += at(...G.row(r, 2), o.live && o.pick ? moveBtn(A, r, bar, `${r + 1} 列目を引き取る`, 't63-rowbtn') : bar);
@@ -706,7 +705,6 @@ function t63Scene(A, b, o) {
     const card = t63Card(G, c, `data-piece="t6-card-${c}"`);
     html += at(x, y, o.live && b.phase === 'choose' ? moveBtn(A, c, card, `${c} を出す`, 't63-handbtn') : card);
   });
-  if (ask) html += at(G.mob ? 280 : 450, G.mob ? 753 : 507, '<div class="t63-ask">引き取る列を選んでください</div>');
   return html;
 }
 // 前の盤から、めくった札が小さい順に置かれていく途中を組み立てる。つじつまが合わない時(途中の手を見ていない時)は null

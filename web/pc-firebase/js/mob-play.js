@@ -136,7 +136,7 @@
   // 見ただけでは分からない案内だけを、自分の札の中に短く出す(「あなたの番です」などは、札の色で分かるので出さない)
   function note(t) {
     noteText = t || '';
-    const show = /考えています|の番です|選んで(ください)?$|選んでください|置いてください$|振ってください$|つなぎます$|引いてください$|受ける駒を選ぶか|入れ替えられます$|組を作ってください$|ダウトしてください$|^終了$|スピン中/.test(noteText) ? '' : noteText;
+    const show = /考えています|の番です|選んで(ください)?$|選んでください|置いてください$|振ってください$|つなぎます$|引いてください$|受ける駒を選ぶか|入れ替えられます$|組を作ってください$|ダウトしてください$|^終了$|スピン中/.test(noteText) && !/^引き取る列/.test(noteText) ? '' : noteText;
     const me = q('.mp-pl.self'); if (!me || !auto()) return;
     let e = me.querySelector('.mp-note'); if (!show) { if (e) e.remove(); return; }
     if (!e) { e = document.createElement('em'); e.className = 'mp-note'; me.querySelector('.mp-clk').before(e); }

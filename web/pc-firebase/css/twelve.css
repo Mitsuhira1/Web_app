@@ -209,7 +209,6 @@
 .t63-pick{display:block;border-radius:8px}
 .t63-rowbtn .t63-pick{box-shadow:0 0 0 3px #F3EAD6}
 .t63-rowbtn:hover .t63-pick{box-shadow:0 0 0 5px #F3EAD6;background:#F3EAD62E}
-.t63-ask{font-size:max(17px,var(--f12,17px));font-weight:700;color:#33281F;background:#F3EAD6;padding:9px 16px 10px;border-radius:4px;box-shadow:0 0 0 1.5px #33281F,0 2px 5px #0006}
 .nine-scene .t63-lossat{z-index:8}
 .t63-loss{font:400 27px/1 "Bevan",serif;color:#A93F2C;background:#F3EAD6;padding:5px 9px 6px;border-radius:3px;box-shadow:0 0 0 1.5px #A93F2C,0 2px 3px #0005}
 .t63-log{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;gap:7px 10px;align-items:baseline;font-size:14px}
