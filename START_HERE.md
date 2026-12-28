@@ -51,6 +51,7 @@
 | 絵(アイコン・スタンプ・駒・札) | `js/art.js`(メニューのアイコンは画像 `assets/game-icons/`。絵を変えたら `node tools/build_game_icons.cjs`)。フェルトの地模様・マンカラの木枠は画像 `assets/tex/`(`node tools/build_textures.cjs`)、麻雀の牌は `assets/mj/`(`node tools/build_mahjong_tiles.cjs`) |
 | 効果音 / BGM / ゲームパッド | `js/sfx.js` / `js/bgm.js` / `js/gamepad.js` |
 | オフラインの保存(ファイルを足した時) | `sw.js` の `FILES` とキャッシュ名 |
+| 読み込みの速さ(`<script>` は必ず `defer`・一覧 `js/catalog.js`・書体の `-Core`) | README4AI 5 章 2026-12-28「軽量化」。道具は `tools/build_catalog.mjs`・`build_split_fonts.py`・`build_hashes.cjs` |
 
 **ゲームと、描き方のファイル**
 | ファイル(`js/`) | ゲーム |

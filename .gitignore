@@ -6,3 +6,4 @@ node_modules/
 
 # ユーザーに画像・動画を送るための作業用のフォルダ(リポジトリには入れない)
 .preview/
+web/pc-firebase/hashes.json

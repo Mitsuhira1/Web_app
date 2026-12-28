@@ -303,12 +303,15 @@ const bunyoGame = (() => {
 
   /* 画面が出ている間、盤を描き続ける */
   const boards = new Set();
-  let lastFrame = performance.now();
-  (function loop(now){ const dt=Math.min(.05,(now-lastFrame)/1000); lastFrame=now; for (const b of boards) b.frameTick(dt); requestAnimationFrame(loop); })(performance.now());
+  let lastFrame = 0, looping = false;
+  /* 盤がある間だけ回す(前はメニューやほかのゲームの間も、毎フレーム回っていた) */
+  const loop = now => { if (!boards.size) { looping=false; return; }
+    const dt=Math.min(.05,Math.max(0,now-lastFrame)/1000); lastFrame=now; for (const b of boards) b.frameTick(dt); requestAnimationFrame(loop); };
+  const startLoop = () => { if (looping) return; looping=true; lastFrame=performance.now(); requestAnimationFrame(loop); };
 
   const game = {
     id:'bunyo', name:'ぶにょぶにょ', W, H, interval:700,
-    createBoard(o) { const b=new Board({...o, cpu:o.cpuLevel?cpuDriver(o.cpuLevel):null}); boards.add(b); return b; },
+    createBoard(o) { const b=new Board({...o, cpu:o.cpuLevel?cpuDriver(o.cpuLevel):null}); boards.add(b); startLoop(); return b; },
     releaseBoards() { for (const b of boards) b.stop(); boards.clear(); },
     boardSvg, nextHtml, decodeNext,
     keys: {ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rotate',x:'rotate',X:'rotate',z:'rotateL',Z:'rotateL',Control:'rotateL',' ':'drop'},

@@ -170,6 +170,7 @@ function createTable(key){
   }
   async function recoverColours(expected,A,expectedBoard){
     const history=A.isOnline ? mainCore.onlineMovesFrom(A.handle,0) : await A.call('onlineMovesFrom',A.handle,0);
+    await coreReady;
     if(table?.key!==key || move!==expected || board!==expectedBoard || !history)return;
     const restored=restoreLayout(mainCore,expectedBoard,history.split(',').map(Number));
     if(restored){
