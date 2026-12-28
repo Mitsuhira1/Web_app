@@ -353,7 +353,7 @@
     this.Xe += (Y_XE * this.n + L_I * this.I - L_XE * this.Xe - SIG_PHI * this.n * this.Xe) * h;
     var dec = 0; for (i = 0; i < 5; i++) { var g = DECAY_GROUPS[i]; this.decay[i] += (g.frac * this.n - this.decay[i]) * g.lambda * h; dec += this.decay[i]; }
     this.decayFrac = dec;
-    var P = d.thermalMW * (this.n * (1 - DECAY_SUM) + dec); this.thermalMW = P;
+    var P = d.thermalMW * (this.n * (1 - DECAY_SUM) + dec);
     // --- 1 次系 (主ループ隔離弁 gzz1..4・ГЦН 締切保護・RHR 低圧過圧保護)
     if (!this.gcnBroken) this.gcnBroken = [false, false, false, false];
     var flow = 0, nOn = 0;
@@ -387,6 +387,7 @@
     var cp = 5.7, mdot = this.flowFrac * d.flow;                                         // 15.7 MPa 310 ℃ 付近 kJ/kgK
     var G = d.thermalMW / 620;
     var qFC = G * (this.tFuel - this.tCool);
+    this.thermalMW = qFC;                                    // 盤の熱出力 = 燃料から冷却材へ移る熱。中性子の出力より燃料の熱容量の分 (数秒) 遅れる
     this.tFuel += (P - qFC) / 18 * h;                                                    // UO2 約 87 t (時定数 ≈ 3.5 s)
     var Ccore = 25e3 * cp / 1e3;
     this.tCool += (qFC - mdot * cp * (this.tCool - this.tIn) * 2 / 1e3) / Ccore * h;
@@ -553,7 +554,7 @@
     }
     // --- タービン発電機
     this.gv += clamp(this.gvTarget - this.gv, -0.4 * h, 0.03 * h);
-    var Pmech = gvFlow * 1206 / d.steamFlowRated, R = d.rpmRated;
+    var Pmech = gvFlow * 1206 / d.steamFlowRated * clamp(1 - 0.008 * (94 - this.vacuum), 0.5, 1), R = d.rpmRated;
     if (this.brk) {
       this.rpm = R; this.elec = Math.max(0, Pmech);
       if (!this.tgTripped) {
@@ -583,7 +584,7 @@
       var cwEff = (ax ? (ax.cwN == null ? 4 : ax.cwN) / 4 : 1) * cwF;
       vT = ax ? clamp(97.2 - clamp(this.condFlow / d.steamFlowRated, 0, 1.3) * 2.2 / Math.max(cwEff, 0.35), 72, 97.5) - ax.airKPa : 96 * clamp(cwF * 1.1, 0.5, 1);
     }
-    this.vacuum = clamp(this.vacuum + (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 12 : (vT < this.vacuum && ax && ax.airKPa > 20 ? 15 : 60))), 0, 98);
+    this.vacuum = clamp(this.vacuum + (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 120 : (vT < this.vacuum && ax && ax.airKPa > 20 ? 15 : 60))), 0, 98);
     if (ax) {
       if (ax.daLevel < 0.3 && this.feedPumps > 0) { this.feedPumps = 0; this._event('FW_TRIP', '給水ポンプ 停止 (脱気器 水位 低)'); }
       if (!ax.oilOk && this.rpm > 300 && !this.tgTripped) this.tgTrip('潤滑油圧 低');

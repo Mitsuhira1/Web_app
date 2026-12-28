@@ -51,11 +51,12 @@
 | 絵(アイコン・スタンプ・駒・札) | `js/art.js`(メニューのアイコンは画像 `assets/game-icons/`。絵を変えたら `node tools/build_game_icons.cjs`)。フェルトの地模様・マンカラの木枠は画像 `assets/tex/`(`node tools/build_textures.cjs`)、麻雀の牌は `assets/mj/`(`node tools/build_mahjong_tiles.cjs`) |
 | 効果音 / BGM / ゲームパッド | `js/sfx.js` / `js/bgm.js` / `js/gamepad.js` |
 | オフラインの保存(ファイルを足した時) | `sw.js` の `FILES` とキャッシュ名 |
+| 読み込みの速さ(`<script>` は必ず `defer`・一覧 `js/catalog.js`・書体の `-Core`) | README4AI 5 章 2026-12-28「軽量化」。道具は `tools/build_catalog.mjs`・`build_split_fonts.py`・`build_hashes.cjs` |
 
 **ゲームと、描き方のファイル**
 | ファイル(`js/`) | ゲーム |
 |---|---|
-| `boards/board-art.js`・`css/board3d.css`(絵は `assets/board/`、作る道具は `tools/build_board_art.cjs`) | 立体の盤・駒の置き場所の計算と見た目(将棋・チェス・碁・コネクトフォーなど 13 ゲーム) |
+| `boards/board-art.js`・`css/board3d.css`(絵は `assets/board/`、作る道具は `tools/build_board_art.cjs`) | 前もって描いた盤・駒の絵の置き場所の計算と見た目(コネクトフォー・ヘックス・ウサギと猟犬など。将棋・チェス・碁などでは、立体の盤が使えない時の盤と、スマホの将棋の持ち駒) |
 | `boards/basic.js` | 将棋・5五将棋・リバーシ・コネクトフォー |
 | `boards/fix.js` | ヘックス・ドット&ボックス・ウサギと猟犬・ヒット&ブロー・ヨット |
 | `boards/fix2.js` | 五目ならべ・碁・ナインメンズモリス・チェッカー・チェス・チャイニーズチェッカー・バックギャモン・ルドー |
@@ -63,7 +64,8 @@
 | `boards/extra.js` / `boards/life.js` | 麻雀・スピード・ソリティア / 人生すごろく |
 | `boards/twelve.js`(規則は `core/games/<id>.mjs`) | 戦争・たこ焼き・ぶたのしっぽ・ババ抜き・ハーツ・ジンラミー・ハゲタカ・ごいた・クアルト・ガイスター・ラミィキューブ・ペグ・ソリティア |
 | `boards/mancala.mjs`・`boards/mancala-motion.mjs` | マンカラの木製盤・ガラス石・石配り。画像は `assets/mancala/` |
-| `boards/quarto-ui.js`・`boards/quarto-scene.mjs` | クアルトの操作と3D描画。承認済み見本は `docs/mockups/quarto/20261203-3d/` |
+| `boards/table3d.mjs`(描く道具・カメラ・動き・影)・`boards/t3-ui.js`(つなぎ)・`boards/t3-parts.mjs`(畳・碁笥・石・サイコロなど)・`boards/t3-shogi.mjs`・`t3-chess.mjs`(チェッカーも)・`t3-stones.mjs`(リバーシ・碁・五目・モリス)・`t3-backgammon.mjs`・`t3-quarto.mjs`。素材は `assets/table3d/`、作る道具は `tools/table3d/` | **立体の盤 9 種**(three.js。画面でその場で描く)。WebGL が使えない時・`?no3d` を付けた時は、下の表の平らな盤で描く。盤を直す時は両方を見る |
+| `boards/fly.js`(`FLY`) | 駒・札を取る/集める/飛ばす動きの共通部品(平らな盤・カード) |
 | `boards/nine.js`(規則は `core/games/<id>.mjs`、状態・カーソル・音は twelve.js 経由で委譲) | コヨーテ・スカル・ライアーズダイス・インカの黄金・6ニムト・ブロックス・コリドール・バトルシップ・チンチロリン |
 | `boards/roulette.js`(＋ `roulette-motion.mjs`・`core/games/roulette.mjs`) | ルーレット |
 | `slide.js` / `bunyo.js` / `pakuris.js` / `mines.js`・`mine-versus.js`・`mine-noguess.js` / `poet-cards.js` / `wolf.js` | スライドパズル / ぶにょぶにょ / パクリス / マインスイーパー / 坊主めくり / 人狼 |
@@ -71,6 +73,8 @@
 | `munage.js`・`munage-art.js`・`munage-scene.js`・`munage-audio.js`(＋ `css/munage*.css`。見本は `docs/mockups/munage/`) | 胸毛絶体絶命(盤/規則/CPU・人物・人間大砲・音の順) |
 
 (`ORDER` は `js/app.js` 34 行目。ゲームを足したらここと上の表を直す)
+
+**発電所シミュレータの Windows アプリ版**(`windows/power-sim/`): `web/power-sim/` をそのまま読む Electron の入れ物。中身を直すのはブラウザ版の方。作り方は `windows/power-sim/README.md`。
 
 **鉄道の運転指令シミュレータ**(`web/rail-sim/`。2026-12-24〜): `web/rail-sim/README.md` だけを読めば直せる。列車の絵・3D は作らない。パソコン専用(スマホは考えない)。公開: https://mitsuhira1.github.io/Web_app/rail-sim/
 

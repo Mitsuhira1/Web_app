@@ -967,7 +967,7 @@
     } else if (cwRun > 0.05 && !vpEffective) {
       vacTarget = Math.max(0, cd.vac - 0.04 * h); // 真空ポンプ停止で緩やかに低下
     }
-    cd.vac = clamp(relax(cd.vac, vacTarget, h, cd.vbOpen || this.broken.disk ? 8 : (vpEffective ? 45 : 150)), 0, 98.5);
+    cd.vac = clamp(relax(cd.vac, vacTarget, h, this.broken.disk ? 8 : cd.vbOpen ? 120 : (vpEffective ? 45 : 150)), 0, 98.5);
     if (cd.vac < 60 && tb.rpm > 300 && !sim.turbineTripped && !this._byp('vactrip')) {
       this._msg('タービントリップ: 復水器真空低 (<60 kPa)');
       sim.tripTurbine();

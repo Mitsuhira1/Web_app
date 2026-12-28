@@ -24,7 +24,14 @@ const callT = async (fn, ...args) => {
 };
 const callW = async (fn, ...args) => (await callT(fn, ...args)).r;
 let mainCore = null; // 通信対戦の部屋は画面と同じスレッドで動かす
-const coreReady = import('../core/asobi-pc-core.mjs').then((m) => (mainCore = m));
+// 開いた直後は別スレッドの規則だけで足りるので、画面側の読み込み(1.7MB)は、要る時(await coreReady)か、画面が出て落ち着いてから(2026-12-28 軽量化)
+let coreLoad = null;
+const coreReady = { then: (ok, ng) => (coreLoad || (coreLoad = import('../core/asobi-pc-core.mjs').then((m) => { mainCore = m; }, (e) => { coreLoad = null; throw e; }))).then(() => ok && ok(mainCore), ng) };
+// 画面が出て手が空いてから行う準備(書体の先読み・通信の用意など)。開く時の読み込みと取り合わない
+const whenIdle = (fn, ms) => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => fn(), { timeout: 2000 }) : fn()), ms);
+// ルールの文(330KB)は、開いた時に読む(手が空いた時に先に読んでおく)
+let ruleStepsLoad = null;
+const loadRuleSteps = () => ruleStepsLoad || (ruleStepsLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rules-steps.js'; s.onload = () => ok(); s.onerror = () => { ruleStepsLoad = null; s.remove(); ok(); }; document.head.appendChild(s); }));
 let online = false;
 // 通信対戦の対局は画面と同じスレッド(mainCore)にあるので、対局の番号を使う関数はここに入れる(人生すごろくの盤の地図 lifeBoardJson が無く、通信対戦で盤が出なかった 2026-12-02)
 const ONLINE_FNS = new Set(['viewJson', 'matchRecord', 'isConcurrent', 'cpuSeats', 'cpuChooseSeat', 'lifeBoardJson']);
@@ -1966,6 +1973,7 @@ async function fillRules() {
     ? ((S.screen === 'play' && cur?.id === 'solitaire' ? view?.board?.variant : S.screen === 'setup' && S.setup.id === 'solitaire' ? cfg('solitaire').opts.variant : null) === 'spider' ? 'spider' : 'solitaire')
     : id === 'mine' ? ((S.screen === 'extraPlay' && S.sel === 'mineVersus') || (S.screen === 'mineSetup' && store.get('minePlayType', 'coop') === 'versus') || (S.screen === 'menu' && S.sel === 'mineVersus') ? 'mineVersus' : 'mine') : null;
   const vkey = tabs ? ((S.ruleVar || {})[id] || ctxVar || tabs[0][0]) : id;
+  if (!window.RULE_STEPS) { await loadRuleSteps(); if (!b.isConnected || S.rulesId !== id) return; }
   const vs = window.RULE_STEPS && window.RULE_STEPS[vkey];
   if (vs) return fillRuleSteps(b, vs, tabs && `<div class="seg rs-tabs">${tabs.map(([k, n]) => `<button type="button" data-rvar="${k}" aria-pressed="${k === vkey}">${n}</button>`).join('')}</div>`, id);
   const secs = EXTRA_GAME_RULES[id] || JSON.parse(await callW('rulesJson', id));
@@ -2007,7 +2015,8 @@ async function fillList() {
 
 // ---------------------------------------------------------------- 画面を描く
 let lastScreen = null, lastScreenFocus = null;
-try { ['Kaisei Tokumin', 'Shippori Mincho B1', 'Cinzel', 'Zen Antique', 'Dela Gothic One', 'Yuji Boku', 'Zen Maru Gothic'].forEach((f) => document.fonts.load(`900 40px "${f}"`, 'あ王手A')); } catch (e) {}
+// カットインなどの書体を先に読む。画面が出てから、1 つずつ(前は開いた瞬間に全部を読み、最初の表示と取り合っていた)
+const warmFonts = async () => { for (const f of ['Yuji Boku', 'Zen Maru Gothic', 'Kaisei Tokumin', 'Dela Gothic One', 'Zen Antique', 'Cinzel', 'Shippori Mincho B1']) try { await document.fonts.load(`900 40px "${f}"`, 'あ王手A'); } catch (e) {} };
 let lastModal = null, mpKey = '';
 // 自作のプルダウン(角の丸い選択肢)。開いている項目の名前
 let ddOpen = null;
@@ -2141,17 +2150,13 @@ function openLocalSetup(id, clickCount) {
 function startGame() {
   if (S.setup.online) return onlineChooseAndStart();
   store.fresh();
-  const id = S.setup.id, all = store.get('saved', []).filter((x) => x.moves > 0 && gInfo(x.id));
-  const old = all.find((x) => x.id === id);
-  const evict = !old && all.length >= SAVE_MAX ? all[all.length - 1] : null;
-  if (!old && !evict) return startMatch(null);
-  const nm = (x) => `${esc(gInfo(x.id).name)}(${x.moves}手目)`;
+  const old = store.get('saved', []).find((x) => x.id === S.setup.id && x.moves > 0 && gInfo(x.id));
+  // 途中の対局が SAVE_MAX 件ある時も、確認は出さない(2026-12-28 ユーザーの指示)。1 手指した時に、いちばん古い続きが消える
+  if (!old) return startMatch(null);
   setTimeout(focusPrimary, 0);
-  openSheet(old
-    ? `<h2>途中の対局があります</h2><p>新しく始めて 1 手指すと、${nm(old)}の続きは消えます。</p><div class="btns" style="flex-wrap:wrap"><button class="btn" data-sheetback>キャンセル</button><button class="btn" id="ngResume">続きから</button><button class="btn gold" id="ngNew">新しく始める</button></div>`
-    : `<h2>途中の対局は ${SAVE_MAX} 件まで</h2><p>新しく始めて 1 手指すと、いちばん古い${nm(evict)}の続きが消えます。</p><div class="btns"><button class="btn" data-sheetback>キャンセル</button><button class="btn gold" id="ngNew">新しく始める</button></div>`);
+  openSheet(`<h2>途中の対局があります</h2><p>新しく始めて 1 手指すと、${esc(gInfo(old.id).name)}(${old.moves}手目)の続きは消えます。</p><div class="btns" style="flex-wrap:wrap"><button class="btn" data-sheetback>キャンセル</button><button class="btn" id="ngResume">続きから</button><button class="btn gold" id="ngNew">新しく始める</button></div>`);
   $('#ngNew').onclick = () => { closeSheet(); startMatch(null); };
-  const r = $('#ngResume'); if (r) r.onclick = () => { closeSheet(); resume(old); };
+  $('#ngResume').onclick = () => { closeSheet(); resume(old); };
 }
 app.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -2810,7 +2815,11 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     if (window.history && history.state && history.state.asobiGuard) {
       try { history.replaceState(null, ''); } catch (e) {}
     }
-    const [catalog] = await Promise.all([callW('catalogJson'), window.rouletteReady]);
+    // 一覧は、前もって書き出した js/catalog.js でメニューをすぐ出す。規則の側が読めたら比べて、違えばそちらに差し替える
+    const real = callW('catalogJson'), quick = window.__CATALOG;
+    if (quick) real.then((r) => { if (r === quick) return; const now = JSON.parse(r), ids = new Set(JSON.parse(quick).map((g) => g.id)); CAT = now.concat(CAT.filter((g) => !ids.has(g.id))); if (/^(menu|records)$/.test(S.screen) && !S.modal && !$('#sheetwrap')) render(); },
+      (e) => { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; });
+    const [catalog] = await Promise.all([quick || real, window.rouletteReady]);
     CAT = JSON.parse(catalog);
     document.title = APP_NAME;
     CAT.push({id:'slide',name:'スライドパズル',intro:'1枚の絵をそろえよう。',players:'1〜6人',category:'BOARD',options:[]});
@@ -2831,6 +2840,7 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
       if (room && typeof tryRejoinRoom === 'function') tryRejoinRoom();
       else if (playId) { const s = store.get('saved', []).find((x) => x.id === playId); if (s) resume(s); }
     }
+    whenIdle(warmFonts, 100); whenIdle(loadRuleSteps, 2500);
     sfx.init();
     // 起動してすぐ BGM を流す(exe はクリックを待たずに鳴る。ブラウザでは最初のクリックで鳴り始める)
     try { bgCtx(true); } catch (e) {}

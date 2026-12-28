@@ -44,7 +44,7 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok   " : "NG   ") + m); if 
   };
   const lang = async l => {
     const p = await open("gthtr300/?ic=rated", l), left = [];
-    for (const v of ["main", "nis", "pri", "tb", "rec", "sys"]) {
+    for (const v of await p.evaluate(() => [...document.querySelectorAll("#tabs [data-view]")].map(e => e.dataset.view))) {
       if (v === "nis") await p.evaluate(() => { const s = gthtrSim(); s.scramTrip("手動"); s.rssTrip(); s.setScs(true); });
       await p.evaluate(v => document.querySelector(`#tabs [data-view="${v}"]`).click(), v); await p.waitForTimeout(350);
       left.push(...await p.evaluate(() => { const o = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, e = n.parentElement; if (!/SCRIPT|STYLE/.test(e.tagName) && !e.closest("[data-nolang],.langbtn") && e.getClientRects().length && /[ぁ-んァ-ヶ一-龠]/.test(n.nodeValue)) o.push(n.nodeValue.trim()); } return o; }));

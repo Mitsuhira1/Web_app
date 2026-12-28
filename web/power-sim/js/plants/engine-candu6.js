@@ -390,7 +390,6 @@
     this.decayFrac = dec;
     var Ptot = d.thermalMW / 0.95 * (this.n * (1 - DECAY_SUM) + dec);   // 炉全体 (≈ 5% は減速材へ)
     var Pfuel = Ptot * 0.95, Pmod = Ptot * 0.05;
-    this.thermalMW = Pfuel;
     // --- 1 次系 (HTP 1..4 吸込・吐出弁連動・キャビ/締切保護)
     if (!this.htpBroken) this.htpBroken = [false, false, false, false];
     var flow = 0;
@@ -424,6 +423,7 @@
     var mdot = this.flowFrac * d.htFlow, cp = 5.4;           // 重水 10 MPa 290 ℃ 付近 kJ/kgK (推定)
     var G = d.thermalMW / 450;                               // 燃料→冷却材 [MW/K]
     var qFC = G * (this.tFuel - this.tCool);
+    this.thermalMW = qFC;                                    // 盤の熱出力 = 燃料から冷却材へ移る熱。中性子の出力より燃料の熱容量の分 (数秒) 遅れる
     this.tFuel += (Pfuel - qFC) / 7.5 * h;                   // 燃料 UO2 約 85 t × 0.3 kJ/kgK → 時定数 ≈ 6 s
     var Ccool = 60e3 * cp / 1e3;                              // チャネル内の重水 ~60 t 相当 (推定)
     var tsatHT = tsat(this.htP);
@@ -521,6 +521,9 @@
       this.fwIsoF[i] = go(this.fwIsoF[i], this.fwIso[i] ? 0 : 1, 6, 6, h);   // 給水遮断弁 約 6 秒
       var ff = this.fwIsoF[i] * feedCap * this.feedValve[i] * d.steamFlowRated / 4 * fivF;
       var gen = this.qSg[i] * 1e3 / (hfg + (tsatS - this.feedT) * 4.6);
+      // 蒸気の量は、SG の水と管の熱容量の分だけ遅れて変わる (時定数 15 秒。出力 50 % 未満では蒸気の量に比例して短い: 推定)。前は炉の出力と一緒に数秒で落ちていた (2026-12-28)
+      if (!this.qGen) this.qGen = [null, null, null, null];
+      gen = this.qGen[i] = this.qGen[i] == null || gen <= 0 ? gen : this.qGen[i] + (gen - this.qGen[i]) * Math.min(1, h / (15 * clamp(this.qGen[i] * 8 / d.steamFlowRated, 0.05, 1)));
       steamGen += gen; this._ff = (this._ff || [0, 0, 0, 0]); this._ff[i] = ff;
       this.sgLevel[i] = clamp(this.sgLevel[i] + (ff - Math.max(0, gen)) / 9000 * h, -3, 2);   // SG 内の水 ~9 t/m (推定)
     }
@@ -536,7 +539,7 @@
     this._sv = svFlow > 0; this._svFlow = svFlow + csdvFlow + asdvFlow;
     this.drnFlow = PPV && PPV.drnFrac ? PPV.drnFrac(this, 'msDrn', d.steamP) * d.steamFlowRated : 0;   // 開いたドレン弁から抜ける蒸気 (戻らない)
     this.steamFlow = gvFlow + csdvFlow + asdvFlow + svFlow + this.drnFlow; this.condFlow = gvFlow + csdvFlow; this.csdvFlow = csdvFlow; this.asdvFlow = asdvFlow;
-    this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow) / 400 * h);   // 蒸気系 + SG 水の蓄熱 (推定)
+    this.steamP = Math.max(0.1, this.steamP + (steamGen - this.steamFlow) / 1500 * h);   // 蒸気系 + SG 水の蓄熱 (推定。SG の水 約 160 t の減圧沸騰なら数千 kg/MPa。前は 400 で、弁が閉じると 0.1 秒で 0.2 MPa 動いた)
     this.steamT = tsat(this.steamP);
     if (PPV && PPV.stepWarm) {
       var msMain = this.pvPos ? (this.pvPos('msiv1') + this.pvPos('msiv2') + this.pvPos('msiv3') + this.pvPos('msiv4')) / 4 : 1;
@@ -583,7 +586,7 @@
       var wf = (cw < 1 ? Math.max(0.05, 0.55 * cw) : cw < 2 ? 0.55 + 0.45 * (cw - 1) : 1 + 0.3 * (cw - 2)) * clamp(cwF, 0.2, 1), rise = 10 * this.condFlow / d.steamFlowRated / wf, ntu = 1.1 * Math.pow(wf, -0.4);
       vT = Math.max(0, 101.3 - Math.min(101.3, psat(18 + rise / (1 - Math.exp(-ntu)) + 273.15) * 1e3 + this.condAir));
     }
-    this.vacuum += (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 12 : (cw > 0 && this.condAir > 0.5 ? 10 : 60))); this.condP = 101.3 - this.vacuum;
+    this.vacuum += (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 120 : (cw > 0 && this.condAir > 0.5 ? 10 : 60))); this.condP = 101.3 - this.vacuum;
     if (this.vacuum < 60 && !this.tgTripped) this.tgTrip('真空 低');
     this._protect(h);
   };

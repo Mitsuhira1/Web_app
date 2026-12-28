@@ -3,19 +3,19 @@
 /* 字(すべて同梱。SIL Open Font License 1.1) */
 @font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(../fonts/ZenMaruGothic-Medium.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(../fonts/ZenMaruGothic-Bold.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(../fonts/ZenMaruGothic-Black.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(../fonts/ZenMaruGothic-Black.woff2) format("woff2");font-display:swap;unicode-range:U+3400-9FFF,U+F900-FAFF}
 @font-face{font-family:"Yuji Boku";src:url(../fonts/YujiBoku-Koma.woff2) format("woff2");font-display:block}
-@font-face{font-family:"Kaisei Tokumin";font-weight:800;src:url(../fonts/KaiseiTokumin-ExtraBold.woff2) format("woff2")}
-@font-face{font-family:"Shippori Mincho B1";font-weight:800;src:url(../fonts/ShipporiMinchoB1-ExtraBold.woff2) format("woff2")}
+@font-face{font-family:"Kaisei Tokumin";font-weight:800;src:url(../fonts/KaiseiTokumin-ExtraBold.woff2) format("woff2");unicode-range:U+3400-9FFF,U+F900-FAFF}
+@font-face{font-family:"Shippori Mincho B1";font-weight:800;src:url(../fonts/ShipporiMinchoB1-ExtraBold.woff2) format("woff2");unicode-range:U+3400-9FFF,U+F900-FAFF}
 @font-face{font-family:"Cinzel";font-weight:700;src:url(../fonts/Cinzel.woff2) format("woff2")}
-@font-face{font-family:"Dela Gothic One";src:url(../fonts/DelaGothicOne.woff2) format("woff2")}
+@font-face{font-family:"Dela Gothic One";src:url(../fonts/DelaGothicOne.woff2) format("woff2");unicode-range:U+3400-9FFF,U+F900-FAFF}
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:500;src:url(../fonts/ZenKakuGothicNew-Medium.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Zen Kaku Gothic New";font-weight:700;src:url(../fonts/ZenKakuGothicNew-Bold.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../fonts/BarlowCondensed-SemiBold.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(../fonts/BarlowCondensed-Bold.woff2) format("woff2");font-display:swap}
 /* コヨーテの札の数字(数字と ×?MAX だけ) */
 @font-face{font-family:"Bevan";src:url(../fonts/Bevan-Num.woff2) format("woff2")}
-@font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique.woff2) format("woff2")}
+@font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique.woff2) format("woff2");unicode-range:U+3400-9FFF,U+F900-FAFF}
 /* Zen Antique に無い字(百人一首の札で使う 6 字)だけを足す */
 @font-face{font-family:"Zen Antique";src:url(../fonts/ZenAntique-Extra.woff2) format("woff2");unicode-range:U+7BC1,U+8EAC,U+5C91,U+66B9,U+6BB7,U+6763}
 /* 並べ方: 左に細い柱(タブと人数)、中央に広い棚か盤、右に側板。机の上の実物(生成り・くるみ・フェルト・金) */
@@ -1335,8 +1335,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 .ltile .lstop{color:#C9281C;font-size:19px;font-weight:900;line-height:1.1}
 .ltile .ljob{font-size:17px;font-weight:900;line-height:1.1}
 .ltile .lsal{background:#17663A;color:#fff;font-size:11px;font-weight:900;border-radius:99px;padding:0 8px}
-.lpawn .halo{animation:lhalo 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes lhalo{0%,100%{opacity:.75;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
+/* なめらかさは見た目で変わらない細かさの段(1 秒に約 20 回)にして、毎フレーム絵全体を描き直さない(2026-12-28 軽量化) */
+.lpawn .halo{animation:lhalo 1.2s step-end infinite;transform-box:fill-box;transform-origin:center}
+@keyframes lhalo{0%{opacity:0.751;transform:scale(0.901)}4.167%{opacity:0.758;transform:scale(0.907)}8.333%{opacity:0.772;transform:scale(0.92)}12.5%{opacity:0.794;transform:scale(0.939)}16.667%{opacity:0.823;transform:scale(0.964)}20.833%{opacity:0.857;transform:scale(0.994)}25%{opacity:0.893;transform:scale(1.026)}29.167%{opacity:0.927;transform:scale(1.056)}33.333%{opacity:0.956;transform:scale(1.081)}37.5%{opacity:0.978;transform:scale(1.1)}41.667%{opacity:0.992;transform:scale(1.113)}45.833%{opacity:0.999;transform:scale(1.119)}50%{opacity:0.999;transform:scale(1.119)}54.167%{opacity:0.992;transform:scale(1.113)}58.333%{opacity:0.978;transform:scale(1.1)}62.5%{opacity:0.956;transform:scale(1.081)}66.667%{opacity:0.927;transform:scale(1.056)}70.833%{opacity:0.893;transform:scale(1.026)}75%{opacity:0.857;transform:scale(0.994)}79.167%{opacity:0.823;transform:scale(0.964)}83.333%{opacity:0.794;transform:scale(0.939)}87.5%{opacity:0.772;transform:scale(0.92)}91.667%{opacity:0.758;transform:scale(0.907)}95.833%{opacity:0.751;transform:scale(0.901)}100%{opacity:0.751;transform:scale(0.901)}}
 .lpawn.turn>path:first-of-type{filter:drop-shadow(0 0 6px #FFD94F)}
 /* 止まったマス・選ぶカード: 盤の真ん中に大きく */
 .lcard,.lstopcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,86%);background:#FFF8DC;border:5px solid #4A3520;border-radius:18px;color:#2B1D10;box-shadow:0 18px 40px rgba(0,0,0,.5);overflow:hidden;z-index:4}

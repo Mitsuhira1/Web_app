@@ -1,5 +1,9 @@
 // Web 版(アプリとしてインストール)だけで使う。exe・動く見本には入らない(tools/sync_pc.py が足す)
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
+// オフライン用の保存(約 25MB)は、画面が出て落ち着いてから始める(前は開いた瞬間に始め、最初の表示と通信を取り合っていた)
+if ('serviceWorker' in navigator) {
+  const reg = () => setTimeout(() => navigator.serviceWorker.register('./sw.js', { scope: './' }).then((r) => r.update()).catch(() => {}), 4000);
+  if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
+}
 // 対局中・部屋にいる時に閉じようとしたら、ブラウザの確認を出す(自分で作った窓は出せない)
 addEventListener('beforeunload', (e) => {
   // 保存しないゲーム(マインスイーパー・スライドパズル・落ち物・坊主めくりなど)も、遊んでいる途中なら確かめる(QA NAV-01)

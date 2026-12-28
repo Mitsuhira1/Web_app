@@ -279,7 +279,7 @@
     var mCore = mT + mS; this.flowCore = mCore;
     // --- 炉心: 燃料 → 黒鉛 → ヘリウム (黒鉛の熱容量が大きい)
     var G = d.thermalMW / (this.tFuel0 - this.tGraph0);           // MW/K
-    var qFG = G * (this.tFuel - this.tGraph);
+    var qFG = G * (this.tFuel - this.tGraph); this.heatMW = qFG;   // 盤の熱出力 = 燃料から出る熱。中性子の出力より燃料の熱容量の分 (十数秒) 遅れる
     this.tFuel += (P - qFG) / 25 * h;                                // 燃料コンパクト (推定)
     // 黒鉛 → ヘリウム: 有効度-NTU (定格で出口 850 ℃ になる NTU, NTU ∝ 流量^-0.4: 推定)
     var ntu0 = -Math.log((this.tGraph0 - d.tOut) / (this.tGraph0 - d.tIn));
@@ -432,7 +432,7 @@
   Simulator.prototype.getState = function () {
     var r = this.rho, pc = function (x) { return (x || 0) / PCM; };
     return {
-      t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0, period: this.period, logRate: this.logRate || 0,
+      t: this.t, powerFrac: this.n, thermalMW: this.heatMW != null ? this.heatMW : this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0, period: this.period, logRate: this.logRate || 0,
       rhoPcm: { rods: pc(r.rods), xe: pc(r.xe), fuel: pc(r.fuel), mod: pc(r.mod), total: pc(r.total) }, xeRel: this.Xe / this.xeNorm, iRel: this.I / (Y_I / L_I),
       rodIn: this.rodIn, rodOut: this.rodOut, rodAuto: this.rodAuto, nDem: this.nDem, rodBlock: !!this.rodWithdrawBlock, rss: this.rss, rssTripped: this.rssTripped, scram: this.scram, scramReason: this.scramReason, tOutSet: this.tOutSet,
       tFuel: this.tFuel, tGraph: this.tGraph, tCoreIn: this.tCoreIn, tCoreOut: this.tCoreOut, flow: this.flow, flowCore: this.flowCore || 0, p: this.p,
@@ -455,7 +455,7 @@
       return null;
     };
     var gtSpec = {
-      heIso: { open: 30, close: 10, cold: 0, pwr: 'AC', label: '主 He 隔離弁' },
+      heIso: { open: 30, close: 30, cold: 0, pwr: 'AC', label: '主 He 隔離弁' },
       bypIso: { open: 15, close: 10, cold: 0, pwr: 'AC', label: 'バイパス隔離弁' },
       heChg: { open: 10, close: 6, cold: 0, pwr: 'IA', fail: 0, label: 'He 充填弁' },
       heDis: { open: 10, close: 6, cold: 0, pwr: 'IA', fail: 0, label: 'He 抜出弁' },

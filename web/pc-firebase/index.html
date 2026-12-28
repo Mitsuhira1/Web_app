@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="icons/icon-round-192.png">
 <link rel="stylesheet" href="css/fonts-extra.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/fonts-split.css">
 <link rel="stylesheet" href="css/twelve.css">
 <link rel="stylesheet" href="css/falling.css">
 <link rel="stylesheet" href="css/munage.css">
@@ -27,62 +28,63 @@
 <div class="app" id="app"></div>
 <div class="bgstrip" id="bgs" role="group" aria-label="BGM" hidden></div>
 <button class="toast" id="toast" hidden></button>
-<script src="js/boot.js"></script>
-<script src="js/state.js"></script>
-<script src="js/bg-timers.js"></script>
-<script src="js/modal-pause.js"></script>
-<script src="js/version.js"></script>
-<script src="js/art.js"></script>
-<script src="js/bgm.js"></script>
-<script src="js/sfx.js"></script>
-<script src="js/boards/board-art.js"></script>
-<script src="js/boards/games1.js"></script>
-<script src="js/boards/games2.js"></script>
-<script src="js/boards/basic.js"></script>
-<script src="js/boards/extra.js"></script>
-<script src="js/boards/cards.js"></script>
-<script src="js/boards/table.js"></script>
-<script src="js/boards/twelve.js"></script>
-<script src="js/boards/chinchiro-motion.js"></script>
-<script src="js/boards/chinchiro-table.js"></script>
-<script src="js/boards/coyote-cards.js"></script>
-<script src="js/boards/skull-cards.js"></script>
-<script src="js/boards/take6-cards.js"></script>
-<script src="js/boards/inca-tiles.js"></script>
-<script src="js/boards/fly.js"></script>
-<script src="js/boards/nine.js"></script>
+<!-- defer を外さない: 上の CSP があるとブラウザは先読みをしないので、付けないと 60 個を 1 つずつ順番に読み、開くのが数秒遅くなる。実行は書いた順。type="module" は、ほかが全部動いた後に動かす物なので最後に置く -->
+<script defer src="js/boot.js"></script>
+<script defer src="js/state.js"></script>
+<script defer src="js/bg-timers.js"></script>
+<script defer src="js/modal-pause.js"></script>
+<script defer src="js/version.js"></script>
+<script defer src="js/art.js"></script>
+<script defer src="js/bgm.js"></script>
+<script defer src="js/sfx.js"></script>
+<script defer src="js/boards/board-art.js"></script>
+<script defer src="js/boards/games1.js"></script>
+<script defer src="js/boards/games2.js"></script>
+<script defer src="js/boards/basic.js"></script>
+<script defer src="js/boards/extra.js"></script>
+<script defer src="js/boards/cards.js"></script>
+<script defer src="js/boards/table.js"></script>
+<script defer src="js/boards/twelve.js"></script>
+<script defer src="js/boards/chinchiro-motion.js"></script>
+<script defer src="js/boards/chinchiro-table.js"></script>
+<script defer src="js/boards/coyote-cards.js"></script>
+<script defer src="js/boards/skull-cards.js"></script>
+<script defer src="js/boards/take6-cards.js"></script>
+<script defer src="js/boards/inca-tiles.js"></script>
+<script defer src="js/boards/fly.js"></script>
+<script defer src="js/boards/nine.js"></script>
+<script defer src="js/boards/roulette.js"></script>
+<script defer src="js/boards/fix.js"></script>
+<script defer src="js/boards/fix2.js"></script>
+<script defer src="js/boards/life.js"></script>
+<script defer src="js/boards/t3-ui.js"></script>
+<script defer src="js/rules.js"></script>
+<script defer src="js/online.js"></script>
+<script defer src="js/board-match.js"></script>
+<script defer src="js/falling-fx.js"></script>
+<script defer src="js/falling-match.js"></script>
+<script defer src="js/poems.js"></script>
+<script defer src="js/poet-cards.js"></script>
+<script defer src="js/munage-art.js"></script>
+<script defer src="js/munage-oldsnd.js"></script>
+<script defer src="js/munage-scene.js"></script>
+<script defer src="js/munage.js"></script>
+<script defer src="js/slide.js"></script>
+<script defer src="js/bunyo.js"></script>
+<script defer src="js/pakuris.js"></script>
+<script defer src="js/mine-noguess.js"></script>
+<script defer src="js/mines.js"></script>
+<script defer src="js/mine-versus.js"></script>
+<script defer src="js/wolf.js"></script>
+<script defer src="js/icon-images.js"></script>
+<script defer src="js/mahjong-yaku.js"></script>
+<script defer src="js/mob-play.js"></script>
+<script defer src="js/catalog.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/padconfig.js"></script>
+<script defer src="js/gamepad.js"></script>
+<script defer src="pwa.js"></script>
 <script type="module" src="js/nine-core-loader.mjs"></script>
-<script src="js/boards/roulette.js"></script>
-<script src="js/boards/fix.js"></script>
 <script type="module" src="js/boards/mancala.mjs"></script>
-<script src="js/boards/fix2.js"></script>
-<script src="js/boards/life.js"></script>
-<script src="js/boards/t3-ui.js"></script>
-<script src="js/rules.js"></script>
-<script src="js/rules-steps.js"></script>
-<script src="js/online.js"></script>
-<script src="js/board-match.js"></script>
-<script src="js/falling-fx.js"></script>
-<script src="js/falling-match.js"></script>
-<script src="js/poems.js"></script>
-<script src="js/poet-cards.js"></script>
-<script src="js/munage-art.js"></script>
-<script src="js/munage-oldsnd.js"></script>
-<script src="js/munage-scene.js"></script>
-<script src="js/munage.js"></script>
-<script src="js/slide.js"></script>
-<script src="js/bunyo.js"></script>
-<script src="js/pakuris.js"></script>
-<script src="js/mine-noguess.js"></script>
-<script src="js/mines.js"></script>
-<script src="js/mine-versus.js"></script>
-<script src="js/wolf.js"></script>
-<script src="js/icon-images.js"></script>
-<script src="js/mahjong-yaku.js"></script>
-<script src="js/mob-play.js"></script>
-<script src="js/app.js"></script>
-<script src="js/padconfig.js"></script>
-<script src="js/gamepad.js"></script>
-<script src="pwa.js"></script>
 </body>
 </html>
