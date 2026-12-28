@@ -1,7 +1,7 @@
 """Firebase の規則を作る。python3 tools/build_rules.py
-運転指令は発電所シミュレータと同じ Firebase プロジェクト(elecsim-921c5)を使い、置き場所は railsim/ に分ける。
-規則は 1 つのプロジェクトに 1 つだけなので、発電所の規則(../power-sim/database-rules.json。読むだけ)に railsim の節を足した全文を database-rules.json に書く。
-Firebase のコンソールには、この database-rules.json の全文を貼る(発電所の規則が変わったら、これを走らせ直して貼る)"""
+運転指令は、発電所シミュレータとは別の、鉄道だけの Firebase プロジェクトを使う(2026-12-28 ユーザーが決めた)。規則も railsim の節だけ。
+部屋を作る・消す・ホストの引き継ぎ・公開一覧の式は、発電所の規則(../power-sim/database-rules.json。読むだけ)から写す。
+鉄道のプロジェクトのコンソールに、database-rules.json の全文を貼る。発電所のプロジェクトには貼らない(発電所の規則が消える)"""
 import json, os
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 top = json.load(open(here + '/../power-sim/database-rules.json', encoding='utf-8')); pw = top['rules']['powersim']
@@ -29,5 +29,5 @@ new['chat'] = {'$c': {'.write': "auth != null && ((!data.exists() && newData.exi
     '.validate': "newData.hasChildren(['u', 'n', 's', 'at'])", 'u': v("newData.val() === auth.uid"), 'n': new['players']['$uid']['name'], 's': v("newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"), 'at': v("newData.isNumber() && newData.val() <= now + 60000"), '$other': no}}
 new['memo'] = {'.write': "auth != null && data.parent().child('players').child(auth.uid).exists() && data.parent().child('players').child(auth.uid).child('role').val() !== 'watch'", '.validate': "newData.hasChildren(['s', 'n', 'at'])", 's': v("newData.isString() && newData.val().length <= 1000"), 'n': new['players']['$uid']['name'], 'at': v("newData.isNumber()"), '$other': no}
 new['$other'] = no
-top['rules']['railsim'] = {'publicRooms': {'.read': old['publicRooms']['.read'], '.write': False, '$roomId': pub}, 'rooms': {'.read': False, '.write': False, '$roomId': new}}
+top = {'rules': {'.read': False, '.write': False}}; top['rules']['railsim'] = {'publicRooms': {'.read': old['publicRooms']['.read'], '.write': False, '$roomId': pub}, 'rooms': {'.read': False, '.write': False, '$roomId': new}}
 open(here + '/database-rules.json', 'w', encoding='utf-8').write(json.dumps(top, ensure_ascii=False, indent=2) + '\n'); print('OK')

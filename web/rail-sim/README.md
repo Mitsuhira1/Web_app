@@ -22,7 +22,7 @@
 | `js/world.js` | 時計(0.25 秒きざみ)・PRC・障害・保守・無線・警報・事故の判定 |
 | `js/cmd.js` | 指令員の操作の表。操作は全部ここを通して計算へ入れる(担当・確かめ・記録の文) |
 | `js/net.js`・`mp.js`・`mp-ui.js`・`firebase-config.js` | マルチプレイ。通信・中身(時計と操作を配り、全員が同じ計算をする)・画面 |
-| `database-rules.json` | Firebase の規則(発電所シミュレータの規則+railsim の節)。`python3 tools/build_rules.py` で作る。**コンソールにはこの全文を貼る** |
+| `database-rules.json` | Firebase の規則(railsim の節だけ)。`python3 tools/build_rules.py` で作る。**鉄道のプロジェクトのコンソールに全文を貼る。発電所のプロジェクトには貼らない** |
 | `js/draw.js`・`board.js`・`yard.js`・`dia.js`・`desk.js` | 画面: 共通・運行表示盤・在線と手動進路制御・ダイヤ・ほか |
 | `docs/*.pdf`・`docs/html/` | 取扱書 5 冊(規程 OM・駅構内 ST・手順 OP・警報 ARP・異常時 EOP)。**手で直さない**。原稿は `tools/manual/*.js` |
 | `js/sound.js`・`js/main.js` | 音(列車無線は標準喚起音、操作は「ピッ」、電話・防災情報・警報・室内の音、ブラウザの声での読み上げ)・起動と時計(現実と同じ速さ。止める・速める操作は無い) |
