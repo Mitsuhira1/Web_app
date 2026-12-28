@@ -1,7 +1,8 @@
-/* Firebase の接続先。発電所シミュレータと同じプロジェクトを使い、置き場所は railsim/ に分ける。
+/* Firebase の接続先。運転指令だけのプロジェクト(発電所シミュレータとは別。2026-12-28)。
  * この値は公開してよい物(だれが何を読み書きできるかは database-rules.json の規則で守る) */
+window.RS = window.RS || {};
 window.RS.fb = {
-  apiKey: 'AIzaSyBzDsAtLsO1r9fNdp4Cnu_7YntiXrZ2Nlk', authDomain: 'elecsim-921c5.firebaseapp.com',
-  databaseURL: 'https://elecsim-921c5-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'elecsim-921c5',
-  storageBucket: 'elecsim-921c5.firebasestorage.app', messagingSenderId: '909376274252', appId: '1:909376274252:web:2a0d10c6f8e26b9b1619e9'
+  apiKey: 'AIzaSyCeyDAf6HbT5UdGWgMXgOqn4brUukGqGfk', authDomain: 'railwaysim-6d61f.firebaseapp.com',
+  databaseURL: 'https://railwaysim-6d61f-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'railwaysim-6d61f',
+  storageBucket: 'railwaysim-6d61f.firebasestorage.app', messagingSenderId: '539357753853', appId: '1:539357753853:web:7faf4ec97052ea4e4ea994'
 };

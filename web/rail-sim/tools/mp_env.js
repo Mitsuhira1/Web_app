@@ -3,7 +3,7 @@
  *   https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar を db.jar の名前で置く。Java が要る
  * 本番の Firebase にはつながない(匿名ログインだけは、ここで作った偽の返事を使う) */
 'use strict';
-const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path'), DIR = process.env.RAIL_FB, PORT = +process.env.RAIL_FB_PORT || 9100, NS = 'elecsim-921c5-default-rtdb', H = { Authorization: 'Bearer owner' };
+const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path'), DIR = process.env.RAIL_FB, PORT = +process.env.RAIL_FB_PORT || 9100, NS = 'railwaysim-6d61f-default-rtdb', H = { Authorization: 'Bearer owner' };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), base = `http://127.0.0.1:${PORT}`;
 exports.db = async (p, m, b) => { const r = await fetch(`${base}/${p}.json?ns=${NS}`, { method: m || 'GET', headers: H, body: b === undefined ? undefined : JSON.stringify(b) }); return r.json(); };
 /* その人だけ通信を切る・戻す */
@@ -14,7 +14,7 @@ exports.open = async o => {
   const br = await chromium.launch(), out = { br, errs: [] };
   out.person = async (uid, name) => {
     const cx = await br.newContext({ viewport: { width: (o && o.w) || 1920, height: (o && o.h) || 1080 }, deviceScaleFactor: (o && o.s) || 1 }), now = Math.floor(Date.now() / 1000);
-    const tok = b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/elecsim-921c5', aud: 'elecsim-921c5', provider_id: 'anonymous', auth_time: now, user_id: uid, sub: uid, iat: now, exp: now + 36000, firebase: { identities: {}, sign_in_provider: 'anonymous' } }) + '.';
+    const tok = b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ iss: 'https://securetoken.google.com/railwaysim-6d61f', aud: 'railwaysim-6d61f', provider_id: 'anonymous', auth_time: now, user_id: uid, sub: uid, iat: now, exp: now + 36000, firebase: { identities: {}, sign_in_provider: 'anonymous' } }) + '.';
     const js = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     await cx.route('https://www.gstatic.com/firebasejs/**', r => r.fulfill({ contentType: 'text/javascript', headers: js, body: fs.readFileSync(path.join(DIR, 'node_modules/firebase', path.basename(new URL(r.request().url()).pathname))) }));
     await cx.route(/identitytoolkit|securetoken/, r => { const u = r.request().url(); r.fulfill({ contentType: 'application/json', headers: js, body: JSON.stringify(/signUp/.test(u) ? { idToken: tok, refreshToken: 'r', expiresIn: '36000', localId: uid } : /lookup/.test(u) ? { users: [{ localId: uid, lastLoginAt: '1', createdAt: '1' }] } : { id_token: tok, access_token: tok, refresh_token: 'r', expires_in: '36000', user_id: uid }) }); });
