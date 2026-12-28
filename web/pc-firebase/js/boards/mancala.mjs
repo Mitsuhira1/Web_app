@@ -186,7 +186,8 @@ function createTable(key){
 }
 
 function leave(){table?.dispose();table=null;}
-window.RENDER.mancala=function(board,A){
+// 立体(t3-mancala.mjs)が使えない時の、絵の盤
+const flat=function(board,A){
   if(!assets){
     if(!loading){
       loading=loadArt().then(()=>{
@@ -199,4 +200,5 @@ window.RENDER.mancala=function(board,A){
   window.BOARDKIT.pair(A,'先手','#7B5233','後手','#B98F4C',[board.pits[6],board.pits[13]]);
   table.update(board,A);
 };
+window.RENDER.mancala=window.T3D?T3D.wrap('mancala',flat):flat;
 window.RENDER.mancala.leave=leave;

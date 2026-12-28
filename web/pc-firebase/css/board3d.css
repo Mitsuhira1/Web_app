@@ -150,6 +150,9 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .boardwrap .t3view .komadai{all:unset;display:contents}
 .boardwrap .t3view .komadai::before{content:none}
 .t3n{position:absolute;transform:translate(-50%,-50%);min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fffdf6;color:#2b2118;font-size:13px;line-height:20px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(40,24,8,.45);pointer-events:none}
+/* マンカラの石の数(盤の木に焼き付けた字) */
+.mnum{position:absolute;transform:translate(-50%,-50%);font:400 22px/1 "Zen Antique",serif;color:#3b1d0c;text-shadow:0 1px 0 rgba(255,232,196,.4);pointer-events:none;font-variant-numeric:tabular-nums}.mnum.big{font-size:32px}.t3view.mspin .mnum{opacity:0}
+.play-screen.mp .mnum{font-size:17px}.play-screen.mp .mnum.big{font-size:24px}
 .play-screen.mp .boardwrap .mp-table:has(>.t3view){flex:1 1 0;width:auto;margin:0 -8px;padding:0}
 .play-screen.mp .boardwrap .t3view{inset:0}
 /* 縦持ち: 取った駒を盤の上下に並べるので、その分だけ欄を縦に伸ばす */

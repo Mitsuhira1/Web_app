@@ -102,7 +102,7 @@ export function drawn(w, d, px, draw, o = {}) {
   const m = mesh(flat(w, d), o.mat ? o.mat(t) : std({ map: t, transparent: true, roughness: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { cast: false }); m.renderOrder = o.order || 1; return m;
 }
 /** 上を向いた四角 */
-export const flat = (w, d) => { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); return g; };
+export const flat = (w, d) => { const n = w > 40 ? 10 : 1, g = new THREE.PlaneGeometry(w, d, n, n); /* 大きい卓は細かく分ける(1 枚の大きい三角だと、奥行きの誤差で上の布が隠れる) */ g.rotateX(-Math.PI / 2); return g; };
 
 // ------------------------------------------------------------ 描画器(1 つだけ)
 let R = null, canvas = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null;
