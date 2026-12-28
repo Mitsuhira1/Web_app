@@ -133,7 +133,7 @@
   sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p2N">3</span><span class="unit">台</span></span></span>') + '<div class="pps-cells winb c3">';
   for (i = 0; i < 3; i++) sg += cell('ГЦН-2-' + (i + 1), 'p2-start-' + i, '起動', 'p2on' + i, 'p2-stop-' + i, '停止', 'p2off' + i, 'p2rpm' + i, 'rpm', 1);
   sg += '</div><div class="marow3" style="margin-top:4px"><div class="ma" data-ma="b7s2_0"></div><div class="ma" data-ma="b7s2_1"></div><div class="ma" data-ma="b7s2_2"></div></div></div>';
-  sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
+  sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3" data-cells="3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
   [['sH', '℃', 'IHX 出口'], ['sC', '℃', 'SG 出口'], ['qL', 'MW', 'IHX 伝熱'], ['qS', 'MW', 'SG 伝熱'], ['sw', '%', 'SG 水保有量'], ['h2', 'ppm', 'SG 水素計']].forEach(function (r) {
     sg += '<span class="lab">' + r[2] + '</span>';
     for (var j = 0; j < 3; j++) sg += '<span class="dig"><span data-bv="' + r[0] + j + '">0</span><span class="unit">' + r[1] + '</span></span>';
@@ -427,7 +427,7 @@
     };
     for (var j = 0; j < 3; j++) {
       V['p1rpm' + j] = fmt(g.pumpRpm[j]); V['p2rpm' + j] = fmt(g.pump2Rpm[j]);
-      V['sH' + j] = fmt(g.secHot[j]); V['sC' + j] = fmt(g.secCold[j]); V['qL' + j] = fmt(g.qLoop[j]); V['h2' + j] = fmt(g.h2Sg[j], 2); V['qS' + j] = fmt(g.qSgLoop[j]);
+      V['sH' + j] = fmt(g.secHot[j]); V['sC' + j] = fmt(g.secCold[j]); V['qL' + j] = fmt(g.qLoop[j]); V['h2' + j] = fmt(g.h2Sg[j], g.h2Sg[j] < 9.995 ? 2 : 1); V['qS' + j] = fmt(g.qSgLoop[j]);
       var r1 = g.pumpRpm[j] / 970, r2 = g.pump2Rpm[j] / 1000;
       V['m1A' + j] = fmt(g.pumpOn[j] ? 120 + 380 * r1 * r1 * r1 : 0); V['m1B' + j] = fmt(30 + 25 * r1);
       V['m2A' + j] = fmt(g.pump2On[j] ? 90 + 260 * r2 * r2 * r2 : 0); V['m2B' + j] = fmt(30 + 22 * r2); V['m2D' + j] = fmt(M.drain.sec[j] + 84 * (g.loop2Drain ? g.loop2Drain[j] : 0)); V['sw' + j] = fmt(g.sgWater[j] * 100);

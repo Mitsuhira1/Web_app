@@ -125,7 +125,7 @@
   pri += '<div class="col"><div class="panel fix">' + ttl('1 次冷却材ポンプ ГЦН', '31-10', nrun('pN')) + strip('31-02', '1 次 流量', 'flow', 0, 120, '%', rzL(25)) + '<div class="pps-cells winb c4">';
   for (i = 0; i < 4; i++) pri += cell('ГЦН-' + (i + 1), 'gcn-start-' + i, '起動', 'pon' + i, 'gcn-stop-' + i, '停止', 'poff' + i, 'prpm' + i, 'rpm', 1);
   pri += '</div></div>';
-  pri += '<div class="panel fix">' + ttl('ГЦН 電動機', '31-61') + '<div class="lp4"><span></span>';
+  pri += '<div class="panel fix">' + ttl('ГЦН 電動機', '31-61') + '<div class="lp4" data-cells="3"><span></span>';
   for (i = 1; i <= 4; i++) pri += '<span class="lh">ГЦН-' + i + '</span>';
   [['A', 'A', '電動機 電流'], ['B', '℃', '軸受 温度'], ['S', '℃', 'シール 温度']].forEach(function (r) {
     pri += '<span class="lab">' + r[2] + '</span>';
