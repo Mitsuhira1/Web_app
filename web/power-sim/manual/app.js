@@ -63,15 +63,18 @@
    * 届け方: 見学者の席(icon d:manual。PC の一覧や人数には出ない)を借り、自分のカーソルに頼みを書く。ホストが受けて全員に配り、それが返ってくるまで繰り返す */
   var room1 = null, old = { r: 1, c: {} };   // 部屋の man と、前の版の PC が配る形
   var man = null, live = false, run = 0, PEND = "pps-man-pend", RETRY = 3000;
+  var HOLD = 3000, hit = {}, fast = {};   // hit: 押した時刻。fast: 続けて押した印は、最後に押してから HOLD の間は待つのをやめない(前の付け外しが、後から配られて戻ることがある)
   var pendRun = 0, sent = {}, since = 0, tm = 0, turnT = 0, seated = null, wrote = false;
   function keep() { ls.set(PEND, Object.keys(pend).length ? JSON.stringify({ room: room, unit: unit, run: pendRun, p: pend }) : null); }
-  function drop() { pend = {}; sent = {}; pendRun = since = 0; }
+  function drop() { pend = {}; sent = {}; fast = {}; pendRun = since = 0; }
   function recall() { drop(); try { var o = JSON.parse(ls.get(PEND)); if (o && o.room === room && o.unit === unit) { pend = o.p || {}; pendRun = o.run || 0; } } catch (e) {} }
   function has(k) { return checks.indexOf(k) >= 0; }
   function isOn(k) { return pend[k] === undefined ? has(k) : pend[k]; }
-  function settle() { if (!man) return; Object.keys(pend).forEach(function (k) { if (has(k) === sent[k]) delete sent[k]; if (pend[k] === has(k) && sent[k] === undefined) delete pend[k]; }); if (!Object.keys(pend).length) drop(); keep(); }
+  function holding(k) { return fast[k] && Date.now() - hit[k] < HOLD; }
+  function same(k) { return pend[k] === has(k) && sent[k] === undefined; }
+  function settle() { if (!man) return; Object.keys(pend).forEach(function (k) { if (has(k) === sent[k]) delete sent[k]; if (same(k) && !holding(k)) { delete pend[k]; delete fast[k]; } }); if (!Object.keys(pend).length) drop(); keep(); }
   function marks() { var v = (man || {})["quickstart-" + unit]; checks = typeof v === "string" && v ? v.split(".") : []; settle(); draw(); band(); }
-  function setChecks(keys, on) { keys.forEach(function (k) { pend[k] = on; }); if (!since) since = Date.now(); if (!pendRun) pendRun = run; keep(); draw(); flush(); }
+  function setChecks(keys, on) { keys.forEach(function (k) { var t = Date.now(); if (hit[k] && t - hit[k] < HOLD) fast[k] = true; hit[k] = t; pend[k] = on; }); if (!since) since = Date.now(); if (!pendRun) pendRun = run; keep(); draw(); flush(); }
   function turn() {   // 配られた(読む所が 3 つあるので、そろってから見る)
     clearTimeout(turnT); turnT = setTimeout(function () {
       if (!room) return;
@@ -90,7 +93,8 @@
   function flush() {
     clearTimeout(tm); if (!room || !live) { band(); return; }
     if (Date.now() - (flush.at || 0) >= RETRY) settle();
-    var K = Object.keys(pend), on = [], off = [], n = 0; band();
+    var W = Object.keys(pend), K = W.filter(function (k) { return !(holding(k) && same(k)); }), on = [], off = [], n = 0; band();
+    if (!K.length && W.length) { since = Date.now(); tm = setTimeout(function () { settle(); flush(); }, 500); return; }   // 配られた形は合っている。頼みを消さずに、変わらないかを見る
     if (!K.length) { draw(); if (wrote) { wrote = false; S.m.remove(ref("cursors/" + S.uid)).catch(function () {}); } return; }
     K.forEach(function (k) { if ((n += k.length + 1) > 160) return; (pend[k] ? on : off).push(k); });   // 規則で 200 字まで。残りは、返ってきてから次に送る
     var a = "man|" + unit + "|" + on.join(".") + "|" + off.join("."), at = room; flush.at = Date.now(); on.concat(off).forEach(function (k) { sent[k] = pend[k]; });

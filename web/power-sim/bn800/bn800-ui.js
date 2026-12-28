@@ -230,7 +230,7 @@
     PPPut.T($('wPer'), g.period > 0 && g.period < 9999 ? fmt(g.period, 0) : '∞');
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 0)); PPPut.T($('wLvl'), fmt(g.naLevelMm, 0));
     PPPut.T($('wDop'), fmt(g.rhoPcm.doppler, 0)); PPPut.T($('wNaR'), fmt(g.rhoPcm.na, 0)); PPPut.T($('wExp'), fmt(g.rhoPcm.axial + g.rhoPcm.radial, 0));
-    PPPut.S($('barKS'), 'width', PPPut.P((g.ks * 100))); PPPut.S($('barRS'), 'width', PPPut.P((g.rs * 100))); PPPut.S($('barAZ'), 'width', PPPut.P((g.az * 100))); PPPut.S($('barPAZ'), 'width', PPPut.P((g.paz * 100)));
+    PPPut.S($('barKS'), 'left', PPPut.P((g.ks * 100))); PPPut.T($('barKSV'), Math.round(g.ks * 100)); PPPut.S($('barRS'), 'left', PPPut.P((g.rs * 100))); PPPut.T($('barRSV'), Math.round(g.rs * 100)); PPPut.S($('barAZ'), 'left', PPPut.P((g.az * 100))); PPPut.T($('barAZV'), Math.round(g.az * 100)); PPPut.S($('barPAZ'), 'left', PPPut.P((g.paz * 100))); PPPut.T($('barPAZV'), Math.round(g.paz * 100));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     var al = Object.assign({}, g.alarms, { AP: !!sim.setback });

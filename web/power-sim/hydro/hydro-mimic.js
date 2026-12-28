@@ -5,89 +5,44 @@
 (function () {
   "use strict";
   if (!window.PPMimic) return;
-  var W = 460, H = 206;
+  var W = 746, H = 330, YS = [146, 222, 298];   // YS = 水車 3 組の高さ
   var C = PPMimic.C;
   var M = null, host = null, inner = null;
 
   function build() {
     var m = PPMimic(W, H), p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
 
-    // 地下岩盤の境界線(薄い破線)
-    m.raw('<path d="M210 18 L242 50 L328 56 L362 100" fill="none" stroke="#858374" stroke-width="1.2" stroke-dasharray="5 4"/>');
+    // 上部調整池 (黒川ダム)。洪水吐は池の横から川へ
+    m.box(10, 44, 120, 66, "#c8c5b5", 2.5); tag("上池 黒川ダム", 18, 50, "eq"); dig("upM", "m", 26, 76, 84, 3, 1);
+    p([[40, 110], [40, 176]], C.cw, 5); m.arrow(40, 186, "d", C.cw);
+    m.valve("spill", 40, 142, "v", true); tag("洪水吐", 54, 135); note("黒川", 54, 176);
 
-    // 上部調整池 (黒川ダム)
-    m.box(8, 20, 92, 54, "#c8c5b5", 2);
-    m.raw('<rect id="hmUpWater" x="10" y="34" width="88" height="38" fill="#5e92b8" fill-opacity="0.45"/>');
-    tag("上池 黒川ダム", 12, 4);
-    dig("upM", "m", 14, 44, 78, 3, 1);
+    // 導水路: 取水ゲート → 除塵スクリーン → サージタンク → 水圧鉄管の分岐
+    p([[130, 92], [330, 92], [330, YS[2]], [398, YS[2]]], C.water, 8);
+    p([[330, YS[0]], [398, YS[0]]], C.water, 8); p([[330, YS[1]], [398, YS[1]]], C.water, 8);
+    m.valve("ig", 158, 92, "h"); tag("取水ゲート", 158, 62, "ca");
+    m.box(190, 80, 22, 24, "#8d8f8a", 2); m.raw('<path d="M196 82 V102 M201 82 V102 M206 82 V102" stroke="' + m.INK + '" stroke-width="1.4"/>'); tag("除塵", 201, 112, "ca");
+    p([[256, 92], [256, 70]], C.water, 8); m.box(236, 14, 40, 56, "#c8c5b5", 2.5); tag("サージタンク", 284, 14); dig("srg", "m", 284, 32, 84, 3, 1);
+    m.dirLamp("gen1", 288, 92, "r", "a"); m.dirLamp("pmp1", 310, 92, "l", "b"); note("発電", 288, 108, "ca"); note("揚水", 310, 108, "ca");
+    tag("水圧鉄管", 320, 190, "ra");
 
-    // 洪水吐 (上池上端から余水放流)
-    p([[42, 74], [42, 102], [116, 102]], C.cw, 3.5);
-    m.valve("spill", 74, 102, "h", true, 5);
-    note("洪水吐", 54, 114);
+    // 地下発電所: 入口弁 → ポンプ水車。発電電動機は水車の真上(立軸)。放水路は水車の右から下池へ
+    m.raw('<rect x="344" y="' + (YS[0] - 62) + '" width="196" height="' + (YS[2] - YS[0] + 86) + '" fill="none" stroke="#85877f" stroke-width="1.4" stroke-dasharray="7 5"/>');
+    tag("地下発電所", 536, YS[0] - 70, "ra");
+    YS.forEach(function (y, k) {
+      p([[430, y], [580, y]], C.cw, 7);
+      m.raw('<path d="M414 ' + (y - 16) + ' V' + (y - 28) + '" stroke="' + m.INK + '" stroke-width="4"/>');
+      m.raw('<circle cx="414" cy="' + y + '" r="16" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.4"/><circle cx="414" cy="' + y + '" r="5" fill="' + m.INK + '"/>');
+      m.box(390, y - 46, 48, 18, "#c8c5b5", 2.2); note("GM", 414, y - 43, "ca");
+      m.valve("iv" + (k + 1), 366, y, "h"); note("入口弁", 366, y + 14, "ca");
+      tag(["No.1-2", "No.3-4", "No.5-6"][k], 446, y - 46); m.lamp("u" + (k + 1), 502, y - 46); dig("mw" + (k + 1), "MW", 446, y - 29, 88, 4);
+    });
+    p([[580, YS[0]], [580, YS[2]]], C.cw, 8); p([[580, YS[1]], [616, YS[1]]], C.cw, 8); tag("放水路", 590, YS[2] - 14);
+    m.box(616, YS[1] - 42, 120, 66, "#c8c5b5", 2.5); tag("下池 多々良木ダム", 624, YS[1] - 36, "eq"); dig("loM", "m", 632, YS[1] - 10, 84, 3, 1);
 
-    // 導水路 + 取水ゲート + 除塵スクリーン
-    p([[100, 56], [202, 56]], C.water, 7);
-    m.valve("ig", 126, 56, "h", false, 6.5);
-    note("取水ゲート", 104, 34);
-    m.raw('<rect x="150" y="48" width="12" height="16" fill="#d8d4c4" stroke="' + m.INK + '" stroke-width="1.2"/>'
-      + '<path d="M153 50 V62 M156 50 V62 M159 50 V62" stroke="' + m.INK + '" stroke-width="1"/>');
-    note("除塵", 146, 70);
-
-    // 上部サージタンク (±26m 質量振動立坑)
-    m.box(192, 16, 38, 72, "#e8e4d4", 2);
-    m.raw('<rect id="hmSurgeWater" x="194" y="48" width="34" height="38" fill="#4f89b5" fill-opacity="0.58"/>');
-    m.raw('<line x1="192" y1="52" x2="230" y2="52" stroke="#8a3824" stroke-width="1" stroke-dasharray="3 2"/>');
-    tag("サージタンク", 162, 1);
-    dig("srg", "m", 236, 20, 74, 3, 1);
-    note("偏差", 236, 8);
-
-    // 3条水圧鉄管 (斜坑 → 地下発電所)
-    p([[202, 88], [202, 114], [250, 152], [292, 152]], C.water, 7.5);
-    p([[202, 106], [250, 134], [292, 134]], C.water, 4.5);
-    p([[202, 122], [250, 170], [292, 170]], C.water, 4.5);
-    m.dirLamp("gen1", 230, 122, "r", "a");
-    m.dirLamp("pmp1", 252, 110, "l", "b");
-    note("3条水圧鉄管", 136, 126);
-    note("PS-1〜3", 148, 140);
-
-    // 地下発電所区画
-    m.raw('<rect x="276" y="102" width="102" height="88" fill="#d5d1c0" fill-opacity="0.6" stroke="#5d6058" stroke-width="1.4" stroke-dasharray="5 3"/>');
-    tag("地下発電所", 282, 88);
-
-    // 入口弁 IV (3条代表) + ポンプ水車 + 発電電動機
-    m.valve("iv1", 294, 134, "h", false, 5);
-    m.valve("iv2", 294, 152, "h", false, 5);
-    m.valve("iv3", 294, 170, "h", false, 5);
-    note("IV", 288, 114);
-
-    // ポンプ水車 + 主軸 + 発電電動機箱
-    m.raw('<circle cx="332" cy="152" r="14" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="1.8"/>');
-    m.raw('<circle cx="332" cy="152" r="5" fill="#d3d0c1" stroke="' + m.INK + '" stroke-width="1.2"/>');
-    m.raw('<line x1="332" y1="138" x2="332" y2="120" stroke="' + m.INK + '" stroke-width="2.6"/>');
-    m.box(314, 106, 36, 16, "#c8c5b5", 1.6);
-    note("GM×6", 318, 108);
-    m.lamp("uon", 360, 132);
-    note("1-4定 / 5-6変", 304, 178);
-
-    // 吸出し管・放水路 → 下部調整池 (多々良木ダム)
-    p([[346, 158], [392, 158]], C.cw, 6.5);
-    m.box(386, 124, 68, 66, "#c8c5b5", 2);
-    m.raw('<rect id="hmLoWater" x="388" y="148" width="64" height="40" fill="#5e92b8" fill-opacity="0.45"/>');
-    tag("下池 多々良木", 386, 108);
-    dig("loM", "m", 390, 164, 60, 3, 1);
-
-    // 有効落差・圧力表示 (右上)
-    note("有効落差", 342, 8);
-    dig("netH", "m", 342, 20, 74, 4, 1);
-    note("鉄管圧力", 342, 46);
-    dig("prP", "MPa", 342, 58, 74, 3, 2);
-
-    // 凡例 (左下)
-    m.raw('<rect x="10" y="168" width="10" height="10" fill="#151715" stroke="#4a4e49"/><polygon points="12,170 18,173 12,176" fill="#ffaa26"/>');
-    note("発電方向", 24, 168);
-    m.raw('<rect x="10" y="184" width="10" height="10" fill="#151715" stroke="#4a4e49"/><polygon points="18,186 12,189 18,192" fill="#4fc3ff"/>');
-    note("揚水方向", 24, 184);
+    // 落差と鉄管の圧力
+    tag("有効落差", 616, 14); dig("netH", "m", 616, 32, 96, 4, 1);
+    tag("鉄管圧力", 616, 66); dig("prP", "MPa", 616, 84, 96, 3, 2);
 
     return m;
   }
@@ -120,7 +75,9 @@
     var prP = ww.penstocks && ww.penstocks[0] ? ww.penstocks[0].pressMPa : 0;
     var gen = st.mode === "generate" && st.flowM3s > 5;
     var pmp = st.mode === "pump" && st.flowM3s < -5;
-    var srg = ww.surgeLevelM || 0;
+    var srg = ww.surgeLevelM || 0, run = st.unitRun || [], act = st.mode !== "standby" || st.rotDir > 0;
+    function on(k) { return (gen || pmp) && !!(run[k * 2] || run[k * 2 + 1]); }
+    function mw(k) { return String(Math.round(act && st.unitShare ? (st.mode === "pump" ? -(st.pumpInputMW || 0) : st.grossMW || 0) * (st.unitShare[k * 2] + st.unitShare[k * 2 + 1]) : 0)); }
 
     M.set({
       d: {
@@ -128,7 +85,8 @@
         loM: loM.toFixed(1),
         srg: (srg >= 0 ? "+" : "") + srg.toFixed(1),
         netH: (st.netHeadM || 0).toFixed(1),
-        prP: prP.toFixed(2)
+        prP: prP.toFixed(2),
+        mw1: mw(0), mw2: mw(1), mw3: mw(2)
       },
       v: {
         ig: !!ww.intakeOpen,
@@ -140,29 +98,10 @@
       s: {
         gen1: { on: gen },
         pmp1: { on: pmp },
-        uon: { on: gen || pmp }
+        u1: { on: on(0) }, u2: { on: on(1) }, u3: { on: on(2) }
       }
     });
 
-    // 水位面アニメ (上池 / サージタンク / 下池)
-    var upR = inner && inner.querySelector("#hmUpWater");
-    if (upR) {
-      var uh = Math.max(4, Math.min(48, (st.upperLevelFrac || 0) * 48));
-      upR.setAttribute("y", (72 - uh).toFixed(1));
-      upR.setAttribute("height", uh.toFixed(1));
-    }
-    var loR = inner && inner.querySelector("#hmLoWater");
-    if (loR) {
-      var lh = Math.max(4, Math.min(58, (st.lowerLevelFrac || 0) * 58));
-      loR.setAttribute("y", (188 - lh).toFixed(1));
-      loR.setAttribute("height", lh.toFixed(1));
-    }
-    var sgR = inner && inner.querySelector("#hmSurgeWater");
-    if (sgR) {
-      var sh = Math.max(6, Math.min(66, 36 + (srg / 26) * 28));
-      sgR.setAttribute("y", (86 - sh).toFixed(1));
-      sgR.setAttribute("height", sh.toFixed(1));
-    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);

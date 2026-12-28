@@ -87,7 +87,7 @@
 :is(#_,.v-waterway) .strip .nm{width:106px}
 :is(#_,.v-waterway) .strip .dig.val{width:96px;min-width:96px}
 :is(#_,.v-waterway) .strip .dig.val .unit{width:28px}
-:is(#_,.v-waterway) .wwmimic{flex:none;position:relative;aspect-ratio:460/206;overflow:hidden;margin:2px 0 3px;border:1px solid #0f100f;box-shadow:0 1px 2px rgba(0,0,0,.45)}
+:is(#_,.v-waterway) .wwmimic{flex:none;position:relative;aspect-ratio:746/330;overflow:hidden;margin:2px 0 3px;border:1px solid #0f100f;box-shadow:0 1px 2px rgba(0,0,0,.45)}
 :is(#_,.v-waterway) .wwmimic .mm{outline:0}
 :is(#_,.v-waterway) .wwctl{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:3px}
 

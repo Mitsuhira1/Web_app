@@ -11,7 +11,7 @@
     "燃料ガス元弁": "FUEL GAS ISOL V", "燃料調節弁": "FUEL CONTROL V", "燃焼器": "COMBUSTOR", "圧縮機": "COMPRESSOR", "タービン": "TURBINE", "ガスタービン": "GAS TURBINE",
     "燃料流量": "FUEL FLOW", "上限": "LIMIT", "流量上限": "FLOW LIMIT", "吸気": "INLET AIR", "吸気フィルタ": "INLET FILTER", "吸気温度": "INLET TEMP",
     "排ガス": "EXHAUST", "排熱回収ボイラ": "HRSG", "高圧": "HP", "中圧": "IP", "中・低圧": "IP/LP", "低圧": "LP", "主蒸気止め弁": "STEAM STOP V",
-    "バイパス弁": "BYPASS V", "蒸気タービン": "STEAM TURBINE", "復水器へ": "TO CONDENSER", "高圧蒸気": "HP STEAM", "中圧蒸気": "IP STEAM", "低圧蒸気": "LP STEAM",
+    "バイパス弁": "BYPASS V", "蒸気タービン": "STEAM TURBINE", "復水器へ": "TO COND", "高圧蒸気": "HP STEAM", "中圧蒸気": "IP STEAM", "低圧蒸気": "LP STEAM",
     "ST 出力": "ST OUTPUT", "取水": "INTAKE", "放水": "OUTFALL", "復水器": "CONDENSER", "ホットウェル": "HOTWELL", "吐出弁": "DISCH V", "復水器圧力": "COND PRESS",
     "循環水温度": "CW TEMP", "計器": "INSTRUMENTS", "排ガス温度": "EXHAUST TEMP", "排ガス流量": "EXH FLOW", "GT 出力": "GT OUTPUT",
     "燃料ガス供給系": "FUEL GAS SUPPLY", "ガスタービン本体 GT-101": "GAS TURBINE GT-101", "排ガス・HRSG 入口": "EXHAUST / HRSG IN",
@@ -42,14 +42,14 @@
     m.arrow(18, 86, "r", C.fuel); tag("LNG 気化ガス供給", 22, 98);
     m.valve("fgIso", 200, 86, "h", false, 9); tag("燃料ガス元弁", 200, 54, "ca"); tag("FG-ISO", 200, 102, "ca");
     p([[252, 86], [252, 184]], C.fuel, 3);
-    m.valve("fgVent", 252, 146, "v", false, 7); tag("ベント弁", 268, 140); m.arrow(252, 192, "d", C.fuel);
+    m.valve("fgVent", 252, 146, "v", false, 7); tag("ベント弁", 268, 140); m.arrow(252, 192, "d", C.fuel); tag("大気へ", 252, 200, "ca");
     m.box(274, 64, 54, 44, "#c8c5b5", 2); note("ストレーナ", 301, 81, "ca");
     m.valve("fcv", 400, 86, "h", true, 9); tag("燃料調節弁", 400, 44, "ca"); tag("FCV-61", 400, 102, "ca");
     note("流量上限", 456, 40); dig("fcap", "kg/s", 456, 54, 86, 3, 1);
     note("燃料流量", 550, 40); dig("ff", "kg/s", 550, 54, 86, 3, 1); m.strip("ff", 550, 96, 86, "0", "40", "kg/s");
 
     p([[26, 274], [280, 274]], C.air, 12, false, [[0, 0.5]]);
-    m.arrow(18, 274, "r", C.air);
+    m.arrow(18, 274, "r", C.air); tag("大気", 10, 286);
     m.box(46, 238, 80, 72, null, 2); tag("吸気フィルタ", 86, 244, "ca"); tag("AF-101", 86, 264, "ca");
     note("吸気温度", 46, 322); dig("at", "℃", 46, 336, 76, 3, 1);
     m.valve("igv", 196, 274, "h", true, 9); tag("IGV", 196, 232, "ca"); dig("igvp", "%", 162, 298, 68, 3);
@@ -116,13 +116,13 @@
       m.valve(id + "SV", 342, y, "h", false, 9); tag("主蒸気止め弁", 342, y - 28, "ca");
       p([[420, y], [420, y + 40], [546, y + 40]], r[3], 4);
       m.valve(id + "BP", 476, y + 40, "h", true, 7); tag("バイパス弁", 476, y + 54, "ca");
-      m.arrow(556, y + 40, "r", r[3]);
+      m.arrow(556, y + 40, "r", r[3]); tag("復水器へ", 564, y + 54, "ra");
     });
     // HP 暖管バイパス弁(hpSV 均圧) + 主蒸気管ドレン弁
     p([[294, 112], [294, 54], [394, 54], [394, 112]], C.steam, 3);
     m.valve("hpBypW", 344, 54, "h", false, 7); tag("暖管バイパス", 344, 28, "ca");
     p([[580, 112], [580, 50]], C.steam, 3);
-    m.valve("stDrn", 580, 78, "v", false, 7); tag("ドレン弁", 564, 70, "ra"); m.arrow(580, 42, "u", C.steam);
+    m.valve("stDrn", 580, 78, "v", false, 7); tag("ドレン弁", 564, 70, "ra"); m.arrow(580, 42, "u", C.steam); tag("復水器へ", 566, 32, "ra");
     // ST (HP + IP/LP 台形。ST 出力 7 セグを排気赤配管 x=780 の右側 x=804 へ配置し配管とかぶらせない)
     m.raw('<path d="M646 148 H844" stroke="' + m.INK + '" stroke-width="2.5"/>');
     m.raw('<path d="M656 126 L716 112 V184 L656 170 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2"/>'); tag("高圧", 686, 142, "ca");

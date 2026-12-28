@@ -74,10 +74,10 @@ fs.writeFileSync(path.join(ROOT, 'docs/VOICE-script.md'), md);
 // ---- AI Studio を動かす台本: シナリオ 1 つ = カード 1 枚(文は起きる順。同じ文は先に出たシナリオに入れる)
 const sets = LANGS.map((lg) => {
   const by = {}; [...lines.values()].forEach((L) => { const k = L.used[0]; if (!Dir.SCENE[k]) throw new Error('場面を決めていない: ' + k + ' → tools/voice_direct.js の SCENE'); (by[k] = by[k] || []).push(L); });
-  const job = (id, name, k, l) => ({ id, name, style: Dir.style[lg](k), parts: l.map((L) => L.id), read: l.map((L) => Dir.read(lg, L.text[lg])) });
+  const job = (id, name, k, l) => ({ id, name, ...Dir.direct(k), parts: l.map((L) => L.id), read: l.map((L) => Dir.read(lg, L.text[lg])) });
   const title = (k) => { const t = JSON.parse(fs.readFileSync(path.join(dir, k + '.json'), 'utf8')).title; return t.ja; };
   return { id: lg, name: LGN[lg], voice: Dir.VOICE, lang: lg, jobs: [job('try', '試し', 'rbmk.mcp-trip', [...by['rbmk.mcp-trip'], ...by['bn800.gcn1-trip']])].concat(Object.keys(by).map((k) => job(k, title(k), k, by[k]))) };
 });
-const cards = Sheet.write(path.join(ROOT, 'docs/voice'), { key: 'power', title: '訓練シナリオの声の台本', model: 'Gemini 3.8 Flash TTS', voices: LANGS.map((lg) => ({ id: lg, name: Dir.VOICE, use: '運転員(' + LGN[lg] + ')。低めで落ち着いた男性の声。3 つの言葉とも同じ声' })), short: { '日本語': Dir.SHORT.ja, '英語・ロシア語': Dir.SHORT.en }, sets });
+const cards = Sheet.write(path.join(ROOT, 'docs/voice'), { key: 'power', title: '訓練シナリオの声の台本', model: 'Gemini 3.8 Flash TTS', voices: LANGS.map((lg) => ({ id: lg, name: Dir.VOICE, use: '運転員(' + LGN[lg] + ')。低めで落ち着いた男性の声。3 つの言葉とも同じ声' })), design: Dir.DESIGN, sets });
 console.log('カード ' + cards + ' 枚(docs/voice/script.html)');
 console.log('文 ' + all.length + ' 本。声: ' + LANGS.map((lg) => lg + ' ' + have[lg]).join(' / ') + '。docs/VOICE-script.md・sound/voice/lines.tsv・sound/voice/index.json を書いた');

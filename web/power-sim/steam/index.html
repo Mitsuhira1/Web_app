@@ -199,10 +199,10 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
     </div>
     <div id="tabs" class="dcs-r2">
       <button class="tab on dcs-tab" data-view="main" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
-      <button class="tab dcs-tab" data-view="coal" id="tabCoal" data-dcs-en="COAL / COMBUSTION">運炭・燃焼</button>
-      <button class="tab dcs-tab" data-view="feed" id="tabFeed" data-dcs-en="BOILER / FEEDWATER">ボイラ・給水</button>
-      <button class="tab dcs-tab" data-view="turb" id="tabTurb" data-dcs-en="TURBINE / CONDENSATE">タービン・復水</button>
-      <button class="tab dcs-tab" data-view="aqcs" id="tabAqcs" data-dcs-en="FLUE GAS AQCS / INTERLOCKS">排煙処理 AQCS</button>
+      <button class="tab dcs-tab" data-view="coal" id="tabCoal" data-dcs-en="COAL / COMBUSTION / FLUE GAS">運炭・燃焼・排煙処理</button>
+      <button class="tab dcs-tab" data-view="feed" id="tabFeed" data-dcs-en="BOILER / FEEDWATER / TURBINE">ボイラ・給水・タービン</button>
+      <button class="tab dcs-tab" data-view="turb" id="tabTurb" style="display:none" data-dcs-en="TURBINE / CONDENSATE">タービン・復水</button>
+      <button class="tab dcs-tab" data-view="aqcs" id="tabAqcs" style="display:none" data-dcs-en="FLUE GAS AQCS / INTERLOCKS">排煙処理 AQCS</button>
       <button class="tab dcs-tab" data-view="dia"  id="tabDiag" data-dcs-en="SYSTEM BOARD">系統盤</button>
       <button class="tab dcs-tab" data-view="aux"  id="tabAux"  data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
       <span class="dcs-note"><span id="tabStat">主蒸気 16.7 MPa  炉内圧 -50 Pa  NOx 22 / SOx 14</span></span>
@@ -229,7 +229,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div id="burners" data-u="*"></div>
       </div>
       <div class="panel">
-        <div class="ptitle"><span class="nm">記録計</span><span class="tagplate">28-01</span><span class="val" style="background:none;border:0;box-shadow:none;color:#1c1d1a;font-weight:400">LIC-101 / PI-201</span></div>
+        <div class="ptitle"><span class="nm">記録計</span><span class="tagplate">28-01</span></div>
         <div class="tbox"><canvas id="chart" width="436" height="132"></canvas></div>
         <div class="leg recleg"><span><i style="background:#b3231b"></i>ドラム水位 指示 mm</span><span><i style="background:#2050a0"></i>ドラム水位 保有 mm</span><span><i style="background:#3a7d2c"></i>ドラム圧力 MPa</span></div>
       </div>
@@ -284,7 +284,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
  <div class="pkt">
  <div class="pkc">
    <div class="panel v-coal">
-        <div class="pttl"><span class="mp">石炭バンカ残量 (A〜E)</span><span class="tagplate">31-11</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="millN">5</span>/5 運転</span></div>
+        <div class="pttl"><span class="mp">石炭バンカ残量 (A〜E)</span><span class="tagplate">31-11</span><span class="nrun"><span class="dig" data-cells="2"><span data-bv="millN">5</span><span class="unit">台</span></span></span></div>
         <div class="strip"><span class="nm"><span class="tno">31-12</span>バンカ A</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:15%"></div><div class="mk" data-bm="bnk0"></div></div><span class="dig val"><span data-bv="bnk0">78</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">31-13</span>バンカ B</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:15%"></div><div class="mk" data-bm="bnk1"></div></div><span class="dig val"><span data-bv="bnk1">75</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">31-14</span>バンカ C</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:15%"></div><div class="mk" data-bm="bnk2"></div></div><span class="dig val"><span data-bv="bnk2">72</span><span class="unit">%</span></span></div>
@@ -462,7 +462,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         </div>
       </div>
    <div class="panel v-feed">
-        <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span style="margin-left:auto" class="lab"><span class="num" data-bv="dwFlow">0</span> t/h</span></div>
+        <div class="pttl"><span class="mp">純水製造</span><span class="tagplate">40-01</span><span class="nrun"><span class="dig" data-cells="4"><span data-bv="dwFlow">0</span><span class="unit">t/h</span></span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-02</span>純水タンク</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:20%"></div><div class="mk" data-bm="dwTank"></div></div><span class="dig val"><span data-bv="dwTank">76</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-03</span>樹脂 残り</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:10%"></div><div class="mk" data-bm="dwCap"></div></div><span class="dig val"><span data-bv="dwCap">90</span><span class="unit">%</span></span></div>
         <div class="strip"><span class="nm"><span class="tno">40-04</span>導電率</span><div class="bar" data-range="0,2"><div class="rz" style="left:25%;right:0"></div><div class="mk" data-bm="dwCond"></div></div><span class="dig val"><span data-bv="dwCond">0.08</span><span class="unit">µS</span></span></div>
@@ -785,7 +785,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 </div></div>
 
 <script src="../js/manuals.js"></script>
-<script src="../js/board4.js"></script>
+<script src="../js/genpanel.js"></script><script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
@@ -804,7 +804,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/levels.js"></script>
-<script src="../js/mastation.js"></script>
+<script src="../js/mastation.js"></script><script src="../js/fillinst.js"></script>
 <script src="../js/sound.js"></script>
 <script src="../js/put.js"></script>
 <script src="../js/fluct.js"></script>

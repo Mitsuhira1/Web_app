@@ -125,11 +125,11 @@
   tb += '</div></div>';
 
   /* ---- 停止系・保護 ---- */
-  var SD1 = [['中性子出力 高', '110 %', 'a0'], ['周期 短 (出力 10% 未満)', '10 s', 'a1'], ['炉出口温度 高', '900 ℃', 'a2'], ['燃料温度 高', '1,400 ℃', 'a3'],
-    ['He 圧力 高', '7.6 MPa', 'a4'], ['He 圧力 低', '在庫量比 65 %', 'a5'], ['He 流量 低', '在庫量比 30 %', 'a6'], ['GT トリップ (出力>30%)', '—', 'a7']];
+  var SD1 = [['中性子束高', '110 %', 'a0'], ['原子炉ペリオド短 (出力10%未満)', '10 s', 'a1'], ['原子炉出口ヘリウム温度高', '900 ℃', 'a2'], ['燃料温度高', '1,400 ℃', 'a3'],
+    ['ヘリウム圧力高', '7.6 MPa', 'a4'], ['ヘリウム圧力低', '在庫量比 65 %', 'a5'], ['ヘリウム流量低', '在庫量比 30 %', 'a6'], ['ガスタービントリップ (出力30%超)', '—', 'a7']];
   function aztbl(rows) {
-    var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span></span>';
-    rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
+    var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span class="lh">動作</span>';
+    rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('動作', r[2] + 'L', 'rd'); });
     return h + '</div>';
   }
   var saf = '<div class="c8v"><div class="vgrid g3c">';
@@ -298,7 +298,7 @@
   }
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState();
-    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].some(vis); if (!tab) return;
+    var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].some(vis); if (!tab) { var mt = performance.now(); if (!vis('mainTab') || mt - (render.t || -1e9) < 500) return; render.t = mt; } if (!$('views')) return;   // 主操作盤に入れた警報窓の分
     var root = $('views'), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
     var NUM = cur(g);
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;

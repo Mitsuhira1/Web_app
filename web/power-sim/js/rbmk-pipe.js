@@ -22,7 +22,7 @@
     "ECCS 注入": "ECCS INJ", "停止時冷却 1": "SDC 1", "停止時冷却 2": "SDC 2", "ECCS 注入弁": "ECCS INJ V", "気水混合": "STEAM-WATER", "冷却材": "COOLANT",
     "復水": "CONDENSATE", "運転": "RUN", "停止": "STOP", "回転数": "SPEED",
     "ダンプ圧力設定": "DUMP P SET", "下げ": "LOWER", "上げ": "RAISE",
-    "オーバーフロー弁": "OVERFLOW V", "タンクへ": "TO TANK", "ベント弁": "VENT V", "脱気器ベント弁": "DEAER VENT V", "給水管ベント弁": "FEED PIPE VENT V", "入口弁": "IN V", "出口弁": "OUT V", "給水隔離弁": "FEED ISOL V", "大気へ": "TO ATMOS",
+    "オーバーフロー弁": "OVERFLOW V", "タンクへ": "TO TANK", "復水器へ": "TO COND", "運転台数": "RUNNING", "固定子電流": "STATOR CURR", "無効電力": "REACTIVE PWR", "力率": "PWR FACTOR", "大気": "ATM", "大気へ": "TO ATM", "復水・給水 記録計": "COND / FEED REC", "ベント弁": "VENT V", "脱気器ベント弁": "DEAER VENT V", "給水管ベント弁": "FEED PIPE VENT V", "入口弁": "IN V", "出口弁": "OUT V", "給水隔離弁": "FEED ISOL V", "大気へ": "TO ATMOS",
     "炉ドレン設定": "DRAIN LVL SET", "復水器 水位設定": "HOTWELL LVL SET", "脱気器 水位設定": "DA LVL SET", "脱気器 圧力設定": "DA PRESS SET",
     "ループ 1 循環系": "LOOP 1 CIRCULATION", "炉心・汽水分離器": "CORE / SEPARATORS", "ループ 2 循環系": "LOOP 2 CIRCULATION",
     "主蒸気・バイパス": "MAIN STEAM / BYPASS", "タービン・発電機": "TURBINE / GEN", "復水器・循環水": "CONDENSER / CW",
@@ -75,7 +75,7 @@
       m.pump(x, 200, 11, "d"); tag("P-" + (k + 1), x + 14, 182); m.lamp("mcp" + k, x + 14, 198);
       m.check(x, 224, "v");
       m.valve("dv" + k, x, 244, "v", false, 8);
-      dig("mf" + k, "", x + 11, 254, 62, 5); m.strip("mf" + k, x + 11, 280, 62, "0", "15", "×10³");
+      dig("mf" + k, "", x + 11, 254, 56, 5); m.strip("mf" + k, x + 11, 280, 62, "0", "15", "×10³");
     });
     // 吐出母管 → RGK
     p([[MX[0], 308], [MX[3], 308]], C.cool, 7); p([[MX[4], 308], [MX[7], 308]], C.cool, 7);
@@ -115,7 +115,7 @@
     // 暖管・均圧バイパス弁 + 主蒸気ドレン弁
     p([[182, 72], [182, 108], [258, 108], [258, 72]], C.steam, 3);
     m.valve("msbyp", 220, 108, "h", false, 7); tag("暖管バイパス", 220, 122, "ca");
-    p([[392, 72], [392, 126]], C.steam, 4); m.arrow(392, 132, "d", C.steam);
+    p([[392, 72], [392, 126]], C.steam, 4); m.arrow(392, 132, "d", C.steam); tag("復水器へ", 404, 137, "ra");
     m.valve("msdrn", 392, 98, "v", false, 7); tag("ドレン弁", 406, 91);
     // 左下の主蒸気・タービン監視枠(空きスペース活用・実測値のみ表示)
     m.raw('<rect x="18" y="146" width="256" height="212" fill="none" stroke="#5c6058" stroke-width="1.2"/>');
@@ -145,7 +145,7 @@
     note("回転数", 808, 194); dig("rpm", "rpm", 808, 207, 94, 4);
     // 排気 → 復水器(冷却管束入り)
     p([[712, 202], [712, 250]], C.steam, 16);
-    p([[494, 214], [494, 250]], C.air, 4); m.arrow(494, 208, "d", C.air);
+    p([[494, 214], [494, 250]], C.air, 4); m.arrow(494, 208, "d", C.air); tag("大気", 508, 202);
     m.valve("vb", 494, 230, "v", false, 8); tag("真空破壊弁", 478, 223, "ra");
     m.box(470, 250, 410, 74, null, 2.5);
     tag("復水器", 482, 256, "eq");
@@ -204,9 +204,9 @@
     // 脱気器(中央。ベント弁・オーバーフロー弁・加熱蒸気・脱気器名札の余白を確保)
     p([[594, 96], [594, 152]], C.steam, 5); m.arrow(594, 90, "d", C.steam);
     m.valve("dast", 594, 122, "v", true, 8); tag("加熱蒸気", 608, 114);
-    p([[536, 152], [536, 96]], C.steam, 4); m.arrow(536, 88, "u", C.steam);
+    p([[536, 152], [536, 96]], C.steam, 4); m.arrow(536, 88, "u", C.steam); tag("大気へ", 536, 66, "ca");
     m.valve("davent", 536, 122, "v", true, 8); tag("脱気器ベント弁", 508, 114, "ra");
-    p([[474, 174], [430, 174], [430, 206]], C.cond, 4); m.arrow(430, 214, "d", C.cond);
+    p([[474, 174], [430, 174], [430, 206]], C.cond, 4); m.arrow(430, 214, "d", C.cond); tag("タンクへ", 442, 202);
     m.valve("daovf", 452, 174, "h", true, 8); tag("オーバーフロー弁", 458, 134, "ca");
     m.drum(474, 152, 214, 44); tag("脱気器", 486, 166, "eq");
     dig("dal", "m", 598, 163, 76, 3, 2);
@@ -228,7 +228,7 @@
       m.pump(x, 140, 11, "d"); tag("ПЭН-" + (k + 1), x + 13, 120); m.lamp("fw" + k, x + 13, 138);
       m.check(x, 172, "v");
       m.valve("fo" + k, x, 202, "v", false, 8); tag("出口弁", x + 13, 195);
-      dig("ff" + k, "", x + 9, 224, 60, 4); m.strip("ff" + k, x + 9, 250, 60, "0", "4", "×10³");
+      dig("ff" + k, "", x + 9, 224, 54, 4); m.strip("ff" + k, x + 9, 250, 60, "0", "4", "×10³");
     });
     p([[FX[0], 304], [1230, 304], [1230, 66]], C.feed, 7, false, [[0, 0.85], [1, 0.55]]);
     m.arrow(1230, 58, "u", C.feed); tag("分離器へ", 1220, 40, "ra");
@@ -239,7 +239,7 @@
     m.valve("fwmfv", 1130, 336, "v", false, 7); tag("ミニマムフロー", 1144, 326);
     m.arrow(1074, 360, "l", C.feed); tag("脱気器へ", 1144, 350); dig("fmin", "t/h", 1144, 368, 92, 4);
     // 高所のベント弁 (水張りの空気抜き) と、管内の水位
-    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); m.valve("fwvent", 1104, 266, "v", false, 7); tag("給水管ベント弁", 1112, 232);
+    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); tag("大気へ", 1114, 202, "ca"); m.valve("fwvent", 1104, 266, "v", false, 7); tag("給水管ベント弁", 1112, 232);
     note("管内水位", 712, 326); dig("fill", "%", 712, 342, 62, 3);
     note("給水流量", 780, 326); dig("fwt", "t/h", 780, 342, 92, 4);
     m.strip("fwt", 884, 344, 160, "0", "8", "×10³ t/h");
@@ -338,6 +338,10 @@
         ["dal", "脱気器 水位", { max: 4, major: 1, minor: 5, unit: "m" }, "m", 3, 2],
         ["muf", "補給", { max: 800, major: 200, minor: 4, unit: "t/h" }, "t/h", 3]
       ],
+      rec: { title: "復水・給水 記録計", plate: "41-29", series: [
+        ["cpf", "復水流量", 0, 8000, "#b8321f", "t/h"], ["fwt", "給水流量", 0, 8000, "#27407e", "t/h"],
+        ["dal", "脱気器 水位", 0, 4, "#2f7a3e", "m"], ["muf", "補給", 0, 800, "#8a5a14", "t/h"]
+      ] },
       cv: ["hw", "dast", "davent", "daset", "dapset", "dalv", "fv"],
       valves: [["fwiso", "給水隔離弁"], ["fwmfv", "ミニマムフロー"], ["fwvent", "給水管ベント弁"], ["pol0", "脱塩器 A"], ["pol1", "脱塩器 B"], ["co0", "КЭН-1 吐出"], ["co1", "КЭН-2 吐出"], ["co2", "КЭН-3 吐出"]],
       secValves: ["fi0", "fo0", "fi1", "fo1", "fi2", "fo2", "fi3", "fo3", "fi4", "fo4", "fwiso", "fwmfv", "fwvent", "pol0", "pol1", "co0", "co1", "co2"] },
@@ -466,7 +470,7 @@
       }).join("") + "</div></div>";
 
     var recPanel = "";
-    if (P.rec && P.rec.series && nMa < 5) {
+    if (P.rec && P.rec.series) {
       recPanel = '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.rec.title) + '</span> <span class="tagplate">' + P.rec.plate + '</span></div>'
         + '<div class="pp-rleg">' + P.rec.series.map(function (s, si) { return '<span><i style="background:' + s[4] + '">' + (si + 1) + "</i>" + esc(s[1]) + "</span>"; }).join("") + '</div>'
         + '<div class="pp-rbox"><canvas class="pp-rec-cv"></canvas></div></div>';

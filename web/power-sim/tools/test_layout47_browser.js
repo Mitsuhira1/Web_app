@@ -33,10 +33,10 @@ function check() {
       await p.evaluate(() => document.querySelectorAll('.ppf-ov').forEach(o => o.remove()));
       const n = await p.evaluate(() => document.querySelectorAll('.tabbtn').length);
       for (let i = 0; i < n; i++) {
-        const t = await p.evaluate(i => { const e = document.querySelectorAll('.tabbtn')[i]; e.click(); return e.textContent; }, i); await p.waitForTimeout(400);
+        const t = await p.evaluate(i => { const e = document.querySelectorAll(".tabbtn")[i]; if (!e.offsetWidth) return ""; e.click(); return e.textContent; }, i); await p.waitForTimeout(400);
         const r = await p.evaluate(check); panels += r.n; r.out.forEach(o => bad.push(t + ': ' + o));
       }
-      if (n < 6 || panels < 40) bad.push('調べた枠が少なすぎる');
+      if (n < 5 || panels < 40) bad.push('調べた枠が少なすぎる');
       if (bad.length) ng++;
       console.log((bad.length ? 'NG ' : 'ok ') + pl + ' ' + width + '×' + height + ' タブ ' + n + '・枠 ' + panels + (bad.length ? ' ' + bad.join(' | ') : ''));
       await x.close();

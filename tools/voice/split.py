@@ -1,8 +1,8 @@
 """AI Studio で作った声を、行の間の無音で切り分ける。
-  python3 tools/voice/split.py 台本の jobs.json 録音のフォルダ 出すフォルダ [記録.tsv]
-録音の名前は台本の見出し(例 ja-try.wav)。違う名前の時は、台本のページの「記録をコピー」で写した物を 記録.tsv に置く。
+  python3 tools/voice/split.py 台本の表 録音のフォルダ 出すフォルダ [記録.tsv]
+台本の表は、発電所が web/power-sim/docs/voice/jobs.json、運転指令が web/rail-sim/docs/voice/batches.json。録音の名前は台本の見出し(例 ja-try.wav、1-A1.wav)。違う名前の時は、台本のページの「記録をコピー」で写した物を 記録.tsv に置く。
 行の数だけ切れない録音は書き出さず、作り直す物として最後に並べる。部品の名前がファイルの名前にならない物は、出すフォルダ/<組>/index.json に表を書く。numpy と ffmpeg が要る"""
-import sys, json, os, subprocess, numpy as np
+import sys, json, os, re, subprocess, numpy as np
 R, H = 24000, 240  # 標本化 24kHz、10ms ずつ見る
 
 def load(p):
@@ -26,13 +26,18 @@ def cut(x, n):
 def main(jobs, src, out, log=None):
     name = dict(l.rstrip('\n').split('\t')[:2] for l in open(log, encoding='utf-8') if '\t' in l) if log else {}
     have = {os.path.splitext(f)[0]: f for f in os.listdir(src)}; bad, none, ok, table = [], [], 0, {}
+    todo = []
     for j in json.load(open(jobs, encoding='utf-8')):
+        if 'file' in j: todo.append(j); continue
+        who = sorted({k.split('-')[0] for k in [*have, *name] if re.fullmatch(r'\d+-' + re.escape(j['id']), k)}) or ['1']  # 運転指令の batches.json。録音の名前は 声の番号-組
+        todo += [dict(j, file=w + '-' + j['id'], n=len(j['parts'])) for w in who]
+    for j in todo:
         k = j['file']; w = name.get(k, ''); f = have.get(k) or have.get(w) or have.get(os.path.splitext(w)[0])
         if not f: none.append(k); continue
         x = load(os.path.join(src, f)); c = cut(x, j['n'])
         if isinstance(c, str): bad.append(k + ' … ' + c); continue
         ok += 1
-        if k.endswith('-try'): print('試し %s: %s' % (k, ' '.join('%.1f' % ((e - s) / R) for s, e in c))); continue
+        if re.search(r'-(try|T\d+)$', k): print('試し %s: %s' % (k, ' '.join('%.1f' % ((e - s) / R) for s, e in c))); continue
         g = 10 ** (-20 / 20) / np.sqrt(np.mean(np.concatenate([x[s:e] for s, e in c]) ** 2)); g = min(g, .97 / np.abs(x).max())  # 録音ごとの大きさをそろえる
         se = k.split('-')[0]; d = os.path.join(out, se); os.makedirs(d, exist_ok=True); t = table.setdefault(se, {})
         for i, (p, (s, e)) in enumerate(zip(j['parts'], c)):

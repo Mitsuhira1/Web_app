@@ -246,15 +246,6 @@
       [].forEach.call(root.querySelectorAll("[data-vt]"), function (e) { (E.v[e.dataset.vt] = E.v[e.dataset.vt] || []).push(e); });
       [].forEach.call(root.querySelectorAll("[data-mmp]"), function (e) { (E.p[e.dataset.mmp] = E.p[e.dataset.mmp] || []).push(e); });
     };
-    // 調節弁が動いている間だけ true(0.5 %/秒 より速い時。止まって約 1 秒で false)。自動の調節の細かい動きや、ゆっくりした変化では点滅させない
-    var MV = {};
-    function moving(k, p) {
-      var q = MV[k], t = performance.now(), d;
-      if (!q) { MV[k] = { p: p, t: t, till: 0 }; return false; }
-      d = Math.abs(p - q.p);
-      if (d > 0.006) { if (d > 0.02 || t - q.t < 1200) q.till = t + 1200; q.p = p; q.t = t; }
-      return t < q.till;
-    }
     // 値を入れる: d = 7 セグの文字、m = 指示計(0〜1)、s = 運転(true/false か {on, blink})、v = 弁({pos:0〜1, go:null/0/1} か true/false)、p = 単色表示灯(true/false)
     m.set = function (o) {
       if (!E) return;
@@ -276,7 +267,7 @@
       Object.keys(o.v || {}).forEach(function (k) {
         var v = o.v[k]; if (typeof v !== "object") v = { pos: v ? 1 : 0 };
         var cls = v.go != null ? (v.go ? "go-o" : "go-c") : (v.pos > 0.98 ? "is-o" : (v.pos < 0.02 ? "is-c" : "is-m"));
-        if (cls === "is-m" && VAL[k] && VAL[k].ctl && moving(k, v.pos)) cls += " mv";
+        // 調節弁(ctl)は点滅させない。運転中はずっと自動で少しずつ動くので、点滅は「開け閉めの途中」の仕切弁だけに使う(2026-12-28 ユーザーの指摘)
         var selOn = o.sel === k;
         (E.v[k] || []).forEach(function (e) {
           var keepSel = o.sel !== undefined ? selOn : (e.getAttribute("class") || "").indexOf(" sel") >= 0;
