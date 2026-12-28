@@ -660,12 +660,13 @@
         tb.phase = 0;
       } else if (tb.rpm > ratedRpm * 0.5) {
         var slipHz = tb.genHz - gridHz;
-        // 目標1800/3000近傍では自然なわずかなスリップ(+0.08Hz相当)で同期検定器がゆっくり回る
-        var effSlip = Math.abs(slipHz) < 0.04 ? 0.08 : slipHz;
+        // 目標1800/3000近傍では自然なわずかなスリップ(+0.08Hz相当)で同期検定器がゆっくり回る。差が縮むにつれて滑らかに移る(境目で針の向き・速さが飛ばない。2026-12-28)
+        var effSlip = slipHz + 0.08 * Math.exp(-Math.pow(slipHz / 0.04, 2)); tb.slipHz = effSlip;
         tb.phase = ((tb.phase + effSlip * 360 * dt + 180) % 360 + 360) % 360 - 180;
       } else {
-        tb.phase = 0;
+        tb.phase = 0; tb.slipHz = -gridHz;
       }
+      if (tb.brk) tb.slipHz = 0;
     }
 
     function act(name, ctx) {
@@ -798,10 +799,23 @@
     return out;
   }
 
+  // 読み込む前に、保存の時にまだ無かった途中の項目 (保護で下げている途中の印など) を消す。残すと、読み込んだ後も前の運転の保護が続く。
+  // 作った時から必ずある項目 (前の版の保存に無い物) と、外から付けた入れ物は消さない
+  function dropLate(sim, saved, keep) {
+    var own = Object.prototype.hasOwnProperty, F;
+    try { F = new sim.constructor(sim.ic); } catch (e) { return; }
+    Object.keys(sim).forEach(function (k) {
+      var v = sim[k], o = v !== null && typeof v === 'object';
+      if (own.call(saved, k) || own.call(F, k) || typeof v === 'function' || (keep && keep[k]) || (o && k[0] !== '_')) return;
+      delete sim[k];
+    });
+  }
+
   function restoreSimProps(sim, snap, excludeKeys) {
     if (!snap) return;
     var ex = {};
     (excludeKeys || []).forEach(function (k) { ex[k] = true; });
+    dropLate(sim, snap, ex);
     Object.keys(snap).forEach(function (k) {
       if (ex[k]) return;
       var v = snap[k];
@@ -844,7 +858,7 @@
     createFeedCond: createFeedCond,
     createTurbineAux: createTurbineAux,
     mpAux: mpAux,
-    captureSimProps: captureSimProps, checkSave: checkSave,
+    captureSimProps: captureSimProps, checkSave: checkSave, dropLate: dropLate,
     restoreSimProps: restoreSimProps
   };
 

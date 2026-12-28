@@ -24,7 +24,8 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 .w7r,.w7c{display:inline-flex;align-items:center;gap:5px;cursor:default}
 .w7r input,.w7c input{position:absolute;opacity:0;pointer-events:none}
 .w7r i{width:13px;height:13px;border-radius:50%;border:1px solid #8e8f8f;background:radial-gradient(circle at 40% 35%,#fff,#e6e6e6);position:relative}
-.w7r input:checked+i::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9fd7f5,#2b74b5 70%,#1e4e86)}
+/* 点は、枠と別の箱にしない。画面の倍率が 125 % などの時に、点だけ 1 画素ずれて中心から外れる(2026-12-28 ユーザーの指摘) */
+.w7r input:checked+i{background:radial-gradient(circle at 50% 50%,#8fcdf0 0,#2b74b5 2.4px,#1e4e86 3.3px,rgba(30,78,134,0) 3.9px),radial-gradient(circle at 50% 50%,#fff,#ebebeb)}
 .w7c i{width:13px;height:13px;border:1px solid #8e8f8f;background:linear-gradient(135deg,#dcdcdc,#fff);position:relative}
 .w7c input:checked+i::after{content:"";position:absolute;left:3.5px;top:0;width:4px;height:8px;border:solid #3b4f7f;border-width:0 2px 2px 0;transform:rotate(40deg)}
 .w7sel{position:relative;display:inline-flex;flex:1 1 150px;min-width:0;max-width:100%}

@@ -875,11 +875,7 @@
         PPDial.set('dGenKv', tb.genKv);
         PPDial.set('dGenMW', st.electricMW);
       }
-      var nd = $('#syncNeedle');
-      if (nd) {
-        var ph = tb.brk ? 0 : tb.phase;
-        nd.setAttribute('transform', 'rotate(' + ph.toFixed(1) + ' 50 50)');
-      }
+      if (global.PPDial) PPDial.sync('syncNeedle', tb.brk ? 0 : tb.phase, tb.slipHz || 0, st.t);
       drawTrend($('#trendTurbC'), [
         { get: function (p) { return p.vac; }, lo: 0, hi: 100,  dec: 0, unit: 'kPa',  color: '#27407e' },
         { get: function (p) { return p.vib; }, lo: 0, hi: 10,   dec: 1, unit: 'mm/s', color: '#2d7a36' }

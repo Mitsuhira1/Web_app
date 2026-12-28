@@ -91,7 +91,7 @@
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
   function nrun(k) { return '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="' + k + '">0</span><span class="unit">台</span></span></span>'; }
-  function rod3(lab, k) { var o = k === 'seq' ? 'sq' : k; return '<div><span class="lab">' + lab + '</span><span class="brow b3"><button data-bact="' + k + '-in" data-bo="' + o + 'I">挿入</button><button data-bact="' + k + '-stop">停止</button><button data-bact="' + k + '-out" data-bo="' + o + 'O">引抜</button></span></div>'; }
+  function rod3(lab, k) { var o = k === 'seq' ? 'sq' : k; return '<div><span class="lab">' + lab + '</span><span class="brow b2"><button data-bact="' + k + '-in" data-bo="' + o + 'I">挿入</button><button data-bact="' + k + '-out" data-bo="' + o + 'O">引抜</button></span></div>'; }
   var i;
 
   /* ---- 核計装・反応度 ---- */
@@ -137,8 +137,7 @@
     '<div class="fz">' + kv('SG 伝熱 計', 'qSgT', 'MW') + kv('熱出力', 'thMW', 'MW') + '</div></div>' + ann('31-52', [['ГЦН 停止', 'anP1'], ['炉出口 温度 高', 'anP2'], ['サブクール 低', 'anP3'], ['1 次 流量 低', 'anP4'], ['余熱除去 運転', 'anP5'], ['崩壊熱 除去 中', 'anP6'], ['冷却材 温度 高', 'anP7'], ['燃料 温度 高', 'anP8']]) + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('加圧器 (1 次圧・水位制御)', '33-10') + strip('33-02', '1 次 圧力', 'p1', 12, 18, 'MPa', rzL(45) + rzH(95)) + strip('33-03', '加圧器 水位', 'pzL', 0, 100, '%', rzL(20) + rzH(80)) +
     strip('33-04', 'ヒータ 出力', 'pzH', 0, 100, '%') + strip('33-05', 'スプレイ弁', 'pzS', 0, 100, '%') + strip('33-06', '充てん', 'chg', 0, 100, '%') +
-    '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells"><div><span class="lab">圧力制御</span><button data-bact="pz-m" data-bo="pzM">手動</button><button data-bact="pz-a" data-bo="pzA">自動</button></div>' +
-    '<div><span class="lab">水位制御</span><button data-bact="lv-m" data-bo="lvM">手動</button><button data-bact="lv-a" data-bo="lvA">自動</button></div></div></div>' +
+    '<div class="spd-wrap">' +
     '<div class="ma-bank"><div class="ma" data-ma="v9ht"></div><div class="ma" data-ma="v9sp"></div><div class="ma" data-ma="v9ch"></div></div></div></div>';
   pri += '<div class="panel fix">' + ttl('炉心', '31-17') + strip('31-18', '中性子出力', 'nP', 0, 120, '%', rzH(89)) + strip('31-19', '燃料 平均温度', 'tF', 0, 2000, '℃', rzH(88)) +
     strip('31-20', '崩壊熱', 'dH', 0, 220, 'MW') + '</div>';
@@ -169,7 +168,7 @@
   sg += '<div class="panel fix">' + ttl('主給水 ТПН', '37-10', nrun('fpN')) +
     strip('37-05', '給水 流量', 'fwF', 0, 7000, 't/h') + strip('37-06', '給水弁 平均', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 250, '℃') +
     '<div class="spd-wrap" style="align-items:center;margin-top:4px"><div class="spd-left"><div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) +
-    cell('給水制御', 'fw-man', '手動', 'fwM', 'fw-auto', '自動', 'fwA') + cell('補助給水', 'aux-on', '入', 'auxOn', 'aux-off', '切', 'auxOff', null, null, 1) +
+    cell('補助給水', 'aux-on', '入', 'auxOn', 'aux-off', '切', 'auxOff', null, null, 1) +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="v9fw"></div></div></div></div>';
   sg += '<div class="panel fix">' + ttl('主蒸気', '41-01') + strip('41-02', '主蒸気 圧力', 'stP', 0, 9, 'MPa', rzH(81)) + strip('41-03', '主蒸気 温度', 'stT', 0, 300, '℃') +
     strip('41-04', '主蒸気 流量', 'stF', 0, 7000, 't/h') + '</div>';
@@ -242,7 +241,7 @@
     '<div class="pps-cells"><div><span class="lab">ПЗ</span><span class="grow">' + ind('ПЗ-1', 'pz1On', 'rd') + ind('ПЗ-2', 'pz2On') + '</span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('急速出力降下 УПЗ', '63-22') + strip('63-23', '第 10 群', 'g9', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">УПЗ</span><span class="grow">' + ind('作動', 'upzOn', 'rd') + ind('待機', 'upzRdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">УПЗ 手動</span><span class="brow b2"><button data-bact="upz">УПЗ</button></span></div>' +
+    '<div><span class="lab">УПЗ 手動</span><span class="brow b2"><button data-bact="upz" data-bo="upzT">УПЗ</button></span></div>' +
     '<div><span class="lab">УПЗ 復帰</span><span class="brow b2"><button data-bact="upz-rst">復帰</button></span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('蓄圧注入 ГЕ・高圧注入', '63-31');
   for (i = 0; i < 4; i++) saf += strip('63-3' + (i + 2), 'ГЕ-' + (i + 1) + ' 水量', 'ge' + i, 0, 100, '%', rzL(10));
@@ -299,23 +298,17 @@
     if ((m = /^vb-(open|close)$/.exec(a))) return sim.valveCmd('vb', m[1] === 'open') || true;   // 真空破壊弁は配管操作の弁と同じ 1 つ
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^gcn-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
-    if (a === 'g10-in') { sim.rodMove(9, -1); return true; } if (a === 'g10-out') { sim.rodMove(9, 1); return true; }
-    if (a === 'g10-stop') { sim.rodMove(9, 0); return true; } if (a === 'seq-stop') { sim.rodSeq(0); return true; }
-    if (a === 'seq-in') { sim.rodSeq(-1); return true; } if (a === 'seq-out') { sim.rodSeq(1); return true; }
     if (a === 'arm-on') { sim.setArm(true); return true; } if (a === 'arm-off') { sim.setArm(false); return true; }
     if (a === 'arm-n') { sim.setArmMode('N'); return true; } if (a === 'arm-t') { sim.setArmMode('T'); return true; }
     if (a === 'mk-dil') { sim.setMakeup('dilute', sim.__mkr || 0.0003); return true; } if (a === 'mk-bor') { sim.setMakeup('borate', sim.__mkr || 0.0003); return true; }
     if (a === 'mk-off') { sim.setMakeup('off'); return true; }
     if ((m = /^mkr-(\d)$/.exec(a))) { var rt = [0, 0.0001, 0.0003, 0.001][+m[1]]; sim.__mkr = rt; if (sim.makeup !== 'off') sim.setMakeup(sim.makeup, rt); return true; }
-    if (a === 'pz-a') { sim.setPzrAuto(true); return true; } if (a === 'pz-m') { sim.setPzrAuto(false); return true; }
-    if (a === 'lv-a') { sim.setPzrLvlAuto(true); return true; } if (a === 'lv-m') { sim.setPzrLvlAuto(false); return true; }
     if (a === 'rhr-on') { sim.setRhr(true); return true; } if (a === 'rhr-off') { sim.setRhr(false); return true; }
     if (a === 'aux-on') { sim.setAuxFeed(true); return true; } if (a === 'aux-off') { sim.setAuxFeed(false); return true; }
     if ((m = /^ms-(open|close)-(\d)$/.exec(a))) { sim.setMsiv(+m[2], m[1] === 'open'); return true; }
     if (a === 'ge-iso') { sim.setGeIso(true); return true; } if (a === 'ge-norm') { sim.setGeIso(false); return true; }
     if (a === 'az-rst') { sim.resetAZ(); return true; } if (a === 'upz') { sim.doUPZ('手動'); return true; } if (a === 'upz-rst') { sim.resetUPZ(); return true; }
     if (a === 'fp-up') { sim.setFeedPumps(sim.feedPumps + 1); return true; } if (a === 'fp-dn') { sim.setFeedPumps(sim.feedPumps - 1); return true; }
-    if (a === 'fw-auto') { sim.setFeedAuto(true); return true; } if (a === 'fw-man') { sim.setFeedAuto(false); return true; }
     if ((m = /^spd-(\d+)$/.exec(a))) { sim.setSpeedTarget(+m[1]); return true; }
     if ((m = /^acc-(\d+)$/.exec(a))) { sim.setAccel(+m[1]); return true; }
     if (a === 'lube-start') { M.lube.run = true; return true; } if (a === 'lube-stop') { if (g.rpm > 10 || M.tgRpm > 0.5) return '回転中は止められない'; M.lube.run = false; return true; }
@@ -343,7 +336,7 @@
         [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
         return;
       }
-      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      PPBopCommon.dropLate(s, d.st); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); fc.restore(d.aux.fc); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       hist.length = 0;
     }
@@ -466,7 +459,7 @@
       fpUpO: g.feedPumps > 0, fpDnO: g.feedPumps === 0, fwA: g.feedAuto, fwM: !g.feedAuto,
       s0: g.speedTarget === 0, s1500: g.speedTarget > 0 && g.speedTarget < 3000, s3000: g.speedTarget === 3000, a1: g.accel < 3.5, a3: g.accel >= 3.5 && g.accel < 7.5, a6: g.accel >= 7.5,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
-      glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, tgTr: g.tgTripped, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,
+      glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, tgTr: g.tgTripped, upzT: g.upz, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,
       vpOn: f.cond.vp, vpOff: !f.cond.vp, vbO: !!f.cond.vbOpen, vbC: !f.cond.vbOpen, pol0u: f.pol[0].use, pol0r: f.pol[0].regen > 0, pol1u: f.pol[1].use, pol1r: f.pol[1].regen > 0,
       dwOn: f.dw.run, dwOff: !f.dw.run && !(f.dw.regen > 0), dwRg: f.dw.regen > 0, mu1On: f.mu[0].run, mu1Off: !f.mu[0].run, mu2On: f.mu[1].run, mu2Off: !f.mu[1].run,
       azOn: g.scram, azRdy: !g.scram, pz1On: g.pz1, pz2On: g.pz2, upzOn: g.upz, upzRdy: !g.upz, geI: g.geIso, geN: !g.geIso, hpiOn: g.hpi,
@@ -495,7 +488,7 @@
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('c8dKv', M.avr && g.rpm > 2850 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
-      var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
+      PPDial.sync('c8syncN', g.brk ? 0 : M.phase, g.brk ? 0 : g.rpm / RPM * 50 - 50, g.t);
     }
     if (vis('recTab')) {
       PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.vverHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));

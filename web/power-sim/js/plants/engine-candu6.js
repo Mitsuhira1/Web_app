@@ -205,7 +205,12 @@
   Simulator.prototype.setRrsAuto = function (on) { this.rrsAuto = !!on; };
   Simulator.prototype.setLzc = function (v) { if (this.rrsAuto) return; this.lzcManual = clamp(v, 0, 1); };
   Simulator.prototype.adjust = function (bank, inOut) { if (this.rrsAuto) return; this.adjTarget[bank] = inOut ? 1 : 0; };
-  Simulator.prototype.mcaMove = function (inOut) { if (this.rrsAuto && !inOut) return; for (var i = 0; i < 4; i++) this.mcaTarget[i] = inOut ? 1 : 0; };
+  Simulator.prototype.mcaMove = function (inOut) { if (this.rrsAuto && !inOut) return; this._mcaAt = [this.mca.slice(), inOut ? 1 : -1]; for (var i = 0; i < 4; i++) this.mcaTarget[i] = inOut ? 1 : 0; };
+  // 手を離した時: 今の位置で止める。短く押しただけでも 1 % は動く(調整棒・MCA)
+  function holdAt(tgt, pos, at) { for (var i = 0; i < pos.length; i++) { var d = at ? at[1] : 0, x = at ? at[0][i] : 0; tgt[i] = !d ? pos[i] : d > 0 ? Math.min(1, Math.max(pos[i], x + 0.01)) : Math.max(0, Math.min(pos[i], x - 0.01)); } }
+  Simulator.prototype.adjAll = function (inOut) { if (this.rrsAuto) return; this._adjAt = [this.adjBank.slice(), inOut ? 1 : -1]; for (var b = 0; b < this.adjBank.length; b++) this.adjust(b, inOut); };
+  Simulator.prototype.adjStop = function () { if (this.rrsAuto) return; holdAt(this.adjTarget, this.adjBank, this._adjAt); this._adjAt = null; };
+  Simulator.prototype.mcaStop = function () { if (this.stepback) return; holdAt(this.mcaTarget, this.mca, this._mcaAt); this._mcaAt = null; };
   Simulator.prototype.tripSDS1 = function (why) {
     if (this.sds1Tripped) return; this.sds1Tripped = true; this.sds1Armed = false; this.sds1Cause = why || null; this.chTest1 = -1; if (why === '手動') this.ch1 = [true, true, true];
     this._event('SDS1', 'SDS1 作動: 停止棒 28 本 落下' + (why ? ' (' + why + ')' : '')); this._afterTrip();

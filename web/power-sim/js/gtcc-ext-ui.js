@@ -404,7 +404,7 @@
       { get: G('hpL'), lo: -300, hi: 300, unit: 'mm', color: '#b8321f' }, { get: G('hpP'), lo: 0, hi: 20, unit: 'MPa', color: '#27407e' }]);
     if (PPBoard4.seen('view-turb')) {
       if (global.PPDial) { PPDial.set('dGenHz', bs.tb.genHz); PPDial.set('dGenKv', bs.tb.genKv); PPDial.set('dGenMW', st.grossMW); }
-      var nd = $('#syncNeedle'); if (nd) nd.setAttribute('transform', 'rotate(' + (bs.tb.brk ? 0 : bs.tb.phase).toFixed(1) + ' 50 50)');
+      PPDial.sync('syncNeedle', bs.tb.brk ? 0 : bs.tb.phase, bs.tb.slipHz || 0, (bs.core || {}).t);
       drawTrend($('#trendTurbC'), [
         { get: G('vac'), lo: 0, hi: 100, unit: 'kPa', color: '#27407e' },
         { get: G('vib'), lo: 0, hi: 10, dec: 1, unit: 'mm/s', color: '#2d7a36' }]);

@@ -128,7 +128,13 @@
     if (dir < 0 && this.rodWithdrawBlock) { this._event('ROD_BLOCK', '引抜阻止中'); return; }
     var gs = g === 'both' ? [0, 1] : [g];
     this.rodAuto = false;
-    for (var i = 0; i < gs.length; i++) this.rodTarget[gs[i]] = dir < 0 ? 0 : (dir > 0 ? 1 : (gs[i] ? this.rodOut : this.rodIn));
+    for (var i = 0; i < gs.length; i++) { var k = gs[i], x = k ? this.rodOut : this.rodIn; if (dir) this._rodAt = [k, x, dir]; this.rodTarget[k] = dir < 0 ? 0 : (dir > 0 ? 1 : x); }
+  };
+  // 手を離した時: 短く押しただけでも、駆動の 1 段(0.5 %。推定)は動く
+  Simulator.prototype.rodStop = function (g) {
+    if (this.scram || this.rodAuto) return;
+    var x = g ? this.rodOut : this.rodIn, a = this._rodAt; if (!a || a[0] !== g) { this.rodTarget[g] = x; return; }
+    this.rodTarget[g] = a[2] > 0 ? Math.min(1, Math.max(x, a[1] + 0.005)) : Math.max(0, Math.min(x, a[1] - 0.005)); this._rodAt = null;
   };
   Simulator.prototype.setRodAuto = function (on) { if (on && (this.scram || this.n < 0.05)) { this._event('ROD_BLOCK', '自動は出力 5% 以上'); return; } if (on && !this.rodAuto) { this.nDem = clamp(this._pT(), 0.02, 1); this.nDemI = clamp(this._pT() - this._nFF(), -0.1, 0.1); } this.rodAuto = !!on; this._event('ROD_AUTO', '制御棒 ' + (on ? '自動 (出口温度)' : '手動')); };
   Simulator.prototype.setTOutSet = function (t) { this.tOutSet = clamp(t, 400, 860); };

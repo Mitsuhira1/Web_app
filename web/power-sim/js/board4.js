@@ -47,19 +47,21 @@
   var STATE = /(運転|手動|中|切|スプレイ作動|全出力|隔離|待機)$|仕事|低速|外気|ΔT|除熱過大|送風機\d停止|弁全開|温度効率|遮断器開|停止あり|余裕低|偏差大/;
   // 訳す前の日本語(英語・ロシア語の画面でも、同じ名前かどうかは日本語で比べる)
   function ja(e, body) { var t = '', w = document.createTreeWalker(e, 4), n; while ((n = w.nextNode())) if (!body || !n.parentNode.closest('.tno,.tag,.stag,.tg')) t += (typeof _orig !== 'undefined' && _orig.get(n)) || n.nodeValue; return t; }
-  // ほかの帯に入れた窓: 試験・未確認の点滅・確認を、その帯の窓と同じに動かす
-  var MV = [];
+  // 主操作盤の警報窓の処理が付いていない窓(ほかの帯に入れた窓・タブの盤の帯の窓): 試験・未確認の点滅・音・確認を、主操作盤の窓と同じに動かす
+  // (音は js/sound.js が点滅を見て鳴らす。前は点くだけで、点滅も音も無かった。2026-12-28 ユーザーの指摘「警報窓光ってても無音なことがある」)
+  var MV = [], lat = null, mvT = -1;
   function mvTick() {
-    if (!MV.length) return; var now = Date.now(); if (!mvTick.t0) mvTick.t0 = now;
-    MV.forEach(function (e) {
-      var on = e.classList.contains('on'), test = now < (mvTick.test || 0);
-      if (!on) e.__ack = 0; else if (now - mvTick.t0 < 3000) e.__ack = 1;
-      e.classList.toggle('y', on || test); e.classList.toggle('blink', on && !e.__ack && !test);
+    if (!lat && window.PPPut) lat = PPPut.latch('mv'); if (!MV.length || !lat) return; var now = Date.now(), G = window.PPSSound && PPSSound.simState && PPSSound.simState(), t = G && G.t; if (!mvTick.t0) mvTick.t0 = now;
+    if (t != null) { if (t < mvT - 1) { lat.reset(); mvTick.t0 = now; } mvT = t; }   // 初期条件を選び直した時: 初めから点いている窓は点灯だけ
+    MV.forEach(function (e, i) {
+      var id = e.dataset.bo || 'w' + i, test = now < (mvTick.test || 0), on = lat.step(id, e.classList.contains('on') ? 1 : 0, now - mvTick.t0 < 3000);
+      e.classList.toggle('y', !!on || test); e.classList.toggle('blink', lat.blink(id) && !test);
     });
   }
   document.addEventListener('click', function (ev) {
-    var b = ev.target.closest && ev.target.closest('#almAck,#almTest'); if (!b) return;
-    if (b.id === 'almAck') MV.forEach(function (e) { if (e.classList.contains('on')) e.__ack = 1; }); else mvTick.test = Date.now() + 3000;
+    var b = ev.target.closest && ev.target.closest('#almAck,#almTest,#ackBtn,#bAck,#btnAlmAck,[data-act="ack"],.ackall'); if (!b || !lat) return;
+    if (b.classList.contains('ackall')) { var a = document.getElementById('almAck'); if (a) a.click(); return; }   // タブの盤の「確認」
+    if (b.id !== 'almTest') lat.ack(); else mvTick.test = Date.now() + 3000;
     mvTick();
   }, true);
   setInterval(mvTick, 200);
@@ -73,7 +75,9 @@
       if (!g || g.__top) return; g.__top = 1; g.dataset.fill = '1';
       if (C.topIn && C.topIn[t]) g = (m && t && find(C.topIn[t], T[C.topIn[t]][0]) || g).querySelector('#alarms,#annunGrid,#almGrid,.anng') || g;   // 窓が数枚しかない帯は作らず、ほかの帯に入れる
       P.forEach(function (p) { [].slice.call(p.querySelectorAll('.anng>span')).forEach(function (s) {
-        var n = norm(ja(s)); if (!n || (C.topSkip || []).indexOf(s.dataset.bo) >= 0 || main[n] || seen[n] || STATE.test(n)) { s.remove(); return; } seen[n] = 1; if (C.topIn && C.topIn[t]) { s.classList.add('atile', 'mv'); MV.push(s); } g.appendChild(s); }); });
+        var n = norm(ja(s)); if (!n || (C.topSkip || []).indexOf(s.dataset.bo) >= 0 || main[n] || seen[n] || STATE.test(n)) { s.remove(); return; } seen[n] = 1; if (C.topIn && C.topIn[t]) { s.classList.add('atile'); } s.classList.add('mv'); MV.push(s); g.appendChild(s); }); });
+      // タブの盤の帯にも「確認」を付ける(主操作盤の「確認」と同じ)
+      if (!(C.topIn && C.topIn[t]) && document.getElementById('almAck') && !P[0].querySelector('.almkeys,.annb')) { var k = document.createElement('div'); k.className = 'almkeys'; k.innerHTML = '<button type="button" class="ackall">確認</button>'; g.parentNode.insertBefore(k, g.nextSibling); };
     });
   }
   // 窓の枚数から、段と列を決める。穴(窓の無い升)が一番少ない並べ方

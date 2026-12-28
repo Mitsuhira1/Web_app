@@ -218,7 +218,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
     <div><span class="lbl">АРМ</span><button data-a="armOff" id="bArmOff">切</button><button data-a="armOn" id="bArmOn">入</button></div>
     <div><span class="lbl">モード</span><button data-a="armN" id="bArmN">N</button><button data-a="armT" id="bArmT">T</button></div>
     <div><span class="lbl">変化率</span><button data-a="rr" data-v="0.0002">1.2%/分</button><button data-a="rr" data-v="0.0005" class="on">3%/分</button><button data-a="rr" data-v="0.001">6%/分</button></div>
-    <div><span class="lbl">第10群</span><button data-a="g10In">挿入</button><button data-a="g10Stop">停止</button><button data-a="g10Out">引抜</button></div>
+    <div><span class="lbl">第10群</span><button data-a="g10In">挿入</button><button data-a="g10Out">引抜</button></div>
     <div><span class="lbl">補給 ТК</span><button data-a="dil" id="bDil">希釈</button><button data-a="bor" id="bBor">ホウ酸</button><button data-a="mkOff" id="bMkOff" class="on">停止</button></div>
    </div><div class="row marow"><div class="ma" data-ma="v9ps"></div></div></div>
   </div>
@@ -270,7 +270,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
-  <div class="bg"><span class="ln"><span class="lamp" id="spotLamp"></span></span><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button></div><div class="bg"><span class="ln"><span class="lamp" id="rhrLamp"></span></span><button data-a="rhrOn" class="grn">余熱 除去</button><button data-a="rhrOff">切</button></div>
+  <div class="bg"><button data-a="spotOn" class="grn">СПОТ</button><button data-a="spotOff">停止</button></div><div class="bg"><button data-a="rhrOn" class="grn">余熱 除去</button><button data-a="rhrOff">切</button></div>
  </div>
 </div>
 </div>
@@ -299,7 +299,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/mp-plant.js"></script>
 <script src="../js/plants/sbo.js"></script>
 <script src="../js/op-limits.js"></script>
-<script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
+<script src="../js/rodhold.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
 <script src="../js/trouble.js"></script>

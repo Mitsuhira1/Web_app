@@ -644,8 +644,7 @@ PPDial.fill("gaGt",{max:600,major:100,minor:5,div:100,unit:"MW"});
 PPDial.fill("gaEgt",{max:900,major:100,minor:5,div:100,red:[[780,900]],unit:"℃"});
 
 /* ---------- エンジン状態管理 ---------- */
-let sim=null,currentIc="cold",rate=1,acked=true,buzzerSilenced=false,isDiag=false,xView=null,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
-let prevAlarms=new Set();
+let sim=null,currentIc="cold",rate=1,buzzerSilenced=false,almLat=PPPut.latch('main'),isDiag=false,xView=null,recData=null,readyForUrl=false,autoStartPending=false,feedAcc=0,lampTestUntil=0;
 const hist={t:[],gt:[],st:[],tot:[]}; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 
 function syncUrl(){
@@ -658,10 +657,9 @@ function initSim(icId){
   currentIc=icId;
   if(window.GtccExt)window.GtccExt.attach(sim,icId);   /* 拡張6画面の補機・HRSG・ST 模擬 (js/gtcc-bop.js) を同じ simulator に付ける */
   autoStartPending=false;
-  acked=true;
+  almLat.reset();
   buzzerSilenced=false;
   feedAcc=0;
-  prevAlarms=new Set();
   hist.t.length=0;hist.gt.length=0;hist.st.length=0;hist.tot.length=0;
   const s0=sim.getState();
   hist.t.push(s0.t);hist.gt.push(s0.gtPowerMW);hist.st.push(s0.stPowerMW);hist.tot.push(s0.grossMW);
@@ -781,16 +779,14 @@ function render(){
     alFuelLo:fuelP<3.0&&(st.ignited||st.fuelValveOpen),
     alStTrip:st.stTripped
   };
-  const nextSet=new Set();
-  Object.keys(al).forEach(k=>{if(al[k]){nextSet.add(k);if(!prevAlarms.has(k)&&!(currentIc==="cold"&&st.t<2)){acked=false;buzzerSilenced=false;}}});
-  prevAlarms=nextSet;
   const testing=performance.now()<lampTestUntil;
   Object.keys(al).forEach(k=>{
-    const e=$(k);if(!e)return;
+    const on=almLat.step(k,al[k]?1:0,currentIc==="cold"&&st.t<2),e=$(k);if(!e)return;
     if(testing){e.className="atile on-amber";return;}
     const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo";
-    PPPut.C(e,"atile"+(al[k]?(isRed?" on-red":" on-amber")+(acked?"":" blink"):""));
+    PPPut.C(e,"atile"+(on?(isRed?" on-red":" on-amber")+(almLat.blink(k)?" blink":""):""));
   });
+  if(almLat.fresh())buzzerSilenced=false;
   $("btnBuzzer").classList.toggle("sel",buzzerSilenced);
   $("btnBuzzer").setAttribute("aria-pressed",buzzerSilenced?"true":"false");
 
@@ -846,13 +842,13 @@ on("btnStart",()=>{
     sim.commandIgnite();autoStartPending=false;
   }else if(st.seq==="stopped"||st.seq==="tripped"){
     sim.startFan();
-    if(sim.commandPurge()){autoStartPending=true;acked=true;buzzerSilenced=true;}
+    if(sim.commandPurge()){autoStartPending=true;}
   }
   render();
 });
 on("btnStop",()=>{if($("btnStop").classList.contains("nogo"))return;autoStartPending=false;sim.shutdown();render();});
-on("tripBtn",()=>{if($("tripBtn").classList.contains("nogo"))return;autoStartPending=false;sim.tripGT();acked=false;buzzerSilenced=false;render();});
-on("btnReset",()=>{if($("btnReset").classList.contains("nogo"))return;sim.resetGT();acked=true;buzzerSilenced=true;render();});
+on("tripBtn",()=>{if($("tripBtn").classList.contains("nogo"))return;autoStartPending=false;sim.tripGT();render();});
+on("btnReset",()=>{if($("btnReset").classList.contains("nogo"))return;sim.resetGT();render();});
 /* 燃料の調節計: 自動 = 負荷制御 AUTO(負荷設定に合わせて燃料を決める)、手動 = 運転員が燃料を増減(0〜60 kg/s)。負荷運転中だけ
  * 負荷設定の設定器: 赤い針 = 合計出力、黒い三角 = 負荷設定。刻みは前の －/＋ と同じ 10 MW。押すと負荷制御は AUTO になる */
 PPSMA.sim(()=>sim);
@@ -888,7 +884,7 @@ on("btnBypOpen",()=>{if($("btnBypOpen").classList.contains("nogo"))return;sim.by
 on("btnBypClose",()=>{if($("btnBypClose").classList.contains("nogo"))return;sim.bypStep(-1);render();});
 on("btnVacIn",()=>{if($("btnVacIn").classList.contains("nogo"))return;sim.setVacIn(true);render();});
 on("btnVacOut",()=>{if($("btnVacOut").classList.contains("nogo"))return;sim.setVacIn(false);render();});
-on("btnAlmAck",()=>{acked=true;buzzerSilenced=true;render();});
+on("btnAlmAck",()=>{almLat.ack();buzzerSilenced=true;render();});
 on("btnBuzzer",()=>{buzzerSilenced=true;render();});
 on("btnAlmTest",()=>{lampTestUntil=performance.now()+3000;render();setTimeout(()=>render(),920);});
 on("btnLight",()=>$("panel").classList.toggle("dim"));

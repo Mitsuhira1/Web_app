@@ -141,7 +141,7 @@
     '<div class="pps-cells">' + cell('SDC ポンプ', 'sdc-on', '入', 'sdcOn', 'sdc-off', '切', 'sdcOff', null, null, 1) + '</div></div></div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('加圧器 (1 次圧制御)', '33-01') + strip('33-02', '1 次 圧力', 'htP', 6, 12, 'MPa', rzL(30) + rzH(78)) + strip('33-03', '加圧器 水位', 'pzL', 0, 100, '%', rzL(10) + rzH(85)) +
     strip('33-04', 'ヒータ 出力', 'pzH', 0, 100, '%') + strip('33-05', 'ブリード弁', 'pzB', 0, 100, '%') +
-    '<div class="spd-wrap" style="justify-content:flex-start;gap:14px;align-items:center"><div class="spd-left" style="flex:none"><div class="pps-cells"><div><span class="lab">圧力制御</span><button data-bact="pz-m" data-bo="pzM">手動</button><button data-bact="pz-a" data-bo="pzA">自動</button></div></div></div>' +
+    '<div class="spd-wrap" style="justify-content:flex-start;gap:14px;align-items:center">' +
     '<div class="ma-bank"><div class="ma" data-ma="c8ht"></div><div class="ma" data-ma="c8bl"></div></div></div></div>';
   pri += '<div class="panel fix">' + ttl('炉心', '31-17') + strip('31-18', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('31-19', '燃料 平均温度', 'tF', 0, 2000, '℃', rzH(88)) +
     strip('31-20', '崩壊熱', 'dH', 0, 150, 'MW') + '</div>';
@@ -172,8 +172,7 @@
     strip('38-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
   sg += '<div class="panel fix">' + ttl('主給水', '37-01', nrun('fpN')) +
     strip('37-05', '給水 流量', 'fwF', 0, 4000, 't/h') + strip('37-06', '給水弁 平均', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 250, '℃') +
-    '<div class="spd-wrap" style="align-items:center;margin-top:4px"><div class="spd-left"><div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) +
-    cell('給水制御', 'fw-man', '手動', 'fwM', 'fw-auto', '自動', 'fwA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="c8fw"></div></div></div></div>';
+    '<div class="spd-wrap" style="align-items:center;margin-top:4px"><div class="spd-left"><div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) + '</div></div><div class="ma-bank"><div class="ma" data-ma="c8fw"></div></div></div></div>';
   sg += '<div class="panel fix">' + ttl('蒸気放出 ASDV', '42-21') + strip('42-22', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-23', 'CSDV 開度', 'cdP', 0, 100, '%') +
     strip('42-24', 'ASDV 開度', 'asP', 0, 100, '%') + '<div class="pps-cells">' + cell('急速冷却 MSSV', 'ms-open', '開', 'msO', 'ms-close', '閉', 'msC') + '</div></div>' +
     '</div>';
@@ -248,7 +247,7 @@
   saf += '<div class="col"><div class="panel fix">' + ttl('SDS2 (ガドリニウム注入 6 ノズル) 信号', '63-21') + aztbl(SD2) + '</div>';
   saf += '<div class="panel fix">' + ttl('SDS2 毒物注入', '63-22') + strip('63-23', '減速材の毒物', 'sds2', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">SDS2</span><span class="grow">' + ind('作動', 's2On', 'rd') + ind('待機', 's2Rdy', 'gn') + '</span></div>' +
-    '<div data-u="3"><span class="lab">SDS2 手動</span><span class="brow b2"><button data-bact="sds2">SDS2 手動</button></span></div>' +
+    '<div data-u="3"><span class="lab">SDS2 手動</span><span class="brow b2"><button data-bact="sds2" data-bo="sds2T">SDS2 手動</button></span></div>' +
     '<div data-u="3"><span class="lab">SDS2 復帰</span><span class="brow b2"><button data-bact="rst2">復帰</button></span></div>' +
     cell('減速材 浄化', 'pur-on', '入', 'purOn', 'pur-off', '切', 'purOff') + '</div><div class="pps-cells">' + chTest(2, 'GHJ') + '</div></div>';
   saf += '<div class="panel fix">' + ttl('出力降下 (RRS)', '63-31') + '<div class="pps-cells"><div><span class="lab">状態</span><span class="grow">' + ind('セット バック', 'sbOn') + ind('ステップ バック', 'stbOn', 'rd') + '</span></div></div>' +
@@ -304,11 +303,8 @@
     if ((m = /^vb-(open|close)$/.exec(a))) return sim.valveCmd('vb', m[1] === 'open') || true;   // 真空破壊弁は配管操作の弁と同じ 1 つ
     var r = fc.act(a); if (r !== null && r !== undefined) return r;
     if ((m = /^htp-(start|stop)-(\d)$/.exec(a))) { m[1] === 'start' ? sim.pumpStart(+m[2]) : sim.pumpStop(+m[2]); return true; }
-    if (a === 'adj-in' || a === 'adj-out') { for (var b = 0; b < 7; b++) sim.adjust(b, a === 'adj-in'); return true; }
-    if (a === 'mca-in') { sim.mcaMove(true); return true; } if (a === 'mca-out') { sim.mcaMove(false); return true; }
     if (a === 'rrs-a') { sim.setRrsAuto(true); return true; } if (a === 'rrs-m') { sim.setRrsAuto(false); sim.lzcManual = sim.lzc; return true; }
     if (a === 'mode-a') { sim.setMode('alternate'); return true; } if (a === 'mode-n') { sim.setMode('normal'); return true; }
-    if (a === 'pz-a') { sim.setHtPAuto(true); return true; } if (a === 'pz-m') { sim.setHtPAuto(false); return true; }
     if (a === 'sdc-on') { sim.setSdc(true); return true; } if (a === 'sdc-off') { sim.setSdc(false); return true; }
     if (a === 'pur-on') { sim.purify(true); return true; } if (a === 'pur-off') { sim.purify(false); return true; }
     if (a === 'gss-rel') { sim.gssRemove(); return true; } if (a === 'gss-set') { sim.gssApply(); return true; }
@@ -318,7 +314,6 @@
     if ((m = /^ch(1|2)-([012])$/.exec(a))) { sim.testChannel(+m[1], +m[2]); return true; }
     if (a === 'rod-prev') { sim.selectRod(-1); return true; } if (a === 'rod-next') { sim.selectRod(1); return true; } if (a === 'rod-test') { sim.testRod(); return true; }
     if (a === 'fp-up') { sim.setFeedPumps(sim.feedPumps + 1); return true; } if (a === 'fp-dn') { sim.setFeedPumps(sim.feedPumps - 1); return true; }
-    if (a === 'fw-auto') { sim.setFeedAuto(true); return true; } if (a === 'fw-man') { sim.feedAuto = false; return true; }
     if ((m = /^spd-(\d+)$/.exec(a))) { sim.setSpeedTarget(+m[1]); return true; }
     if ((m = /^acc-(\d+)$/.exec(a))) { sim.setAccel(+m[1]); return true; }
     if (a === 'lube-start') { M.lube.run = true; return true; } if (a === 'lube-stop') { if (g.rpm > 10 || M.tgRpm > 0.5) return '回転中は止められない'; M.lube.run = false; return true; }
@@ -346,7 +341,7 @@
         [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
         return;
       }
-      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      PPBopCommon.dropLate(s, d.st); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); fc.restore(d.aux.fc); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       hist.length = 0;
     }
@@ -466,7 +461,7 @@
       fpUpO: g.feedPumps > 0, fpDnO: g.feedPumps === 0, fwA: !!sim.feedAuto, fwM: !sim.feedAuto,
       s0: g.speedTarget === 0, s900: g.speedTarget > 0 && g.speedTarget < 1800, s1800: g.speedTarget === 1800, a1: g.accel < 2, a3: g.accel >= 2 && g.accel < 4.5, a6: g.accel >= 4.5,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
-      glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, tgTr: g.tgTripped, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,
+      glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, tgTr: g.tgTripped, sds2T: g.sds2Tripped, avrOn: M.avr, avrOff: !M.avr, brkOn: g.brk, brkOff: !g.brk,
       vpOn: f.cond.vp, vpOff: !f.cond.vp, vbO: !!f.cond.vbOpen, vbC: !f.cond.vbOpen, pol0u: f.pol[0].use, pol0r: f.pol[0].regen > 0, pol1u: f.pol[1].use, pol1r: f.pol[1].regen > 0,
       dwOn: f.dw.run, dwOff: !f.dw.run && !(f.dw.regen > 0), dwRg: f.dw.regen > 0, mu1On: f.mu[0].run, mu1Off: !f.mu[0].run, mu2On: f.mu[1].run, mu2Off: !f.mu[1].run,
       s1On: g.sds1Tripped, s1Rdy: !g.sds1Tripped, s2On: g.sds2Tripped, s2Rdy: !g.sds2Tripped,
@@ -490,7 +485,7 @@
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
     if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 30); PPDial.set('c8dKv', M.avr && g.rpm > 1700 ? 24 : 0); PPDial.set('c8dMW', g.elecMW);
-      var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
+      PPDial.sync('c8syncN', g.brk ? 0 : M.phase, g.brk ? 0 : g.rpm / 1800 * 60 - 60, g.t);
     }
     if (vis('recTab')) {
       PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.candu6Hms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));

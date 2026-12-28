@@ -215,11 +215,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
-   <div class="phead"><span class="t">制御棒 (炉出口温度制御)</span><span class="tagno">13-11</span><span class="lamp" id="blkLamp" style="margin-left:auto"></span><span class="lbl">引抜阻止</span></div>
+   <div class="phead"><span class="t">制御棒 (炉出口温度制御)</span><span class="tagno">13-11</span></div>
    <div class="c8rrs"><div class="pps-cells c8knobs">
     <div><span class="lbl">制御</span><button data-a="rOff" id="bRMan">手動</button><button data-a="rOn" id="bRAuto">自動</button></div>
-    <div><span class="lbl">炉心側</span><button data-a="riIn">挿入</button><button data-a="riStop">停止</button><button data-a="riOut">引抜</button></div>
-    <div><span class="lbl">反射体側</span><button data-a="roIn">挿入</button><button data-a="roStop">停止</button><button data-a="roOut">引抜</button></div>
+    <div><span class="lbl">炉心側</span><button data-a="riIn">挿入</button><button data-a="riOut">引抜</button></div>
+    <div><span class="lbl">反射体側</span><button data-a="roIn">挿入</button><button data-a="roOut">引抜</button></div>
    </div><div class="row marow"><div class="ma" data-ma="g10to"></div></div></div>
   </div>
   <div class="panel">
@@ -244,7 +244,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  <div>
   <div class="panel opsec">
    <div class="phead"><span class="t">インベントリ・バイパス</span><span class="tagno">22-01</span></div>
-   <div class="pps-cells winb"><div><span class="lbl">在庫量 %</span><button data-a="ivOff" id="bIvM">手動</button><button data-a="ivOn" id="bIvA">自動</button><div class="dwin num" id="wInv">100</div></div><div><span class="lbl">バイパス弁 %</span><button data-a="byOff" id="bByM">手動</button><button data-a="byOn" id="bByA">自動</button><div class="dwin num" id="wBy">0</div></div></div>
+   <div class="pps-cells winb"><div><span class="lbl">在庫量 %</span><div class="dwin num" id="wInv">100</div></div><div><span class="lbl">バイパス弁 %</span><div class="dwin num" id="wBy">0</div></div></div>
    <div class="row marow"><div class="ma" data-ma="g10iv"></div><div class="ma" data-ma="g10by"></div></div>
   </div>
   <div class="panel opsec">
@@ -272,7 +272,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">炉容器冷却系 VCS (受動)</span><span class="tagno">34-01</span></div>
-  <div class="bg"><span class="ln"><span class="lamp r"></span></span><span class="lbl">常時運転</span></div><div class="vbox"><div class="vc"><span class="lbl pps-npl">除熱</span><div class="dwin num" data-cells="3" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div></div>
+  <div class="vbox"><div class="vc"><span class="lbl pps-npl">除熱</span><div class="dwin num" data-cells="3" id="wVcs"><span id="wVcsN">0.6</span><small>MW</small></div></div></div>
  </div>
 </div>
 </div>
@@ -300,7 +300,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(5,minmax(0,1fr))
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
 <script src="../js/plants/sbo.js"></script>
-<script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
+<script src="../js/rodhold.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
 <script src="../js/op-limits.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>

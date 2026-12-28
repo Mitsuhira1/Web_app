@@ -508,6 +508,8 @@
     if (state.rbmkTrouble === 'scenario' && p.features.scenario === false) return 'off';   // シナリオの無い号機
     return state.rbmkTrouble;
   }
+  // マルチプレイの部屋の初期条件の始めの値: その号機で選んである行(js/multiplayer.js)
+  window.PPSMenuIc = function (id) { var p = PLANTS.filter(function (x) { return x.id === id; })[0], i = id === state.plantId ? state.icIdx : (state.plantIc || {})[id]; return p && p.ics[i] ? p.ics[i].id : null; };
   function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
   function pTitle(p) {
     return state.lang === 'en'

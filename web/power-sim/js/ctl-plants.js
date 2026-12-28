@@ -47,7 +47,7 @@
     // 4号機 BN-800: TG トリップはカバー付き、遮断器は開閉器
     bn800: { guard: [["#tgTrip", { label: "TG トリップ" }], ['[data-bact="tg-trip"]', { label: "TG トリップ" }]], mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [['[data-bact="hold-1000"]', '[data-bact="hold-2000"]', '[data-bact="hold-3000"]'], ['[data-bact="rate-1"]', '[data-bact="rate-2"]', '[data-bact="rate-3"]'],
-        ['[data-bact="by-man"]', '[data-bact="by-auto"]'], ['[data-bact="fw-man"]', '[data-bact="fw-auto"]']],
+        ['[data-bact="by-man"]', '[data-bact="by-auto"]']],
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 5号機 CANDU 6: TG トリップ・SDS2 手動はカバー付き、運転モード・RRS・変化率・昇速は切替スイッチ、遮断器は開閉器
@@ -55,7 +55,7 @@
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [["#bModeA", "#bModeN"], ["#bRrsM", "#bRrsA"], ['#mainTab [data-a="rr"][data-v="0.001"]', '#mainTab [data-a="rr"][data-v="0.005"]', '#mainTab [data-a="rr"][data-v="0.01"]'],
         ["#bSpd0", "#bSpd900", "#bSpd1800"], ['[data-bact="spd-0"]', '[data-bact="spd-900"]', '[data-bact="spd-1800"]'], ['[data-bact="acc-1"]', '[data-bact="acc-3"]', '[data-bact="acc-6"]'],
-        ['[data-bact="mode-a"]', '[data-bact="mode-n"]'], ['[data-bact="rrs-m"]', '[data-bact="rrs-a"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]']],
+        ['[data-bact="mode-a"]', '[data-bact="mode-n"]'], ['[data-bact="rrs-m"]', '[data-bact="rrs-a"]']],
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 6号機 VVER-1200: TG トリップ・УПЗ はカバー付き、АРМ・モード・変化率・昇速は切替スイッチ、遮断器は開閉器
@@ -63,13 +63,12 @@
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
       sel: [["#bArmOff", "#bArmOn"], ["#bArmN", "#bArmT"], ['#mainTab [data-a="rr"][data-v="0.0002"]', '#mainTab [data-a="rr"][data-v="0.0005"]', '#mainTab [data-a="rr"][data-v="0.001"]'],
         ["#bSpd0", "#bSpd1500", "#bSpd3000"], ['[data-bact="spd-0"]', '[data-bact="spd-1500"]', '[data-bact="spd-3000"]'], ['[data-bact="acc-2"]', '[data-bact="acc-5"]', '[data-bact="acc-10"]'],
-        ['[data-bact="arm-off"]', '[data-bact="arm-on"]'], ['[data-bact="pz-m"]', '[data-bact="pz-a"]'], ['[data-bact="lv-m"]', '[data-bact="lv-a"]']],
+        ['[data-bact="arm-off"]', '[data-bact="arm-on"]']],
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     // 7号機 GTHTR300: GT トリップ・RSS はカバー付き、在庫量・バイパス弁の手動/自動は切替スイッチ、遮断器・SCS・SFC は開閉器
     gthtr300: { guard: [["#tgTrip", { label: "GT トリップ" }], ['[data-bact="tg-trip"]', { label: "GT トリップ" }], ["#rssBtn", { label: "RSS 手動" }], ['[data-bact="rss"]', { npl: false }]],
       mate: [["#tgReset", { face: "復帰" }], ['[data-bact="tg-reset"]', { face: "復帰" }]],
-      sel: [["#bIvM", "#bIvA"], ["#bByM", "#bByA"]],
       pistol: [["#cbOff", "#cbOn", { lamp: "#cbLamp", isOn: function () { return lampR("#cbLamp"); } }], ["#scsOff", "#scsOn", { lamp: "#scsLamp", isOn: function () { return lampR("#scsLamp"); } }], ["#sfcOff", "#sfcOn", { lamp: "#sfcLamp", isOn: function () { return lampR("#sfcLamp"); } }],
         ['[data-bact="brk-open"]', '[data-bact="brk-close"]', { isOn: function () { var b = document.querySelector('[data-bact="brk-close"]'); return !!b && b.classList.contains("on"); } }]] },
     hydro: { sel: [{ b: ['[data-rate="8.333"]', '[data-rate="16.667"]', '[data-rate="28"]'], span: 160 }],

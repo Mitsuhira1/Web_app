@@ -749,8 +749,7 @@
     if (PPBoard4.seen('view-turb')) {
       if (global.BwrTurbMimic) BwrTurbMimic.update(bs);
       if (global.PPDial) { PPDial.set('dGenHz', tb.genHz); PPDial.set('dGenKv', tb.genKv); PPDial.set('dGenMW', st.electricMW); }
-      var nd = $('#syncNeedle');
-      if (nd) nd.setAttribute('transform', 'rotate(' + (tb.brk ? 0 : tb.phase).toFixed(1) + ' 50 50)');
+      if (global.PPDial) PPDial.sync('syncNeedle', tb.brk ? 0 : tb.phase, tb.slipHz || 0, st.t);
       drawTrend($('#trendTurbC'), [
         { get: function (p) { return p.vac; },  lo: 0, hi: 100,  dec: 0, unit: 'kPa', color: '#27407e' },
         { get: function (p) { return p.ogH2; }, lo: 0, hi: 6,    dec: 1, unit: 'H2%', color: '#b8321f' }

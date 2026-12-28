@@ -58,8 +58,7 @@
     strip('13-54', '燃料 ドップラー', 'rFu', -3000, 500, 'pcm') + strip('13-55', '黒鉛 (減速材)', 'rMo', -3000, 500, 'pcm') + strip('13-56', '合計', 'rTot', -300, 300, 'pcm') + '</div>';
   nis += '<div class="panel fix">' + ttl('キセノン・ヨウ素', '13-61') + strip('13-62', 'Xe 相対', 'xe', 0, 2.5, '比') + strip('13-63', 'I 相対', 'iR', 0, 2.5, '比') + '</div>';
   nis += '<div class="panel fix">' + ttl('制御棒 30 対・後備停止系 (挿入)', '13-71') + strip('13-72', '炉心側', 'ri', 0, 100, '%') + strip('13-73', '反射体側', 'ro', 0, 100, '%') +
-    strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') +
-    cell('停止', 'r-stop', '炉心側', 'rsI', 'ro-stop', '反射体', 'rsO') + '</div></div>';
+    strip('13-74', '後備停止系 RSS', 'rss', 0, 100, '%') + '<div class="pps-cells">' + cell('炉心側', 'ri-in', '挿入', 'riI', 'ri-out', '引抜', 'riO') + cell('反射体側', 'ro-in', '挿入', 'roI', 'ro-out', '引抜', 'roO') + '</div></div>';
   nis += '<div class="panel grow">' + ttl('炉出口温度 制御', '13-15') + strip('13-14', '炉出口 温度', 'tOut', 400, 950, '℃', rzH(85)) +
     '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御棒', 'r-man', '手動', 'rM', 'r-auto', '自動', 'rA') +
     '<div><span class="lab">引抜阻止</span><span class="grow">' + ind('阻止', 'blk', 'am') + '</span></div></div></div><div class="ma-bank"><div class="ma" data-ma="g10to"></div></div></div></div></div>';
@@ -73,13 +72,13 @@
     '<div class="fz">' + kv('出口設定', 'toSet', '℃') + kv('中性子出力', 'nP', '%') + '</div></div>' + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('ヘリウム 1 次系', '22-40') + strip('22-07', 'He 圧力', 'p', 0, 8, 'MPa', rzH(91)) + strip('22-03', 'He 流量', 'flow', 0, 500, 'kg/s') +
     strip('22-04', '在庫量', 'inv', 0, 110, '%') + strip('22-05', '在庫量 目標', 'invT', 0, 110, '%') + strip('22-06', 'He 貯蔵タンク', 'tank', 0, 100, '%', rzL(10)) +
-    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('在庫量 制御', 'iv-man', '手動', 'ivM', 'iv-auto', '自動', 'ivA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10iv"></div></div></div></div>' +
+    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="ma-bank"><div class="ma" data-ma="g10iv"></div></div></div></div>' +
     ann('22-41', [['He 圧力 高', 'anZ1'], ['He 圧力 低', 'anZ2'], ['He 流量 低', 'anZ3'], ['インベントリ 手動', 'anZ4'], ['貯蔵タンク 低', 'anZ5'], ['貯蔵タンク 高', 'anZ6'], ['在庫量 偏差 大', 'anZ7'], ['炉出口 温度 高', 'anZ8']]) +
     '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('停止時冷却系 SCS', '34-11') + strip('34-12', '崩壊熱', 'dH', 0, 45, 'MW') + strip('34-13', '黒鉛 (平均)', 'tG', 0, 1100, '℃') +
     '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) + '</div></div>';
   pri += '<div class="panel fix">' + ttl('炉容器冷却系 VCS (受動)', '34-21') + strip('34-22', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
-    '<div class="pps-cells"><div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>' +
+    '</div>' +
     ann('34-31', [['SCS 運転', 'anQ1'], ['VCS 運転', 'anQ2'], ['黒鉛 温度 高', 'anQ3'], ['燃料 温度 高', 'anQ4'], ['崩壊熱 除去 中', 'anQ5'], ['炉心 ΔT 大', 'anQ6'], ['炉入口 温度 高', 'anQ7'], ['炉出口 温度 低', 'anQ8']]) +
     '</div>';
   pri += '</div></div>';
@@ -95,7 +94,7 @@
   sg += '</div><div class="fz">' + kv('運転台数', 'fanN', '台') + kv('外気', 'amb', '℃') + '</div></div>' + ann('25-21', [['ファン 停止 あり', 'anF1'], ['ファン 全停', 'anF2'], ['圧縮機 入口 温度 高', 'anF3'], ['前置冷却 除熱 低', 'anF4'], ['送風機 1 停止', 'anF5'], ['送風機 2 停止', 'anF6'], ['送風機 3 停止', 'anF7'], ['送風機 4 停止', 'anF8'], ['圧縮機 入口 温度 低', 'anF9'], ['前置冷却器 入口 温度 高', 'anFA'], ['除熱 過大', 'anFB'], ['外気 温度 高', 'anFC']]) +
     '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('バイパス弁 (圧縮機→前置冷却器)', '22-21') + strip('22-24', '開度', 'by', 0, 100, '%', rzH(5)) + strip('22-23', '回転数', 'rpm', 0, 4000, 'rpm', rzH(95)) +
-    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="spd-left" style="flex:none"><div class="pps-cells">' + cell('制御', 'by-man', '手動', 'byM', 'by-auto', '自動', 'byA') + '</div></div><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div></div>' +
+    '<div class="spd-wrap" style="align-items:center;justify-content:flex-start;gap:14px;margin-top:4px"><div class="ma-bank"><div class="ma" data-ma="g10by"></div></div></div></div>' +
     ann('22-31', [['バイパス弁 開', 'anB1'], ['バイパス 手動', 'anB2'], ['再生器 入口 温度 高', 'anB3'], ['タービン 出口 温度 高', 'anB4'], ['バイパス弁 全開', 'anB5'], ['再生器 温度効率 低', 'anB6'], ['再生器 出口 温度 高', 'anB7'], ['炉入口 温度 低', 'anB8'], ['過速度 防止 動作', 'anB9']]) +
     '</div>';
   sg += '</div></div>';
@@ -141,11 +140,10 @@
     ann('63-12', [['スクラム', 'anA1'], ['RSS 作動', 'anA2'], ['中性子出力 高', 'anA3'], ['周期 短', 'anA4'], ['He 圧力 高', 'anA5'], ['He 圧力 低', 'anA6'], ['He 流量 低', 'anA7'], ['GT トリップ', 'anA8']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('後備停止系 RSS (B4C ペレット)', '63-21') + strip('63-22', 'RSS 落下', 'rss', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">RSS</span><span class="grow">' + ind('作動', 'rssOn', 'rd') + ind('待機', 'rssRdy', 'gn') + '</span></div>' +
-    '<div><span class="lab">RSS 手動</span><span class="brow b2"><button data-bact="rss">作動</button></span></div>' +
+    '<div><span class="lab">RSS 手動</span><span class="brow b2"><button data-bact="rss" data-bo="rssT">作動</button></span></div>' +
     '<div><span class="lab">RSS 復旧</span><span class="brow b2"><button data-bact="rss-rst" data-bo="rssLf">復旧</button></span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('崩壊熱 除去', '63-41') + strip('63-42', '崩壊熱', 'dH', 0, 45, 'MW') + strip('63-43', 'VCS 除熱', 'vcs', 0, 6, 'MW') +
-    '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) +
-    '<div><span class="lab">VCS</span><span class="grow">' + ind('常時 運転', 'vcsOn', 'gn') + '</span></div></div></div>';
+    '<div class="pps-cells">' + cell('SCS', 'scs-on', '起動', 'scsOn', 'scs-off', '停止', 'scsOff', null, null, 1) + '</div></div>';
   saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(91)) + strip('62-33', '炉出口 温度', 'tOut', 0, 950, '℃', rzH(94)) +
     strip('62-34', '燃料 温度', 'tF', 0, 1500, '℃', rzH(93)) + strip('62-35', 'He 圧力', 'p', 0, 8, 'MPa', rzH(95)) + strip('62-36', 'He 流量', 'flow', 0, 500, 'kg/s') + '</div>' +
     '</div>';
@@ -191,11 +189,7 @@
   function act(a) {
     var sim = S(), m;
     if (a === 'hold-rel') { sim.holdRelease(); return true; }
-    if (a === 'ri-in') { sim.rodMove(0, 1); return true; } if (a === 'ri-out') { sim.rodMove(0, -1); return true; } if (a === 'r-stop') { sim.rodMove(0, 0); return true; }
-    if (a === 'ro-in') { sim.rodMove(1, 1); return true; } if (a === 'ro-out') { sim.rodMove(1, -1); return true; } if (a === 'ro-stop') { sim.rodMove(1, 0); return true; }
     if (a === 'r-auto') { sim.setRodAuto(true); return true; } if (a === 'r-man') { sim.setRodAuto(false); return true; }
-    if (a === 'iv-auto') { sim.setInvAuto(true); return true; } if (a === 'iv-man') { sim.setInv(sim.invTarget); return true; }
-    if (a === 'by-auto') { sim.setBypassAuto(true); return true; } if (a === 'by-man') { sim.setBypass(sim.bypass); return true; }
     if ((m = /^fan-(start|stop)-(\d)$/.exec(a))) { sim.setFan(+m[2] - 1, m[1] === 'start'); return true; }
     if (a === 'scs-on') { sim.setScs(true); return true; } if (a === 'scs-off') { sim.setScs(false); return true; }
     if (a === 'sfc-on') { sim.setSfc(true); return true; } if (a === 'sfc-off') { sim.setSfc(false); return true; }
@@ -219,7 +213,7 @@
         [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
         return;
       }
-      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      PPBopCommon.dropLate(s, d.st); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       hist.length = 0;
     }
@@ -316,9 +310,9 @@
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     var rt = sim.rodTarget || [g.rodIn, g.rodOut], A = g.alarms;
     var O = {
-      riI: rt[0] > g.rodIn + 0.001, riO: rt[0] < g.rodIn - 0.001, roI: rt[1] > g.rodOut + 0.001, roO: rt[1] < g.rodOut - 0.001, rsI: false, rsO: false,
+      riI: rt[0] > g.rodIn + 0.001, riO: rt[0] < g.rodIn - 0.001, roI: rt[1] > g.rodOut + 0.001, roO: rt[1] < g.rodOut - 0.001,
       rA: g.rodAuto, rM: !g.rodAuto, blk: g.rodBlock, ivA: g.invAuto, ivM: !g.invAuto, byA: g.bypassAuto, byM: !g.bypassAuto,
-      scsOn: g.scs, scsOff: !g.scs, vcsOn: true, sfcOn: g.sfc, sfcOff: !g.sfc, tgTr: g.tgTripped, brkOn: g.brk, brkOff: !g.brk,
+      scsOn: g.scs, scsOff: !g.scs, sfcOn: g.sfc, sfcOff: !g.sfc, tgTr: g.tgTripped, rssT: g.rssTripped, brkOn: g.brk, brkOff: !g.brk,
       scOn: g.scram, scRdy: !g.scram, rssOn: g.rssTripped, rssRdy: !g.rssTripped, rssLf: g.rssLift
     };
     PPPrLamps.set(O, [101, 100, 99].map(function (k) { return g.powerFrac * k; }), 105, 110, g.scram, /中性子出力 高/.test(g.scramReason || ''));   // 105 % = 引抜阻止、110 % = スクラム
@@ -342,7 +336,7 @@
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 60); PPDial.set('c8dKv', g.rpm > 3400 ? 21 : 0); PPDial.set('c8dMW', g.elecMW);
-      var nd = $('c8syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
+      PPDial.sync('c8syncN', g.brk ? 0 : M.phase, g.brk ? 0 : g.rpm / RPM * 60 - 60, g.t);
     }
     if (vis('recTab')) {
       PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));

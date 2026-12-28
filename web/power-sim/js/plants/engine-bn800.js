@@ -212,7 +212,13 @@
     if (this.azActive) { this._event('ROD_BLOCK', 'АЗ 作動中は КС を引き抜けない'); return; }
     if (target < this.ks && this.n > 1.05) { this._event('ROD_BLOCK', '引抜阻止 (出力 105%)'); return; }
     if (target < this.ks && this.period > 0 && this.period < 20) { this._event('ROD_BLOCK', '引抜阻止 (周期 < 20 s)'); return; }
-    this.ksTarget = clamp(target, 0, 1);
+    this.ksTarget = clamp(target, 0, 1); this._ksAt = [this.ks, target > this.ks ? 1 : -1];
+  };
+  // 手を離した時: 今の位置で止める。短く押しただけでも 0.2 %(推定)は動く
+  Simulator.prototype.stopKS = function () {
+    if (this.azActive || this.setback) return;
+    var a = this._ksAt; this._ksAt = null;
+    this.ksTarget = !a ? this.ks : a[1] > 0 ? Math.min(1, Math.max(this.ks, a[0] + 0.002)) : Math.max(0, Math.min(this.ks, a[0] - 0.002));
   };
   Simulator.prototype.commandRS = function (target) { if (this.azActive) return; this.rsAuto = false; this.rsTarget = clamp(target, 0, 1); };
   // АРМ の下限 17 %。自動の目標はこれより下がらない (余った蒸気は БРУ-К へ)。КС の挿入などで 16 % を切ると手動に切り替わる

@@ -322,8 +322,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
  <div class="pkc">
    <div class="panel v-coal">
         <div class="pttl"><span class="mp">微粉炭機 ミル A〜E・運炭コンベア</span><span class="tagplate">31-21</span></div>
-        <table class="looptbl">
-          <thead><tr><th>ミル</th><th>状態</th><th>給炭 %</th><th>出口温 ℃</th><th>火炎 %</th></tr></thead>
+        <table class="looptbl" style="table-layout:fixed"><colgroup><col style="width:18%"><col style="width:16%"><col style="width:23%"><col style="width:22%"><col style="width:21%"></colgroup><thead><tr><th>ミル</th><th>状態</th><th>給炭 %</th><th>出口温 ℃</th><th>火炎 %</th></tr></thead>
           <tbody id="millTblBody"></tbody>
         </table>
         <div class="pps-cells" style="justify-content:space-evenly">
@@ -829,8 +828,8 @@ function setHtml(el, val) { if (!el || el._rawH === val) return; el._rawH = val;
 const ENGINE = window.PowerPlantSimSteam;
 let sim, bop, st, bs, currentIcId = "rated", timeScale = 1, histAcc = 0, mftLatched = false, seenEventsLen = 0, lampTestUntil = 0;
 let buzzerSilenced = false, activeView = "main", isDiag = false;
-const hist = [], recLog = [], unacked = new Set(); (window.PPRecs=window.PPRecs||{}).main=function(){return recLog};
-let prevAlarmIds = new Set();
+const hist = [], recLog = [], almLat = PPPut.latch('main'); (window.PPRecs=window.PPRecs||{}).main=function(){return recLog};
+const almCls = {};   // 警報の色(元へ戻った後も、確認するまで同じ色で残す)
 
 const stripsDef = [
   { id: "dp", tg: "PI-201", lb: "ドラム圧力", min: 0, max: 22, unit: "MPa", dec: 2, rz: [19.6, 22], get: () => st.drumPressureMPa },
@@ -891,7 +890,7 @@ function initSim(icId) {
   window.__steamBop = bop;
   bs = bop.getState(); st = bs.core;
   histAcc = 0; mftLatched = false; seenEventsLen = sim.events.length;
-  unacked.clear(); prevAlarmIds = new Set(); buzzerSilenced = false;
+  almLat.reset(); buzzerSilenced = false;
   hist.length = 0; recLog.length = 0;
   recLog.push([st.t, st.drumLevelIndicatedMm, st.drumLevelTrueMm, st.drumPressureMPa]);
   if (window.SteamPreviewUI) SteamPreviewUI.reset();
@@ -956,13 +955,14 @@ function render() {
   setText($("tabStat"), `主蒸気 ${st.mainSteamPressureMPa.toFixed(1)} MPa  炉内圧 ${Math.round(bs.coal.furnaceDraftPa)} Pa  NOx ${Math.round(bs.aqcs.scr.noxOutPpm)} / SOx ${Math.round(bs.aqcs.fgd.soxOutPpm)}`);
 
   // 警報窓とブザーは、どの盤を開いていても動く
-  const testing = performance.now() < lampTestUntil, nowIds = new Set();
+  const testing = performance.now() < lampTestUntil;
   ALM.forEach(a => {
     const el = $("al-" + a.id), lv = a.lv();
-    if (lv) { nowIds.add(a.id); if (!prevAlarmIds.has(a.id) && !(currentIcId === "cold" && st.t < 2)) { unacked.add(a.id); buzzerSilenced = false; } } else unacked.delete(a.id);
-    PPPut.C(el, testing ? "alm warn" : ("alm" + (lv ? " " + lv : "") + (lv && unacked.has(a.id) ? " blink" : "")));
+    if (lv) almCls[a.id] = lv;
+    const on = almLat.step(a.id, lv ? 1 : 0, currentIcId === "cold" && st.t < 2);
+    PPPut.C(el, testing ? "alm warn" : ("alm" + (on ? " " + (lv || almCls[a.id] || "warn") : "") + (almLat.blink(a.id) ? " blink" : "")));
   });
-  prevAlarmIds = nowIds;
+  if (almLat.fresh()) buzzerSilenced = false;
   $("bBuzz").classList.toggle("sel", buzzerSilenced);
 
   if (activeView === "main") {
@@ -1085,7 +1085,7 @@ document.querySelectorAll(".rbtn").forEach(b => b.addEventListener("click", () =
 document.querySelectorAll(".rtbtn").forEach(b => b.addEventListener("click", () => { timeScale = +b.dataset.t; document.querySelectorAll(".rtbtn").forEach(x => x.classList.toggle("sel", x === b)); }));
 on("tripbtn", () => { if (!$("tripbtn").classList.contains("nogo")) { sim.mft(); render(); } });
 on("bReset", () => { if (!$("bReset").classList.contains("nogo")) { sim.resetMFT(); render(); } });
-on("bAck", () => { unacked.clear(); buzzerSilenced = true; render(); });
+on("bAck", () => { almLat.ack(); buzzerSilenced = true; render(); });
 on("bBuzz", () => { buzzerSilenced = true; render(); });
 on("bLamp", () => { lampTestUntil = performance.now() + 3000; render(); setTimeout(() => render(), 920); });
 

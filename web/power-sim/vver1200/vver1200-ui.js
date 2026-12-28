@@ -43,11 +43,10 @@
     ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['RHR_OVERPRESS', '余熱除去 過圧']
   ];
   var HEAVY = { AZ: 1, PZ1: 1, UPZ: 1, PERIOD: 1, P1_LO: 1, PRV: 1, HPI: 1, SUBCOOL_LO: 1 };
-  var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
-  window.ppsAcked = function () { return acked; };   // js/sound.js が読む
+  var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
   ALARMS.forEach(function (a) { var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d; });
   while ($('alarms').children.length % 7) { var z = document.createElement('div'); z.className = 'atile'; $('alarms').appendChild(z); }   // 空きの窓で段をそろえる
-  $('almAck').onclick = function () { var g = sim.getState(); for (var k in almEls) if (g.alarms[k]) acked[k] = 1; };
+  $('almAck').onclick = function () { lat.ack(); };
   $('almTest').onclick = function () { testUntil = Date.now() + 3000; };
 
   // ---------------- ポンプ
@@ -66,9 +65,6 @@
     rr: function (s, b) { s.setRampRate(+b.dataset.v); document.querySelectorAll('[data-a="rr"]').forEach(function (x) { x.classList.toggle('on', x === b); }); },
     armOn: function (s) { s.setArm(true); }, armOff: function (s) { s.setArm(false); },
     armN: function (s) { s.setArmMode('N'); }, armT: function (s) { s.setArmMode('T'); },
-    g10In: function (s) { s.rodMove(9, -1); }, g10Out: function (s) { s.rodMove(9, 1); }, g10Stop: function (s) { s.rodMove(9, 0); },
-    seqOut: function (s) { s.rodSeq(1); }, seqIn: function (s) { s.rodSeq(-1); },
-    gIn: function (s, b) { s.rodMove(+b.dataset.i, -1); }, gOut: function (s, b) { s.rodMove(+b.dataset.i, 1); }, gStop: function (s, b) { s.rodMove(+b.dataset.i, 0); },
     dil: function (s) { s.setMakeup('dilute', s.boronRate || undefined); }, bor: function (s) { s.setMakeup('borate', s.boronRate || undefined); }, mkOff: function (s) { s.setMakeup('off'); },
     mkr: function (s, b) { var m = s.makeup; s.boronRate = +b.dataset.v; if (m !== 'off') s.setMakeup(m, +b.dataset.v); document.querySelectorAll('[data-a="mkr"]').forEach(function (x) { x.classList.toggle('on', x === b); }); },
     fpDn: function (s) { s.setFeedPumps(s.feedPumps - 1); }, fpUp: function (s) { s.setFeedPumps(s.feedPumps + 1); },
@@ -98,6 +94,11 @@
     pStart: function (s, b) { s.pumpStart(+b.dataset.i); }, pStop: function (s, b) { s.pumpStop(+b.dataset.i); }
   };
   window.vverAct = ACT;
+  // 制御棒: 押している間だけ動く(js/rodhold.js)
+  PPRodHold.add('[data-a="g10In"],[data-bact="g10-in"]', function () { sim.rodMove(9, -1); }, function () { sim.rodStop(9); });
+  PPRodHold.add('[data-a="g10Out"],[data-bact="g10-out"]', function () { sim.rodMove(9, 1); }, function () { sim.rodStop(9); });
+  PPRodHold.add('[data-bact="seq-in"]', function () { sim.rodSeq(-1); }, function () { sim.rodSeq(0); });
+  PPRodHold.add('[data-bact="seq-out"]', function () { sim.rodSeq(1); }, function () { sim.rodSeq(0); });
   document.getElementById('board').addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](sim, b); });
   var azOpen = false, azCover = PPCover($('azGuard'), function () { azOpen = !azOpen; azCover.set(azOpen); $('azBtn').disabled = !azOpen; }); azCover.set(false); $('azBtn').disabled = true;
   $('azBtn').onclick = function () { sim.tripAZ('手動'); };
@@ -105,10 +106,9 @@
   // マルチプレイ (js/mp-plant.js) が、ホストの画面の変数をそろえるための出し入れ
   window.vver1200Mp = {
     sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.click(); },
-    get: function (k) { return k === 'rate' ? rate : k === 'acked' ? Object.keys(acked) : azOpen; },
+    get: function (k) { return k === 'rate' ? rate : azOpen; },
     set: function (k, v) {
       if (k === 'rate' && isFinite(v)) { rate = +v; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', +x.dataset.r === rate); }); }
-      if (k === 'acked' && Array.isArray(v)) { acked = {}; v.forEach(function (x) { if (almEls[x]) acked[x] = 1; }); }
       if (k === 'azOpen' && typeof v === 'boolean' && v !== azOpen) { azOpen = v; azCover.set(v); $('azBtn').disabled = !v; }
     }
   };
@@ -116,7 +116,7 @@
   // ---------------- 設定・模擬速度・タブ
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {
-    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; acked = {}; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; lat.reset(); document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.rateBtn'), function (b) {
     b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
@@ -178,7 +178,7 @@
     PPPut.S($('barG1112'), 'left', PPPut.P((avg(g.rod.slice(10)) * 100))); PPPut.T($('barG1112V'), Math.round(avg(g.rod.slice(10)) * 100)); PPPut.S($('barXe'), 'left', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
-    for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
+    for (var k in almEls) { var on = lat.step(k, g.alarms[k] ? 1 : 0, icId !== 'rated' && g.t < 2) || test; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (lat.blink(k) && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
     PPPut.T($('wPs'), fmt(g.powerSet * 100, 1));
     $('bArmOn').classList.toggle('on', g.armOn); $('bArmOff').classList.toggle('on', !g.armOn);
@@ -188,10 +188,12 @@
     $('bBkA').classList.toggle('on', g.bruKAuto); $('bBkM').classList.toggle('on', !g.bruKAuto); PPPut.T($('wBkN'), fmt(g.bruK * 100));
     if ($('wG10') && $('wG10') !== DUM) PPPut.T($('wG10'), fmt(g.rod[9] * 100, 1));
     if ($('wXeV') && $('wXeV') !== DUM) PPPut.T($('wXeV'), fmt(g.xeRel, 2));
+    // トリップ・停止の押ボタンは、作動している間 光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」)
+    $('tgTrip').classList.toggle('on', !!g.tgTripped); $('azBtn').classList.toggle('on', !!g.scram); if ($('upzBtn')) $('upzBtn').classList.toggle('on', !!g.upz);
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
     PPPut.H($('wRpm'), fmt(g.rpm) + ' <small>rpm</small>'); PPPut.T($('wLd'), fmt(g.loadSet));
     $('bPzA').classList.toggle('on', g.pzrAuto); $('bPzM').classList.toggle('on', !g.pzrAuto); PPPut.T($('wP1'), fmt(g.p1, 2));
-    PPPut.C($('spotLamp'), 'lamp ' + (g.spot ? 'r' : 'g')); PPPut.C($('rhrLamp'), 'lamp ' + (g.rhrOn ? 'r' : 'g'));
+    
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
     if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }

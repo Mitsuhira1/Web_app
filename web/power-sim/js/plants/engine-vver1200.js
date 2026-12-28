@@ -189,7 +189,14 @@
     if (dir > 0 && this.pz2) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
     if (dir > 0 && g > 0 && g !== 9 && this.rod[g === 10 ? 8 : g - 1] < 0.5) { this._event('ROD_BLOCK', '第 ' + (g + 1) + ' 群: 前の群が 50% 未満 (重なり運転)'); return; }
     this.armOn = this.armOn && g !== 9 ? this.armOn : false;
+    if (dir) this._rodAt = [g, this.rod[g], dir];
     this.rodTarget[g] = dir > 0 ? 1 : (dir < 0 ? 0 : this.rod[g]);
+  };
+  // 手を離した時: 短く押しただけでも、駆動の 1 段(2 cm)は動く
+  Simulator.prototype.rodStop = function (g) {
+    if (this.scram || (this.armOn && g === 9)) return;
+    var x = this.rod[g], a = this._rodAt; if (!a || a[0] !== g) { this.rodTarget[g] = x; return; }
+    this.rodTarget[g] = a[2] > 0 ? Math.min(1, Math.max(x, a[1] + 2 / 350)) : Math.max(0, Math.min(x, a[1] - 2 / 350)); this._rodAt = null;
   };
   Simulator.prototype.rodSeq = function (dir) {                 // 第 10 群以外を順に引抜 (起動手順)。0 で今の位置に止める
     if (!dir) { this._seq = 0; for (var k = 0; k < 12; k++) if (k !== 9 && !this.scram) this.rodTarget[k] = this.rod[k]; return; }
@@ -197,7 +204,7 @@
     if (dir > 0 && this.pz2) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
     this._seq = dir;
   };
-  Simulator.prototype.setArm = function (on) { if (on && (this.scram || !this.rod.every(function (x, k) { return k === 9 || x > 0.99; }))) { this._event('ARM_BLOCK', 'АРМ は第 10 群以外の全群 引抜後'); return; } this.armOn = !!on; this._armI = 0; this._event('ARM', 'АРМ ' + (on ? '入 (' + this.armMode + ')' : '切')); };
+  Simulator.prototype.setArm = function (on) { if (on && (this.scram || !this.rod.every(function (x, k) { return k === 9 || x > 0.99; }))) { this._event('ARM_BLOCK', 'АРМ は第 10 群以外の全群 引抜後'); return; } if (this.armOn && !on && !this.scram) this.rodTarget[9] = this.rod[9]; this.armOn = !!on; this._armI = 0; this._event('ARM', 'АРМ ' + (on ? '入 (' + this.armMode + ')' : '切')); };
   Simulator.prototype.setArmMode = function (m) { if (m === 'T' && !this.brk) { this._event('ARM_BLOCK', 'T モード (主蒸気圧保持) は並列後'); return; } this.armMode = m; this._armI = 0; if (m === 'T') this.loadRef = this.loadSet = clamp(this.elec, 0, 1200); this._event('ARM', 'АРМ モード ' + m); };
   Simulator.prototype.setPowerSet = function (f) { this.powerSet = clamp(f, 1e-7, 1.04); };
   Simulator.prototype.setRampRate = function (r) { this.rampRate = clamp(r, 0.00005, 0.003); };
@@ -317,10 +324,13 @@
       if (this.armMode === 'T') e = (d.steamP - this.steamP) / d.steamP * 4;
       else e = clamp(Math.log(Math.max(this.n, 1e-9) / Math.max(this.powerTarget, 1e-9)), -1, 1) * -1;
       var inv = this.period > 0 && this.period < 1e8 ? 1 / this.period : (this.period < 0 && this.period > -1e8 ? 1 / this.period : 0);
-      var u = e * 3 - inv * 25;
-      if (Math.abs(u) < 0.02) u = 0;
-      this.rodTarget[9] = clamp(this.rod[9] + clamp(u, -1, 1) * 0.05, 0.05, 1);
-    }
+      // 不感帯と戻り(外れたら動かし、近くまで戻ったら止める)。周期はろ過して使う。前は棒の刻みで出る即発跳躍を拾い、定格のままでも 1 秒ごとに出し入れし続けていた(2026-12-28)
+      this._armP = (this._armP || 0) + (inv - (this._armP || 0)) * Math.min(1, h / 4);
+      var u = e * 3 - this._armP * 25, dr = this._armD || 0;
+      if (dr && u * dr < 0.015) dr = 0;
+      if (!dr && Math.abs(u) > 0.05) dr = u > 0 ? 1 : -1;
+      this._armD = dr; this.rodTarget[9] = clamp(this.rod[9] + dr * 0.05, 0.05, 1);
+    } else this._armD = 0;
     // ПЗ-1 (出力を下げる: 第 10 群挿入) / ПЗ-2 (引抜阻止)  (推定)
     this.pz1 = !this.scram && (this.n > 1.04 || this.p1 > 17.2 || (this.pumpOn.filter(Boolean).length < 4 && this.n > 0.67) || Math.max.apply(null, this.sgP) > 7.6);
     this._pz2T = this.n > 1.02 ? (this._pz2T || 0) + h : 0;   // 出力の揺れで点かないよう 5 秒続いた時だけ (推定)

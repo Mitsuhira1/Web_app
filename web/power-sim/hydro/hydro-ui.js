@@ -639,7 +639,7 @@
       l1C: gr.line1Closed, l1O: !gr.line1Closed, l2C: gr.line2Closed, l2O: !gr.line2Closed,
       afcOn: gr.afcOn, afcOff: !gr.afcOn,
       loopOk: !gr.loopLost, loopLost: gr.loopLost,
-      syncOn: !!st.synchronized,
+      syncOn: !!st.synchronized, emer: st.tripCause === '全機 緊急停止',
       tPeak: gr.tariff === 'peak', tMid: gr.tariff === 'mid', tOff: gr.tariff === 'offpeak',
       malOn: bs.malfunctions, malOff: !bs.malfunctions
     };
@@ -686,16 +686,10 @@
     if (PPBoard4.seen('view-units')) {
       var utb = $('#unitSpecBody');
       if (utb) {
-        PPPut.H(utb, us.map(function (u) {
-          return '<tr><td>' + u.id + '号</td><td class="numv">' + u.ratedMW + '</td>'
-            + '<td class="ctr">' + (modeMap[u.mode] || u.mode) + '</td>'
-            + '<td class="ctr">' + (u.phaseRev === 'pump' ? '揚水' : '発電') + '</td>'
-            + '<td class="ctr">' + (u.ivOpen ? '開' : '閉') + '</td>'
-            + '<td class="numv">' + fmt(u.thrustBrgC, 0) + '</td>'
-            + '<td class="numv">' + fmt(u.guideBrgC, 0) + '</td>'
-            + '<td class="numv">' + fmt(u.sealWaterLpm, 0) + '</td>'
-            + '<td class="ctr">' + (u.brakeOn ? '作' : '解') + '</td></tr>';
-        }).join(''));
+        PPPut.tbl(utb, ['', 'numv', 'ctr', 'ctr', 'ctr', 'numv', 'numv', 'numv', 'ctr'], us.map(function (u) {
+          return [u.id + '号', String(u.ratedMW), modeMap[u.mode] || u.mode, u.phaseRev === 'pump' ? '揚水' : '発電', u.ivOpen ? '開' : '閉',
+            [u.thrustBrgC, 0], [u.guideBrgC, 0], [u.sealWaterLpm, 0], u.brakeOn ? '作' : '解'];
+        }));
       }
     }
 
@@ -705,8 +699,7 @@
         PPDial.set('dHydKv', busKv);
         PPDial.set('dHydMW', Math.abs(pw));
       }
-      var nd = $('#syncNeedle');
-      if (nd) nd.setAttribute('transform', 'rotate(' + (st.syncPhaseDeg || 0).toFixed(1) + ' 50 50)');
+      if (global.PPDial) PPDial.sync('syncNeedle', st.syncPhaseDeg || 0, st.synchronized ? 0 : (st.speedRpm / 360 - 1) * 60, st.t);
     }
 
     if (PPBoard4.seen('view-aux')) {
