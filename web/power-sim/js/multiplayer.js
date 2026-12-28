@@ -868,6 +868,7 @@ var CSS = [
   ".mp-lock{opacity:.42!important;pointer-events:none!important;filter:grayscale(.5)}",
   ".mp-mini{font-size:11px;color:#2c2e2c}",
   ".mp-acklist{font-size:11px;line-height:1.6}",
+  ".mp-acklist select{font:inherit;line-height:1.3;height:auto;min-height:0;padding:1px 2px;margin:1px 0;background:#101216;color:#d8d8d0;border:2px solid #2c2e2c;border-radius:0}",
   "#mpDrawer textarea{height:64px;resize:vertical}",
   ".mp-pub{display:flex;justify-content:space-between;gap:8px;background:#6d7169;border:2px solid #2c2e2c;padding:6px 8px;margin:6px 0;font-size:12px;cursor:pointer}",
   ".mp-pub:hover{background:#7d817a}"
@@ -1004,6 +1005,7 @@ async function enterRoomCommon() {
         var t = MP.transport; mineSet(MP.code, null); sessClear(); sessionEnded(L("ホストがあなたをルームから外しました。", "The host removed you from the room.")); if (t) t.leave().catch(function () {});
         return;
       }
+      roleStep();
       renderLobby(); renderMembers();
       if (MP.isHost && MP.transport && MP.transport.syncPublicRoom) {
         MP.transport.syncPublicRoom({ hostName: MP.name, count: onlineCount(), phase: MP.phase });
@@ -1013,11 +1015,12 @@ async function enterRoomCommon() {
       MP.roomState = v || {};
       if (typeof MP.roomState.hostOffline === "boolean") MP.hostOfflineFlag = MP.roomState.hostOffline;
       if (MP.roomState.ic) MP.ic = MP.roomState.ic;
-      var prev = MP.roomPhase, ph = MP.roomState.phase === "playing" ? "playing" : "lobby";
+      var ro = MP.roomState.roleSet, prev = MP.roomPhase, ph = MP.roomState.phase === "playing" || (ro && ro.p) ? "playing" : "lobby";   // ロールの書き換えで段階を開けている間も、運転中のまま
       MP.roomPhase = ph;
       var pl = roomPlant(); if (pl !== MP.lastPlant) { MP.lastPlant = pl; notifyChange(); }   // メニューの「マニュアル」を部屋の号機に合わせる
       manState();
       onPhase(prev, ph);
+      roleTake(); roleStep();
       if (!MENU && !MP.isHost && MP.phase === "playing" && MP.roomState.snap) receiveSnap(MP.roomState.snap);
       renderLobby();
     },
@@ -1144,7 +1147,7 @@ function onHostChange(u) {
   MP.hostUid = u; MP.isHost = u === MP.uid;
   if (MP.isHost && !was) becomeHost();
   else if (!MP.isHost && was) loseHost();
-  if (MP.isHost !== was) { manOwn = false; manState(); manAsk(); }
+  if (MP.isHost !== was) { manOwn = false; manState(); manAsk(); roleReset(); roleStep(); }
   renderLobby(); renderMembers(); notifyChange();
 }
 function becomeHost() {
@@ -1175,10 +1178,49 @@ function loseHost() {
     MP.lastSeq = -1; MP.lastEpoch = 0;
   }
 }
+/* ホストがほかの人のロールを替える(2026-12-28 ユーザーの指示)。
+ * 規則では、ロールは本人だけが、段階がロビーの間だけ書ける(規則の貼り直しは要らない形にする)。そこで
+ * ホストが state.roleSet = { u: 人, r: ロール, n: 番号, p: 運転中 } を書く → 本人の画面が自分のロールを書く → ホストが roleSet を消す。
+ * 運転中は、その間だけ state.phase を "lobby" にして書けるようにし、すぐ "playing" に戻す。roleSet.p がある間は、どの画面も運転中のまま扱う(onState) */
+var ROLE_WAIT_MS = 6000, roleQ = [], roleNow = null, roleSeen = 0, roleTimer = 0, roleStart = false;
+function roleGive(u, r) {
+  if (!MP.isHost || !MP.transport || u === MP.uid || !ROLES[r] || !MP.players[u]) return;
+  roleQ = roleQ.filter(function (q) { return q.u !== u; }); roleQ.push({ u: u, r: r }); roleStep();
+}
+/* 頼んでいる途中のロール(一覧の表示用) */
+function roleOf(p) { var q = roleQ.concat(roleNow || []).filter(function (x) { return x.u === p.uid; })[0]; return MP.isHost && q ? q.r : p.role; }
+function roleReset() { roleQ = []; roleNow = null; roleStart = false; clearTimeout(roleTimer); }
+function roleStep() {
+  if (!MP.isHost || !MP.transport || !MP.roomState) { roleReset(); return; }
+  var rs = MP.roomState, now = Date.now(), p, st;
+  if (roleNow) {
+    p = MP.players[roleNow.u];
+    if (p && !p.offline && p.role !== roleNow.r && now < roleNow.till) return;
+    if (p && p.role === roleNow.r) { if (roleNow.p) oplog(MP.name, "ロール変更: " + safeName(p.name, "ゲスト") + " → " + roleName(p.role)); }
+    else if (p) { st = L(safeName(p.name, "ゲスト") + " のロールを変えられませんでした", "Could not change the role of " + safeName(p.name, "GUEST")); if (roleNow.p) mpNote(st); else setErr("#mpLobbyErr", st); }
+  } else if (!roleQ.length && !rs.roleSet) return;   // roleSet だけ残っている = 前のホストが途中でいなくなった。下で元に戻す
+  clearTimeout(roleTimer);
+  var q = roleQ.shift(), run = MP.roomPhase === "playing"; roleNow = null;
+  while (q && (!MP.players[q.u] || MP.players[q.u].role === q.r)) q = roleQ.shift();
+  if (q) {
+    roleNow = { u: q.u, r: q.r, p: run, till: now + ROLE_WAIT_MS }; roleTimer = setTimeout(roleStep, ROLE_WAIT_MS + 50);
+    st = { roleSet: { u: q.u, r: q.r, n: now, p: run } }; if (run) st.phase = "lobby";
+  } else { if (!rs.roleSet) return; st = { roleSet: null }; if (rs.roleSet.p) st.phase = "playing"; }
+  MP.transport.updateRoomState(st).catch(function (e) { console.warn("[MP] ロールの変更:", e); });
+  if (!q && roleStart) { roleStart = false; startRun(); }
+  renderLobby(); renderMembers();
+}
+/* 本人の側: 頼まれたロールを自分の席に書く */
+function roleTake() {
+  var q = MP.roomState && MP.roomState.roleSet;
+  if (!q || q.u !== MP.uid || !ROLES[q.r] || q.n === roleSeen || !MP.transport || (q.p && MP.roomState.phase === "playing")) return;
+  roleSeen = q.n; if (MP.role === q.r) return;
+  MP.transport.updatePlayer({ role: q.r }).then(function () { if (MP.phase === "playing") mpNote("ロールが" + roleName(q.r) + "に変わりました"); }, function () {});
+}
 /* ホストが運転の号機の画面にいない(運転中にメニューへ戻った・画面を閉じた後に別の画面で開いた):
  * その号機の画面にいる人へホストを渡す。いなければロビーに戻す */
 /* ロビーに戻す時は、運転の状態(盤の値・続きのための保存)を部屋から消し、手順書のチェックもまっさらにする */
-function lobbyState() { return { phase: "lobby", snap: null, save: null, saveRun: null, rec: null, recH: null, man: { r: Date.now() } }; }
+function lobbyState() { roleReset(); return { phase: "lobby", roleSet: null, snap: null, save: null, saveRun: null, rec: null, recH: null, man: { r: Date.now() } }; }
 function hostAway() {
   if (!MP.isHost || MP.roomPhase !== "playing") return;
   var c = pickHost(true);
@@ -1243,6 +1285,7 @@ async function kickPlayer(u) { if (MP.isHost && MP.transport && u !== MP.uid) { 
 async function passHost(u) { if (MP.isHost && MP.transport && u !== MP.uid) { try { await MP.transport.setHost(u); } catch (e) { setErr("#mpLobbyErr", String(e && e.message || e)); } } }
 function startRun() {
   if (!MP.isHost || !MP.transport) return;
+  if (roleNow && !roleNow.p) { roleStart = true; return; }   // ロールの書き換えが済んでから始める(始まると本人が書けない)
   var plant = $("#mpPlantSel").value;
   if (!PLANT_NAME[plant]) plant = roomPlant();
   var st = { phase: "playing", plant: plant, run: Date.now(), rec: null, recH: null };
@@ -1568,6 +1611,7 @@ function exitToSolo() {
   if (MP.snapTimer) { clearInterval(MP.snapTimer); MP.snapTimer = null; }
   if (MP.saveTimer) { clearInterval(MP.saveTimer); MP.saveTimer = null; }
   MP.active = false; MP.phase = "lobby"; MP.players = {}; MP.cursors = {}; MP.lastSnap = null; MP.code = null; MP.roomState = null; MP.roomPhase = null; MP.isHost = false;
+  roleReset(); roleSeen = 0;
   recReset(); manReset(); manOwn = false; manR = 0; manGot = {}; manSeen = {}; opSeen = null;
   MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = false; MP.snapTemplate = null; noteDirty = false;
   MP.sentBase = null; MP.resyncAt = 0;
@@ -1614,7 +1658,7 @@ function drawSlots(slots, cells) {
   while (slots.children.length < cells.length) slots.appendChild(document.createElement("div"));
   cells.forEach(function (h, i) {
     var c = slots.children[i]; if (c._html === h) return;
-    if (c.contains(document.activeElement) && document.activeElement.matches("[data-role-sel]") && h.indexOf("data-role-sel") >= 0) return;   // 選んでいる最中。手を離した後に描き直す
+    if (c.contains(document.activeElement) && document.activeElement.matches("[data-role-sel],[data-role-of]") && / data-role-(sel|of)/.test(h)) return;   // 選んでいる最中。手を離した後に描き直す
     c.insertAdjacentHTML("afterend", h); var n = c.nextSibling; c.remove(); n._html = h;
     var sel = n.querySelector("[data-role-sel]"); if (!sel) return;
     sel.addEventListener("change", function () {
@@ -1625,6 +1669,10 @@ function drawSlots(slots, cells) {
     });
     sel.addEventListener("blur", function () { setTimeout(renderLobby, 0); });
   });
+}
+function roleSel(p, at) {
+  var now = roleOf(p);
+  return "<select " + at + ' aria-label="' + L("ロール", "ROLE") + '">' + Object.keys(ROLES).map(function (r) { return '<option value="' + r + '"' + (now === r ? " selected" : "") + ">" + esc(roleName(r)) + "</option>"; }).join("") + "</select>";
 }
 function renderLobby() {
   if (!MP.active) { notifyChange(); return; }
@@ -1653,8 +1701,8 @@ function renderLobby() {
       (p.offline ? ' <span class="mp-off">' + L("切断中", "OFFLINE") + "</span>" : "") +
       (where ? '<div class="rl"><span class="rl-k">' + L("画面", "VIEW") + "</span> " + esc(where) + "</div>" : "") +
       '<div class="rl"><span class="rl-k">' + L("ロール", "ROLE") + "</span> " + (p.uid === MP.uid
-        ? '<select data-role-sel>' + Object.keys(ROLES).map(function (r) { return '<option value="' + r + '"' + (p.role === r ? " selected" : "") + ">" + esc(roleName(r)) + "</option>"; }).join("") + "</select>"
-        : esc(roleName(p.role))) + "</div>" +
+        ? roleSel(p, "data-role-sel")
+        : MP.isHost && !p.offline ? roleSel(p, 'data-role-of="' + esc(p.uid) + '"') : esc(roleName(p.role))) + "</div>" +
       (MP.isHost && p.uid !== MP.uid ? '<div class="rl"><button data-pass="' + esc(p.uid) + '">' + L("ホストを渡す", "MAKE HOST") + '</button> <button data-kick="' + esc(p.uid) + '">' + L("外す", "REMOVE") + "</button></div>" : "") +
       "</div>";
     cells.push(html);
@@ -1685,10 +1733,10 @@ function renderMembers() {
   var mh = ps.map(function (p) {
     var avm = avHTML(p, 18);
     return '<div><span style="display:inline-block;width:9px;height:9px;background:' + esc(safeColor(p.color, "#888888")) + ';margin-right:5px"></span>' + (avm ? avm + " " : "") +
-      esc(p.name || "") + " ― " + esc(roleName(p.role)) + (whereText(p) ? " ― " + esc(whereText(p)) : "") + (p.uid === MP.hostUid ? ' <span class="mp-badge">HOST</span>' : "") + (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
+      esc(p.name || "") + " ― " + (MP.isHost && p.uid !== MP.uid && !p.offline ? roleSel(p, 'data-role-of="' + esc(p.uid) + '"') : esc(roleName(p.role))) + (whereText(p) ? " ― " + esc(whereText(p)) : "") + (p.uid === MP.hostUid ? ' <span class="mp-badge">HOST</span>' : "") + (p.offline ? ' <span class="mp-off">切断中</span>' : "") +
       (MP.isHost && p.uid !== MP.uid ? '<div style="margin:2px 0 4px 14px"><button data-pass="' + esc(p.uid) + '">ホストを渡す</button> <button data-kick="' + esc(p.uid) + '">外す</button></div>' : "") + "</div>";
   }).join("") || "―";
-  if (el._html !== mh) { el._html = mh; el.innerHTML = mh; }
+  if (el._html !== mh && !(el.contains(document.activeElement) && document.activeElement.matches("[data-role-of]"))) { el._html = mh; el.innerHTML = mh; }   // ロールを選んでいる最中は、手を離した後に描き直す
   var ci = $("#mpConnInfo");
   if (ci && MP.active) {
     ci.innerHTML = "ルーム <b>" + esc(MP.code || "") + "</b> / " + (MP.transport ? MP.transport.kind : "") + " / あなた: " + esc(MP.name) + "（" + esc(roleName(MP.role)) + "）" + (MP.isHost ? " / ホスト" : "")
@@ -2017,9 +2065,10 @@ function applyRoleLocks() {
   });
 }
 var denyUntil = 0, denyTimer = null;   // 権限外の知らせは 6 秒出す。毎秒の見回り(housekeeping)に途中で消させない
-function denyNote() {
+function denyNote() { mpNote("その操作は " + roleName(MP.role) + " の権限外です"); }
+function mpNote(s) {
   var b = $("#mpBanner"); if (!b) return;
-  b.textContent = "その操作は " + roleName(MP.role) + " の権限外です";
+  b.textContent = s;
   b.classList.add("act"); denyUntil = Date.now() + 6000;
   clearTimeout(denyTimer); denyTimer = setTimeout(function () { denyUntil = 0; if (!MP.hostOfflineShow) b.classList.remove("act"); }, 6000);
 }
@@ -2106,7 +2155,7 @@ function housekeeping() {
   if (!MP.active) return;
   touchRoom();
   var offline = false;
-  if (MP.isHost && MP.holdBy) { var hp = MP.players[MP.holdBy.uid]; if (!hp || hp.offline) { var hh = hooks(); if (hh) hh.execCommand(MP.holdBy.end, { name: "" }); MP.holdBy = null; } }
+  if (MP.isHost && MP.holdBy) { var hp = MP.players[MP.holdBy.uid]; if (!hp || hp.offline || rolesOf(MP.holdBy.end).indexOf(hp.role) < 0) { var hh = hooks(); if (hh) hh.execCommand(MP.holdBy.end, { name: "" }); MP.holdBy = null; } }
   if (!MP.isHost && MP.phase === "playing") {
     if (MP.hostOfflineFlag) offline = true;
     if (MP.transport && MP.transport.kind === "local" && MP.transport.isHostAlive && !MP.transport.isHostAlive()) offline = true;
@@ -2135,6 +2184,12 @@ function bindRoomUI() {
   $("#mpLeaveLobby").addEventListener("click", doLeave);
   $("#mpDissolveLobby").addEventListener("click", doDissolve);
   $("#mpEndedClose").addEventListener("click", function () { $("#mpEnded").classList.remove("act"); });
+  // ほかの人のロールを替える(ホスト。ロビーの枠と、盤の上の引き出しの一覧)
+  document.addEventListener("change", function (e) {
+    var s = e.target.closest && e.target.closest("[data-role-of]"); if (!s) return;
+    setErr("#mpLobbyErr", ""); roleGive(s.dataset.roleOf, s.value); s.blur();
+  });
+  document.addEventListener("focusout", function (e) { if (e.target.matches && e.target.matches("[data-role-of]")) setTimeout(function () { renderLobby(); renderMembers(); }, 0); });
   // ホストを渡す・外す(ロビーの枠と、盤の上の引き出しの一覧)
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-pass],[data-kick]");
@@ -2201,11 +2256,12 @@ function bindUI() {
     ov.addEventListener("click", function (e) { if (downOn && e.target === ov) ov.classList.remove("act"); downOn = false; });
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") ["#mpEntry", "#mpEnded"].forEach(function (id) { var ov = $(id); if (ov) ov.classList.remove("act"); }); });
-  // 引き出し(接続中の窓)も、外を押すと閉じる。その押した操作は盤に伝えない
+  // 引き出し(接続中の窓)も、外を押すと閉じる。その押した操作は盤に伝えない。
+  // 参加者の操作をホストの盤で起こした物(isTrusted が false)は数えない(前は、参加者が押すたびにホストの引き出しが閉じ、その操作も盤に届かなかった。2026-12-28)
   (function () { var swallow = false;
-    document.addEventListener("pointerdown", function (e) { swallow = false; var d = $("#mpDrawer"); if (!d || !d.classList.contains("act")) return;
+    document.addEventListener("pointerdown", function (e) { if (!e.isTrusted) return; swallow = false; var d = $("#mpDrawer"); if (!d || !d.classList.contains("act")) return;
       if (d.contains(e.target) || (e.target.closest && e.target.closest("#mpBtn"))) return; d.classList.remove("act"); swallow = true; e.preventDefault(); e.stopPropagation(); }, true);
-    document.addEventListener("click", function (e) { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener("click", function (e) { if (swallow && e.isTrusted) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
   })();
   $("#mpCreate").addEventListener("click", doCreate);
   $("#mpJoin").addEventListener("click", function () { doJoin($("#mpCode").value); });

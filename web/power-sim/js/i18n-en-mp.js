@@ -21,6 +21,8 @@ window.PPS_EN_MP = {
   'タービン弁 開': 'TURB VLV OPEN', 'タービン弁 閉': 'TURB VLV CLOSE', '警報 全確認': 'ALARMS ACK ALL', 'ブザー止 切替': 'BUZZER OFF', '警報試験': 'ALARM TEST', '修理 依頼': 'REPAIR REQUEST', '現場報告 選択': 'REPORT SELECT', '遮断器 投入': 'BRKR CLOSE', '遮断器 開放': 'BRKR OPEN'
 };
 window.PPS_EN_MP_RE = [
+  [/^その操作は (.+) の権限外です$/, function (m, a) { return 'NOT ALLOWED FOR ' + (window.PPS_EN_MP[a] || a); }], [/^ロールが(.+)に変わりました$/, function (m, a) { return 'YOUR ROLE IS NOW ' + (window.PPS_EN_MP[a] || a); }],
+  [/^ロール変更: (.+) → (.+)$/, function (m, n, a) { return 'ROLE: ' + n + ' → ' + (window.PPS_EN_MP[a] || a); }],
   [/^送電指令 (.+)$/, 'DEMAND $1'], [/^操作 (.+)$/, 'OPERATE $1'], [/^倍率 ×(.+)$/, 'SPEED ×$1'], [/^トラブル注入 (.+)$/, 'FAULT $1'], [/^警報確認 (.+)$/, 'ALARM ACK $1'],
   [/^部屋「(.+)」が見つかりません$/, 'Room $1 not found'], [/^部屋「(.+)」は有効期限（3時間）が切れています$/, 'Room $1 has expired (3 h)'],
   [/^ルーム「(.+)」が見つかりません（同じブラウザでホストが開いている必要があります）$/, 'Room $1 not found (the host must be open in the same browser)'],
