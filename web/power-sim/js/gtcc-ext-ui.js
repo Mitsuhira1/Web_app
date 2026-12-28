@@ -389,7 +389,7 @@
     setTxt($('#hMW'), fmt(st.grossMW, 0)); setTxt($('#hCmd'), fmt(st.loadDemandMW, 0)); setTxt($('#hAmb'), fmt(st.ambTempC, 0));
     setTxt($('#hClock'), fmtClock(st.t));
     setTxt($('#tabStat'), 'TIT ' + fmt(st.titC, 0) + '℃  効率 ' + fmt(st.ccEtaNet * 100, 1) + '%');
-    var viewEl = activeView && $('#extView');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
+    var viewEl = (activeView || (global.PPBoard4 && PPBoard4.seen('view-turb'))) && $('#extView');   // 1 つのタブに、いくつかの画面の欄が並ぶことがある(js/board4.js)
     if (!viewEl) return;
     var V = values(bs);
     $$('[data-bv]', viewEl).forEach(function (el) { var k = el.dataset.bv; if (k in V) setTxt(el, fmt(V[k][0], V[k][1])); });
@@ -447,7 +447,7 @@
     global.__gtccBop = bop;
     hist = []; lastHistT = -99; selRep = null; selEq = null;
     pushHist(bop.getState());
-    if (activeView) renderNow();
+    if (bop) renderNow();
   }
   function step(dt, scale) {
     if (!bop) return sim.step(dt, scale);
@@ -499,7 +499,7 @@
           pushHist(bop.getState());
           sm.classList.remove('act');
           showNotice('枠 ' + (lslot + 1) + ' を読込完了');
-          if (activeView) renderNow();
+          if (bop) renderNow();
           if (typeof global.render === 'function') { try { global.render(); } catch (err) {} }
         }
       }
@@ -509,7 +509,7 @@
   global.GtccExt = {
     NAMES: NAMES, attach: attach, step: step, show: show, hide: hide,
     act: function (a) { return bop ? bop.act(a) : false; },
-    render: function () { if (activeView && bop) renderNow(); },
+    render: function () { if (bop) renderNow(); },
     bop: function () { return bop; }
   };
 })(window);

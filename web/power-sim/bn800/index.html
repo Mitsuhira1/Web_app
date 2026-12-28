@@ -195,12 +195,12 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  <span class="dcs-lab">負荷設定</span><div class="hwin num dcs-val"><span id="hLoad">880</span><small>MWe</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / CORE">核計装・炉心</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY / SECONDARY SODIUM">1次・2次 Na系</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SAFETY / SODIUM AUXILIARIES">安全系・Na補機</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / CORE">核計装・炉心</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="saf" data-dcs-en="SODIUM LOOPS / SAFETY">1次・2次系・安全系</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
   <div class="panel" style="margin-bottom:6px">
-   <div class="phead"><span class="t">炉心図</span><span class="lbl">565 体</span><span class="tagno">11-11</span></div>
+   <div class="phead"><span class="t">炉心図</span><span class="tagno">11-11</span></div>
    <div class="cmap" data-u="6"><canvas id="coreMap" width="300" height="180"></canvas></div>
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-top:5px">
     <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
@@ -211,10 +211,10 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">棒位置 (挿入 %)</span><span class="tagno">13-01</span></div>
-   <div class="vsg"><div class="vstrip"><span class="lb">КС</span><div class="rodbar"><i id="barKS"></i></div></div>
-   <div class="vstrip"><span class="lb">РС</span><div class="rodbar"><i id="barRS"></i></div></div>
-   <div class="vstrip"><span class="lb">АЗ</span><div class="rodbar"><i id="barAZ"></i></div></div>
-   <div class="vstrip"><span class="lb">ПАЗ</span><div class="rodbar"><i id="barPAZ"></i></div></div></div>
+   <div class="strip"><span class="nm">КС 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barKS"></div></div><div class="dwin num"><span id="barKSV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">РС 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barRS"></div></div><div class="dwin num"><span id="barRSV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">АЗ 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barAZ"></div></div><div class="dwin num"><span id="barAZV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">ПАЗ 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barPAZ"></div></div><div class="dwin num"><span id="barPAZV">0</span><small>%</small></div></div>
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:3px">
     <div><div class="lbl">ドップラ pcm</div><div class="dwin num" id="wDop">0</div></div>
     <div><div class="lbl">Na 密度 pcm</div><div class="dwin num" id="wNaR">0</div></div>
@@ -314,7 +314,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/i18n-canvas.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
 <script src="../js/manuals.js"></script>
-<script src="../js/board4.js"></script>
+<script src="../js/genpanel.js"></script><script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/manwin.js"></script>

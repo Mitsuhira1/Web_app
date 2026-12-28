@@ -189,7 +189,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  <span class="dcs-lab">出力目標</span><div class="hwin num dcs-val"><span id="hSet">100.0</span><small>%</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / PROTECTION">核計装・保護</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / STEAM GENERATOR">1次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / PROTECTION">核計装・保護</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / TURBINE">1次系・タービン</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -206,15 +206,10 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">制御棒 СУЗ</span><span class="tagno">13-01</span></div>
-   <div class="vsg"><div class="lbl pps-npl">引抜 %</div>
-   <div class="vstrip"><span class="lb">1〜9 群</span><div class="rodbar"><i id="barG19"></i></div></div>
-   <div class="vstrip"><span class="lb">第10群</span><div class="rodbar"><i id="barG10"></i></div></div>
-   <div class="vstrip"><span class="lb">11・12</span><div class="rodbar"><i id="barG1112"></i></div></div>
-   <div class="vstrip"><span class="lb">Xe</span><div class="rodbar"><i id="barXe"></i></div></div></div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:auto;padding-top:6px">
-    <div><div class="lbl">第10群</div><div class="dwin num" style="font-size:12.5px" id="wG10">85.0</div></div>
-    <div><div class="lbl">Xe</div><div class="dwin num" style="font-size:12.5px" id="wXeV">1.00</div></div>
-   </div>
+   <div class="strip"><span class="nm">第1〜9群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG19"></div></div><div class="dwin num"><span id="barG19V">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">第10群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG10"></div></div><div class="dwin num"><span id="wG10">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">第11・12群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG1112"></div></div><div class="dwin num"><span id="barG1112V">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">Xe 相対値</span><div class="bar" data-range="0,2.5"><div class="mk" id="barXe"></div></div><div class="dwin num"><span id="wXeV">0</span><small></small></div></div>
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
@@ -290,7 +285,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-canvas.js"></script>
-<script src="../js/board4.js"></script><script src="../js/viewport.js"></script>
+<script src="../js/genpanel.js"></script><script src="../js/board4.js"></script><script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/i18n-en-mp.js"></script>
 <script src="../js/manuals.js"></script>

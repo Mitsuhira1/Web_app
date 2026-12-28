@@ -225,12 +225,12 @@
   tb += '</div></div>';
 
   /* ---- 保護 АЗ・ПЗ ---- */
-  var SD1 = [['中性子出力 高', '107 %', 'a0'], ['周期 短 (10% 未満)', '10 s', 'a1'], ['1 次圧 高', '17.7 MPa', 'a2'], ['1 次圧 低 (75% 超)', '14.7 MPa', 'a3'], ['1 次圧 低低', '13.7 MPa', 'a4'],
-    ['加圧器 水位 低', '20 %', 'a5'], ['炉出口 サブクール 低', '5 ℃', 'a6'], ['ГЦН 2 台以上 停止', '2 台', 'a7'], ['ПГ 水位 低', '−0.8 m', 'a8'], ['主蒸気圧 低', '5.0 MPa', 'a9'], ['主蒸気圧 高', '8.0 MPa', 'aA']];
-  var SD2 = [['ПЗ-1 中性子出力 高', '104 %', 'b0'], ['ПЗ-1 1 次圧 高', '17.2 MPa', 'b1'], ['ПЗ-1 主蒸気圧 高', '7.6 MPa', 'b2'], ['ПЗ-2 中性子出力', '102 %', 'b3']];
+  var SD1 = [['中性子束高', '107 %', 'a0'], ['原子炉ペリオド短 (出力10%未満)', '10 s', 'a1'], ['1次冷却材圧力高', '17.7 MPa', 'a2'], ['1次冷却材圧力低 (出力75%超)', '14.7 MPa', 'a3'], ['1次冷却材圧力低低', '13.7 MPa', 'a4'],
+    ['加圧器水位低', '20 %', 'a5'], ['炉心出口サブクール度低', '5 ℃', 'a6'], ['1次冷却材ポンプ2台以上停止', '2 台', 'a7'], ['蒸気発生器水位低', '−0.8 m', 'a8'], ['主蒸気圧力低', '5.0 MPa', 'a9'], ['主蒸気圧力高', '8.0 MPa', 'aA']];
+  var SD2 = [['ПЗ-1 中性子束高', '104 %', 'b0'], ['ПЗ-1 1次冷却材圧力高', '17.2 MPa', 'b1'], ['ПЗ-1 主蒸気圧力高', '7.6 MPa', 'b2'], ['ПЗ-2 中性子束高', '102 %', 'b3']];
   function aztbl(rows) {
-    var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span></span>';
-    rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
+    var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span class="lh">動作</span>';
+    rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('動作', r[2] + 'L', 'rd'); });
     return h + '</div>';
   }
   var saf = '<div class="c8v"><div class="vgrid g3c">';

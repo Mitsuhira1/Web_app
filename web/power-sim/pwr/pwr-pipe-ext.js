@@ -74,12 +74,12 @@
     m.valve('accV', 1094, 254, 'h', false, 8); tag('ACC 隔離弁', 1094, 226, 'ca');
 
     p([[864, 316], [1234, 316]], C.cool, 6, false, [[0, 0.2]]);
-    m.arrow(864, 316, 'r', C.cool); m.arrow(1244, 316, 'r', C.cool);
+    m.arrow(864, 316, 'r', C.cool); m.arrow(1244, 316, 'r', C.cool); tag('CCW 冷却器から', 860, 326); tag('補機へ', 1240, 326, 'ra');
     m.valve('ccwV', 1030, 316, 'h', false, 8); tag('CCW 隔離弁', 1030, 288, 'ca');
     note('CCW 温度', 1138, 272); dig('xccw', '℃', 1138, 285, 78, 3, 1);
 
     p([[864, 370], [1234, 370]], C.cw, 6, false, [[0, 0.2]]);
-    m.arrow(864, 370, 'r', C.cw); m.arrow(1244, 370, 'r', C.cw);
+    m.arrow(864, 370, 'r', C.cw); m.arrow(1244, 370, 'r', C.cw); tag('取水', 860, 380); tag('放水', 1240, 380, 'ra');
     m.valve('swV', 1030, 370, 'h', false, 8); tag('SW 海水弁', 1030, 342, 'ca');
   }
 

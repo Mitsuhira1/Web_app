@@ -174,8 +174,8 @@
     PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wB'), fmt(g.boron, 2));
     PPLev.set({ pzr: [g.pzrLevel * 100], sg: g.sgLevel }); PPPut.T($('lvPzr'), fmt(g.pzrLevel * 100, 0)); PPPut.T($('lvSg'), fmt((g.sgLevel[0] + g.sgLevel[1] + g.sgLevel[2] + g.sgLevel[3]) / 4, 2));
-    PPPut.S($('barG19'), 'width', PPPut.P((avg(g.rod.slice(0, 9)) * 100))); PPPut.S($('barG10'), 'width', PPPut.P((g.rod[9] * 100)));
-    PPPut.S($('barG1112'), 'width', PPPut.P((avg(g.rod.slice(10)) * 100))); PPPut.S($('barXe'), 'width', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
+    PPPut.S($('barG19'), 'left', PPPut.P((avg(g.rod.slice(0, 9)) * 100))); PPPut.T($('barG19V'), Math.round(avg(g.rod.slice(0, 9)) * 100)); PPPut.S($('barG10'), 'left', PPPut.P((g.rod[9] * 100)));
+    PPPut.S($('barG1112'), 'left', PPPut.P((avg(g.rod.slice(10)) * 100))); PPPut.T($('barG1112V'), Math.round(avg(g.rod.slice(10)) * 100)); PPPut.S($('barXe'), 'left', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない

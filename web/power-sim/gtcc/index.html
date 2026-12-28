@@ -260,9 +260,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
   <div id="tabbar" class="dcs-r2">
     <button class="tabbtn sel dcs-tab" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
-    <button class="tabbtn dcs-tab" id="tabAir" data-xview="air" data-dcs-en="AIR INLET / COMPRESSOR / COMBUSTOR">吸気・燃焼</button>
-    <button class="tabbtn dcs-tab" id="tabHrsg" data-xview="hrsg" data-dcs-en="HRSG / CONDENSATE">HRSG・復水</button>
-    <button class="tabbtn dcs-tab" id="tabTurb" data-xview="turb" data-dcs-en="STEAM TURBINE / POWER SUPPLY">ST・電源</button>
+    <button class="tabbtn dcs-tab" id="tabAir" style="display:none" data-xview="air" data-dcs-en="AIR INLET / COMPRESSOR / COMBUSTOR">吸気・燃焼</button>
+    <button class="tabbtn dcs-tab" id="tabHrsg" data-xview="hrsg" data-dcs-en="HRSG / STEAM TURBINE / POWER SUPPLY">HRSG・ST・電源</button>
+    <button class="tabbtn dcs-tab" id="tabTurb" style="display:none" data-xview="turb" data-dcs-en="STEAM TURBINE / POWER SUPPLY">ST・電源</button>
     <button class="tabbtn dcs-tab" id="tabDiag" data-dcs-en="SYSTEM BOARD">系統図</button>
     <button class="tabbtn dcs-tab" id="tabAux" data-xview="aux" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
     <span class="dcs-note"><span>効率</span><span class="win num" id="wEff" data-cells="3">--- <small>%</small></span></span>
@@ -580,7 +580,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  <div class="savelist" id="saveSlots"></div>
 </div></div>
 <script src="../js/manuals.js"></script>
-<script src="../js/board4.js"></script>
+<script src="../js/genpanel.js"></script><script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
@@ -991,7 +991,7 @@ setInterval(()=>{
     }
   }
   render();drawRec();
-  if(xView&&window.GtccExt){xAcc+=dtR;if(xAcc>=0.25){xAcc=0;window.GtccExt.render();}}
+  if(window.GtccExt){xAcc+=dtR;if(xAcc>=0.25){xAcc=0;window.GtccExt.render();}}
 },100);
 let xAcc=0;
 </script>

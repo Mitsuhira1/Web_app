@@ -212,7 +212,7 @@
   <div id="tabbar" class="dcs-r2">
     <button class="tabbtn on dcs-tab" id="tabMain" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
     <button class="tabbtn dcs-tab" id="tabWaterway" data-view="waterway" data-dcs-en="WATERWAY / PUMP-TURBINE">水路・ポンプ水車</button>
-    <button class="tabbtn dcs-tab" id="tabUnits" data-view="units" data-dcs-en="6 UNITS / AUX / GIS">6台機・補機・GIS</button>
+    <button class="tabbtn dcs-tab" id="tabUnits" style="display:none" data-view="units" data-dcs-en="6 UNITS / AUX / GIS">6台機・補機・GIS</button>
     <button class="tabbtn dcs-tab" id="tabDia" data-view="dia" data-dcs-en="SYSTEM BOARD">系統盤</button>
     <button class="tabbtn dcs-tab" id="tabAux" data-view="aux" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
   </div>
@@ -386,7 +386,7 @@
  <div class="pkl"><div class="pkt">
    <div class="pkc">
    <div class="panel v-units">
-          <div class="pttl"><span class="mp">6台 ポンプ水車 個別制御</span><span class="tagplate">31-10</span><span class="lab">1–4号 定速303MW / 5–6号 可変速DFIM 360MW</span></div>
+          <div class="pttl"><span class="mp">6台 ポンプ水車 個別制御</span><span class="tagplate">31-10</span></div>
           <table class="utbl">
             <thead><tr><th>号機</th><th>均圧BYP</th><th>入口弁IV</th><th>押下給気</th><th>運転モード</th><th>状態</th></tr></thead>
             <tbody id="unitCtlBody"></tbody>
@@ -519,7 +519,7 @@
   </div>
  </div>
  <div class="panel ilkp v-grid">
-        <div class="pttl"><span class="mp">インターロック</span><span class="tagplate">65-01</span><span class="lab">保護継電・起動許諾 集約除外盤 (10項目)</span></div>
+        <div class="pttl"><span class="mp">インターロック</span><span class="tagplate">65-01</span></div>
         <div class="ilkg" id="ilkGrid"></div>
       </div>
  </div>
@@ -699,7 +699,7 @@ const SERIES_LABELS=["No.1-2","No.3-4","No.5-6"];
 const LOAD_MAX_MW=720;
 function loadRowHTML(i){
   return `<div class="strip lrow"><span class="slab">${SERIES_LABELS[i]}</span>
-    <div class="lbar"><div class="rough" style="left:${235/LOAD_MAX_MW*100}%;width:${155/LOAD_MAX_MW*100}%"></div><div class="fill" id="lf-${i}"></div></div>
+    <div class="scwrap"><div class="scale"><div class="zone" style="left:${235/LOAD_MAX_MW*100}%;width:${155/LOAD_MAX_MW*100}%"></div>${[0,360,720].map(v=>`<div class="tick" style="left:${v/LOAD_MAX_MW*100}%"></div>`+(v%720?"":`<div class="tv" style="left:${v/LOAD_MAX_MW*100}%">${v}</div>`)).join("")}<div class="needle" id="lf-${i}"></div></div></div>
     <div class="win num" id="lv-${i}" data-cells="5">0<small> MW</small></div></div>`;
 }
 
@@ -731,7 +731,7 @@ $("stripsMid").innerHTML =
 $("loadRows").innerHTML = [0,1,2].map(loadRowHTML).join("");
 $("dmgRows").innerHTML = [0,1,2].map(i=>
   `<div class="strip lrow"><span class="slab">${SERIES_LABELS[i]}</span>
-   <div class="lbar"><div class="fill" id="df-${i}" style="width:0%;background:#476b52"></div></div>
+   <div class="scwrap"><div class="scale"><div class="zone" style="left:50%;width:50%"></div>${[0,50,100].map(v=>`<div class="tick" style="left:${v}%"></div>`+(v===50?"":`<div class="tv" style="left:${v}%">${v}</div>`)).join("")}<div class="needle" id="df-${i}"></div></div></div>
    <div class="win num" id="dv-${i}">0.0<small> %</small></div></div>`).join("");
 
 const ALMS=[
@@ -752,20 +752,19 @@ $("almGrid").innerHTML = ALMS.map(([k,lab])=>`<div class="alm" id="alm-${k}">${l
 
 $("unitCol").innerHTML = [0,1,2].map(i=>`
   <div class="sect unit">
-    <div class="secthead"><span class="tag">${SERIES_LABELS[i]} ポンプ水車</span><span class="tag y">31-0${i+1}</span>
-      <span class="sp"></span><span class="win num unum" id="un-${i}" data-cells="2">0<small>台</small></span></div>
-    <div class="urow" data-u="*"><div class="win num" id="up-${i}">0<small> MW</small></div>
-      <div class="win num" id="ug-${i}">GV 0<small> %</small></div>
-      <div class="win num" id="uq-${i}">0<small> m³/s</small></div></div>
+    <div class="secthead"><span class="tag">${SERIES_LABELS[i]} ポンプ水車</span><span class="tag y">31-0${i+1}</span></div>
+    <div class="vc"><span class="lab pps-npl">運転台数</span><div class="win num" id="un-${i}">0<small> 台</small></div></div>
+    <div class="vc"><span class="lab pps-npl">出力</span><div class="win num" id="up-${i}">0<small> MW</small></div></div>
+      <div class="vc"><span class="lab pps-npl">案内羽根 開度</span><div class="win num" id="ug-${i}">0<small> %</small></div></div>
+      <div class="vc"><span class="lab pps-npl">流量</span><div class="win num" id="uq-${i}">0<small> m³/s</small></div></div>
     <div class="indp umode" data-u="8"><span class="ind sq" data-lens="gn" id="umg-${i}">発電</span><span class="ind sq" data-lens="wh" id="ump-${i}">揚水</span><span class="ind sq" data-lens="wh" id="ums-${i}">待機</span><span class="ind sq" data-lens="am" id="umi-${i}">孤立</span></div>
-    <div class="ubtns">
+    <div class="ubtns" data-u="14">
       <button id="ugen-${i}" class="grn">発電 起動</button>
       <button id="upump-${i}">揚水 起動</button>
       <button id="uair-${i}" class="grn">給気 入</button>
       <button id="uairx-${i}">給気 切</button>
       <button id="uvalve-${i}">入口弁 開</button>
       <button id="uvalvex-${i}" class="drk">入口弁 閉</button>
-      <span class="sp"></span>
       <button id="ustop-${i}" class="redb">停止</button>
     </div>
   </div>`).join("");
@@ -906,16 +905,14 @@ function draw(s){
       const Pi = pTot * share, Qi = s.flowM3s * share;
       const gvi = ni>0 ? (s.guideVane * 100) : 0;   // 停止の途中も、閉じ切るまでの開度
 
-      $("lf-"+i).style.width = clamp(Math.abs(Pi)/LOAD_MAX_MW*100, 0, 100) + "%";
-      PPPut.C($("lf-"+i), "fill" + (Pi<0 ? " neg" : (s.mode==="generate" && s.roughZoneIndex>=0.5 && Pi>0 ? " roughf" : "")));
+      $("lf-"+i).style.left = clamp(Math.abs(Pi)/LOAD_MAX_MW*100, 0, 100) + "%";
       setHTML($("lv-"+i), `${fmt(Math.round(Pi))}<small> MW</small>`);
       setHTML($("up-"+i), `${fmt(Math.round(Pi))}<small> MW</small>`);
-      setHTML($("ug-"+i), `GV ${fmt(gvi,0)}<small> %</small>`);
+      setHTML($("ug-"+i), `${fmt(gvi,0)}<small> %</small>`);
       setHTML($("uq-"+i), `${fmt(Math.round(Qi))}<small> m³/s</small>`);
 
       const stress = (activeMode && ni>0) ? clamp(puls * 0.65 + cavPen, 0, 100) : 0;
-      $("df-"+i).style.width = stress.toFixed(1) + "%";
-      $("df-"+i).style.background = stress > 50 ? "#a87b12" : "#476b52";
+      $("df-"+i).style.left = stress.toFixed(1) + "%";
       setHTML($("dv-"+i), `${fmt(stress,1)}<small> %</small>`);
 
       $("umg-"+i).classList.toggle("on", ni>0 && s.mode==="generate");

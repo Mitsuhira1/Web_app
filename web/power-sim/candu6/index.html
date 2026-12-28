@@ -191,7 +191,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  <span class="dcs-lab">出力目標</span><div class="hwin num dcs-val"><span id="hSet">100.0</span><small>%</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / SHUTDOWN SYSTEMS">核計装・停止系</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY HEAT TRANSPORT / STEAM GENERATOR">1次系・SG</button><button class="tabbtn dcs-tab" data-view="tb" data-dcs-en="TURBINE / CONDENSER">タービン・復水器</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / SHUTDOWN SYSTEMS">核計装・停止系</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="PRIMARY HEAT TRANSPORT / TURBINE">1次系・タービン</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -208,17 +208,11 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
    <div class="phead"><span class="t">反応度装置</span><span class="tagno">13-01</span></div>
-   <div class="vsg"><div class="lbl pps-npl">挿入 %</div>
-   <div class="vstrip"><span class="lb">LZC</span><div class="rodbar"><i id="barLZC"></i></div></div>
-   <div class="vstrip"><span class="lb">調整棒</span><div class="rodbar"><i id="barADJ"></i></div></div>
-   <div class="vstrip"><span class="lb">MCA</span><div class="rodbar"><i id="barMCA"></i></div></div>
-   <div class="vstrip"><span class="lb">SDS1</span><div class="rodbar"><i id="barS1"></i></div></div>
-   <div class="vstrip"><span class="lb">SDS2</span><div class="rodbar"><i id="barS2"></i></div></div></div>
-   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:auto;padding-top:6px">
-    <div><div class="lbl">LZC</div><div class="dwin num" data-cells="3" style="font-size:12px" id="wLzc">40</div></div>
-    <div><div class="lbl">調整棒</div><div class="dwin num" data-cells="3" style="font-size:12px" id="wAdj">100</div></div>
-    <div><div class="lbl">MCA</div><div class="dwin num" data-cells="3" style="font-size:12px" id="wMca">0</div></div>
-   </div>
+   <div class="strip"><span class="nm">LZC 水位</span><div class="bar" data-range="0,100"><div class="mk" id="barLZC"></div></div><div class="dwin num"><span id="wLzc">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">調整棒 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barADJ"></div></div><div class="dwin num"><span id="wAdj">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">MCA 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barMCA"></div></div><div class="dwin num"><span id="wMca">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">SDS1 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barS1"></div></div><div class="dwin num"><span id="barS1V">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">SDS2 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barS2"></div></div><div class="dwin num"><span id="barS2V">0</span><small>%</small></div></div>
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
@@ -293,7 +287,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/mcr.js"></script>
 <script src="../js/i18n-ru.js"></script>
 <script src="../js/i18n-canvas.js"></script>
-<script src="../js/board4.js"></script>
+<script src="../js/genpanel.js"></script><script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/i18n-en-mp.js"></script>

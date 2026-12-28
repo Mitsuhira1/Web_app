@@ -136,8 +136,8 @@
     PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
     PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wTg'), fmt(g.tGraph));
-    PPPut.S($('barIn'), 'width', PPPut.P((g.rodIn * 100))); PPPut.S($('barOut'), 'width', PPPut.P((g.rodOut * 100)));
-    PPPut.S($('barRss'), 'width', PPPut.P((g.rss * 100))); PPPut.S($('barXe'), 'width', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
+    PPPut.S($('barIn'), 'left', PPPut.P((g.rodIn * 100))); PPPut.S($('barOut'), 'left', PPPut.P((g.rodOut * 100))); PPPut.T($('barOutV'), Math.round(g.rodOut * 100));
+    PPPut.S($('barRss'), 'left', PPPut.P((g.rss * 100))); PPPut.T($('barRssV'), Math.round(g.rss * 100)); PPPut.S($('barXe'), 'left', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない

@@ -39,7 +39,7 @@ function read(el,vis,w){
 function show(el,w){
   var st=el._pn; if(w==null)w=widthOf(el.parentElement);
   if(st.led==null)st.led=!!el.closest(".mcr .em");
-  var px=st.x/100*w; if(st.led&&w>0)px=Math.min(w,Math.round(px/3)*3);   // 2〜10号機の LED の棒: 素子(3px)1 個ずつ点く
+  var px=st.x/100*w; if(st.led&&w>0){var sg=el.parentElement._seg||3;px=Math.min(w,Math.round(px/sg)*sg)}   // 2〜10号機の LED の棒: 素子(3px)1 個ずつ点く
   var off=Math.round((px-st.t/100*w)*10)/10, s=off?off+"px 0":"";
   if(el.style.translate!==s)el.style.translate=s;
 }

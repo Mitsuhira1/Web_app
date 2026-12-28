@@ -374,17 +374,22 @@
     }
     delete almActive[id];
   }
-  // 一度に鳴らす数を抑える: 重い警報は一番重い 1 つ、軽い警報は新しい順に 2 つまで(メルトダウンなどで何十も重なって聞き分けられなくなるのを防ぐ)。
-  // 確認すると、その警報が抜けて、残っている未確認の警報の音に替わる
+  /* 重なって鳴らす組み合わせ(2026-12-28 ユーザーの指示「警報の組み合わせは最初に送った資料を参考に」)。
+     最初の参考の録音で重なっている音は、次の 2 とおりだけ: 1,014 Hz と 997 Hz(ほとんど同じ高さで、断続の速さが違う)、1,008 Hz と 549 Hz(高く速い音と、低く遅い音。高さの比 1.84)。
+     それに合わせて、一度に鳴らすのは 2 つまで、高さがほとんど同じ(比 1.03 以下)か、はっきり離れている(比 1.6 以上)組だけにする。中途半端に近い高さの音は重ねない。
+     1 つ目 = 一番重い警報(無ければ一番新しい警報)。2 つ目 = 残りの重い順・新しい順に見て、最初に組になる警報。
+     確認すると、その警報が抜けて、残っている未確認の警報の音に替わる */
+  var ALM_HZ = { '01': 1014, '02': 997, '06': 1349, '07': 799, '08': 1100, '10': 644, '11': 549, '12': 549, '13': 657, '14': 813, '15': 549, '16': 1008, '17': 549, '19': 1004, '22': 451, '23': 549, '25': 692, '26': 716, '28': 1100, '29': 1184 };
+  function almHz(a) { return (ALM_HZ[a.s.slice(-2)] || 0) * (a.r || 1); }
+  function almFit(a, b) { var x = almHz(a), y = almHz(b), q = Math.max(x, y) / Math.min(x, y); return !(a.s === b.s) && (q <= 1.03 || q >= 1.6); }
   var almSeq = {}, almNo = 0;
   function limitAlarms(want) {
     Object.keys(almSeq).forEach(function (id) { if (!want[id]) delete almSeq[id]; });
     Object.keys(want).forEach(function (id) { if (!almSeq[id]) almSeq[id] = ++almNo; });
-    var hv = Object.keys(want).filter(function (id) { return want[id].heavy; }).sort(function (a, b) { return want[a].pri - want[b].pri; });
-    var lt = Object.keys(want).filter(function (id) { return !want[id].heavy; }).sort(function (a, b) { return almSeq[b] - almSeq[a]; });
-    var on = {}, seen = {}, n = 0;
-    if (hv.length) { on[hv[0]] = want[hv[0]]; seen[want[hv[0]].s + want[hv[0]].r] = 1; }
-    lt.forEach(function (id) { var k = want[id].s + want[id].r; if (n < 2 && !seen[k]) { seen[k] = 1; on[id] = want[id]; n++; } });
+    var q = Object.keys(want).sort(function (a, b) { var A = want[a], B = want[b]; return A.heavy !== B.heavy ? (A.heavy ? -1 : 1) : A.heavy ? A.pri - B.pri : almSeq[b] - almSeq[a]; });
+    var on = {}; if (!q.length) return on;
+    on[q[0]] = want[q[0]];
+    for (var i = 1; i < q.length; i++) if (almFit(want[q[0]], want[q[i]])) { on[q[i]] = want[q[i]]; break; }
     return on;
   }
   /* 警報試験: 盤の「試験」を押すと、窓が点いている間、本番と同じ大きさで鳴らす(2026-12-27 ユーザーの指示。前は 1号機は鳴ってすぐ切れ、2〜10号機は窓だけだった)。

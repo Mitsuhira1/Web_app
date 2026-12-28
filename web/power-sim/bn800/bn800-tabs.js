@@ -227,11 +227,11 @@
   nis += '</div></div>';
 
   /* ---- 安全系・保護 ---- */
-  var AZR = [['出力 高高', '110 %', 'z0'], ['周期 短', '10 s', 'z1'], ['炉出口 Na 高高', '575 ℃', 'z2'], ['出力/流量 比 高', '流量 < 出力の 60%', 'z3'],
-    ['ГЦН-1 2 台停止', '運転 < 2 台', 'z4'], ['Na 液位 低低', '−300 mm', 'z5'], ['SG 水素 高高', '1.5 ppm', 'z6'], ['水力浮遊棒', '1 次 流量 < 50%', 'z7']];
+  var AZR = [['中性子束高高', '110 %', 'z0'], ['原子炉ペリオド短', '10 s', 'z1'], ['原子炉出口ナトリウム温度高高', '575 ℃', 'z2'], ['出力流量比高', '流量 < 出力の 60%', 'z3'],
+    ['1次主循環ポンプ2台停止', '運転 < 2 台', 'z4'], ['原子炉ナトリウム液位低低', '−300 mm', 'z5'], ['蒸気発生器水素濃度高高', '1.5 ppm', 'z6'], ['水力浮遊棒落下', '1 次 流量 < 50%', 'z7']];
   var saf = '<div class="b7v"><div class="vgrid g3c">';
-  saf += '<div class="col"><div class="panel fix">' + ttl('АЗ (緊急停止) 信号', 'A3-11') + '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span></span>';
-  AZR.forEach(function (r) { saf += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
+  saf += '<div class="col"><div class="panel fix">' + ttl('АЗ (緊急停止) 信号', 'A3-11') + '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span class="lh">動作</span>';
+  AZR.forEach(function (r) { saf += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('動作', r[2] + 'L', 'rd'); });
   saf += '</div></div><div class="panel fix">' + ttl('АЗ・АП', 'A3-21') + strip('A3-22', 'АЗ 棒 挿入', 'azP', 0, 100, '%') + strip('A3-23', 'КС 挿入', 'ksP', 0, 100, '%') + strip('A3-24', '浮遊棒 挿入', 'pazP', 0, 100, '%') +
     '<div class="pps-cells"><div><span class="lab">АЗ</span><span class="grow">' + ind('作動', 'azOn', 'rd') + ind('待機', 'azRdy', 'gn') + '</span></div>' +
     '<div data-u="3"><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +

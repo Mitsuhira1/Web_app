@@ -166,7 +166,7 @@ html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4p .almwrap>:
 #views.b4 .b4p .strip>.lbar:is(#_,*):is(#_,*){grid-area:2/1/3/3;min-width:0;width:auto;height:24px;margin:0;box-sizing:border-box}
 #views.b4 .b4p .urow:is(#_,*):is(#_,*){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0}
 #views.b4 .b4p .urow>.win:is(#_,*):is(#_,*){width:auto;min-width:0;height:24px;box-sizing:border-box;margin:0}
-#views.b4 .b4p .umode:is(#_,*):is(#_,*){display:flex;justify-content:space-between;margin:0;gap:4px}
+#views.b4 .b4p :is(.umode,.ubtns):is(#_,*):is(#_,*){display:flex;justify-content:space-between;margin:0;gap:4px}
 #views.b4 .b4p .wwmimic:is(#_,*):is(#_,*){height:auto;box-sizing:border-box}
 #views.b4 .b4p .pps-cells>div>.pps-pistol:not(:last-child):is(#_,*):is(#_,*){margin-bottom:12px}
 #views.b4 .b4p .b4m.perm.sq:is(#_,*):is(#_,*):is(#_,*):is(#_,*){max-width:40px !important}
@@ -218,3 +218,47 @@ body.sim-mobile #views.b4 .b4p table.b4m:is(#_,*):is(#_,*):is(#_,*){display:bloc
 .reprow #repTgtNm{overflow:hidden;text-overflow:ellipsis}
 .reprow>.pps-cells{flex:none}
 .ackrow{justify-content:flex-end}
+
+/* 警報窓の帯: 盤の一番上に横いっぱい(js/board4.js の band)。左に銘板と番号の札、中に窓、右に確認・試験の押ボタン(2026-12-28) */
+#views.b4>.b4on .b4p.b4top.b4top:is(#_,*):is(#_,*):is(#_,*):is(#_,*),#views.b4 .b4p.b4top.b4top:is(#_,*):is(#_,*):is(#_,*):is(#_,*){position:absolute !important;left:6px;top:6px;display:grid !important;grid-template-columns:78px minmax(0,1fr) auto !important;grid-template-rows:minmax(0,1fr) !important;grid-auto-rows:auto;gap:0 5px !important;padding:4px !important;align-items:stretch !important;align-content:stretch !important;flex:none !important;margin:0 !important}
+#views.b4 .b4top>:is(.pttl,.phead,.secthead,.ptitle):is(#_,*):is(#_,*):is(#_,*){grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:4px;height:auto}
+#views.b4 .b4top>:is(.pttl,.phead,.secthead,.ptitle)>:is(.mp,.t,.nm,.tag:first-child):is(#_,*):is(#_,*):is(#_,*){flex:none !important;width:100% !important;min-width:0 !important;text-align:center;padding:0 !important;box-sizing:border-box}
+#views.b4 .b4top>:is(.pttl,.phead,.secthead,.ptitle)>:is(.tagplate,.tagno,.tag.y):is(#_,*):is(#_,*):is(#_,*){width:100%;margin:0 !important}
+#views.b4 .b4top .almwrap:is(#_,*):is(#_,*):is(#_,*){grid-area:1/2/2/4;display:grid;grid-template-columns:minmax(0,1fr) auto !important;gap:5px;height:auto}
+#views.b4 .b4top>:is(.anng,.tiles):is(#_,*):is(#_,*):is(#_,*):is(#_,*){grid-area:1/2}
+#views.b4 .b4top>.annb:is(#_,*):is(#_,*):is(#_,*):is(#_,*){grid-area:1/3}
+#views.b4 .b4top :is(.almkeys,.annb):is(#_,*):is(#_,*):is(#_,*):is(#_,*){display:flex;flex-direction:row !important;flex-wrap:nowrap;align-items:center;gap:4px !important;height:auto;width:auto}
+html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4top .b4ann.b4ann:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){display:grid !important;width:100% !important;height:100% !important;margin:0;grid-template-rows:repeat(var(--r),minmax(0,1fr)) !important;grid-auto-rows:minmax(0,1fr) !important;align-content:stretch !important}
+#views.b4 .b4top .b4ann>*:is(#_,*):is(#_,*):is(#_,*):is(#_,*){height:auto !important;min-height:0 !important}
+
+#views.b4 .b4p .strip:has(>.nm)>.dwin:is(#_,*):is(#_,*){grid-area:2/2}
+/* 警報窓の余りの升: 名前の入っていない窓(黒い穴にしない) */
+#views.b4 .b4top .b4ann>.b4pad{background:#c3c2b6 !important;border:1px solid #55574f !important}
+/* 帯の窓の字: 2 行に収める */
+#views.b4 .b4top .b4ann>*:is(#_,*):is(#_,*):is(#_,*):is(#_,*){font-size:10.5px !important;line-height:12.5px !important;padding:0 2px !important;overflow:hidden;letter-spacing:0 !important}
+
+/* 盤にじかに書いた字は使わない。行の名前・設定値・列の見出しも、全部同じ銘板にする(2026-12-28 ユーザーの指示「こういうフォント全部論外」「PDFファイルみたい」) */
+#views.b4 .b4p :is(.lp3,.lp4)>.lab:is(#_,*):is(#_,*):is(#_,*),#views.b4 .b4p .azt>:is(.lab,.lh):is(#_,*):is(#_,*):is(#_,*),#views.b4 .b4p :is(.lp3,.lp4)>.lh:is(#_,*):is(#_,*):is(#_,*){font-family:"Power Panel Meiban","Power Panel Maru",sans-serif !important;font-weight:400 !important;color:#151515 !important;background:linear-gradient(180deg,#f4f1e4,#dcd8c6) !important;border:1px solid #1a1a1a !important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.45) !important;box-sizing:border-box;font-size:10px !important;letter-spacing:0 !important;display:flex !important;align-items:center;justify-content:center;text-align:center;padding:0 4px !important;margin:0 !important;height:24px;line-height:11px !important;white-space:normal;min-width:0;width:auto !important}
+#views.b4 .b4p :is(.lp3,.lp4)>.lh:is(#_,*):is(#_,*):is(#_,*),#views.b4 .b4p .azt>.lh:is(#_,*):is(#_,*):is(#_,*){height:15px;line-height:13px !important}
+#views.b4 .b4p .azt:is(#_,*):is(#_,*):is(#_,*){display:grid;grid-template-columns:minmax(120px,1fr) 72px 92px 38px;gap:3px 4px;padding:4px;background:#1b1d1b;border:1px solid #060706;box-shadow:inset 0 0 0 2px #3e413d;align-items:stretch}
+#views.b4 .b4p .azt>.lab:not(.sv):is(#_,*):is(#_,*):is(#_,*){justify-content:flex-start;text-align:left}
+#views.b4 .b4p .azt>.dig:is(#_,*):is(#_,*):is(#_,*){height:24px;width:auto;min-width:0;box-sizing:border-box}
+#views.b4 .b4p .azt>.ind:is(#_,*):is(#_,*):is(#_,*){width:40px !important;height:24px !important;min-width:0 !important;margin:0;font-size:9px;display:flex;align-items:center;justify-content:center}
+#views.b4 .b4p .tsmimic:is(#_,*):is(#_,*){background:#232527}
+/* 緊急停止の欄だけ、盤の地の色を赤にする(2026-12-28 ユーザーの指示「緊急停止は背景色変えないと分からん」)。女川2号の盤の、重要な計器の赤い下地と同じ考え方 */
+body #views.b4 :is(#tripBox,.azbox,.estop):is(#_#_#_#_#_#_#_#_#_,*):is(#_,*){background:#a32018 !important;border-color:#4d0b07 !important;box-shadow:inset 0 1px 0 #cf5a50,inset 1px 0 0 #b83a30 !important}
+body #views.b4 :is(#tripBox,.azbox) :is(.cvttl>.lbl,.aztitle,.az-a,.az-b):is(#_#_#_#_#_#_#_#_#_,*){color:#fff !important}
+#views.b4 .b4top .b4ann>[data-w3]:is(#_,*):is(#_,*):is(#_,*):is(#_,*){word-spacing:0 !important;word-break:keep-all !important;text-wrap:balance}
+/* 1号機の警報窓: 元の画面の升の指定を消して、番号順に詰める */
+html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4top #tilesC.b4ann>.tile:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){grid-area:auto !important}
+/* 緊急停止の押ボタン(MFT・GT 手動トリップ・全機緊急停止・スクラム)は、下に赤い地板を敷く */
+#views.b4 .b4p .pps-guard:is(#gtTrip>*,.ops>*,.row-lr *):not(.pps-mate):is(#_,*):is(#_,*),#views.b4 .b4p #scramBox:is(#_,*):is(#_,*){background:#a32018 !important;border:1px solid #4d0b07 !important;box-shadow:inset 0 1px 0 #cf5a50,inset 1px 0 0 #b83a30 !important;border-radius:2px;box-sizing:border-box;padding:5px 4px 7px !important}
+#views.b4 .b4p #scramBox:is(#_,*):is(#_,*){padding:17px 0 8px !important}
+/* 透明のカバーは、ちょうつがいの分だけ上の銘板から離す */
+#views.b4 .brow>.pps-guard:not(:has(>.pps-npl)):is(#_,*):is(#_,*)>.azguard{margin-top:10px}
+#views.b4 .pps-guard:has(>.pps-npl):is(#_,*):is(#_,*){gap:11px !important}
+#views.b4 #tripBox .pps-guard:is(#_,*):is(#_,*){gap:14px !important}
+/* ボタン 1 個分の銘板に入りきらない名前は、字を詰める */
+#views.b4 .b4p .pps-cells>div>.lab:is(#_,*):is(#_,*):has(+button:last-child),#views.b4 .b4p .b4m>.lab:is(#_,*):is(#_,*):has(+button:last-child),#views.b4 .b4p .b4m>.lab:is(#_,*):is(#_,*):has(+.ind:last-child){font-size:9.5px !important;letter-spacing:-.04em !important;padding:0 1px !important}
+#views.b4 .b4p .vc>.dig:is(#_,*):is(#_,*):is(#_,*){background:#0b0e0b}
+#views.b4 .b4p #burners:is(#_,*){grid-template-columns:repeat(5,minmax(0,50px)) !important;justify-content:start}   /* バーナの灯は欄の幅に合わせて広げない */

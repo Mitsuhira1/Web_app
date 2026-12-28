@@ -224,11 +224,11 @@
   tb += '</div></div>';
 
   /* ---- 停止系 SDS1/2 ---- */
-  var SD1 = [['中性子 過出力 (ROP)', '122 %', 'a0'], ['対数率 高', '10 %/s', 'a1'], ['1 次圧 高', '10.7 MPa', 'a2'], ['1 次圧 低', '8.6 MPa', 'a3'], ['1 次流量 低', '70 %', 'a4'], ['SG 水位 低', '−1.2 m', 'a5'], ['加圧器 水位 低', '8 %', 'a6'], ['減速材 温度 高', '87 ℃', 'a7']];
-  var SD2 = [['中性子 過出力', '125 %', 'b0'], ['対数率 高', '15 %/s', 'b1'], ['1 次圧 高', '11.0 MPa', 'b2'], ['1 次圧 低', '7.0 MPa', 'b3'], ['SG 水位 低低', '−1.6 m', 'b4']];
+  var SD1 = [['局所過出力 (ROP)', '122 %', 'a0'], ['中性子束対数変化率高', '10 %/s', 'a1'], ['1次冷却材圧力高', '10.7 MPa', 'a2'], ['1次冷却材圧力低', '8.6 MPa', 'a3'], ['1次冷却材流量低', '70 %', 'a4'], ['蒸気発生器水位低', '−1.2 m', 'a5'], ['加圧器水位低', '8 %', 'a6'], ['減速材温度高', '87 ℃', 'a7']];
+  var SD2 = [['局所過出力', '125 %', 'b0'], ['中性子束対数変化率高', '15 %/s', 'b1'], ['1次冷却材圧力高', '11.0 MPa', 'b2'], ['1次冷却材圧力低', '7.0 MPa', 'b3'], ['蒸気発生器水位低低', '−1.6 m', 'b4']];
   function aztbl(rows) {
-    var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span></span>';
-    rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('', r[2] + 'L', 'rd'); });
+    var h = '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span class="lh">動作</span>';
+    rows.forEach(function (r) { h += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('動作', r[2] + 'L', 'rd'); });
     return h + '</div>';
   }
   function chTest(sys, ch) {   // 運転中のチャネル試験 (SDS1 = D・E・F、SDS2 = G・H・J)

@@ -1585,7 +1585,7 @@ window.PPS_EN_TABS = {
   "復水・給水ポンプ FWP A〜C": "COND / FWP A-C",
   "復水器・復水ポンプ": "CONDENSER / CP",
   "復水器・循環水系 CW": "CONDENSER / CW",
-  "復水器へ": "TO CONDENSER",
+  "復水器へ": "TO COND",
   "循環水・MSR・ブローダウン": "CW / MSR / SGBD",
   "循環水系 CW": "CIRC WATER CW",
   "抽出 開": "LTD OPEN",

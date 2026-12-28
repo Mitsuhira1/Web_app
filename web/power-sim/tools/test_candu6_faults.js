@@ -48,7 +48,7 @@ async function ui(part) {
   const { chromium } = require('playwright'), U = 'http://127.0.0.1:8400/power-sim/candu6/index.html?ic=';
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 } }); p.on('pageerror', e => ok(false, 'ページのエラー ' + e.message));
   const open = async ic => { await p.goto(U + ic); await p.waitForTimeout(1300); await p.evaluate(() => document.querySelectorAll('.ppf-ov').forEach(e => e.remove())); };
-  const act = a => p.evaluate(a => window.__c8bop.act(a), a), tab = v => p.evaluate(v => document.querySelector('#tabs [data-view="' + v + '"]').click(), v);
+  const act = a => p.evaluate(a => window.__c8bop.act(a), a), tab = v => p.evaluate(v => document.querySelector('#tabs [data-view="' + PPBoard4.tabFor(v) + '"]').click(), v);
   // 補機の盤も一緒に進める (盤は 250 ms ごとに最大 30 秒分を計算する)
   const adv = async (sec, st = 25) => { for (let t = 0; t < sec; t += st) { await p.evaluate(st => { for (let i = 0; i < st; i++) candu6Sim().step(1, 1); }, st); await p.waitForTimeout(260); } };
   const g = k => p.evaluate(k => candu6Sim().getState()[k], k), on = (t, k) => p.evaluate(([t, k]) => document.querySelector('#' + t + 'Tab [data-bo="' + k + '"]').className, [t, k]);

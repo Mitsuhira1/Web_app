@@ -173,10 +173,10 @@
     </div>
     <div id="tabbar" class="dcs-r2">
       <button class="tabbtn sel dcs-tab" data-view="main" id="tabMain" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button>
-      <button class="tabbtn dcs-tab" data-view="nis" id="tabNis" data-dcs-en="NUCLEAR INSTRUMENTATION">核計装</button>
-      <button class="tabbtn dcs-tab" data-view="core" id="tabCore" data-dcs-en="CORE / FEEDWATER">炉心・給水</button>
-      <button class="tabbtn dcs-tab" data-view="turb" id="tabTurb" data-dcs-en="TURBINE / CONDENSATE">タービン・復水</button>
-      <button class="tabbtn dcs-tab" data-view="safe" id="tabSafe" data-dcs-en="SAFETY / MARK-II PCV">安全系・PCV</button>
+      <button class="tabbtn dcs-tab" data-view="nis" id="tabNis" data-dcs-en="NUCLEAR INSTRUMENTATION / CORE / FEEDWATER">核計装・炉心・給水</button>
+      <button class="tabbtn dcs-tab" data-view="core" id="tabCore" style="display:none" data-dcs-en="CORE / FEEDWATER">炉心・給水</button>
+      <button class="tabbtn dcs-tab" data-view="turb" id="tabTurb" data-dcs-en="TURBINE / SAFETY / PCV">タービン・復水・安全系</button>
+      <button class="tabbtn dcs-tab" data-view="safe" id="tabSafe" style="display:none" data-dcs-en="SAFETY / MARK-II PCV">安全系・PCV</button>
       <button class="tabbtn dcs-tab" data-view="dia" id="tabDiag" data-dcs-en="SYSTEM BOARD">系統盤</button>
       <button class="tabbtn dcs-tab" data-view="aux" id="tabAux" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button>
       <span class="dcs-note"><span class="tstat num" id="tabStat">RPV 7.07 MPa  MCPR 1.48</span></span>
@@ -198,7 +198,7 @@
         </div>
       </div>
       <div class="sect" id="selSect" style="flex:1">
-        <div class="secthead"><span class="tag">棒位置</span><span class="tag">ノッチ</span><span class="tag y">0–48</span><span class="tag" id="crdTag" style="margin-left:auto">CRD 水圧系</span></div>
+        <div class="secthead"><span class="tag">棒位置</span><span class="tag y">0–48</span><span class="tag" id="crdTag" style="display:none">CRD 水圧系</span></div>
         <div class="selbody">
           <div class="gdials">
             <div class="gauge"><span class="lab">全棒平均</span><svg id="gAll"></svg><div><span class="tag y gtag dialtag">62-11</span></div></div>
@@ -242,7 +242,7 @@
     </div>
     <div class="sect" style="flex:0.95;min-width:0;display:flex;flex-direction:column"><div class="secthead"><span class="tag">格納容器</span><span class="tag y">69-01</span></div>
       <div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly">
-        <div class="cwg"><div class="cw"><span class="tag g">DW圧力</span><div class="win num" id="wDwP">103 <small>kPa</small></div></div><div class="cw"><span class="tag g">DW温度</span><div class="win num" id="wDwT">52 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水温</span><div class="win num" id="wSpT">26.5 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水位</span><div class="win num" id="wSpL">7.05 <small>m</small></div></div><div class="cw"><span class="tag g">MSIV</span><div class="win num" id="wMsiv">4/4開</div></div></div>
+        <div class="cwg"><div class="cw"><span class="tag g">DW圧力</span><div class="win num" id="wDwP">103 <small>kPa</small></div></div><div class="cw"><span class="tag g">DW温度</span><div class="win num" id="wDwT">52 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水温</span><div class="win num" id="wSpT">26.5 <small>℃</small></div></div><div class="cw"><span class="tag g">S/P水位</span><div class="win num" id="wSpL">7.05 <small>m</small></div></div><div class="cw"><span class="tag g">MSIV 開</span><div class="win num" id="wMsiv">4 <small>台</small></div></div></div>
         <div class="pps-cells"><div><span class="lab">SRV</span><span class="ind sq" data-lens="rd" id="srvOpenInd">開</span><span class="ind sq" data-lens="gn" id="srvShutInd">全閉</span></div></div>
       </div>
     </div>
@@ -764,7 +764,7 @@
 </div></div>
 
 <script src="../js/manuals.js"></script>
-<script src="../js/board4.js"></script>
+<script src="../js/genpanel.js"></script><script src="../js/board4.js"></script>
 <script src="../js/viewport.js"></script>
 <script src="../js/setwin.js"></script>
 <script src="../js/profile.js"></script>
@@ -917,7 +917,7 @@ function refresh() {
   setHTML("wDwT", fmt(bs.pcv.dwTempC, 0) + " <small>℃</small>");
   setHTML("wSpT", fmt(bs.pcv.spTempC, 1) + " <small>℃</small>");
   setHTML("wSpL", fmt(bs.pcv.spLevelM, 2) + " <small>m</small>");
-  setText("wMsiv", (st.msivLinesOpen != null ? st.msivLinesOpen : 4) + "/4開");
+  setHTML("wMsiv", (st.msivLinesOpen != null ? st.msivLinesOpen : 4) + " <small>台</small>");
   setHTML("wFlow", fmt(st.flowFrac * 100, 0) + " <small>%</small>");
   setHTML("wRodPos", fmt(wAvg * 100, 0) + " <small>%</small>");
   setHTML("wFeed", fmt(st.feedFlowFrac * 100, 0) + " <small>%</small>");
