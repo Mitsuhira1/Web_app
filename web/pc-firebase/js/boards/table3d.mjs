@@ -309,7 +309,7 @@ function hoverTo(t, k) {
 function pointer(root, t) {
   const off = () => { try { return busy || cutOn() || (online && isMySeatAutoCpu()); } catch (e) { return false; } };
   t.hk = null; if (t.hover) { t.hover.removeFromParent(); t.hover = null; }
-  let skip = false;
+  let skip = false; root.style.touchAction = t.drag ? 'none' : '';   // 指で駒を運べるように(そうしないと、動かした所で画面のスクロールとみなされて止まる)
   root.onclick = (e) => { if (e.target !== root) return; e.stopPropagation(); if (skip) { skip = false; return; } if (off() || t.def.noTap) return; const r = pick(t, e.clientX, e.clientY, e.pointerType || t.lastType); const b = r.key && t.btns.get(r.key); if (b) b.click(); else if (t.A.sel && t.def.cancel) t.def.cancel(t); };
   root.onpointermove = (e) => { t.lastType = e.pointerType; if (e.pointerType !== 'mouse' || dragging) return; const r = off() ? { key: null } : pick(t, e.clientX, e.clientY); root.style.cursor = r.key ? 'pointer' : ''; hoverTo(t, r.key); };
   root.onpointerleave = () => hoverTo(t, null);

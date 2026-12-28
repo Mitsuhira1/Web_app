@@ -885,6 +885,12 @@ function animateMove(wrap,b,A,last) {
       }
       break;
     case 'ginrummy':
+      if(old.phase==='draw') {   // 引いた札: 自分は手札の場所へめくりながら、相手は裏のまま相手の方へ
+        const src=wrap.querySelector(`[data-m="${m}"] .pc`)||wrap.querySelectorAll('.mp-gin .pc, .card-stack .pc')[m===1?1:0], from=m===1?boxes.get('gin-discard'):src?.getBoundingClientRect(), got=b.me===actor&&b.myHand.find(c=>!old.myHand.some(q=>q.id===c.id));
+        if(got&&from) place('gin-hand-'+got.id,from,m!==1);
+        else if(from) { const scene=wrap.querySelector('.twelve-scene, .mp-scene'), w=Math.round(from.width/(scene.getBoundingClientRect().width/scene.offsetWidth)), d=FLY.copy(scene,card(m===1?old.discardTop:null,w),from); d.style.zIndex=20; FLY.route(d,[{r:from,t:0},{r:seatBox||{...point(.5,.1),width:0,height:0},t:340}],A,{fade:true}); setTimeout(()=>d.remove(),360*A.speed); }
+        break;
+      }
       if(b.discardTop?.id!==old.discardTop?.id && old.phase==='discard') place('gin-discard',boxes.get('gin-hand-'+(m-(m>=100?100:10)))||seatBox||point(.5,.24),actor!==b.me);
       break;
     case 'vulture':
