@@ -2032,6 +2032,7 @@ function render() {
   if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = S.theme;
   const screens = { first, menu, setup, play, settings, records, room, slideSetup:slideGame.setupHtml, slidePlay:slideGame.playHtml, bunyoSetup:bunyoGame.setupHtml, bunyoPlay:bunyoGame.playHtml, pakurisSetup:pakurisGame.setupHtml, pakurisPlay:pakurisGame.playHtml, mineSetup:minesGame.setupHtml, minePlay:minesGame.playHtml, wolfSetup:wolfGame.setupHtml, wolfPlay:wolfGame.playHtml, poetSetup:poetCards.setupHtml, munageSetup:munageGame.setupHtml, extraPlay:boardMatch.playHtml };
   if (S.screen === 'setup' && !gInfo(S.setup.id)) S.screen = 'menu';
+  if (S.screen === 'setup' && window.T3D) { const k = S.setup.id === 'gogo' ? 'shogi' : S.setup.id; setTimeout(() => S.screen === 'setup' && T3D.warm(k), 250); } // 立体の盤は、始める前の画面で読んでおく(始めた時に待たない)
   const fa = document.activeElement, fKey = fa && fa !== document.body && app.contains(fa) ? Object.entries(fa.dataset).slice(0, 2).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : '';
   // 上に重ねた窓(アイコン選びなど)の中を押した時は、描き直した後もその窓の中を選ぶ(QA PC-KEY-12 再発: 後ろの設定の同じボタンへ移った)
   const faTop = fa && fa.closest && fa.closest('.modal:not(#sheetwrap)') ? 1 : 0;

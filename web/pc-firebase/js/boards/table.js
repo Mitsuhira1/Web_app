@@ -62,7 +62,9 @@
   // 場から無くなる札: under = 次の札が上に重なるまで残す。そうでなければ、まとめて場の外へ流す
   function sweep(A, gone, under) {
     const wr = document.getElementById('boardwrap'), tb = wr && wr.querySelector('.tw .table'); if (!gone.length || !tb || A.reduce) return;
-    const els = gone.map((g) => { const d = FLY.copy(wr, g.html, g.r); d.firstElementChild.style.cssText = 'width:100%;margin:0'; d.style.zIndex = 1; return d; }), T = tb.getBoundingClientRect();
+    // 上に新しい札が乗る時は、場の札の下(前)に置く。上に置くと、飛んで来た札が前の札の下をくぐって見えた
+    const pile = under && wr.querySelector('.pile2');
+    const els = gone.map((g) => { const d = FLY.copy(pile ? pile.parentElement : wr, g.html, g.r); d.firstElementChild.style.cssText = 'width:100%;margin:0'; d.style.zIndex = pile ? 'auto' : 1; if (pile) pile.before(d); return d; }), T = tb.getBoundingClientRect();
     let end = 420;
     if (!under) { end = FLY.gather(els, { left: T.left + T.width * .78, top: T.top + T.height * .1, width: 0, height: 0 }, A, { delay: 120, meet: 170, ms: 300, small: .55 }); A.sfx('CARD', 160, { volume: .5 }); }
     setTimeout(() => els.forEach((e) => e.remove()), (end + 30) * A.speed);
@@ -161,7 +163,7 @@
     const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.passed[s.seat] ? 'パス' : '', dim: t.place[s.seat] >= 0 })).join('');
     // 11バックの間も、強さが逆になっていることを出す(QA PC-DF-02)。革命と重なると元の強さに戻る
     const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.jback ? '<span class="tag2 red">11バック</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
-    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '', `data-fc="${c.id}"`)).join('') : '<span class="none">場は空です</span>'}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
+    const center = `<div class="pile2">${field.length ? field.map((c) => pc(c.id, nf.includes(c.id) ? 'new' : '', `data-fc="${c.id}"`)).join('') : ''}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${picked.has(c.id) ? 'on' : ''} ${human && !can.has(c.id) ? 'no' : ''} ${human && can.has(c.id) ? 'tap' : ''}`, `data-card="${c.id}"`)).join(''));
     // 自分の札の前(卓の下の真ん中)にも、ほかの人と同じ名札と残りの枚数
     const mine = mb(A) ? '' : seatHtml(A, { seat: me, x: 50, y: 93 }, { count: t.n[me], note: t.place[me] >= 0 ? `${t.place[me] + 1}位` : t.passed[me] ? 'パス' : '', dim: t.place[me] >= 0 }).replace('class="tseat', 'class="tseat myseat');
