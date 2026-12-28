@@ -1008,7 +1008,7 @@ function drawPlay(force) {
   }
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
-  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .mp-lay[data-ready], #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
+  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .mp-lay[data-ready], #boardwrap .rq-layout, #boardwrap .mancala-live')?.dataset.ready;
   if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); if (!infoHold) MOBUI.dock(); return; }
   drawnView = view;
   // 同じ手の描き直しなら待たせたまま、新しい手なら前の手の分を出してから覚える
@@ -2015,7 +2015,6 @@ function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; co
 function render() {
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
-  if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'quarto')) window.QuartoBoard3D?.leave();
   if (S.screen !== 'play') window.T3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {
     window.RENDER.roulette?.leave?.();

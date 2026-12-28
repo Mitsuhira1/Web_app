@@ -939,8 +939,8 @@ function removeAfter(el,A,wait) {
   A.anim(wait+160);
 }
 
-function renderTwelve(b,base) {
-  const A=base;
+// 手番・選べる手・名札(立体の盤 js/boards/t3-quarto.mjs も同じ物を使う)
+function prep(b,A) {
   A.canPlay=A.view.human&&!A.view.outcome&&!busy&&!isMySeatAutoCpu();
   A.legal=new Set(A.canPlay?A.view.legal:[]);
   A.selected=localSelectionGames.has(b.kind)&&A.sel?.kind===b.kind&&A.sel.moves===A.view.moves&&A.sel.seat===b.me?A.sel.index:null;
@@ -948,11 +948,11 @@ function renderTwelve(b,base) {
     const avatar=b.me===i&&mode!=='pass'?A.face():`<span class="dot face">${esc(A.name(i)[0])}</span>`;
     return `<div class="pl${A.view.toMove===i?' turn':''}">${avatar}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(seatDetail(b,i))}</span></span></div>`;
   }).join(''));
-  if (b.kind==='quarto' && window.QuartoBoard3D?.render(b,A,token,qName)) {
-    A.acts(actionList(b,A));
-    previous=null; // feedback and movement are already handled in the 3D scene
-    return;
-  }
+}
+window.TWELVE={prep,qName,acts:(b,A)=>A.acts(actionList(b,A))};
+function renderTwelve(b,base) {
+  const A=base;
+  prep(b,A);
   const wrap=document.getElementById('boardwrap');
   const scrollPositions=b.kind==='rummikub'
     ? ['.tile-melds','.tile-rack'].map(selector=>[selector,wrap.querySelector(selector)?.scrollTop||0])

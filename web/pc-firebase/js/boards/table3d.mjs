@@ -143,10 +143,10 @@ function ringGeo(r0, r1) { const k = ['r', r0, r1].join(); if (markGeo.has(k)) r
 const markMat = new Map();
 const mmat = (c, o) => { const k = c + o; if (!markMat.has(k)) markMat.set(k, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); return markMat.get(k); };
 /** kind: sel/hover/last = 角の印、can/cap/from/able = 面。shape: 'cell'(四角) | 'spot'(丸) */
-export function mark(kind, at, { w = 1, d = 1, shape = 'cell', r = .3, color, op } = {}) {
+export function mark(kind, at, { w = 1, d = 1, shape = 'cell', r = .3, color, op, ring = /^(sel|hover|last|win)$/.test(kind) } = {}) {
   const [c0, o0] = MARK[kind], c = color || c0, o = op ?? o0, k = Math.min(w, d), g = new THREE.Group(); let m;
-  if (shape === 'spot') m = new THREE.Mesh(/^(sel|hover|last|win)$/.test(kind) ? ringGeo(r * .84, r) : ringGeo(0, r), mmat(c, o));
-  else if (/^(sel|hover|last|win)$/.test(kind)) m = new THREE.Mesh(cornerGeo(w, d, k * .075, k * .26, k * (kind === 'hover' ? -.01 : .035)), mmat(c, o));
+  if (shape === 'spot') m = new THREE.Mesh(ring ? ringGeo(r * .84, r) : ringGeo(0, r), mmat(c, o));
+  else if (ring) m = new THREE.Mesh(cornerGeo(w, d, k * .075, k * .26, k * (kind === 'hover' ? -.01 : .035)), mmat(c, o));
   else m = new THREE.Mesh(plateGeo(w * .93, d * .93, k * .05), mmat(c, o));
   m.renderOrder = kind === 'hover' ? 6 : 4; m.position.copy(at); g.add(m); g.userData.mark = kind; return g;
 }
