@@ -31,9 +31,9 @@
     return started;
   }
   function ref(path) { return S.m.ref(S.db, "powersim/rooms/" + room + (path ? "/" + path : "")); }
-  function alone(u) {   // ひとり用: 部屋を使わずに号機を開く
+  function alone(u, keep) {   // ひとり用: 部屋を使わずに号機を開く。keep = 読み込み直した時に、読んでいた文書のまま開く
     seq++; solo = true; unit = plant(u); ls.set(SOLO, unit); stack = []; pos = {}; checks = (ls.get(SOLO + "-" + unit) || "").split(".").filter(Boolean); say("");
-    if (location.hash.length > 2) history.replaceState(null, "", location.pathname); route();
+    if (!keep && location.hash.length > 2) history.replaceState(null, "", location.pathname); route();
   }
   function leave() {
     if (solo) { solo = false; unit = null; checks = []; stack = []; ls.set(SOLO, null); history.replaceState(null, "", location.pathname); return; }
@@ -300,5 +300,5 @@
   addEventListener("scroll", function () { if ((room || solo) && !held && route.at === (location.hash || "#/")) pos[route.at] = scrollY; }, { passive: true });
   addEventListener("hashchange", route);
   history.scrollRestoration = "manual";
-  var saved = ls.get(ROOM), mine = ls.get(SOLO); if (!/^\d{4}$/.test(saved || "") && mine) alone(mine); else entry("", /^\d{4}$/.test(saved || "") ? saved : "");
+  var saved = ls.get(ROOM), mine = ls.get(SOLO); if (!/^\d{4}$/.test(saved || "") && mine) alone(mine, true); else entry("", /^\d{4}$/.test(saved || "") ? saved : "");
 })();
