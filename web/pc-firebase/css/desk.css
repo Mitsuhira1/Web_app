@@ -1,0 +1,189 @@
+/* カードゲームの机(js/boards/desk.js)。木の卓・敷物・本物の絵柄の札。絵は tools/cards/ で作る */
+.stage.desk{--t3ink:#fff6e4;--t3sub:#f0dfc4;--ink-c:#2b2118;isolation:isolate;background:#5d3b27 url("../assets/desk/wood.webp") 42% 40%/cover no-repeat}
+.stage.desk[data-desk="mousen"]{background:#a9a268 url("../assets/table3d/tatami.webp") 0 0/520px auto}
+.stage.desk .stagehead h2,.stage.desk .mp-top,.stage.desk .mp-top h2{color:var(--t3ink);text-shadow:0 1px 2px rgba(30,14,4,.55)}
+.stage.desk .stagehead span,.stage.desk .dimtxt,.stage.desk .clockbar,.stage.desk .mp-info,.stage.desk .mp-top #hround{color:var(--t3sub);text-shadow:0 1px 2px rgba(30,14,4,.5)}
+.stage.desk .stagehead :is(.hchip,.myturn){color:#2b2118;text-shadow:none}
+
+/* ---- 札 */
+.f{--k:0;--s:0}
+.ck1{--k:1}.ck2{--k:2}.ck3{--k:3}.ck4{--k:4}.ck5{--k:5}.ck6{--k:6}.ck7{--k:7}.ck8{--k:8}.ck9{--k:9}.ck10{--k:10}.ck11{--k:11}.ck12{--k:12}
+.cs1{--s:1}.cs2{--s:2}.cs3{--s:3}
+:root{--card-sh:inset 0 0 0 .7px rgba(70,52,30,.34),0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42)}
+html.pcimg :is(.pc,.pcard).f:not(.turning-card){background:#fffdf6 url("../assets/cards/faces.webp") calc(var(--k)/12*100%) calc(var(--s)/3*100%)/1300% 400% no-repeat;border:0;box-shadow:var(--card-sh)}
+html.pcimg :is(.pc,.pcard).f:is(.cj,.mini):not(.joker,.turning-card){background-image:url("../assets/cards/faces-j.webp")}
+html.pcimg .pc.joker.f:not(.turning-card){background:#fffdf6 url("../assets/cards/joker.webp") 0 0/100% 100% no-repeat}
+html.pcimg :is(.pc,.pcard).f>:is(.ix,i,b){visibility:hidden}
+html.pcimg :is(.pc.back:not(.svgc),.pcard.back):not(.turning-card){background:#fffdf6 url("../assets/cards/back.webp") 0 0/100% 100% no-repeat;border:0;box-shadow:var(--card-sh)}
+html.pcimg .pc:is(.f,.back){border-radius:calc(var(--cw)*.062)}
+html.pcimg .pcard:is(.f,.back){border-radius:calc(var(--w)*.062)}
+html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
+
+/* ---- 敷物 */
+.desk[data-desk="wine"]{--cl:url("../assets/desk/cloth-wine.webp")}.desk[data-desk="teal"]{--cl:url("../assets/desk/cloth-teal.webp")}.desk[data-desk="moss"]{--cl:url("../assets/desk/cloth-moss.webp")}.desk[data-desk="slate"]{--cl:url("../assets/desk/cloth-slate.webp")}
+.desk[data-desk="plum"]{--cl:url("../assets/desk/cloth-plum.webp")}.desk[data-desk="earth"]{--cl:url("../assets/desk/cloth-earth.webp")}.desk[data-desk="forest"]{--cl:url("../assets/desk/cloth-forest.webp")}.desk[data-desk="indigo"]{--cl:url("../assets/desk/cloth-indigo.webp")}
+.desk[data-desk="mousen"]{--cl:url("../assets/desk/mousen.webp")}.desk[data-desk="rail-red"]{--cl:url("../assets/desk/rail-red.webp")}.desk[data-desk="rail-blue"]{--cl:url("../assets/desk/rail-blue.webp")}.desk[data-desk="rail-green"]{--cl:url("../assets/desk/rail-green.webp")}
+.desk #boardwrap{--bw:min(34px,6.6cqh);--sl:80}.desk[data-cloth="mousen"] #boardwrap{--bw:10px}.desk[data-cloth="rail"] #boardwrap{--bw:min(76px,10.6cqh);--sl:120}
+.stage.desk #boardwrap>.tw,.stage.desk #boardwrap>.felt-table{--bw:min(34px,6.6cqh)}.stage.desk[data-cloth="mousen"] #boardwrap>.tw{--bw:10px}.stage.desk[data-cloth="rail"] #boardwrap>.tw{--bw:min(76px,10.6cqh)}
+.stage.desk #boardwrap :is(.tw>.table,.twelve-table.table,.felt-table){background:none;border:var(--bw) solid transparent;border-image:var(--cl) var(--sl) fill / var(--bw) round;border-radius:6px;padding:0;box-shadow:0 1px 1px rgba(20,8,0,.5),0 4px 7px rgba(20,8,0,.38),0 14px 26px rgba(20,8,0,.3)}
+.stage.desk[data-cloth="rail"] #boardwrap :is(.tw>.table,.twelve-table.table){border-radius:calc(var(--bw)*.94)}
+.stage.desk #boardwrap :is(.table,.felt-table)::before{display:none}
+.stage.desk #boardwrap .feltin{background:none!important;box-shadow:none;border-radius:0}
+
+/* ---- 名札・卓の上の字 */
+.stage.desk .tplate,.stage.desk .twelve-scene .seat-name{background:#fbf3df;color:var(--ink-c);border:0;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(120,86,48,.4),0 1px 0 #c9b792,0 3px 5px rgba(24,10,2,.38)}
+.stage.desk .tplate{padding:.5cqh 1.3cqh .5cqh .6cqh}
+.stage.desk .tplate .tn{color:var(--ink-c)}
+.stage.desk .tplate .face,.stage.desk .twelve-scene .seat-name i{background:#6d4a30;color:#fff6e4;border:0;box-shadow:none;border-radius:5px}
+.stage.desk .tseat.turn .tplate,.stage.desk .twelve-scene .seat-name.turn{background:#ffce62;box-shadow:inset 0 0 0 1px rgba(140,86,10,.55),0 1px 0 #c08a24,0 3px 5px rgba(24,10,2,.38)}
+.stage.desk .tseat.turn .face{border-color:transparent;background:#6d4a30}
+.stage.desk .tplate .left{background:none;color:var(--ink-c);padding:0}
+.stage.desk .twelve-scene .seat-name em{color:#6b553a;font-weight:700}
+.stage.desk .tplate .left i{border:0;box-shadow:inset 0 0 0 .5px rgba(70,52,30,.4),1.5px 0 0 -.2px #d8cdb4,0 1px 1px rgba(24,10,2,.4);border-radius:2px;background:#fffdf6 url("../assets/cards/back.webp") 0 0/100% 100%}
+.stage.desk .tseat .tnote:not(.next,.ohno),.stage.desk .tag2:not(.red){background:#fbf3df;color:var(--ink-c);border-radius:5px;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .tseat .tnote:is(.next,.ohno),.stage.desk .tag2.red{border-radius:5px;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .pinfo{color:#fff6e4;text-shadow:0 1px 2px rgba(20,8,0,.6)}
+.stage.desk .pinfo .pill:not(.warn){background:#fbf3df;color:var(--ink-c);border:0;border-radius:6px;text-shadow:none;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .pinfo .pill:not(.warn) b{color:#8a3a1c}
+.stage.desk .pinfo .pill.warn{border-radius:6px;text-shadow:none}
+.stage.desk :is(.twelve-scene,.mp-scene) .board-label{background:none;border:0;color:#fff6e4;padding:0;border-radius:0;text-shadow:0 1px 2px rgba(20,8,0,.65)}
+.stage.desk :is(.twelve-scene,.mp-scene) .board-note{color:#f6e9cf;text-shadow:0 1px 2px rgba(20,8,0,.6)}
+.stage.desk :is(.twelve-scene,.mp-scene) .versus{border:0;color:#fff6e4;text-shadow:0 1px 2px rgba(20,8,0,.6)}
+/* 置き場の印: 布に織り込んだ細い線の四角(札と同じ大きさ) */
+.stage.desk :is(.pc.slot:not(.can),.pcard.empty){background:rgba(0,0,0,.09);border:1.5px solid rgba(255,246,228,.42);border-radius:calc(var(--cw,var(--w))*.062);color:rgba(255,246,228,.5)}
+
+/* ---- 相手の手札(裏の札の扇) */
+.fan{position:absolute;left:50%;top:50%;width:0;height:0;--cw:6.6cqh;z-index:-1;pointer-events:none}
+.fan>.pc{position:absolute;left:calc(var(--cw)*-.5);top:calc(var(--cw)*-.7)}
+.fan.t{--d:180deg}.fan.l{--d:90deg}.fan.r{--d:-90deg}
+.fan>.pc{transform:translate(var(--fx,0),var(--fy,0)) rotate(var(--d)) translateY(calc(var(--cw)*2.3)) rotate(var(--a)) translateY(calc(var(--cw)*-2.3))}
+.tseat .fan.t{--fy:-4.2cqh}.tseat .fan.l{--fx:-9.4cqh}.tseat .fan.r{--fx:9.4cqh}
+.tseat.dim .fan{display:none}
+.stage.desk .fan>.pc{box-shadow:inset 0 0 0 .5px rgba(70,52,30,.4),0 1px 2px rgba(24,10,2,.4)}
+/* 大富豪の場: 重なっていく組 */
+.play-screen:not(.mp) .stage.desk .pile2{top:47%;width:0;height:0;--cw:13.4cqh;display:block}
+.pset{position:absolute;left:0;top:0;display:flex;translate:var(--x) var(--y);transform:translate(-50%,-50%) rotate(var(--r))}
+.pset .pc{margin-left:calc(var(--cw)*-.36)}.pset .pc:first-child{margin-left:0}
+.pset:last-child{--r:0deg;--x:0%;--y:0%}
+.play-screen:not(.mp) .stage.desk .m2 .pinfo{top:71%}
+/* ---- 配る */
+.deal-layer{position:absolute;inset:0;z-index:30;pointer-events:none}
+.deal-card{position:absolute;transform-origin:50% 50%}
+.deal-card>.pc,.deal-card>.pcard{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;transform:none!important;aspect-ratio:auto}
+.back-face{transform:rotateY(180deg)}
+/* 出せない札は、暗くしすぎない */
+.stage.desk .pc.no,.stage.desk .twelve-scene .pc.muted{filter:brightness(.8) saturate(.8)}
+/* ---- 十二の盤(900×560)の札 */
+.twelve-scene .anchor>.fan{position:static;z-index:0}
+.twelve-scene .anchor:has(>.fan){width:0;height:0}
+.twelve-scene .fan>.pc{pointer-events:none}
+.stage.desk .piece-row.lap{gap:0}
+.stage.desk .piece-row.lap>*+*{margin-left:var(--lap)}
+.stage.desk .piece-row.lap>*:hover{z-index:1}
+.stage.desk .card-stack{border-radius:5px;margin-top:calc(var(--th,6px)*-1);box-shadow:none}
+.stage.desk :is(.card-stack,.sres,.ustock){--side:repeating-linear-gradient(0deg,#c9bfa6 0 .7px,#fffaf0 .7px 1.6px)}
+/* 山札の厚み: 下に、紙が重なった側面を見せる */
+.stage.desk .card-stack{position:relative;isolation:isolate}
+.stage.desk .card-stack::before{content:"";position:absolute;left:0;right:0;top:calc(100% - 8px);height:calc(8px + var(--th,6px));border-radius:0 0 5px 5px;background:var(--side);box-shadow:0 1px 1px rgba(24,10,2,.6),0 5px 8px rgba(24,10,2,.45);z-index:-1}
+html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .8px 0 #d9d0bb}
+/* ---- チップ: 縁に白い印のある、積んだチップ */
+.play-screen:not(.mp) .stage.desk .chips{background:none;color:#fff6e4;padding:0;gap:.9cqh;text-shadow:0 1px 2px rgba(20,8,0,.7);--ch:#b2322a;--ch2:#7d1d18}
+.play-screen:not(.mp) .stage.desk .chips i{width:3.2cqh;height:3.2cqh;border-radius:50%;background:radial-gradient(circle,#fff6e4 0 24%,var(--ch) 26% 44%,rgba(255,246,228,.75) 45% 47%,transparent 48%),repeating-conic-gradient(from -9deg,#fff6e4 0 18deg,var(--ch) 18deg 60deg);box-shadow:0 .28cqh 0 var(--ch2),0 .56cqh 0 var(--ch),0 .84cqh 0 var(--ch2),0 1.2cqh .8cqh rgba(20,8,0,.5);margin-bottom:.8cqh}
+.play-screen:not(.mp) .stage.desk .chips.big{font-size:3.6cqh;--ch:#2a5597;--ch2:#18365f}
+.play-screen:not(.mp) .stage.desk .chips.big i{width:4.6cqh;height:4.6cqh}
+.stage.desk .pot{color:#f6e9cf}.stage.desk .pot small{text-shadow:0 1px 2px rgba(20,8,0,.6)}
+.play-screen:not(.mp) .stage.desk .pk .pot.mid{top:60%}
+.play-screen:not(.mp) .stage.desk .pk .comm{--cw:10.6cqh;top:46%}.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pot{top:67%}.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pinfo{top:77%}
+.play-screen:not(.mp) .stage.desk .tw .tseat .scards .pc,.play-screen:not(.mp) .stage.desk .tw .tseat .scards .pc.mini{--cw:5.4cqh}
+.play-screen:not(.mp) .stage.desk .tw .tseat .scards{gap:0;margin-top:.5cqh}.play-screen:not(.mp) .stage.desk .tw .tseat .scards .pc+.pc{margin-left:calc(var(--cw)*-.3)}
+.stage.desk .dlr{background:#fbf3df;color:#2b2118;border-radius:50%;width:auto;border-radius:5px}
+/* ---- ブラックジャック */
+.stage.desk .bjt{background:#fbf3df;color:#2b2118;border-radius:5px;padding:.1cqh 1.2cqh;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .bjt.bust{background:#c8362e;color:#fff}.stage.desk .bjt.bjack{background:#ffce62}
+.stage.desk .bjwho{background:#fbf3df;color:#2b2118;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(120,86,48,.4),0 1px 0 #c9b792,0 3px 5px rgba(24,10,2,.38)}
+.stage.desk .bjme.turn .bjwho{background:#ffce62}
+.stage.desk .bjme{border:1.5px solid rgba(255,246,228,.5);border-radius:8px;box-shadow:none!important}
+.stage.desk .bjme.turn{border-color:#ffce62}
+.play-screen:not(.mp) .stage.desk .bjd{color:#fff6e4;text-shadow:0 1px 2px rgba(20,8,0,.6);--cw:12cqh}.play-screen:not(.mp) .stage.desk .bjd .bjt{text-shadow:none}
+.play-screen:not(.mp) .stage.desk .bjme{--cw:14cqh}
+.stage.desk .bjc .pc{margin-left:calc(var(--cw)*-.62)}.stage.desk .bjc .pc:first-child{margin-left:0}
+/* ---- Oh, No! */
+.play-screen:not(.mp) .stage.desk .unoc{top:46%;--cw:13cqh}
+.stage.desk .ustock:not(.can) small,.stage.desk .udisc small{background:#fbf3df;color:#2b2118;border-radius:5px;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .ustock.can small{border-radius:5px;background:#ffce62;color:#2b2118}
+.stage.desk .udisc small i{border-color:rgba(43,33,24,.35)}
+.stage.desk .udisc{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);border-radius:2cqh;padding:1cqh}
+.play-screen:not(.mp) .stage.desk .tw.uno .pinfo{top:76%}
+/* ---- 花札 */
+.stage.desk .hgrp>div{background:rgba(60,8,4,.14);box-shadow:inset 0 0 0 1px rgba(255,226,190,.28);border-radius:4px}
+.stage.desk .hgrp small,.stage.desk .hstock small{color:#ffe9cd;text-shadow:0 1px 2px rgba(40,4,0,.6)}
+.stage.desk .hopp{color:#fff6e4}.stage.desk .hopp .face{border-radius:6px}
+/* ---- スピード: 卓いっぱいに大きく置く */
+.play-screen:not(.mp) .stage.desk .felt-table.speed{width:min(100cqw,137cqh);height:98cqh;max-height:98cqh;gap:0;justify-content:space-between;padding:3.4cqh 0 3.8cqh}
+.play-screen:not(.mp) .stage.desk .speed .pcard{--w:13.4cqh}.play-screen:not(.mp) .stage.desk .speed .pcard.sm{--w:9.6cqh}.play-screen:not(.mp) .stage.desk .speed .pcard.big{--w:16.4cqh}
+.play-screen:not(.mp) .stage.desk .speed .srow{gap:1.6cqh}.play-screen:not(.mp) .stage.desk .speed .srow.mid{gap:7cqh;padding:0}
+.play-screen:not(.mp) .stage.desk .sres{position:relative;display:grid;justify-items:center;margin-right:3cqh;isolation:isolate}
+.stage.desk .sres .cnt{position:absolute;left:50%;bottom:-.6cqh;transform:translate(-50%,50%);margin:0;min-width:0;background:#fbf3df;color:#2b2118;border-radius:5px;padding:0 1.1cqh;font-size:2.3cqh;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .sres::before{content:"";position:absolute;left:0;right:0;top:calc(100% - 8px);height:calc(8px + var(--th));border-radius:0 0 5px 5px;background:var(--side);box-shadow:0 1px 1px rgba(24,10,2,.6),0 5px 8px rgba(24,10,2,.4);z-index:-1}
+.stage.desk .sres:has(.gone){visibility:hidden}
+.stage.desk .pcard.dim{filter:brightness(.8) saturate(.8);opacity:1}
+/* 札の角の番号の札(たこやき)・合わせた組の印(ジンラミー) */
+.stage.desk .slot-num{background:#fbf3df;color:#7d1d18;border:0;border-radius:5px;box-shadow:0 1px 2px rgba(24,10,2,.4)}
+.stage.desk .meld:not(.loose){border-color:#ffce62}
+.play-screen:not(.mp) .stage.desk .bjd .pc.slot+.pc.slot{margin-left:.8cqh}
+/* 自分の名札: 「パス」などは横に出す(下に出すと、名札が上へずれた) */
+.stage.desk .tseat.myseat{flex-direction:row}
+.stage.desk .tseat.myseat .tnote{position:absolute;left:calc(100% + .8cqh)}
+/* 捨て札の山(Oh, No!) */
+.udisc .uold{position:absolute;left:50%;top:50%;width:var(--cw);translate:calc(-50% + var(--x)) calc(-50% + var(--y));rotate:var(--r)}
+.udisc .uold .pc{display:block}
+.udisc>.pc{z-index:1}
+/* 掛け金と親の印: 向かいの人は札の横、左右の人は札の下 */
+.tbet{display:flex;gap:1.2cqh;align-items:center;margin-top:.6cqh}
+.tseat.sd-t .tbet{position:absolute;left:calc(100% + 1.6cqh);bottom:1cqh;margin:0}
+/* ブラックジャックの札入れ(シュー) */
+.shoe{position:absolute;right:2.4cqh;top:2cqh;width:9cqh;aspect-ratio:5/7;--cw:9cqh;rotate:-24deg;filter:none}
+.shoe::before{content:"";position:absolute;inset:-1cqh -1.2cqh 34% -1.2cqh;z-index:1;border-radius:1cqh 1cqh .4cqh .4cqh;background:linear-gradient(90deg,#1d1a19,#3a3432 22%,#262120 70%,#171413);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 .4cqh 1cqh rgba(10,4,0,.5)}
+.shoe .pc{position:absolute;inset:0;width:100%}
+.play-screen:not(.mp) .stage.desk .bjd{--cw:11cqh;top:2.4cqh;gap:.5cqh}.play-screen:not(.mp) .stage.desk .bjme{--cw:12.4cqh}.play-screen:not(.mp) .stage.desk .tw.bjt2 .bjme{bottom:1.4cqh;gap:.7cqh;padding:.8cqh 2cqh 1cqh}
+.stage.desk .bjh{gap:.6cqh}
+/* ポーカーの卓: 向かいの人は名札の横に札を置き、場札・掛け金とかぶらないように */
+.play-screen:not(.mp) .stage.desk .pk .tseat.sd-t{flex-direction:row;gap:1cqh}
+.play-screen:not(.mp) .stage.desk .pk .tseat.sd-t .scards{margin:0}
+.play-screen:not(.mp) .stage.desk .pk .tseat.sd-t .tnote{position:absolute;left:0;top:calc(100% + .3cqh)}
+.play-screen:not(.mp) .stage.desk .pk .tseat.sd-t .tbet{bottom:auto;top:50%;translate:0 -50%}
+.play-screen:not(.mp) .stage.desk .pk .pot{flex-direction:row;gap:1.2cqh;align-items:center}
+.play-screen:not(.mp) .stage.desk .pk .pot small{order:-1;font-size:2.2cqh;font-weight:700}
+.play-screen:not(.mp) .stage.desk .pk .chips.big i{margin-bottom:.4cqh}
+.play-screen:not(.mp) .stage.desk .pk .pot.mid{top:50%}
+.play-screen:not(.mp) .stage.desk .pk .comm{top:43%;--cw:11cqh}
+.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pot{top:66%}.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pinfo{top:77%}
+.play-screen:not(.mp) .stage.desk .pk .mybet{bottom:3cqh}
+.play-screen:not(.mp) .stage.desk .pk .tround{display:none}
+/* ---- ハゲタカのえじき: 数の札(紙に刷った数。伏せると茶の裏) */
+.stage.desk .twelve-scene .bid{width:56px;height:80px}
+.stage.desk .bid{position:relative;border:0;outline:0;border-radius:4px;background:#fdf6e2;box-shadow:inset 0 0 0 .7px rgba(70,52,30,.4),inset 0 0 0 3.5px #fdf6e2,inset 0 0 0 4.3px #b98a52,0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42);color:#5a2f1b;display:grid;place-items:center}
+.stage.desk .bid b{font:400 33px/1 "Zen Antique",serif}
+.stage.desk .bid i{position:absolute;left:8px;top:7px;font:700 11px/1 "Zen Antique",serif;color:#5a2f1b}
+.stage.desk .bid i:last-child{left:auto;top:auto;right:8px;bottom:7px;transform:rotate(180deg)}
+.stage.desk .bid.back{background:#6b3d25;box-shadow:inset 0 0 0 3px #fdf6e2,inset 0 0 0 4px #4d2917,0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42)}
+.stage.desk .bid.back svg{width:40px;height:32px}
+.stage.desk .bid.slot{background:rgba(0,0,0,.09);box-shadow:inset 0 0 0 1.5px rgba(255,246,228,.42)}
+.stage.desk .bid-reveal.won{outline:none;border-radius:4px;box-shadow:0 0 0 3px #ffce62}
+.stage.desk .prize{border-radius:7px;background:#3b2a30;box-shadow:inset 0 0 0 .7px rgba(0,0,0,.5),inset 0 0 0 5px #f3e3c2,inset 0 0 0 6px #8d6a3c,0 1px 0 #cbbd9f,0 2px 0 #8d7f63,0 5px 8px rgba(24,10,2,.45)}
+/* ---- スマホ(js/mob-play.js の形)。縦 = 敷物を敷く。横 = 木の卓にそのまま置く */
+.play-screen.mp .stage.desk #boardwrap>.tw,.play-screen.mp .stage.desk #boardwrap>.felt-table{--bw:18px}
+.play-screen.mp .stage.desk[data-cloth="rail"] #boardwrap>.tw{--bw:34px}
+.play-screen.mp .stage.desk[data-cloth="mousen"] #boardwrap>.tw{--bw:8px}
+.play-screen.mp-v.mpt-table .stage.desk .mp-table{--bw:18px;background:none;border:var(--bw) solid transparent;border-image:var(--cl) var(--sl) fill / var(--bw) round;border-radius:6px;box-shadow:0 1px 1px rgba(20,8,0,.5),0 4px 7px rgba(20,8,0,.38)}
+.play-screen.mp-h .stage.desk{background-position:50% 30%}
+.play-screen.mp .stage.desk .chips{color:#fff6e4;background:none;text-shadow:0 1px 2px rgba(20,8,0,.7)}
+.play-screen.mp .stage.desk .chips i{background:radial-gradient(circle,#fff6e4 0 24%,#b2322a 26% 44%,rgba(255,246,228,.75) 45% 47%,transparent 48%),repeating-conic-gradient(from -9deg,#fff6e4 0 18deg,#b2322a 18deg 60deg);box-shadow:0 1px 0 #7d1d18,0 2px 0 #b2322a,0 3px 0 #7d1d18,0 4px 3px rgba(20,8,0,.5);margin-bottom:3px}
+.play-screen.mp .stage.desk .chips.big i{background:radial-gradient(circle,#fff6e4 0 24%,#2a5597 26% 44%,rgba(255,246,228,.75) 45% 47%,transparent 48%),repeating-conic-gradient(from -9deg,#fff6e4 0 18deg,#2a5597 18deg 60deg);box-shadow:0 1.5px 0 #18365f,0 3px 0 #2a5597,0 4.5px 0 #18365f,0 6px 4px rgba(20,8,0,.5)}
+.play-screen.mp .stage.desk .pset .pc{--cw:inherit}
+.play-screen.mp .pile2:has(.pset){width:0;height:0;display:block}
+.play-screen.mp-v .stage.desk .boardwrap.k-cards .pile2{--cw:min(96px,24cqw,24cqh)}
+.play-screen.mp-h .stage.desk #boardwrap :is(.tw>.table,.felt-table){border:0;border-image:none;box-shadow:none}
+.mp-scene .bid i{display:none}
+.play-screen:not(.mp) .stage.desk .upass{width:12cqh;height:12cqh;font-size:3.4cqh;border-width:.6cqh;margin-left:-2cqh}
+.play-screen.mp-v.mpg-rummikub .mp-dock #acts .btn{padding-inline:4px;font-size:13px;letter-spacing:-.02em}

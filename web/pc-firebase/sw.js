@@ -1,7 +1,26 @@
 // PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
 // 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
-const CACHE = "asobipcfb-20261228-table3d-2";
+const CACHE = "asobipcfb-20261228-desk-1";
 const FILES = [
+"./css/desk.css",
+"./js/boards/desk.js",
+"./assets/cards/back.webp",
+"./assets/cards/faces-j.webp",
+"./assets/cards/faces.webp",
+"./assets/cards/joker.webp",
+"./assets/desk/cloth-earth.webp",
+"./assets/desk/cloth-forest.webp",
+"./assets/desk/cloth-indigo.webp",
+"./assets/desk/cloth-moss.webp",
+"./assets/desk/cloth-plum.webp",
+"./assets/desk/cloth-slate.webp",
+"./assets/desk/cloth-teal.webp",
+"./assets/desk/cloth-wine.webp",
+"./assets/desk/mousen.webp",
+"./assets/desk/rail-blue.webp",
+"./assets/desk/rail-green.webp",
+"./assets/desk/rail-red.webp",
+"./assets/desk/wood.webp",
 "./css/fonts-split.css",
 "./fonts/ZenMaruGothic-Black-Core.woff2",
 "./fonts/ZenMaruGothic-Bold-Extra-Core.woff2",

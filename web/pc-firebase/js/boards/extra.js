@@ -3,7 +3,7 @@
   const E = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const RK = (r) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[r] || String(r));
   const SU = ['♠', '♥', '♦', '♣'];
-  const cardHtml = (c, attrs = '', cls = '') => c ? `<span class="pcard ${c.s === 1 || c.s === 2 ? 'r' : ''} ${cls}" ${attrs}><i>${RK(c.r)}</i><i>${SU[c.s]}</i><b>${SU[c.s]}</b></span>` : `<span class="pcard empty ${cls}" ${attrs}></span>`;
+  const cardHtml = (c, attrs = '', cls = '') => c ? `<span class="pcard f ck${c.r - 2} cs${c.s} ${c.s === 1 || c.s === 2 ? 'r' : ''} ${cls}" ${attrs}><i>${RK(c.r)}</i><i>${SU[c.s]}</i><b>${SU[c.s]}</b></span>` : `<span class="pcard empty ${cls}" ${attrs}></span>`;
   const backHtml = (attrs = '', cls = '') => `<span class="pcard back ${cls}" ${attrs}></span>`;
 
   // ---------------------------------------------------------------- スピード
@@ -20,7 +20,7 @@
     const myRow = b.hands[me].map((c) => cardHtml(c, `data-card="${c.c}" data-cc="${c.c}"`, `${mine.has(c.c) ? 'tap' : 'dim'} ${sel === c.c ? 'on' : ''}`)).join('');
     // 出した札は、出した人の手札のあった所から台札へ飛ぶ(前は決まった向きから出ていて、自分の札が相手の側から飛んで来た)
     const was = new Map([...document.querySelectorAll('#boardwrap .felt-table.speed [data-cc]')].map((e) => [+e.dataset.cc, e.getBoundingClientRect()]));
-    A.board(`<div class="felt-table speed"><div class="srow">${backHtml('', 'sm stack')}<span class="cnt">${b.reserves[op]}</span>${opRow}</div><div class="srow mid">${tops}</div><div class="srow">${backHtml('', 'stack')}<span class="cnt">${b.reserves[me]}</span>${myRow}</div></div>`, (d) => {
+    A.board(`<div class="felt-table speed"><div class="srow op"><span class="sres" style="--th:${Math.min(9, b.reserves[op] * .45)}px">${b.reserves[op] ? backHtml('', 'sm stack') : backHtml('', 'sm stack gone')}<span class="cnt">${b.reserves[op]}</span></span>${opRow}</div><div class="srow mid">${tops}</div><div class="srow my"><span class="sres" style="--th:${Math.min(9, b.reserves[me] * .45)}px">${b.reserves[me] ? backHtml('', 'stack') : backHtml('', 'stack gone')}<span class="cnt">${b.reserves[me]}</span></span>${myRow}</div></div>`, (d) => {
       if (d.card != null) {
         const opts = mine.get(+d.card) || []; if (!opts.length) return;
         if (opts.length === 1) { A.sel = null; return A.play(opts[0][1]); }
@@ -33,7 +33,7 @@
       const wr = document.getElementById('boardwrap'), stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
       b.tops.forEach((c, i) => {
         const el = wr.querySelector(`[data-tgt="${i}"]`), from = was.get(c.c); if (!el || tops0[i] === c.c || tops0[i] == null) return;
-        const u = was.get(tops0[i]); if (u) { const d = FLY.copy(wr, prevTops.html[i], u); d.style.zIndex = 0; d.firstElementChild.style.margin = 0; setTimeout(() => d.remove(), 300 * A.speed); }
+        const u = was.get(tops0[i]); if (u) { const d = FLY.copy(wr, prevTops.html[i], u); d.style.zIndex = 0; d.firstElementChild.style.cssText = `margin:0;width:100%;--w:${u.width}px`; setTimeout(() => d.remove(), 300 * A.speed); }
         const at = FLY.arc(el, from || stacks[i ? 0 : 1], A, { ms: 300, h: 14, grow: .05, bounce: 0 }); A.land(at - 20);
       });
       [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (el) FLY.arc(el, w || st, A, { ms: 240, h: w ? 0 : 8, grow: 0, bounce: 0, delay: w ? 0 : 120 }); }); });

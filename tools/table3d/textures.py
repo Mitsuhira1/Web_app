@@ -2,7 +2,8 @@
 使い方(リポジトリのルートで): pip install numpy scipy pillow のあと
   python3 tools/table3d/textures.py            全部
   python3 tools/table3d/textures.py kaya koma  名前を指定
-どれも計算で描く(写真や、ほかのゲームの素材は使わない)。繰り返しても継ぎ目が出ない(wrap)。*-n は凹凸(法線)。
+木目は、本物の板の写真(tools/table3d/src/Wood027_2K_Color.jpg = ambientCG「Wood027」、CC0)の導管の筋と、丸太を挽いた形の計算(年輪の半径)から作る。
+それ以外は計算で描く(ほかのゲームの素材は使わない)。繰り返しても継ぎ目が出ない(wrap)。*-n は凹凸(法線)。
 将棋の駒の字は同梱の書体(Yuji Boku。OFL)から作る。字の元のファイルは KOMA_FONT で渡す(無ければ web/pc-firebase/fonts/YujiBoku-Koma.woff2)。"""
 import os, sys
 import numpy as np
@@ -32,68 +33,72 @@ def normal(name, hgt, k, q=90):
     n = np.stack([-dx, dy, np.ones_like(hgt)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     save(name, n * .5 + .5, q)
 
-def straight(h, w, rings, wob=6, fine=1.0, seed_scale=1.0):
-    """柾目の板(縦にまっすぐな木目)。t = 0(明るい早材)〜1(濃い晩材)"""
-    x = np.arange(w)[None, :] / w; y = np.arange(h)[:, None] / h
-    # 年輪の間隔のむら: なめらかな雑音を積み上げて、右端で 1 周する位相にする
-    d = 1 + .38 * noise(1, w, 0.01, w / 26)[0] + .22 * noise(1, w, .01, w / 80)[0]
-    d = np.clip(d, .25, None); ph = np.cumsum(d); ph = ph / ph[-1] * rings
-    warp = noise(h, w, h / 5, w / 7) * wob + noise(h, w, h / 14, w / 22) * wob * .25
-    cols = (np.arange(w)[None, :] + warp) % w
-    base = np.interp(cols.ravel(), np.arange(w + 1), np.append(ph, rings)).reshape(h, w)
-    f = base % 1.0
-    late = np.clip(f, 0, 1) ** 2.6 * (1 - np.clip((f - .93) / .07, 0, 1))      # 早材からゆっくり濃くなり、晩材ですっと戻る
-    amp = .75 + .35 * np.interp(base.ravel() % rings, np.arange(rings + 1), np.append(a := rng.random(rings), a[0])).reshape(h, w)
-    fiber = noise(h, w, 46, .55) * .5 + noise(h, w, 18, .9) * .35 + noise(h, w, 120, 2.2) * .3
-    return late * amp, fiber * fine
+PHOTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'Wood027_2K_Color.jpg')
+def photo(size=1024):
+    """本物の板の写真(継ぎ目なし)。木目を縦にして、明るさの平均を 1 にそろえた色と明暗"""
+    im = Image.open(PHOTO).convert('RGB').rotate(90, expand=True).resize((size, size), Image.LANCZOS)
+    a = np.asarray(im).astype(float) / 255; a /= a.reshape(-1, 3).mean(0); return a, a.mean(-1)
+
+def pores(h, w, shift=(0, 0), k=1.0):
+    """写真から取り出した、導管の細い筋(0 のまわりの明暗)。大きい濃淡は除く"""
+    _, l = photo(1024 if k >= 1 else int(1024 * k)); d = l - gaussian_filter(l, (40, 9), mode='wrap'); d /= d.std()
+    d = np.roll(d, shift, (0, 1)); r = (h // d.shape[0] + 1, w // d.shape[1] + 1); return np.tile(d, r)[:h, :w]
 
 def figure(h, w, scale=1.0):
-    """板全体のゆるい濃淡"""
-    return noise(h, w, h / 6, w / 9) * .6 + noise(h, w, h / 16, w / 30) * .4
+    """板全体のゆるい濃淡(木目の向きに長い)"""
+    return noise(h, w, h / 4, w / 12) * .6 + noise(h, w, h / 9, w / 40) * .4
+
+def rings(h, w, depth, off, count, wob=1.0, dv=.1):
+    """丸太を縦に挽いた面の年輪。depth = 芯からの深さ(0 に近いほど山形、大きいほどまっすぐ)、off = 芯の横の位置(板の幅を 1 とする)、count = 板の幅あたりの年輪の数、dv = 深さが板の長さの中で変わる量(幹の曲がり。山形の尖り方)。
+    返す物: 晩材の濃さ 0〜1(早材からゆっくり濃くなり、晩材で急に終わる)と、早材の印 0〜1。左右の端は重ねてつなぐ"""
+    m = w // 7; W = w + m; x = np.arange(W)[None, :] / w; y = np.arange(h)[:, None] / h
+    n = lambda sy, sx: np.pad(noise(h, W, sy, sx), 0)
+    sway = gaussian_filter1d(rng.standard_normal(h), h / 6, mode='wrap')[:, None]; cx = off + .012 * wob * sway / sway.std()
+    dep = depth + dv * np.sin(2 * np.pi * (y + rng.random()))
+    r = np.sqrt((x - cx) ** 2 + dep ** 2) + (n(h / 3.2, w / 9) * .0045 + n(h / 9, w / 26) * .0012) * wob
+    lo, hi = r.min(), r.max(); N = int((hi - lo) * count) + 3
+    wd = np.clip(1 + .30 * gaussian_filter1d(rng.standard_normal(N), 3) * 2.4 + .22 * rng.standard_normal(N), .35, 2.2); edge = np.concatenate([[0], np.cumsum(wd)]); edge = edge / edge[-1] * (hi - lo) + lo
+    idx = np.clip(np.searchsorted(edge, r.ravel(), 'right') - 1, 0, N - 1); f = ((r.ravel() - edge[idx]) / (edge[idx + 1] - edge[idx])).reshape(r.shape)
+    amp = np.clip(.72 + .34 * rng.standard_normal(N), .2, 1.4)[idx].reshape(r.shape)
+    late = f ** 3.2 * (1 - np.clip((f - .90) / .10, 0, 1)) * amp; early = np.clip(1 - np.abs(f - .10) / .16, 0, 1)
+    t = np.linspace(0, 1, m)[None, :]; mix = lambda q: np.concatenate([q[:, w:] * (1 - t) + q[:, :m] * t, q[:, m:w]], 1); return mix(late), mix(early)
 
 def kaya():
-    h = w = 1024; late, fib = straight(h, w, 34, 5)
-    t = .30 + late * .40 + fib * .035 + figure(h, w) * .035
-    save('kaya', ramp(t, [(0, '#f0cb8c'), (.35, '#e6b76f'), (.7, '#cf9850'), (1, '#b27c3c')]))
+    """碁盤・将棋盤の榧。芯から遠い所を挽いた柾目: 細かくまっすぐな年輪がそろって並ぶ"""
+    h = w = 1024; late, _ = rings(h, w, .6, 3.4, 84, .32, .012); late = gaussian_filter(late, (3, .7), mode='wrap')
+    t = .34 + late * .46 + pores(h, w) * .012 + figure(h, w) * .045 + noise(h, w, 60, .8) * .018
+    save('kaya', ramp(t, [(0, '#f1ce92'), (.35, '#e7ba75'), (.7, '#d3a05b'), (1, '#b98647')]))
 
 def tsuge():
-    """駒の木(黄楊)。細かく、明るい"""
-    h = w = 512; late, fib = straight(h, w, 15, 7)
-    t = .26 + late * .30 + fib * .03 + figure(h, w) * .05
-    save('tsuge', ramp(t, [(0, '#fbe3b0'), (.4, '#f3d08f'), (1, '#d9a75c')]))
-
-def cathedral(h, w, rings, stretch, seed=0):
-    """板目(山形の木目)。丸太を芯から外れて縦に挽いた面: 半径 r = sqrt(x² + d²) の等高線"""
-    x = (np.arange(w)[None, :] / w - .5) * 2; y = np.arange(h)[:, None] / h
-    cx = .22 * gaussian_filter1d(rng.standard_normal(h), h / 6, mode='wrap')[:, None]; cx = cx / (np.abs(cx).max() + 1e-9) * .28
-    d = .35 + .25 * np.sin(2 * np.pi * y + rng.random() * 6)
-    r = np.sqrt((x - cx) ** 2 + d ** 2) + noise(h, w, h / 9, w / 12) * .012
-    f = (r * rings) % 1
-    return np.clip(f, 0, 1) ** 2.4 * (1 - np.clip((f - .92) / .08, 0, 1))
+    """駒の木(黄楊)。目が詰んで、ほとんど無地。淡い柾目がうっすら"""
+    h = w = 512; late, _ = rings(h, w, .5, 2.4, 25, .5, .02); late = gaussian_filter(late, (4, 1.1), mode='wrap')
+    t = .30 + late * .20 + figure(h, w) * .05 + noise(h, w, 26, .7) * .022
+    save('tsuge', ramp(t, [(0, '#fbe4b4'), (.4, '#f3d294'), (1, '#dcac64')]))
 
 def oak():
-    """卓の板(明るいナラ。木目は横)。板の継ぎ目あり"""
-    H, W = 1024, 2048; out = np.zeros((H, W, 3)); n = 4; ph = H // n; hg = np.zeros((H, W))
-    for k in range(n):
-        late, fib = straight(W, ph, 11 + k % 3, 9); late, fib = late.T, fib.T
-        if k in (1, 3): late = late * .45 + cathedral(W, ph, 15, 1).T * .62
-        pores = np.clip(noise(ph, W, .7, 14) - 1.3, 0, 1) * .22
-        t = .30 + late * .27 + fib * .05 + pores + figure(ph, W) * .03 + (rng.random() - .5) * .08
-        out[k * ph:(k + 1) * ph] = ramp(t, [(0, '#f2d3a0'), (.35, '#e4bb80'), (.7, '#cd9a5c'), (1, '#a87441')])
-        e = np.minimum(np.arange(ph), np.arange(ph)[::-1])[:, None]; g = np.clip(1 - e / 2.2, 0, 1)
-        out[k * ph:(k + 1) * ph] *= (1 - .55 * g)[..., None]; hg[k * ph:(k + 1) * ph] = -np.clip(1 - e / 5, 0, 1) * 3 - pores * 1.5
+    """卓の板(明るいナラ。木目は横)。板ごとに、丸太のどこを挽いたか(山形・追い柾・柾目)と色味が違う。早材に沿って導管が点線のように並ぶ"""
+    H, W = 1024, 2048; out = np.zeros((H, W, 3)); n = 4; ph = H // n; hg = np.zeros((H, W)); cut = [(.9, 1.35, 30, .08), (.20, .46, 25, .11), (.7, -.6, 28, .07), (.30, .58, 22, .13)]
+    for k, (dep, off, cnt, dv) in enumerate(cut):
+        late, early = rings(W, ph, dep, off, cnt, 1.2, dv); late, early = gaussian_filter(late.T, (.6, 3), mode='wrap'), early.T
+        p = pores(W, ph, (rng.integers(0, 900), rng.integers(0, 900))).T; v = np.clip(-p - .35, 0, 2.6); vein = v * (.05 + .20 * early)
+        t = .30 + late * .20 + vein * .62 + figure(W, ph).T * .035 + p * -.012 + [.02, -.05, .05, -.01][k]
+        out[k * ph:(k + 1) * ph] = ramp(t, [(0, '#efd0a0'), (.35, '#e0b981'), (.7, '#c4935a'), (1, '#96683a')]) * np.array([[1, 1, 1], [1.02, 1.0, .97], [.97, .975, .985], [1.01, 1, .985]][k])
+        e = np.minimum(np.arange(ph), np.arange(ph)[::-1])[:, None]; g = np.exp(-(e / 1.1) ** 2); out[k * ph:(k + 1) * ph] *= (1 - .52 * g)[..., None]; hg[k * ph:(k + 1) * ph] = -np.exp(-(e / 2.2) ** 2) * 3 - vein * 1.3
     save('oak', out, 86); normal('oak-n', gaussian_filter(hg, .8, mode='wrap'), .5, 82)
 
-def dark(name, stops, rings=22, w=1024, h=1024, lo=.32, k=.42):
-    late, fib = straight(h, w, rings, 7); pores = np.clip(noise(h, w, 16, .7) - 1.1, 0, 1.4) * .16
-    save(name, ramp(lo + late * k + fib * .06 + pores + figure(h, w) * .06, stops), 86)
+def dark(name, mean, gain, band, flip=False):
+    """濃い木(クルミ・紫檀): 写真の筋と濃淡をそのまま使い、色味だけ合わせる。band = 縦に長い濃い縞の強さ"""
+    a, l = photo(1024); a = l[..., None] + (a - l[..., None]) * .5; a = a[:, ::-1] if flip else a
+    h = w = 1024; b = noise(h, w, h / 1.6, w / 46) * .6 + noise(h, w, h / 2.4, w / 120) * .4; wob = 1 - np.clip(b, 0, 2.2) * band + np.clip(-b, 0, 2) * band * .35
+    c = a ** gain * wob[..., None]; c = c / c.reshape(-1, 3).mean(0) * hexc(mean); save(name, c, 86)
 
-def walnut(): dark('walnut', [(0, '#8a5a3a'), (.35, '#6e4328'), (.7, '#512e1a'), (1, '#371d10')])
-def rosewood(): dark('rosewood', [(0, '#7a3a26'), (.35, '#5b2618'), (.7, '#40180f'), (1, '#280d08')], 26)
+def walnut(): dark('walnut', '#6b4530', 1.05, .13)
+def rosewood(): dark('rosewood', '#552217', 1.15, .20, True)
 def maple():
-    h = w = 1024; late, fib = straight(h, w, 17, 10)
-    t = .24 + late * .24 + fib * .035 + figure(h, w) * .05
-    save('maple', ramp(t, [(0, '#f7e2b8'), (.4, '#ecca92'), (1, '#c99a5c')]))
+    """カエデ。目が細かく、ほとんど無地。大きな山形の木目がごく淡く"""
+    h = w = 1024; late, _ = rings(h, w, .45, 1.25, 24, 1.0, .05); late = gaussian_filter(late, (5, 1.6), mode='wrap')
+    t = .27 + late * .17 - pores(h, w, (300, 500)) * .013 + figure(h, w) * .035 + noise(h, w, 9, .8) * .014
+    save('maple', ramp(t, [(0, '#f6e1b9'), (.4, '#ecca94'), (1, '#cb9f64')]))
 
 def tatami():
     """畳表。細かい横の目と、それを縦に渡る い草。1 枚の絵に 24 目。盤より目立たないように、濃淡は浅く"""

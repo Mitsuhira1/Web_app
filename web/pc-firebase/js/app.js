@@ -819,7 +819,7 @@ function passGateClear() {
 const passGateOn = () => !!document.getElementById('passgate');
 const turnText = () => mode === 'pass' ? `${view.seats[view.toMove].name} の番です` : 'あなたの番です';
 const seatName = (seat) => seat === mySeat && mode !== 'pass' && (!online || (view && view.mine === seat)) ? meName() : view.seats[seat] && (view.seats[seat].human || view.seats[seat].remote) ? (online && typeof liveSlotName === 'function' ? liveSlotName(seatToSlot(seat), view.seats[seat].name) : view.seats[seat].name) : (view.seats.filter((s) => !s.human && !s.remote).length > 1 ? 'CPU ' + (seat + 1) : 'CPU');
-function flipCard(node, duration, cardClass) {
+function flipCard(node, duration, cardClass, delay = 0) {
   const faces = document.createElement('span');
   faces.className = 'card-turn';
   faces.setAttribute('aria-hidden', 'true');
@@ -830,13 +830,14 @@ function flipCard(node, duration, cardClass) {
   front.classList.remove('tap', 'on');
   // 浮かせて動かしている札(position:fixed など)を返す時も、表と裏は札の中に重ねる
   for (const k of ['position', 'left', 'top', 'right', 'bottom', 'zIndex', 'transform', 'margin', 'visibility']) front.style[k] = '';
-  const back = document.createElement('span');
-  back.className = cardClass + ' back';
+  let back = document.createElement('span');
+  // 裏の絵が違う札(Oh, No! など)は、裏の札の HTML をそのまま渡す
+  if (cardClass[0] === '<') { back.innerHTML = cardClass; back = back.firstElementChild; back.classList.add('back-face'); } else back.className = cardClass + ' back';
   faces.append(front, back);
   node.append(faces);
   node.classList.add('turning-card');
   const turn = faces.animate([{transform:'rotateY(-180deg)'}, {transform:'rotateY(0deg)'}],
-    {duration, easing:'ease-in-out'});
+    {duration, delay, easing:'ease-in-out', fill:'backwards'});
   const finish = () => {
     faces.remove();
     node.classList.remove('turning-card');
@@ -856,8 +857,10 @@ function api() {
       if (dragHold) { const f = dragHold; dragHold = null; f(); }
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) && !(window.T3D && view.board && T3D.on(view.board.kind)) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
+      if (window.DESK) DESK.before(wrap, h, DESK.CLOTH[cur.id]);
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
       if (MOBUI.on()) MOBUI.place();
+      if (window.DESK) DESK.mount(wrap, cur.id);   // カードゲームの机(木の卓・敷物)と、本物の絵柄の札
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
       wrap.querySelectorAll('.pc.flipin').forEach((e) => { e.classList.remove('flipin'); if (!S.set.reduce) flipCard(e, 420 * SPEED(), 'pc'); });
       // キーボード・パッドで盤の部品を選んでいたら、描き直した盤でも同じ部品に枠を戻す(QA B2-KEY-01)
@@ -905,7 +908,7 @@ function api() {
     result: (html, init) => { const show = api().sheet; resultSheet(show, html, init); },
     get sel() { return sel; }, set sel(v) { sel = v; },
     get hints() { return S.set.hints; }, get caps() { return S.set.caps; }, get pre() { return S.set.pre; },
-    flipCard: (node, ms, cardClass) => { if (!S.set.reduce) flipCard(node, ms * SPEED(), cardClass); },
+    flipCard: (node, ms, cardClass, delay = 0) => { if (!S.set.reduce) flipCard(node, ms * SPEED(), cardClass, delay * SPEED()); },
     face: () => (online && view && view.mine < 0 ? `<span class="dot face">${esc((seatName(mySeat) || '?')[0])}</span>` : meAv()),
     call: (fn, ...a) => call(fn, ...a), sheetOpen: () => !!$('#sheetwrap'),
   };
@@ -1022,7 +1025,9 @@ function drawPlay(force) {
   let old = null;
   if (infoMoves.t === token && infoMoves.m === view.moves) { if (infoHold) { old = infoHold.old; infoRelease(false); } }
   else { infoRelease(false); if (infoMoves.t === token && infoMoves.s === mySeat && view.moves > infoMoves.m && !OWN_INFO.has(cur.id) && !concurrent && !dealPending) old = infoSnap(); infoMoves = { t: token, m: view.moves, s: mySeat }; infoAt = 0; }
-  $('#acts').innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
+  // 描き直す間に、ボタンの欄が一度つぶれて盤の大きさが変わらないように、高さを保つ(札の動きの出る所がずれた)
+  const actBox = $('#acts'); actBox.style.minHeight = actBox.offsetHeight + 'px';
+  actBox.innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
   if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
   if (b) {
@@ -1030,6 +1035,7 @@ function drawPlay(force) {
     if (r) r(b, api());
     else $('#boardwrap').innerHTML = '<div class="empty">この盤はまだ描けません</div>';
   }
+  actBox.style.minHeight = '';
   if (!online && cur && DRAFT_SEL.has(cur.id) && typeof lastRecord === 'string' && lastRecord) { try { localStorage.setItem('asobi-sel', JSON.stringify({ id: cur.id, r: lastRecord, seat: mySeat, sel: sel ?? null })); } catch (e) {} }
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
@@ -1726,6 +1732,7 @@ function turnCut(a, b) {
 // カードを切る音のあとに、札を配る(卓の真ん中から順に)
 function dealIntro() {
   const wrap = $('#boardwrap'); if (!wrap || S.set.reduce) return;
+  if (window.DESK && DESK.CLOTH[cur.id] && wrap.querySelector('.pc,.pcard')) return void DESK.deal(wrap, api(), cur.id, (n, v) => sfx.play(n, { volume: v }));
   const list = [...wrap.querySelectorAll('.pc, .pcard, .cd, .mjt')].filter((e) => !e.closest('.pinfo') && !e.matches('.slot, .empty'));
   if (!list.length) return;
   const r0 = wrap.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height * 0.42;
@@ -2041,6 +2048,7 @@ function render() {
   if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = S.theme;
   const screens = { first, menu, setup, play, settings, records, room, slideSetup:slideGame.setupHtml, slidePlay:slideGame.playHtml, bunyoSetup:bunyoGame.setupHtml, bunyoPlay:bunyoGame.playHtml, pakurisSetup:pakurisGame.setupHtml, pakurisPlay:pakurisGame.playHtml, mineSetup:minesGame.setupHtml, minePlay:minesGame.playHtml, wolfSetup:wolfGame.setupHtml, wolfPlay:wolfGame.playHtml, poetSetup:poetCards.setupHtml, munageSetup:munageGame.setupHtml, extraPlay:boardMatch.playHtml };
   if (S.screen === 'setup' && !gInfo(S.setup.id)) S.screen = 'menu';
+  if (S.screen === 'setup' && window.DESK) setTimeout(() => S.screen === 'setup' && DESK.warm(S.setup.id), 200);   // カードの卓の絵を先に読む
   if (S.screen === 'setup' && window.T3D) { const k = S.setup.id === 'gogo' ? 'shogi' : S.setup.id; setTimeout(() => S.screen === 'setup' && T3D.warm(k), 250); } // 立体の盤は、始める前の画面で読んでおく(始めた時に待たない)
   const fa = document.activeElement, fKey = fa && fa !== document.body && app.contains(fa) ? Object.entries(fa.dataset).slice(0, 2).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : '';
   // 上に重ねた窓(アイコン選びなど)の中を押した時は、描き直した後もその窓の中を選ぶ(QA PC-KEY-12 再発: 後ろの設定の同じボタンへ移った)

@@ -7,15 +7,18 @@ const labelAt=(x,y,s)=>at(x,y,lab(s));
 const card = (c,w=74,cls='',key='') => {
   const style=`style="--cw:${typeof w==='number'?w+'px':w}" ${key ? `data-piece="${key}"` : ''}`;
   if(!c) return `<span class="pc back ${cls}" ${style}></span>`;
-  if(c.t==='JOKER')return `<span class="pc joker ${cls}" ${style}><i class="ix">JO<br>KER</i><b>★</b></span>`;
-  const [s,...r]=c.t; return `<span class="pc ${'♥♦'.includes(s)?'r':''} ${cls}" ${style}><i class="ix">${r.join('')}<br>${s}</i><b>${s}</b></span>`;
+  if(c.t==='JOKER')return `<span class="pc joker f ${cls}" ${style}><i class="ix">JO<br>KER</i><b>★</b></span>`;
+  const [s,...r]=c.t, k=['2','3','4','5','6','7','8','9','10','J','Q','K','A'].indexOf(r.join('')); return `<span class="pc f ck${k} cs${'♠♥♦♣'.indexOf(s)} ${'♥♦'.includes(s)?'r':''} ${cls}" ${style}><i class="ix">${r.join('')}<br>${s}</i><b>${s}</b></span>`;
 };
-const row=(html,gap=7)=>`<div class="piece-row" style="gap:${gap}px">${html.join('')}</div>`;
-const deck=(n,w=76,key='')=>n>0?`<div class="card-stack" ${key ? `data-piece="${key}"` : ''}>${card(null,w)}</div>`:slot(w);
+const row=(html,gap=7)=>`<div class="piece-row${gap<0?' lap':''}" style="${gap<0?'--lap':'gap'}:${gap}px">${html.join('')}</div>`;
+// 山札: 残りの枚数だけ厚みがある
+const deck=(n,w=76,key='')=>n>0?`<div class="card-stack" style="--th:${Math.max(1,Math.min(11,n*.24)).toFixed(1)}px" ${key ? `data-piece="${key}"` : ''}>${card(null,w)}</div>`:slot(w);
 const slot=(w=70)=>`<span class="pc slot" style="--cw:${typeof w==='number'?w+'px':w}"></span>`;
 const table=(body,cls='')=>`<div class="twelve-table table ${cls}"><div class="feltin"></div></div>${body}`;
 const own=(text)=>lab(text || 'あなた');
 const seatAt = (A,x,y,i,count) => at(x,y,`<div class="seat-name" data-public-seat="${i}"><i>${esc(A.name(i)[0])}</i>${esc(A.name(i))}${count!=null?`<em>${count}枚</em>`:''}</div>`);
+// 相手の手札: 裏の札を扇に持っている(枚数は名札に出ている)。d = 卓のどちら側か(t 向かい・l 左・r 右)
+const fanAt = (x,y,n,seat,d,w=46) => { const m=Math.min(13,n); return m?at(x,y,`<span class="fan ${d}" data-fan="${seat}" style="--cw:${w}px">${Array.from({length:m},(_,i)=>card(null,w).replace('style="',`style="--a:${((i-(m-1)/2)*Math.min(7,60/m)).toFixed(1)}deg;`)).join('')}</span>`):''; };
 const countSeats = A => A.view.seats.length;
 const ownSeat = (b) => Math.max(0, b.me);
 const relSeat = (b,A,offset) => (ownSeat(b)+offset)%countSeats(A);
@@ -33,15 +36,15 @@ boards.war = (b,A) => {
     at(450,266,'<span class="versus">対</span>')
   ];
   for (const offset of [0,1]) {
-    const i=relSeat(b,A,offset), x=offset?579:321, stock=offset?764:136;
+    const i=relSeat(b,A,offset), x=offset?562:338, stock=offset?756:144;
     // 戦争(あいこ)中は場の表札が faceUp から消えるため、あいこになった札(lastRevealed)を残して見せる
     const face=b.faceUp[i] || (b.war && !b.faceUp[0] && !b.faceUp[1] ? b.lastRevealed[i] : null);
     const rem=b.warBlindLeft[i];
-    const faceHtml=face ? card(face,114,i===b.lastWinner?'hi':'','war-face-'+i) : slot(114);
-    const stack=b.totalCounts[i] ? deck(b.deckCounts[i],69,'war-deck-'+i) : slot(69);
-    body.push(seatAt(A,x,145,i),at(x,274,faceHtml),at(stock,271,
+    const faceHtml=face ? card(face,128,i===b.lastWinner?'hi':'','war-face-'+i) : slot(128);
+    const stack=b.totalCounts[i] ? deck(b.deckCounts[i],92,'war-deck-'+i) : slot(92);
+    body.push(seatAt(A,x,138,i),at(x,266,faceHtml),at(stock,271,
       i===b.turn ? move(A,0,stack,'札を出す') : stack));
-    body.push(at(stock,347,note('山札 '+b.deckCounts[i]+'枚')),at(x,395,`<span data-warwon="${i}">${lab('獲得 '+b.wonCounts[i]+'枚')}</span>`));
+    body.push(at(stock,362,note('山札 '+b.deckCounts[i]+'枚')),at(x,384,`<span data-warwon="${i}">${lab('獲得 '+b.wonCounts[i]+'枚')}</span>`));
     if (b.war) body.push(at(x,429,note('伏せ札 あと'+rem+'枚')));
   }
   if (b.war) body.push(at(450,472,lab('戦争　場札 '+b.potCount+'枚')));
@@ -118,6 +121,7 @@ boards.oldmaid = (b,A) => {
   return table(seatAt(A,450,99,b.target,cards)+fan+ownHand,'rect');
 };
 
+const heartsAt=[[450,292],[350,232],[450,172],[550,232]], heartsTurn=[0,-4,3,5]; // 出した札の場所(自分・左・向かい・右)と、少しの傾き
 let heartsPrev=null;
 function heartsMoon(b,A) {
   // シュート・ザ・ムーンの精算は「今回」の点(取った点)からは分からないので、局が終わった時にカットインで知らせる(QA PC-HEARTS-02)
@@ -132,34 +136,34 @@ function heartsMoon(b,A) {
   heartsPrev={h:A.handle,moves:A.view.moves,total:b.totalScores.slice()};
 }
 boards.hearts = (b,A) => {
-  const coords=[[450,323],[345,236],[450,158],[555,236]];
+  const coords=heartsAt;
   heartsMoon(b,A);
   let html='';
-  [[160,229],[450,69],[740,229]].forEach(([x,y],i)=>{
+  [[146,209,70,209,'l'],[450,92,450,58,'t'],[754,209,830,209,'r']].forEach(([x,y,fx,fy,d],i)=>{
     const s=relSeat(b,A,i+1);
-    html+=seatAt(A,x,y,s,b.handCounts[s]);
+    html+=fanAt(fx,fy,b.handCounts[s],s,d)+seatAt(A,x,y,s,b.handCounts[s]);
   });
   for (let i=0;i<4;i++) {
     const seat=relSeat(b,A,i), trick=b.trick.find(t=>t.seat===seat);
-    if (b.phase==='play') html+=at(...coords[i],trick?card(trick.card,67,'','hearts-trick-'+seat):slot(61));
+    if (b.phase==='play') html+=at(...coords[i],trick?`<div style="transform:rotate(${heartsTurn[i]}deg)">${card(trick.card,80,'','hearts-trick-'+seat)}</div>`:'');
   }
   const passing=b.phase==='pass';
   if (passing && b.me>=0) {
     const partner=b.passDir>0?b.passDir:null;
     const label=partner==null?'手札交換':A.name(relSeat(b,A,partner))+' に渡す札';
-    html+=at(450,185,lab(esc(label)))+at(450,277,row(Array.from({length:3},(_,i)=>{
-      const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,58):slot(58);
+    html+=at(450,166,lab(esc(label)))+at(450,252,row(Array.from({length:3},(_,i)=>{
+      const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,72):slot(72);
     })));
   }
-  html+=at(450,418,lab(passing?'手札交換':'第'+b.trickNo+'トリック'));
-  const w=handWidth(63,b.myHand.length,5);
+  html+=at(450,417,lab(passing?'手札交換':'第'+b.trickNo+'トリック'));
+  const w=handWidth(78,Math.min(9,b.myHand.length),5), lap=b.myHand.length>1?Math.min(6,(850-w*b.myHand.length)/(b.myHand.length-1)):0;
   // 交換の札を 3 枚選んだ後は、ほかの札は押せない(押しても何も変わらないのに手数と時計だけ進んだ。QA PC-HEARTS-01)。選んだ札を押すと外せる
   const full=passing&&b.myPassPicks.length>=3;
   html+=at(450,489,row(b.myHand.map(c=>{
     const picked=b.myPassPicks.includes(c.id),off=full&&!picked;
     const face=card(c,w,picked?'hi':(A.canPlay&&!A.legal.has(c.id))||off?'muted':'','hearts-hand-'+c.id);
     return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'));
-  }),5));
+  }),lap));
   return table(html,'handtable');
 };
 
@@ -290,7 +294,7 @@ mobBoards.ginrummy = (b,A) => {
 mobBoards.vulture = (b,A) => {
   const n=countSeats(A), me=ownSeat(b);
   const spot=(seat,html)=>`<div class="mp-bid" data-bseat="${seat}">${html}</div>`;
-  const opps=Array.from({length:n-1},(_,i)=>{ const seat=relSeat(b,A,i+1); return spot(seat,b.pickedFlags[seat]?card(null,'var(--bw)','','bid-'+seat):slot('var(--bw)')); }).join('');
+  const opps=Array.from({length:n-1},(_,i)=>{ const seat=relSeat(b,A,i+1); return spot(seat,b.pickedFlags[seat]?bidBack('bid-'+seat):slot('var(--bw)')); }).join('');
   let txt='得点札';
   if(b.carryPot.length){ const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); txt=tot===0?'合計 0':`合計 ${tot>0?'+':''}${tot}・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`; }
   const round='第'+b.roundNo+'戦'+(b.carryPot.length?'　持ち越し '+b.carryPot.join('・'):'');
@@ -343,7 +347,8 @@ function ginResult(b,A) {
   ginPrev={handle:A.handle,key:lrKey};
 }
 boards.ginrummy = (b,A) => {
-  let html=seatAt(A,450,83,relSeat(b,A,1),b.oppCount);
+  const op=relSeat(b,A,1);
+  let html=fanAt(450,60,b.oppCount,op,'t',50)+seatAt(A,450,98,op,b.oppCount);
   html+=at(356,237,move(A,0,deck(b.stockCount,91),'山札から引く'));
   html+=at(536,237,move(A,1,b.discardTop?card(b.discardTop,91,'','gin-discard'):slot(91),'捨て札を引く'));
   html+=at(356,326,lab('山札 '+b.stockCount+'枚'))+at(536,326,lab('捨て札'));
@@ -360,15 +365,16 @@ boards.ginrummy = (b,A) => {
   return table(html,'handtable');
 };
 const bird=`<svg viewBox="0 0 120 96" width="104" height="83" aria-hidden="true"><g fill="none" stroke="#e1ae65" stroke-width="1" opacity=".45"><circle cx="61" cy="44" r="31"/><circle cx="61" cy="44" r="26"/></g><path d="M8 28Q25 31 42 38L50 43Q59 41 66 47Q72 33 103 16L116 12 107 23 112 21 99 32 104 30 91 42 96 39 82 53Q73 61 67 64L60 81 56 74 52 78 52 64Q45 60 43 54L29 50 32 48 18 43 24 44 12 35 19 37Z" fill="#f0c37d"/><path d="M46 52Q44 44 48 39Q52 32 58 36L63 38 62 43 58 40Q54 39 55 45L58 50 63 54 57 59Z" fill="#fff5d9"/><path d="M59 37l7 3-4 4-1-3z" fill="#ad5a40"/><circle cx="56" cy="37.5" r="1.3" fill="#322532"/></svg>`;
-const bid=n=>`<span class="bid"><b>${n}</b><i>◆</i></span>`;
+const bid=n=>`<span class="bid"><i>${n}</i><b>${n}</b><i>${n}</i></span>`;
+const bidBack=(key)=>`<span class="bid back" data-piece="${key}">${bird}</span>`; // 伏せて出した札
 boards.vulture = (b,A) => {
   let html=at(450,209,`<div class="prize">${bird}<b>${b.currentTarget>0?'+':''}${b.currentTarget}</b></div>`)+at(450,308,lab('得点札'));
   const pos=[[200,161],[608,88],[700,185],[321,74]];
   for(let i=1;i<b.n;i++){
     const [x,y]=pos[i-1], seat=relSeat(b,A,i);
-    html+=seatAt(A,x,y,seat)+at(x,y+73,b.pickedFlags[seat]?card(null,53,'','bid-'+seat):slot(53));
+    html+=seatAt(A,x,y,seat)+at(x,y+73,b.pickedFlags[seat]?bidBack('bid-'+seat):`<span class="bid slot"></span>`);
   }
-  html+=seatAt(A,297,287,ownSeat(b))+at(297,348,b.myPick?bid(b.myPick):slot(48));
+  html+=seatAt(A,297,250,ownSeat(b))+at(297,311,b.myPick?bid(b.myPick):`<span class="bid slot"></span>`);
   const round='第'+b.roundNo+'戦'+(b.carryPot.length?'　持ち越し '+b.carryPot.join('・'):'');
   // 持ち越しがある時は、取り合う合計と、どちらの数が取るかを出す(QA PC-VULT-01: +1 と持ち越し -4 が別々で、合計 -3 を小さい数が取ると分からなかった)
   if(b.carryPot.length){ const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); html=html.replace(lab('得点札'),lab(tot===0?'合計 0':`合計 ${tot>0?'+':''}${tot}・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`)); }
@@ -770,7 +776,8 @@ let previous;
 function readPositions(wrap) {
   const boxes=new Map();
   wrap.querySelectorAll('[data-piece]').forEach(node=>{
-    boxes.set(node.dataset.piece,node.getBoundingClientRect());
+    const {left,top,width,height,right,bottom}=node.getBoundingClientRect();
+    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc')?DESK.pose(node):null)}); // 札は傾きと、傾ける前の幅も覚える
   });
   return boxes;
 }
@@ -780,6 +787,13 @@ function slideFrom(node,from,A) {
   if (Math.abs(dx)+Math.abs(dy)>3) node.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:getComputedStyle(node).transform}],{duration:220*A.speed,easing:'cubic-bezier(.3,.7,.3,1)'});
 }
 function animateFrom(node,from,A,flip=false) {
+  // 札は、机の上をすべって着く(js/boards/desk.js)。相手の札は、扇から抜けて飛びながら表に返る
+  if(node.matches('.pc,.bid')) {
+    const to=DESK.pose(node), p=from.rot!=null?{...from}:{x:from.left+from.width/2,y:from.top+from.height/2,w:from.width||to.w*.6,h:0,rot:to.rot,z:1};
+    if(flip&&node.matches('.pc:not(.back, .slot)')) A.flipCard(node,300,'pc');
+    if(DESK.glide(node,p,A,{ms:400,lift:.8,fade:!from.width&&from.rot==null&&flip})) { A.land(190); A.anim(420); }
+    return;
+  }
   const to=node.getBoundingClientRect();
   const scene=node.closest('.twelve-scene, .mp-scene');
   // 縮めて見せている場面の倍率(スマホの新しい形は縮めないので、文字の拡大の分だけ)
@@ -812,7 +826,10 @@ function animateMove(wrap,b,A,last) {
   const boxes=last.boxes;
   const pile=(side)=>point(side,.37);
   // スマホの新しい形: 動かした人の札(名前の所)
-  const seatBox=A.mob&&wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect();
+  const seatBox=A.mob?wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect():actor!==b.me?DESK.seatPose(wrap,actor):null;
+  // 残った手札・相手の扇は、詰まった所へすべらせる
+  DESK.settle(wrap,A);
+  if(!A.mob) for(const el of wrap.querySelectorAll('.piece-row .pc[data-piece]')) { const q=boxes.get(el.dataset.piece); if(q&&/hand/.test(el.dataset.piece)&&b.kind!=='butanoshippo') slideFrom(el,q,A); }
   switch(b.kind) {
     case 'war':
       {
@@ -952,18 +969,18 @@ function flyMaid(wrap,A,from,targetY,seatBox) {
 }
 function flashHearts(wrap,b,A,cards,actor,from) {
   const scene=wrap.querySelector(A.mob?'.mp-trick':'.twelve-scene');
-  const coords=[[450,323],[345,236],[450,158],[555,236]], els=[];
+  const coords=heartsAt, els=[];
   for(const {seat,card:c} of cards) {
     if(!c) continue;
     const i=(seat-ownSeat(b)+4)%4;
-    scene.insertAdjacentHTML('beforeend',A.mob?`<div class="mp-tk ${heartsSide[i]}">${card(c,'var(--tw)','','heart-flash-'+seat)}</div>`:at(...coords[i],card(c,67,'','heart-flash-'+seat)));
+    scene.insertAdjacentHTML('beforeend',A.mob?`<div class="mp-tk ${heartsSide[i]}">${card(c,'var(--tw)','','heart-flash-'+seat)}</div>`:at(...coords[i],`<div style="transform:rotate(${heartsTurn[i]}deg)">${card(c,80,'','heart-flash-'+seat)}</div>`));
     const el=scene.querySelector(`[data-piece="heart-flash-${seat}"]`);
     if(seat===actor) animateFrom(el,from,A,true);
     els.push(el);
   }
   const w=b.lastTrick?.winner; if(w==null) return els.forEach(el=>removeAfter(el,A,700));
   const chip=A.mob&&wrap.querySelector(`[data-mpseat="${w}"]`)?.getBoundingClientRect(), s=scene.getBoundingClientRect(), k=(w-ownSeat(b)+4)%4;
-  const [x,y]=[[450,395],[150,236],[450,70],[750,236]][k], to=chip||{left:s.left+s.width*x/900,top:s.top+s.height*y/560,width:0,height:0};
+  const [x,y]=[[450,395],[110,209],[450,70],[790,209]][k], to=chip||{left:s.left+s.width*x/900,top:s.top+s.height*y/560,width:0,height:0};
   const end=FLY.gather(els,to,A,{delay:760,meet:210,ms:300}); A.sfx('CARD',780,{volume:.5});
   setTimeout(()=>els.forEach(el=>el.parentElement.remove()),(end+30)*A.speed);
 }
@@ -971,7 +988,7 @@ function flashVulture(wrap,b,A) {
   if(!b.lastRound) return;
   if(A.mob) return flashVultureMob(wrap,b,A);
   const scene=wrap.querySelector('.twelve-scene');
-  const pos=[[297,348],[200,234],[608,161],[700,258],[321,147]];
+  const pos=[[297,311],[200,234],[608,161],[700,258],[321,147]];
   const points=b.lastRound.potSum;
   scene.insertAdjacentHTML('beforeend',at(450,209,`<div class="prize">${bird}<b>${points>0?'+':''}${points}</b></div>`));
   const prize=scene.lastElementChild.firstElementChild, w=b.lastRound.winner, S=scene.getBoundingClientRect(), wp=w>=0&&pos[(w-ownSeat(b)+b.n)%b.n];
