@@ -171,9 +171,9 @@
     strip('41-04', '主蒸気 流量', 'stF', 0, 4000, 't/h') + '</div></div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('脱気器', '38-01') + strip('38-02', '水位', 'daL', 0, 3.2, 'm', rzL(16) + rzH(90)) + strip('38-03', '圧力', 'daP', 0, 1, 'MPa', rzL(20)) +
     strip('38-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
-  sg += '<div class="panel fix">' + ttl('主給水', '37-01', nrun('fpN')) +
-    strip('37-05', '給水 流量', 'fwF', 0, 4000, 't/h') + strip('37-06', '給水弁 平均', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 250, '℃') +
-    '<div class="spd-wrap" style="align-items:center;margin-top:4px"><div class="spd-left"><div class="pps-cells winb">' + [1, 2, 3].map(function (k) { return cell('給水ポンプ ' + k, 'fwp-on-' + k, '起動', 'fwp1' + k, 'fwp-off-' + k, '停止', 'fwp0' + k, null, null, 1); }).join('') + '</div></div><div class="ma-bank"><div class="ma" data-ma="c8fw"></div></div></div></div>';
+  sg += '<div class="panel fix">' + ttl('主給水', '37-01') +
+    '<div class="spd-wrap" style="align-items:center;margin-top:4px"><div class="spd-left"><div class="pps-cells winb">' + [1, 2, 3].map(function (k) { return cell('給水ポンプ ' + k, 'fwp-on-' + k, '起動', 'fwp1' + k, 'fwp-off-' + k, '停止', 'fwp0' + k, null, null, 1); }).join('') + '</div></div><div class="ma-bank"><div class="ma" data-ma="c8fw"></div></div></div>' +
+    strip('37-05', '給水 流量', 'fwF', 0, 4000, 't/h') + strip('37-02', '給水 温度', 'fwTemp', 0, 250, '℃') + '</div>';
   sg += '<div class="panel fix">' + ttl('蒸気放出 ASDV', '42-21') + strip('42-22', '主蒸気 圧力', 'stP', 0, 6, 'MPa', rzH(85)) + strip('42-23', 'CSDV 開度', 'cdP', 0, 100, '%') +
     strip('42-24', 'ASDV 開度', 'asP', 0, 100, '%') + '<div class="pps-cells">' + cell('急速冷却 MSSV', 'ms-open', '開', 'msO', 'ms-close', '閉', 'msC') + '</div></div>' +
     '</div>';
