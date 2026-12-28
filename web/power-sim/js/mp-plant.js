@@ -304,7 +304,7 @@
       if (cur !== undefined && !sameKind(cur, x)) return;
       safeCall(v.set, x);
     });
-    if (guest && window.PPPut && vars && vars._un) PPPut.loadUn(vars._un);
+    if (guest && window.PPPut && vars && vars._un) { PPPut.remoteUn(true); PPPut.loadUn(vars._un); }
     if (guest && window.PPDrive && vars && typeof vars._drv === "string") { PPDrive.remote(vars._drv, (snap.state && snap.state.t) || 0); PPDrive.remoteF(vars._fr); }
     if (!guest && window.PPDrive) { if (sim && sim._mb) delete sim._mb; PPDrive.restore(vars && vars._drv); }   // 前の運転の途中のポンプ・弁・電動機を残さない
     applyCls(snap.cls);
@@ -390,7 +390,7 @@
     getSnapshot: getSnapshot,
     applySnapshot: applySnapshot,
     execCommand: execCommand,
-    setGuestMode: function (on) { guest = !!on; if (window.PPDrive) PPDrive.remote(null); wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
+    setGuestMode: function (on) { guest = !!on; if (window.PPPut) PPPut.remoteUn(false); if (window.PPDrive) PPDrive.remote(null); wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
     isGuest: function () { return guest; },
     saveState: getSnapshot, loadState: applySnapshot,   // ホストが替わった時・開き直した時の続き(ゲストは全体の写しを持つので、ホストになってもそのまま続く)
     noteAck: function () {}, noteAckAll: function () {},

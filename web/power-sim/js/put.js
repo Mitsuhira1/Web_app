@@ -42,13 +42,13 @@
    * 確認した後に別の警報が出た時は、新しい窓だけが点滅する。
    *   step(名, 段(0=無し・1・2…), 静か) … 毎コマ呼ぶ。静か=初めから出ている警報(点灯だけ)。返す値は窓に出す段   blink(名) … 点滅するか
    *   fresh() … 前に聞いてから新しい警報が出たか   ack() … 全部確認   pack / load … マルチの参加者へ配る */
-  var latches = {};
+  var latches = {}, remote = false;   // remote = マルチの参加者。未確認かどうかはホストから届いた物だけに従う(自分で数えると、ホストが確認済みの警報が、入った時に一瞬また点滅して鳴った)
   function latch(name) {
     var un = {}, prev = {}, nw = false;
     return latches[name] = {
       step: function (id, lv, quiet) {
         lv = +lv || 0; var p = prev[id] || 0; prev[id] = lv;
-        if (lv > p) { if (quiet) delete un[id]; else { un[id] = lv; nw = true; } } else if (lv && un[id]) un[id] = lv;
+        if (lv > p) { if (remote) { } else if (quiet) delete un[id]; else { un[id] = lv; nw = true; } } else if (lv && un[id]) un[id] = lv;
         return lv || un[id] || 0;
       },
       blink: function (id) { return !!un[id]; }, list: function () { return un; }, any: function () { return Object.keys(un).length > 0; },
@@ -62,6 +62,7 @@
     latch: latch,
     latches: latches,
     packUn: function () { var o = {}; Object.keys(latches).forEach(function (k) { o[k] = latches[k].pack(); }); return o; },
+    remoteUn: function (on) { remote = !!on; },
     loadUn: function (o) { if (o && typeof o === 'object') Object.keys(latches).forEach(function (k) { if (o[k]) latches[k].load(o[k]); }); },
     S: function (el, k, v) { var o = el._ppS || (el._ppS = {}); if (o[k] !== v) { o[k] = v; el.style[k] = v; } },
     P: function (v) { return Math.round(v * 10) / 10 + '%'; },

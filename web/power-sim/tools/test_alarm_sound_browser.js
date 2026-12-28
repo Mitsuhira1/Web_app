@@ -19,8 +19,8 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok   " : "NG   ") + m); if 
         const mv = e.classList.contains("mv"); if (mv) out.mv++;
         const id = mv ? e.dataset.bo : e.dataset.tile || null, key = id;
         const i = L.filter(x => !x.classList.contains("mv")).indexOf(e), un = {}; un[mv ? id : key != null ? key : PPPut.latches.main.ids()[i]] = 1;
-        PPPut.loadUn({ [mv ? "mv" : "main"]: un }); await w(330);
-        const b = bl(e), s = loops(); if (!b || !s.length) out.bad.push(e.textContent.trim() + (b ? " 点滅するが無音" : " 点滅しない") + " [" + Object.keys(un) + "]");
+        PPPut.loadUn({ [mv ? "mv" : "main"]: un }); let b, s; for (let i = 0; i < 25 && !(b && s.length); i++) { await w(100); b = bl(e); s = loops(); }   // ほかの試験で混んでいる時も、出るまで待つ(最大 2.5 秒)
+        if (!b || !s.length) out.bad.push(e.textContent.trim() + (b ? " 点滅するが無音" : " 点滅しない") + " [" + Object.keys(un) + "]");
         PPPut.loadUn({ main: {}, mv: {} });
       }
       return out;

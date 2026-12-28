@@ -2203,7 +2203,7 @@ function bindRoomUI() {
   $("#mpToMenu").addEventListener("click", function () { go(menuUrl()); });
   $("#mpPlantSel").addEventListener("change", function () {
     if (!MP.isHost || !MP.transport || MP.roomPhase === "playing") return;
-    var np = $("#mpPlantSel").value; MP.roomState.ic = null; MP.transport.updateRoomState({ plant: np, ic: icOf(np) }).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
+    var np = $("#mpPlantSel").value; if (MP.roomState) MP.roomState.ic = null; MP.transport.updateRoomState({ plant: np, ic: icOf(np) }).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
   });
   $("#mpIc").addEventListener("change", function () { MP.ic = $("#mpIc").value; if (MP.isHost && MP.transport) MP.transport.updateRoomState({ ic: MP.ic }); });
   $("#mpLeaveLobby").addEventListener("click", doLeave);

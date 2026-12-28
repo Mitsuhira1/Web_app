@@ -898,7 +898,7 @@ window.PPSHooks={
     var ui=snap.ui||{};
     pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; rodSpeed=ui.rodSpeed||'med'; msivOpen=ui.msivOpen!==false; coverOpen=!!ui.coverOpen;
     demandMW=ui.demandMW==null?1000:ui.demandMW; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
-    almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{});if(mpGuest&&snap.ui&&snap.ui.un)almLat.load(snap.ui.un); mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
+    almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{});if(mpGuest&&snap.ui&&snap.ui.un){PPPut.remoteUn(true);almLat.load(snap.ui.un)} mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
     if(mpGuest){if(window.PPDrive&&ui.drv)PPDrive.remote(ui.drv,snap.state.t||0);guestBs=snap.bop||null;var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}
     mpSyncToggleLabels(); render();
   },
@@ -928,7 +928,7 @@ window.PPSHooks={
   noteAck:function(id,name){acked[id]=1;mpAckedBy[id]={name:name,t:sim.getState().t};render();},
   noteAckAll:function(name){almAll().forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});render();},
   setGuestMode:function(on){
-    mpGuest=!!on; if(window.PPDrive)PPDrive.remote(null);
+    mpGuest=!!on; PPPut.remoteUn(false); if(window.PPDrive)PPDrive.remote(null);
     setNogo($('#saveBtn'),mpGuest);   // ゲストは保存・読込できない: 押せば音と注意ビープだけ(nogo)
     if(on){sim=mpFake();}
     else{btClear();sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};almLat.reset();mpAckedBy={};render();}
