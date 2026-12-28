@@ -443,28 +443,37 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-plate .sub{font:500 14px/1 var(--font);letter-spacing:0}
 .bs-coord{font-family:"Barlow Condensed",sans-serif;font-weight:600;fill:#34485A}
 .bs-cell{cursor:pointer}
-.bs-cell:hover{fill:#F4EBD3;fill-opacity:.4}
 .bs-roster{position:absolute;display:flex;align-items:flex-end;gap:14px}
 .bs-rship{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .bs-rship span{font-size:12.5px;font-weight:500;color:var(--bi);line-height:1}
 .bs-rship.sunk span,.bs-mylist>span.sunk:not(.bs-ftag){color:var(--br)}
 .bs-mylist{position:absolute;display:grid;grid-template-columns:62px auto;row-gap:9px;column-gap:10px;align-items:center}
-.bs-mylist.mob{grid-template-columns:52px auto;row-gap:12px}
+.bs-mylist.mob{grid-template-columns:62px auto;row-gap:13px}
 .bs-mylist>span:not(.bs-ftag){font-size:14px;font-weight:500;color:var(--bi)}
 .bs-shipicon{display:block}
 .bs-fx{position:absolute;inset:0;pointer-events:none;z-index:5}
-.bs-dock{position:absolute;display:flex;flex-direction:column;gap:0}
-.bs-dock.mob{flex-direction:row;flex-wrap:wrap;gap:4px 10px}
-.bs-dockrow{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;padding:0 14px;border:2px solid transparent;border-bottom:1px solid #34485A40;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.bs-dock.mob .bs-dockrow{height:50px;flex:1 1 210px}
-.bs-dockrow .nm{font-size:15px;font-weight:700;color:var(--bi);white-space:nowrap}
-.bs-dockrow.sel{border:2px solid var(--bi);background:#F4EBD3}
-.bs-dockrow.placed{cursor:default}
-.bs-dockrow.placed .bs-shipicon{opacity:.3}
-.bs-dockrow.placed .nm{opacity:.6}
-.bs-dragghost{position:absolute;z-index:30;pointer-events:none}
-.bs-hints{position:absolute;display:flex;flex-direction:column;gap:10px;font-size:14px;font-weight:500;color:var(--bi)}
-.bs-hints div{display:flex;align-items:center;gap:10px}
+.bs-fleet{position:absolute}
+.bs-ship{position:absolute;touch-action:none;cursor:grab;z-index:2}
+.bs-ship svg{display:block;transition:scale .14s,translate .14s;pointer-events:none}
+.bs-ship::before{content:"";position:absolute;inset:16% 3%;border-radius:40px;background:#0f2a3a;opacity:0;transition:opacity .14s,translate .14s}
+.bs-ship.up{z-index:6;cursor:grabbing}
+.bs-ship.up svg{scale:1.07;translate:0 -5px}
+.bs-ship.up::before{opacity:.3;translate:7px 11px}
+.bs-ship.pick{outline:3px solid #B23A2E;border-radius:6px}
+.bs-fleet.lock .bs-ship{cursor:default}
+.bs-land{display:none;position:absolute;border-radius:4px;background:#F4EBD3;opacity:.62;box-shadow:0 0 0 2px #34485A;pointer-events:none}
+.bs-land.back{background:none;box-shadow:0 0 0 2px #B23A2E}
+.bs-tools{position:absolute;left:716px;top:64px;width:148px;height:460px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.bs-tools .btn{width:100%;height:54px;font-size:18px}
+.bs-how{position:absolute;left:44px;top:78px;width:150px;display:flex;flex-direction:column;gap:14px;font-size:15px;font-weight:500;color:var(--bi)}
+.bs-how div{display:flex;align-items:center;gap:9px}
+.bs-how b{font-weight:700;min-width:62px}
+.bs-how.mob{left:52px;top:694px;width:480px;flex-direction:row;gap:36px;font-size:21px}
+.bs-how.mob b{min-width:0}
+.bs-aimbox{position:absolute;pointer-events:none;z-index:4}.bs-aimsvg{display:block;overflow:visible}
+.bs-coord.on{fill:#fff}
+.k-battleship .bs-svg[data-id="e"]{touch-action:none}
+.bs-wait.at{position:absolute;translate:-50% -50%;z-index:7;white-space:nowrap}
 .bs-wait{font-size:16px;font-weight:700;color:var(--bi);background:#F4EBD3;box-shadow:0 0 0 1.5px var(--bi);padding:8px 16px;border-radius:3px}
 /* 側板(共通部品の中身だけ) */
 .bs-pips{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:6px}
@@ -547,8 +556,6 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .ld3-sdie{display:inline-flex;line-height:0}
 .ld3-count.mob{flex-wrap:wrap;justify-content:center;width:480px;row-gap:6px}
 /* バトルシップ: OK の後はドックを薄くし、その上に「相手を待っています」 */
-.bs-dock.done .bs-dockrow{opacity:.55;cursor:default}
-.bs-dockwait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 /* バトルシップ: 艦隊の一覧に「敵(赤)」「自分(青)」の札。どちらの一覧か、色と言葉で分かるように */
 .bs-ftag{display:inline-flex;align-items:baseline;gap:7px;align-self:center;font-size:14px;font-weight:700;line-height:1;white-space:nowrap}
 .bs-ftag b{font-family:"Barlow Condensed",var(--font);font-size:22px;font-weight:700}
@@ -572,3 +579,5 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 :is(.twelve-scene,.mp-scene) .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
 html.reduce .cy-reveal{animation:none!important;opacity:1}
 .pig-took{opacity:.75}
+/* バトルシップ: 盤の下のボタンは使わない(PC)ので、その欄を消して盤を真ん中に */
+.play-screen:not(.mp):has(#boardwrap.k-battleship) .acts:empty{display:none}

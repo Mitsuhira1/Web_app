@@ -444,7 +444,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-v .ld3-pick.mob{width:490px;padding:12px 8px;row-gap:14px}.mp-v .ld3-pick.mob .faces{gap:4px}.mp-v .ld3-pick.mob .ld3-face{width:70px;height:70px}.mp-v .ld3-pick.mob .ld3-face svg{width:46px;height:46px}
 .mp-v .ld3-pick.mob .ld3-step{width:88px;height:62px;font-size:32px}.mp-v .ld3-pick.mob .qty b{font-size:46px}.mp-v .ld3-pick.mob .qty{gap:16px}
 .mp .bk-head{font-size:var(--f12)}.mp .bk-count small{font-size:var(--f12)}
-.mp .bs-plate{font-size:calc(13px/var(--ns,1))}.mp .bs-ftag{font-size:var(--f12)}.mp-v .bs-roster{translate:0 -9px}.mp .bs-hints{display:none}.mp .bs-ftag b{font-size:calc(14px/var(--ns,1))}
+.mp .bs-plate{font-size:calc(13px/var(--ns,1))}.mp .bs-ftag{font-size:var(--f12)}.mp-v .bs-roster{translate:0 -9px}.mp .bs-ftag b{font-size:calc(14px/var(--ns,1))}
 .mp .cc3-seat{grid-template-rows:38px 26px}.mp .cc3-seat .cc3-chips{display:none}
 .mp .cc3-seat .cc3-nmt{font-size:var(--f12)}.mp .cc3-res .cc-res-lab{font-size:var(--f12)}.mp .cc3-seat .cc3-av{font-size:var(--f12)}.mp .cc2-oya{font-size:var(--f11);width:26px;height:26px}
 .mp-v .cc3-seat.mob{width:164px;height:88px;grid-template-rows:36px 28px}.mp-v .cc3-seat.mob .cc3-nmt{max-width:108px}.mp .cc3-seat .cc2-oya{display:none}/* 親は上の札に出ている */
