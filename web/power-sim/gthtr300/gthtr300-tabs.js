@@ -205,7 +205,7 @@
     var s = S();
     if (op === 'save') {
       var o = {}; Object.keys(s).forEach(function (k) { var v = s[k]; if (typeof v !== 'function' && k !== 'ic' && k !== 'def' && k !== '__ma') o[k] = v; });
-      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', st: o, aux: { M: M } }));
+      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', drv: window.PPDrive ? PPDrive.pack() : '', st: o, aux: { M: M } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
       if (!d && localStorage.getItem(SLOTKEY + n) == null) return;
@@ -215,6 +215,7 @@
       }
       PPBopCommon.dropLate(s, d.st); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); }   // 補機 (この盤の状態)。前の版の保存には入っていない
+      if (s._mb) delete s._mb; if (window.PPDrive) PPDrive.restore(d.drv);   // 前の運転の途中のポンプ・弁・電動機を残さない
       hist.length = 0;
     }
     slotInfo();

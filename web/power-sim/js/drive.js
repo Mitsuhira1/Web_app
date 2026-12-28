@@ -113,13 +113,21 @@
       D('mu1', 'mu.0.run', 's'), D('mu2', 'mu.1.run', 's'), D('lube', 'tb.lube', 's'), D('hyd', 'tb.hyd', 's')],
     m710: common(3, 4, false).concat(turb(1), seq(4, function (i) { return D('ct' + i, 'ct.' + i + '.on', 'm', 5, A('ct', i, OO)); }))
   };
-  function A2(a, b) { return [a, b]; }
   function vbv() { return pvb('vb', A('vb', null, OC)); }
   // 配管操作の弁(js/plants/pipe-valves.js)と同じ 1 つの弁
   function pvb(id, act) { return D(id, null, 'r', 0, act, null, { v: function (s) { if (s.xv && id in s.xv) { var q = s.xvT && s.xvT[id]; return [(q == null ? s.xv[id] : q) > 0.5, s.xv[id]]; } if (!s.pvPos && s.sim) s = s.sim; if (!s.pvPos || !s.pv || !s.pv[id]) return null; var x = s.pvPos(id), t = s.pvGo(id); return [(t == null ? x : t) > 0.5, x]; } }); }
 
   function state(own) { var s = ST.get(own); if (!s) { ST.set(own, s = {}); OWN.push(own); if (OWN.length > 6) OWN.shift(); } return s; }
   function reset(own) { if (own) { ST.set(own, {}); FR = new WeakMap(); } }
+  // 保存した続きを読み込んだ時(ホスト): 前の運転の途中(回り上がり・止まりかけ)を捨て、保存した時の様子(pack の字)から始める。字が無い古い保存は、今の指令のとおりに落ち着いた状態から
+  function restore(str) {
+    var S = {}; if (typeof str === 'string') str.split(';').forEach(function (p) { var q = p.split(':'); S[q[0]] = q[1]; });
+    FR = new WeakMap();
+    OWN.forEach(function (own) {
+      var list = own.__drvList || DEV[plant], s = S[own.__drvList ? 'm710' : plant], st = {}; ST.set(own, st);
+      if (list && s && s.length === list.length) list.forEach(function (d, i) { var c = +s[i]; if (c > 0 && !/[rs]/.test(d.kind)) st[d.k] = { cmd: c === 3 || c === 4, s: [0, 0, 0.5, 1, 0.5, 0][c] }; });
+    });
+  }
   function mot(own, k) { return own._mb && own._mb.m[k]; }   // js/motor-bus.js の電動機
   function speed(own, d, m) {
     var e = mot(own, d.mb || d.k);
@@ -305,7 +313,7 @@
     });
     return o;
   }
-  global.PPDrive = { runs: runs, f: f, fr: fr, packF: packF, remoteF: remoteF, pack: pack, remote: remote, noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
+  global.PPDrive = { runs: runs, f: f, fr: fr, packF: packF, remoteF: remoteF, pack: pack, remote: remote, noise: noise, DEV: DEV, begin: begin, end: end, reset: reset, restore: restore, look: look, install: install, rbmk: function (p) { hook(p, DEV.rbmk); plant = 'rbmk'; },
     wrap: function (own) { try { Object.defineProperty(own, '__drvList', { value: DEV.m710, configurable: true }); } catch (e) {} } };
   install();
   if (live) setInterval(function () { if (!document.hidden) paint(); }, 120);

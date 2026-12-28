@@ -105,7 +105,7 @@
 
   // マルチプレイ (js/mp-plant.js) が、ホストの画面の変数をそろえるための出し入れ
   window.vver1200Mp = {
-    sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.click(); },
+    sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.onclick(); },
     get: function (k) { return k === 'rate' ? rate : azOpen; },
     set: function (k, v) {
       if (k === 'rate' && isFinite(v)) { rate = +v; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', +x.dataset.r === rate); }); }

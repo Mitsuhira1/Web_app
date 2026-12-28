@@ -306,6 +306,7 @@
     });
     if (guest && window.PPPut && vars && vars._un) PPPut.loadUn(vars._un);
     if (guest && window.PPDrive && vars && typeof vars._drv === "string") { PPDrive.remote(vars._drv, (snap.state && snap.state.t) || 0); PPDrive.remoteF(vars._fr); }
+    if (!guest && window.PPDrive) { if (sim && sim._mb) delete sim._mb; PPDrive.restore(vars && vars._drv); }   // 前の運転の途中のポンプ・弁・電動機を残さない
     applyCls(snap.cls);
     ackedBy = snap.ackedBy && typeof snap.ackedBy === "object" ? snap.ackedBy : {};
   }

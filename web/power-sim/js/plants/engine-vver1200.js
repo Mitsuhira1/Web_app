@@ -369,6 +369,7 @@
     for (var k = 0; k < m; k++) y = solveKineticsBE(y, rho, hh, this.source / LAMBDA_PROMPT * 1e-3);
     var nOld = this.n; this.n = Math.max(0, y[0]); this.C = y.slice(1);
     if (this.n > 1e-11 && nOld > 1e-11) { var dl = Math.log(this.n / nOld) / h; this.period = Math.abs(dl) > 1e-6 ? 1 / dl : 1e9; } else this.period = 1e9;
+    var _ip = Math.abs(this.period) < 1e8 ? 1 / this.period : 0; this.ipM = (this.ipM || 0) + (_ip - (this.ipM || 0)) * (1 - Math.exp(-h / 2));   // 周期計・対数率計は時定数 2 秒のろ波を通して見せる(1 コマごとの差をそのまま出すと 0.38 ↔ 0.00 と往復する)。保護は this.period を見る
     this.logRate = this.period > 0 && this.period < 1e8 ? 100 / this.period : 0;
     this.I += (Y_I * this.n - L_I * this.I) * h;
     this.Xe += (Y_XE * this.n + L_I * this.I - L_XE * this.Xe - SIG_PHI * this.n * this.Xe) * h;
@@ -674,7 +675,7 @@
   Simulator.prototype.getState = function () {
     var r = this.rho, pc = function (x) { return (x || 0) / PCM; };
     return {
-      t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0, period: this.period, logRate: this.logRate || 0,
+      t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0, period: Math.abs(this.ipM || 0) > 1e-4 ? 1 / this.ipM : 1e9, logRate: this.ipM > 1e-4 ? 100 * this.ipM : 0,
       rhoPcm: { rods: pc(r.rods), boron: pc(r.boron), xe: pc(r.xe), fuel: pc(r.fuel), mod: pc(r.mod), total: pc(r.total) },
       xeRel: this.Xe / this.xeNorm, iRel: this.I / (Y_I / L_I),
       rod: this.rod.slice(), rodTarget: this.rodTarget.slice(), scram: this.scram, azReason: this.azReason, pz1: this.pz1, pz2: this.pz2, upz: this.upz,

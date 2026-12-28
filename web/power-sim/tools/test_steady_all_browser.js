@@ -16,7 +16,9 @@ const J = process.argv.slice(2).length ? process.argv.slice(2) : ['rbmk', 'pwr:r
         t.click(); await wait(700);
         const root = document.querySelector('#simStage') || document.body, tab = t.textContent.trim(), log = new Map(), same = new Map();
         const name = e => { const q = e.closest('.panel'), h = q && q.querySelector('.pttl,.phead,.mp'); return (h ? h.textContent.trim().slice(0, 22) : '') + ' ' + (e.id || (e.dataset && (e.dataset.bv || e.dataset.v)) || e.className && e.className.baseVal === undefined && e.className || e.tagName); };
-        const texts = [...root.querySelectorAll('*')].filter(e => vis(e) && !e.closest('#simbar,#sysBar,.dcs-top,canvas') && [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()));
+        const texts = [...root.querySelectorAll('*')].filter(e => vis(e) && !e.closest('#simbar,#sysBar,.dcs-top,canvas') && [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && !e.closest('.seg7sr') && !e.querySelector('.seg7sr'));
+        const S7 = [...root.querySelectorAll('svg.seg7')].filter(vis), look = e => [...e.querySelectorAll('path')].map(q => q.getAttribute('d')).join('|');   // 7 セグは、読み上げ用の隠れた字でなく、描いてある桁を見る
+        const prv7 = S7.map(look);
         const boxes = [...root.querySelectorAll('.panel,.panel td,.panel th,.panel button,.panel .ind,.panel .dig,.panel .unit,.panel .lab,.panel .tagplate,.panel .tno')].filter(vis);
         const pos = boxes.map(e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }), mv = new Map();
         const mo = new MutationObserver(l => l.forEach(m => { if (m.type === 'childList' && m.removedNodes.length && m.addedNodes.length && [...m.addedNodes].map(x => x.textContent).join('') === [...m.removedNodes].map(x => x.textContent).join('') && [...m.addedNodes].some(x => x.textContent.trim())) same.set(m.target, (same.get(m.target) || 0) + 1); }));
@@ -25,10 +27,11 @@ const J = process.argv.slice(2).length ? process.argv.slice(2) : ['rbmk', 'pwr:r
         while (performance.now() - T0 < 4000) {
           await new Promise(r => requestAnimationFrame(r)); const now = performance.now();
           texts.forEach((e, i) => { const s = e.textContent; if (s !== prev[i]) { (log.get(e) || log.set(e, []).get(e)).push([now, prev[i], s]); prev[i] = s; } });
+          if (k % 3 === 0) S7.forEach((e, i) => { const s = look(e); if (s !== prv7[i]) { (log.get(e) || log.set(e, []).get(e)).push([now, prv7[i], s, (e.parentNode.querySelector('.seg7sr') || {}).textContent]); prv7[i] = s; } });
           if (k++ % 6 === 0) boxes.forEach((e, i) => { if (!e.isConnected) return; const q = e.getBoundingClientRect(), o = pos[i]; if (Math.abs(q.left - o[0]) > .6 || Math.abs(q.top - o[1]) > .6 && !e.closest('button') || Math.abs(q.width - o[2]) > .6) mv.set(e, (mv.get(e) || 0) + 1); });
         }
         mo.disconnect();
-        for (const [e, l] of log) { const n = l.filter((q, i) => i && q[0] - l[i - 1][0] < 1000 && q[2] === l[i - 1][1]).length; if (n > 1) out.push(tab + ' › ' + name(e) + ' 往復 ' + n + '回 ' + l[0][1].slice(0, 12) + '→' + l[0][2].slice(0, 12)); }
+        for (const [e, l] of log) { const n = l.filter((q, i) => i && q[0] - l[i - 1][0] < 1000 && q[2] === l[i - 1][1]).length; if (n > 1) out.push(tab + ' › ' + name(e) + ' 往復 ' + n + '回 ' + (l[0][3] ? l.slice(0, 5).map(q => q[3]).join('→') : l[0][1].slice(0, 12) + '→' + l[0][2].slice(0, 12))); }
         if (mv.size) out.push(tab + ' › ' + [...new Set([...mv.keys()].map(name))].slice(0, 4).join(' / ') + ' 位置・幅が動く ' + mv.size + '個');
         for (const [e, n] of same) if (n > 4) out.push(tab + ' › ' + name(e) + ' 同じ字の作り直し ' + n + '回');
       }

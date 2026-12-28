@@ -439,6 +439,7 @@
     for (var k = 0; k < m; k++) y = solveKineticsBE(y, rho, hh, this.source / LAMBDA_PROMPT * 1e-3);
     var nOld = this.n; this.n = Math.max(0, y[0]); this.C = y.slice(1);
     if (this.n > 1e-9 && nOld > 1e-9) { var dl = Math.log(this.n / nOld) / h; this.period = Math.abs(dl) > 1e-6 ? 1 / dl : 1e9; } else this.period = 1e9;
+    var _ip = Math.abs(this.period) < 1e8 ? 1 / this.period : 0; this.ipM = (this.ipM || 0) + (_ip - (this.ipM || 0)) * (1 - Math.exp(-h / 2));   // 周期計・対数率計は時定数 2 秒のろ波を通して見せる(1 コマごとの差をそのまま出すと 0.38 ↔ 0.00 と往復する)。保護は this.period を見る
     // 崩壊熱
     var dec = 0; for (i = 0; i < 5; i++) { var g = DECAY_GROUPS[i]; this.decay[i] += (g.frac * this.n - this.decay[i]) * g.lambda * h; dec += this.decay[i]; }
     this.decayFrac = dec;
@@ -671,7 +672,7 @@
     var self = this;
     return {
       t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0,
-      period: this.period, rhoPcm: { rod: this.rho.rod / PCM, doppler: this.rho.doppler / PCM, na: this.rho.na / PCM, axial: this.rho.axial / PCM, radial: this.rho.radial / PCM, total: this.rho.total / PCM },
+      period: Math.abs(this.ipM || 0) > 1e-4 ? 1 / this.ipM : 1e9, rhoPcm: { rod: this.rho.rod / PCM, doppler: this.rho.doppler / PCM, na: this.rho.na / PCM, axial: this.rho.axial / PCM, radial: this.rho.radial / PCM, total: this.rho.total / PCM },
       ks: this.ks, rs: this.rs, az: this.az, paz: this.paz, rsAuto: this.rsAuto, azActive: this.azActive,
       flowFrac: this.flowFrac || 0, pumpRpm: this.pumpRpm.slice(), pumpOn: this.pumpOn.slice(), pump2Rpm: this.pump2Rpm.slice(), pump2On: this.pump2On.slice(),
       tIn: this.tCold, tOut: this.tHot, tCoreOut: this.tCoreNaOut || this.tHot, tFuel: this.tFuel,
