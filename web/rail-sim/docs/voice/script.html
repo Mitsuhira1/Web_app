@@ -1,506 +1,519 @@
 <!DOCTYPE html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>運転士の声の台本</title>
-<style>body{font:15px/1.7 "BIZ UDPGothic","Yu Gothic",Meiryo,sans-serif;color:#1c1f24;background:#fff;max-width:900px;margin:0 auto;padding:20px}h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;border-bottom:2px solid #24427c;margin:32px 0 12px}h3{font-size:15px;margin:0;padding:6px 10px;background:#e4e7ec;display:flex;align-items:center;gap:8px}h3 small{font-weight:400}h3 button{margin-left:auto;font:inherit;font-weight:400;width:120px;border:1px solid #8a909c;background:#fff;padding:2px 0;cursor:pointer}pre{font:inherit;margin:0;padding:10px;white-space:pre-wrap;max-height:210px;overflow:auto}.b{border:1px solid #b5bac4;margin:0 0 14px}li{margin:4px 0}</style>
+<style>body{font:15px/1.7 "BIZ UDPGothic","Yu Gothic",Meiryo,sans-serif;color:#1c1f24;background:#fff;max-width:960px;margin:0 auto;padding:20px}h1{font-size:22px;margin:0 0 12px}h2{font-size:18px;border-bottom:2px solid #24427c;margin:36px 0 12px}h3{font-size:16px;margin:0;padding:6px 10px;background:#24427c;color:#fff;display:flex;align-items:baseline;gap:12px}h3 small{font-weight:400;margin-left:auto}h4{font-size:14px;margin:0;padding:4px 10px;background:#e4e7ec;display:flex;align-items:center}h4 button{margin-left:auto;font:inherit;font-weight:400;width:120px;border:1px solid #8a909c;background:#fff;padding:1px 0;cursor:pointer}pre{font:inherit;margin:0;padding:8px 10px;white-space:pre-wrap;max-height:230px;overflow:auto}section{border:1px solid #8a909c;margin:0 0 22px}.cp{border-top:1px solid #b5bac4}.cp p{margin:0;padding:0 10px 6px;color:#555b66;font-size:13px}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;border-top:1px solid #d5d9e0;padding:5px 10px;font-weight:400}th{width:90px;background:#f3f5f8;white-space:nowrap}.n{border-top:1px solid #b5bac4}.n th{width:50%;white-space:normal}.f{border:1px solid #b5bac4}.f thead th{background:#e4e7ec;width:auto}.f tbody th{width:auto}li{margin:4px 0}</style>
 <h1>運転士の声の台本</h1>
-<ol><li>Google AI Studio の音声を作る画面で、1 人で話す形にし、声を選ぶ。</li><li>「話し方」を、話し方の指示を書く欄に貼る。</li><li>組を 1 つ、読む文の欄に貼って作り、保存する。1 つの組が 1 つの音声になる。</li><li>ファイル名は「声の番号-組の名前」にする。例: 1 人目の A1 は <b>1-A1</b>。</li></ol>
-<p>行の数だけ間をあけて切り分けるので、読み飛ばしや読み間違いがあった組は、もう一度作る。同じ声・同じ話し方で最後まで通す。</p>
-<h2>試し</h2><div class="b"><h3>話し方(試し)<button>コピー</button></h3><pre>電車の運転士が、列車無線で指令所に報告している。落ち着いた声で、はっきり、事務的に。「。」で終わる行は言い切り、「、」で終わる行はすぐ後に言葉が続くつもりで、語尾を下げずに短く読む。1 行ずつ読み、行と行の間は 2 秒あける。</pre></div><div class="b"><h3>0　試し　<small>12 行</small><button>コピー</button></h3><pre>さんぜん、
-
+<p>パソコンを動かす AI には <a href="operator.txt">operator.txt</a> を渡す。中身はこのページと同じ。</p>
+<ol><li>試し(T1〜T3)を 3 人の声で作り、使う声を決める。</li><li>決めた声で A1 から D5 までの 15 組を作る。1 組が 1 つの音声になる。</li><li>「場面」と「雰囲気」は貼らない。できた声が合っているかを選ぶ時に使う。</li></ol>
+<h2>画面の設定</h2><table class="f"><tr><th>モデル</th><td>Gemini 3.8 Flash TTS</td></tr><tr><th>話す人</th><td>1 人</td></tr><tr><th>Voice(声)</th><td>「声」の所に書いた名前</td></tr><tr><th>Language(言葉)</th><td>Japanese。無ければ Auto-detect</td></tr><tr><th>Style(話し方)</th><td>組ごとの「話し方」を貼る</td></tr><tr><th>本文</th><td>組ごとの「読む文」だけを貼る</td></tr></table>
+<h2>声</h2><table class="f"><thead><tr><th>番号</th><th>Voice</th><th>人物</th><th>声の感じ</th></tr></thead><tbody><tr><th>1</th><td><b>Schedar</b><br>Even(むらがない)</td><td>40 代後半の男性。運転歴 20 年を超えるベテラン</td><td>低めで乾いた声。声の高さがほとんど動かない。急いでいても早口にならない</td></tr><tr><th>2</th><td><b>Iapetus</b><br>Clear(明瞭)</td><td>20 代後半の男性。運転士になって 3 年目</td><td>中くらいの高さで、にごりの無い声。教わったとおりに一語ずつはっきり言う</td></tr><tr><th>3</th><td><b>Kore</b><br>Firm(しっかり)</td><td>30 代半ばの女性。運転歴 10 年</td><td>高すぎない、芯のある声。駅の放送のような節は付けない</td></tr></tbody></table>
+<h2>聞いて確かめる所</h2><ul><li>行が全部あり、順番どおり。余計な言葉(「long pause」や話し方の指示)を読んでいない</li><li>読み間違いが無い(御着=ごちゃく、夙川=しゅくがわ、宝殿=ほうでん、7=なな、4=よん)</li><li>「、」の行の終わりが上がったり、言い切ったりしていない</li><li>行と行の間に、はっきりした無音がある</li><li>最初から最後まで同じ人の声。笑い・ため息・音楽・雑音が入っていない(無線の音はアプリが後で付ける)</li></ul>
+<h2>試し</h2><section id="T1"><h3><b>T1</b>番号と場所<small>10 行　保存する名前 声の番号-T1.wav</small></h3><table><tr><th>場面</th><td>列車番号と場所をつないで、1 つの文に聞こえるかを確かめる。</td></tr><tr><th>雰囲気</th><td>受話器を取って最初に出る声。どの数も同じ高さ・同じ大きさにする。1 つだけ強いと、つないだ時に目立つ。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>さんぜん、
+&lt;long pause>
 よんひゃく、
-
+&lt;long pause>
 よんじゅうさん、
-
+&lt;long pause>
 エム、
-
+&lt;long pause>
 にしあかし、
-
+&lt;long pause>
 くだりでんしゃせん、
-
+&lt;long pause>
 場内、
-
-停止げんじで、停車中です。
-
+&lt;long pause>
 ごひゃく、
-
+&lt;long pause>
 にじゅうさん、
-
-エー、
-
-車両故障の表示が出ました。停車して、点検します。</pre></div>
-<h2>A(文の終わり)</h2><div class="b"><h3>話し方(A)<button>コピー</button></h3><pre>電車の運転士が、列車無線で指令所に報告している。落ち着いた声で、はっきり、事務的に。感情は込めない。1 行ずつ読み、行と行の間は 2 秒あける。</pre></div><div class="b"><h3>A1　文の終わり　<small>10 行</small><button>コピー</button></h3><pre>しゃないで、急病のお客さまです。次の停車駅で、救護を願います。
-
-急病のお客さまの、救護を行います。発車を見合わせます。
-
-車両故障の表示が出ました。停車して、点検します。
-
-点検を終わりました。運転を再開します。
-
-応急処置を終わりました。よんじゅうごキロ以下で運転できます。営業運転は、次の折り返せる駅までに願います。
-
-応急処置を終わりました。ひゃくにじゅっキロ以下で運転できます。営業運転は、次の折り返せる駅までに願います。
-
-かせん停電。非常ブレーキで停車します。
-
-えきかんで停車中です。車内のお客さまへの案内のため、見込みを願います。
-
-停止げんじで、停車中です。
-
-てまえで停車中です。エーティーシー、停止信号です。</pre></div><div class="b"><h3>A2　文の終わり　<small>9 行</small><button>コピー</button></h3><pre>を、越えて停車します。指示を願います。
-
-を、割り出しました。停車します。
-
+&lt;long pause>
+エー、</pre></div></section>
+<section id="T2"><h3><b>T2</b>いつもの報告<small>2 行　保存する名前 声の番号-T2.wav</small></h3><table><tr><th>場面</th><td>信号で止まった・発車時刻になっても出られない、という毎日ある連絡。運転台は静かで、運転士は座ったまま受話器を持っている。</td></tr><tr><th>雰囲気</th><td>平らで事務的。困った感じも、責める感じも出さない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, routine, businesslike, flat intonation</pre><p>落ち着いた、いつもの、事務的な、平らな調子</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>停止げんじで、停車中です。
+&lt;long pause>
+発車時刻です。出発信号機、停止げんじです。</pre></div></section>
+<section id="T3"><h3><b>T3</b>とっさの停車<small>2 行　保存する名前 声の番号-T3.wav</small></h3><table><tr><th>場面</th><td>たった今、急に止まる・止まったところ。ブレーキを握ったまま、最初の一報を入れる。</td></tr><tr><th>雰囲気</th><td>張りつめて短い。いつもより速いが、叫ばない・震えない・息を切らさない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>tense, quick and clipped, controlled</pre><p>張りつめた、速く短い、抑えた</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>を、越えて停車します。指示を願います。
+&lt;long pause>
+かせん停電。非常ブレーキで停車します。</pre></div></section>
+<h2>A　文の終わり</h2><section id="A1"><h3><b>A1</b>止まっている報告<small>5 行　保存する名前 声の番号-A1.wav</small></h3><table><tr><th>場面</th><td>信号で止まった・発車時刻になっても出られない、という毎日ある連絡。運転台は静かで、運転士は座ったまま受話器を持っている。</td></tr><tr><th>雰囲気</th><td>平らで事務的。困った感じも、責める感じも出さない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, routine, businesslike, flat intonation</pre><p>落ち着いた、いつもの、事務的な、平らな調子</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>停止げんじで、停車中です。
+&lt;long pause>
+てまえで停車中です。エーティーシー、停止信号です。
+&lt;long pause>
 発車時刻です。出発信号機、停止げんじです。
-
+&lt;long pause>
 発車時刻です。出発の進路が、開いていません。
-
-停車します。
-
-かん、線路に異常ありません。
-
-かん、人と接触し、停車しました。じょうげせんの運転を、見合わせてください。
-
+&lt;long pause>
+えきかんで停車中です。車内のお客さまへの案内のため、見込みを願います。</pre></div><table class="n"><tr><th>停止げんじで、停車中です。</th><td>赤信号の手前に止まり、理由が分からないので知らせる</td></tr><tr><th>てまえで停車中です。エーティーシー、停止信号です。</th><td>新幹線。車内の信号が停止になり、進路の手前で止まった</td></tr><tr><th>発車時刻です。出発信号機、停止げんじです。</th><td>ドアを閉める時刻なのに、出発信号機が赤のまま</td></tr><tr><th>発車時刻です。出発の進路が、開いていません。</th><td>新幹線。発車時刻なのに、進路がまだ開かない</td></tr><tr><th>えきかんで停車中です。車内のお客さまへの案内のため、見込みを願います。</th><td>駅の間で長く止まっている。車掌に案内を頼まれ、再開の見込みを聞く</td></tr></table></section>
+<section id="A2"><h3><b>A2</b>お客さまと車両<small>3 行　保存する名前 声の番号-A2.wav</small></h3><table><tr><th>場面</th><td>走っている間に、車内か車両で異常が起きた。運転士は次に何をするかを決めたうえで、指令に知らせている。</td></tr><tr><th>雰囲気</th><td>落ち着いているが重い。いつもより少しゆっくり、聞き返されないように言う。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm but serious, slightly slower, clear</pre><p>落ち着いているが真剣、少しゆっくり、はっきり</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>しゃないで、急病のお客さまです。次の停車駅で、救護を願います。
+&lt;long pause>
+急病のお客さまの、救護を行います。発車を見合わせます。
+&lt;long pause>
+車両故障の表示が出ました。停車して、点検します。</pre></div><table class="n"><tr><th>しゃないで、急病のお客さまです。次の停車駅で、救護を願います。</th><td>車掌から急病の連絡を受けた。次の駅に人を出してほしい</td></tr><tr><th>急病のお客さまの、救護を行います。発車を見合わせます。</th><td>駅に着いた。救護が終わるまで発車しないと伝える</td></tr><tr><th>車両故障の表示が出ました。停車して、点検します。</th><td>運転台に故障の表示が出た。自分で点検に行く前の連絡</td></tr></table></section>
+<section id="A3"><h3><b>A3</b>処置が終わった<small>4 行　保存する名前 声の番号-A3.wav</small></h3><table><tr><th>場面</th><td>点検や手当てが済み、運転台に戻って受話器を取った。</td></tr><tr><th>雰囲気</th><td>肩の力が少し抜けている。ただし喜ばない。数字と条件は間違えないように言う。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>composed, slightly relieved, businesslike</pre><p>落ち着いた、少しほっとした、事務的な</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>点検を終わりました。運転を再開します。
+&lt;long pause>
+応急処置を終わりました。よんじゅうごキロ以下で運転できます。営業運転は、次の折り返せる駅までに願います。
+&lt;long pause>
+応急処置を終わりました。ひゃくにじゅっキロ以下で運転できます。営業運転は、次の折り返せる駅までに願います。
+&lt;long pause>
+かん、線路に異常ありません。</pre></div><table class="n"><tr><th>点検を終わりました。運転を再開します。</th><td>異常が直り、これから動かす</td></tr><tr><th>応急処置を終わりました。よんじゅうごキロ以下で運転できます。営業運転は、次の折り返せる駅までに願います。</th><td>在来線。直りきらず、速さを落として走る。「よんじゅうごキロ」をはっきり</td></tr><tr><th>応急処置を終わりました。ひゃくにじゅっキロ以下で運転できます。営業運転は、次の折り返せる駅までに願います。</th><td>新幹線。直りきらず、速さを落として走る。「ひゃくにじゅっキロ」をはっきり</td></tr><tr><th>かん、線路に異常ありません。</th><td>線路を見ながらゆっくり走る点検を終えた。前に駅の名前が 2 つ付く</td></tr></table></section>
+<section id="A4"><h3><b>A4</b>とっさの停車<small>4 行　保存する名前 声の番号-A4.wav</small></h3><table><tr><th>場面</th><td>たった今、急に止まる・止まったところ。ブレーキを握ったまま、最初の一報を入れる。</td></tr><tr><th>雰囲気</th><td>張りつめて短い。いつもより速いが、叫ばない・震えない・息を切らさない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>tense, quick and clipped, controlled</pre><p>張りつめた、速く短い、抑えた</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>かせん停電。非常ブレーキで停車します。
+&lt;long pause>
+を、越えて停車します。指示を願います。
+&lt;long pause>
+を、割り出しました。停車します。
+&lt;long pause>
+停車します。</pre></div><table class="n"><tr><th>かせん停電。非常ブレーキで停車します。</th><td>電気が急に無くなり、非常ブレーキを入れた</td></tr><tr><th>を、越えて停車します。指示を願います。</th><td>止まるべき信号機を越えてしまった。隠さずにすぐ伝える。前に信号機の名前が付く</td></tr><tr><th>を、割り出しました。停車します。</th><td>開いていない側から転てつ器を通ってしまった。前に転てつ器の名前が付く</td></tr><tr><th>停車します。</th><td>「進路が違います。開通方向〇〇線」の後の締め</td></tr></table></section>
+<section id="A5"><h3><b>A5</b>人との接触・異音<small>3 行　保存する名前 声の番号-A5.wav</small></h3><table><tr><th>場面</th><td>いちばん重い一報。ほかの列車を止めてもらわないと、次の事故になる。</td></tr><tr><th>雰囲気</th><td>重く、急いでいる。それでも一語ずつ聞き取れるように言う。泣く・叫ぶ・あわてる演技はしない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>grave and urgent, controlled, every word clear</pre><p>重く切迫した、抑えた、一語ずつはっきり</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>かん、人と接触し、停車しました。じょうげせんの運転を、見合わせてください。
+&lt;long pause>
 かん、人と接触し、停車しました。ぜんせんの運転を、見合わせてください。
-
-かん、異音を感知し、停車しました。線路の点検が終わるまで、運転を見合わせてください。</pre></div>
-<h2>B・C・D(文の途中)</h2><div class="b"><h3>話し方(B・C・D)<button>コピー</button></h3><pre>電車の運転士が、列車無線で指令所に報告している。落ち着いた声で、はっきり、事務的に。どの行も、すぐ後に言葉が続くつもりで、語尾を下げずに短く読む。1 行ずつ読み、行と行の間は 2 秒あける。</pre></div><div class="b"><h3>B1　駅の名前　<small>21 行</small><button>コピー</button></h3><pre>おおさかうめだ、
-
+&lt;long pause>
+かん、異音を感知し、停車しました。線路の点検が終わるまで、運転を見合わせてください。</pre></div><table class="n"><tr><th>かん、人と接触し、停車しました。じょうげせんの運転を、見合わせてください。</th><td>線路が 2 本の区間。上りも下りも止めてほしい</td></tr><tr><th>かん、人と接触し、停車しました。ぜんせんの運転を、見合わせてください。</th><td>線路が 4 本の区間。全部止めてほしい</td></tr><tr><th>かん、異音を感知し、停車しました。線路の点検が終わるまで、運転を見合わせてください。</th><td>新幹線。走行中に大きな音がした。何に当たったかはまだ分からない</td></tr></table></section>
+<h2>B・C・D　文の途中</h2><section id="B1"><h3><b>B1</b>駅の名前<small>21 行　保存する名前 声の番号-B1.wav</small></h3><table><tr><th>場面</th><td>「大阪—塚本間、線路に異常ありません」のように、文の途中で場所を言う所。</td></tr><tr><th>雰囲気</th><td>場所を間違えずに伝えるだけ。駅の放送のように節を付けたり、伸ばしたりしない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>おおさかうめだ、
+&lt;long pause>
 なかつ、
-
+&lt;long pause>
 じゅうそう、
-
+&lt;long pause>
 かんざきがわ、
-
+&lt;long pause>
 そのだ、
-
+&lt;long pause>
 つかぐち、
-
+&lt;long pause>
 むこのそう、
-
+&lt;long pause>
 にしのみやきたぐち、
-
+&lt;long pause>
 しゅくがわ、
-
+&lt;long pause>
 あしやがわ、
-
+&lt;long pause>
 おかもと、
-
+&lt;long pause>
 みかげ、
-
+&lt;long pause>
 ろっこう、
-
+&lt;long pause>
 おうじこうえん、
-
+&lt;long pause>
 かすがのみち、
-
+&lt;long pause>
 こうべさんのみや、
-
+&lt;long pause>
 しんかいち、
-
+&lt;long pause>
 おおさか、
-
+&lt;long pause>
 つかもと、
-
+&lt;long pause>
 つかもと信号場、
-
-あまがさき、</pre></div><div class="b"><h3>B2　駅の名前　<small>21 行</small><button>コピー</button></h3><pre>たちばな、
-
+&lt;long pause>
+あまがさき、</pre></div></section>
+<section id="B2"><h3><b>B2</b>駅の名前<small>21 行　保存する名前 声の番号-B2.wav</small></h3><table><tr><th>場面</th><td>「大阪—塚本間、線路に異常ありません」のように、文の途中で場所を言う所。</td></tr><tr><th>雰囲気</th><td>場所を間違えずに伝えるだけ。駅の放送のように節を付けたり、伸ばしたりしない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>たちばな、
+&lt;long pause>
 こうしえんぐち、
-
+&lt;long pause>
 にしのみや、
-
+&lt;long pause>
 さくらしゅくがわ、
-
+&lt;long pause>
 あしや、
-
+&lt;long pause>
 こうなんやまて、
-
+&lt;long pause>
 せっつもとやま、
-
+&lt;long pause>
 すみよし、
-
+&lt;long pause>
 ろっこうみち、
-
+&lt;long pause>
 まや、
-
+&lt;long pause>
 なだ、
-
+&lt;long pause>
 さんのみや、
-
+&lt;long pause>
 もとまち、
-
+&lt;long pause>
 こうべ、
-
+&lt;long pause>
 ひょうご、
-
+&lt;long pause>
 しんながた、
-
+&lt;long pause>
 たかとり、
-
+&lt;long pause>
 すまかいひんこうえん、
-
+&lt;long pause>
 すま、
-
+&lt;long pause>
 しおや、
-
-たるみ、</pre></div><div class="b"><h3>B3　駅の名前　<small>19 行</small><button>コピー</button></h3><pre>まいこ、
-
+&lt;long pause>
+たるみ、</pre></div></section>
+<section id="B3"><h3><b>B3</b>駅の名前<small>19 行　保存する名前 声の番号-B3.wav</small></h3><table><tr><th>場面</th><td>「大阪—塚本間、線路に異常ありません」のように、文の途中で場所を言う所。</td></tr><tr><th>雰囲気</th><td>場所を間違えずに伝えるだけ。駅の放送のように節を付けたり、伸ばしたりしない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>まいこ、
+&lt;long pause>
 あさぎり、
-
+&lt;long pause>
 あかし、
-
+&lt;long pause>
 にしあかし、
-
+&lt;long pause>
 おおくぼ、
-
+&lt;long pause>
 うおずみ、
-
+&lt;long pause>
 つちやま、
-
+&lt;long pause>
 ひがしかこがわ、
-
+&lt;long pause>
 かこがわ、
-
+&lt;long pause>
 ほうでん、
-
+&lt;long pause>
 そね、
-
+&lt;long pause>
 ひめじべっしょ、
-
+&lt;long pause>
 ごちゃく、
-
+&lt;long pause>
 ひがしひめじ、
-
+&lt;long pause>
 ひめじ、
-
+&lt;long pause>
 しんおおさか、
-
+&lt;long pause>
 しんこうべ、
-
+&lt;long pause>
 あいおい、
-
-おかやま、</pre></div><div class="b"><h3>C1　線路と信号機　<small>23 行</small><button>コピー</button></h3><pre>進路が違います。開通方向、
-
+&lt;long pause>
+おかやま、</pre></div></section>
+<section id="C1"><h3><b>C1</b>線路と信号機<small>23 行　保存する名前 声の番号-C1.wav</small></h3><table><tr><th>場面</th><td>「西明石、下り電車線、場内」のように、どの線路のどの信号機かを言う所。</td></tr><tr><th>雰囲気</th><td>指令が盤を見ながら聞いている。専門の言葉でも、特に強めない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>進路が違います。開通方向、
+&lt;long pause>
 場内、
-
+&lt;long pause>
 出発、
-
+&lt;long pause>
 いれかえ、
-
+&lt;long pause>
 へいそく、
-
+&lt;long pause>
 しゅっこ、
-
+&lt;long pause>
 かた、
-
+&lt;long pause>
 ばんせん、
-
+&lt;long pause>
 ごうせん、
-
+&lt;long pause>
 ごうてんてつき、
-
+&lt;long pause>
 せん、
-
+&lt;long pause>
 くだり、
-
+&lt;long pause>
 のぼり、
-
+&lt;long pause>
 くだりほんせん、
-
+&lt;long pause>
 のぼりほんせん、
-
+&lt;long pause>
 くだりそとがわせん、
-
+&lt;long pause>
 くだりうちがわせん、
-
+&lt;long pause>
 のぼりうちがわせん、
-
+&lt;long pause>
 のぼりそとがわせん、
-
+&lt;long pause>
 くだりでんしゃせん、
-
+&lt;long pause>
 のぼりでんしゃせん、
-
+&lt;long pause>
 くだりれっしゃせん、
-
-のぼりれっしゃせん、</pre></div><div class="b"><h3>C2　線路と信号機　<small>23 行</small><button>コピー</button></h3><pre>ひきあげせん、
-
+&lt;long pause>
+のぼりれっしゃせん、</pre></div></section>
+<section id="C2"><h3><b>C2</b>線路と信号機<small>23 行　保存する名前 声の番号-C2.wav</small></h3><table><tr><th>場面</th><td>「西明石、下り電車線、場内」のように、どの線路のどの信号機かを言う所。</td></tr><tr><th>雰囲気</th><td>指令が盤を見ながら聞いている。専門の言葉でも、特に強めない。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>ひきあげせん、
+&lt;long pause>
 ひがしひきあげせん、
-
+&lt;long pause>
 にしひきあげせん、
-
+&lt;long pause>
 くだりひきあげせん、
-
+&lt;long pause>
 おりかえしせん、
-
+&lt;long pause>
 いまづれんらくせん、
-
+&lt;long pause>
 つうかせん、
-
+&lt;long pause>
 ジェイアール、とうざいせん、
-
+&lt;long pause>
 ジェイアール、たからづかせん、
-
+&lt;long pause>
 かこがわせん、
-
+&lt;long pause>
 みやはらそう、
-
+&lt;long pause>
 あかしししょ、
-
+&lt;long pause>
 おかやまししょ、
-
+&lt;long pause>
 しゃこ、
-
+&lt;long pause>
 りゅうちせん、
-
+&lt;long pause>
 ししょ、いりぐち、
-
+&lt;long pause>
 ししょ、でぐち、
-
+&lt;long pause>
 くだりたいひせん、
-
+&lt;long pause>
 のぼりたいひせん、
-
+&lt;long pause>
 くだりかもつせん、
-
+&lt;long pause>
 かもつせん、
-
+&lt;long pause>
 なかせん、
-
-ひきあげ、</pre></div><div class="b"><h3>D1　番号　<small>25 行</small><button>コピー</button></h3><pre>いち、
-
+&lt;long pause>
+ひきあげ、</pre></div></section>
+<section id="D1"><h3><b>D1</b>番号<small>25 行　保存する名前 声の番号-D1.wav</small></h3><table><tr><th>場面</th><td>呼びかけの最初の列車番号。「さんぜん・よんひゃく・よんじゅうさん・エム」とつないで 3443M になる。</td></tr><tr><th>雰囲気</th><td>受話器を取って最初に出る声。どの数も同じ高さ・同じ大きさにする。1 つだけ強いと、つないだ時に目立つ。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>いち、
+&lt;long pause>
 に、
-
+&lt;long pause>
 さん、
-
+&lt;long pause>
 よん、
-
+&lt;long pause>
 ご、
-
+&lt;long pause>
 ろく、
-
+&lt;long pause>
 なな、
-
+&lt;long pause>
 はち、
-
+&lt;long pause>
 きゅう、
-
+&lt;long pause>
 じゅう、
-
+&lt;long pause>
 じゅういち、
-
+&lt;long pause>
 じゅうに、
-
+&lt;long pause>
 じゅうさん、
-
+&lt;long pause>
 じゅうよん、
-
+&lt;long pause>
 じゅうご、
-
+&lt;long pause>
 じゅうろく、
-
+&lt;long pause>
 じゅうなな、
-
+&lt;long pause>
 じゅうはち、
-
+&lt;long pause>
 じゅうきゅう、
-
+&lt;long pause>
 にじゅう、
-
+&lt;long pause>
 にじゅういち、
-
+&lt;long pause>
 にじゅうに、
-
+&lt;long pause>
 にじゅうさん、
-
+&lt;long pause>
 にじゅうよん、
-
-にじゅうご、</pre></div><div class="b"><h3>D2　番号　<small>25 行</small><button>コピー</button></h3><pre>にじゅうろく、
-
+&lt;long pause>
+にじゅうご、</pre></div></section>
+<section id="D2"><h3><b>D2</b>番号<small>25 行　保存する名前 声の番号-D2.wav</small></h3><table><tr><th>場面</th><td>呼びかけの最初の列車番号。「さんぜん・よんひゃく・よんじゅうさん・エム」とつないで 3443M になる。</td></tr><tr><th>雰囲気</th><td>受話器を取って最初に出る声。どの数も同じ高さ・同じ大きさにする。1 つだけ強いと、つないだ時に目立つ。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>にじゅうろく、
+&lt;long pause>
 にじゅうなな、
-
+&lt;long pause>
 にじゅうはち、
-
+&lt;long pause>
 にじゅうきゅう、
-
+&lt;long pause>
 さんじゅう、
-
+&lt;long pause>
 さんじゅういち、
-
+&lt;long pause>
 さんじゅうに、
-
+&lt;long pause>
 さんじゅうさん、
-
+&lt;long pause>
 さんじゅうよん、
-
+&lt;long pause>
 さんじゅうご、
-
+&lt;long pause>
 さんじゅうろく、
-
+&lt;long pause>
 さんじゅうなな、
-
+&lt;long pause>
 さんじゅうはち、
-
+&lt;long pause>
 さんじゅうきゅう、
-
+&lt;long pause>
 よんじゅう、
-
+&lt;long pause>
 よんじゅういち、
-
+&lt;long pause>
 よんじゅうに、
-
+&lt;long pause>
 よんじゅうさん、
-
+&lt;long pause>
 よんじゅうよん、
-
+&lt;long pause>
 よんじゅうご、
-
+&lt;long pause>
 よんじゅうろく、
-
+&lt;long pause>
 よんじゅうなな、
-
+&lt;long pause>
 よんじゅうはち、
-
+&lt;long pause>
 よんじゅうきゅう、
-
-ごじゅう、</pre></div><div class="b"><h3>D3　番号　<small>25 行</small><button>コピー</button></h3><pre>ごじゅういち、
-
+&lt;long pause>
+ごじゅう、</pre></div></section>
+<section id="D3"><h3><b>D3</b>番号<small>25 行　保存する名前 声の番号-D3.wav</small></h3><table><tr><th>場面</th><td>呼びかけの最初の列車番号。「さんぜん・よんひゃく・よんじゅうさん・エム」とつないで 3443M になる。</td></tr><tr><th>雰囲気</th><td>受話器を取って最初に出る声。どの数も同じ高さ・同じ大きさにする。1 つだけ強いと、つないだ時に目立つ。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>ごじゅういち、
+&lt;long pause>
 ごじゅうに、
-
+&lt;long pause>
 ごじゅうさん、
-
+&lt;long pause>
 ごじゅうよん、
-
+&lt;long pause>
 ごじゅうご、
-
+&lt;long pause>
 ごじゅうろく、
-
+&lt;long pause>
 ごじゅうなな、
-
+&lt;long pause>
 ごじゅうはち、
-
+&lt;long pause>
 ごじゅうきゅう、
-
+&lt;long pause>
 ろくじゅう、
-
+&lt;long pause>
 ろくじゅういち、
-
+&lt;long pause>
 ろくじゅうに、
-
+&lt;long pause>
 ろくじゅうさん、
-
+&lt;long pause>
 ろくじゅうよん、
-
+&lt;long pause>
 ろくじゅうご、
-
+&lt;long pause>
 ろくじゅうろく、
-
+&lt;long pause>
 ろくじゅうなな、
-
+&lt;long pause>
 ろくじゅうはち、
-
+&lt;long pause>
 ろくじゅうきゅう、
-
+&lt;long pause>
 ななじゅう、
-
+&lt;long pause>
 ななじゅういち、
-
+&lt;long pause>
 ななじゅうに、
-
+&lt;long pause>
 ななじゅうさん、
-
+&lt;long pause>
 ななじゅうよん、
-
-ななじゅうご、</pre></div><div class="b"><h3>D4　番号　<small>25 行</small><button>コピー</button></h3><pre>ななじゅうろく、
-
+&lt;long pause>
+ななじゅうご、</pre></div></section>
+<section id="D4"><h3><b>D4</b>番号<small>25 行　保存する名前 声の番号-D4.wav</small></h3><table><tr><th>場面</th><td>呼びかけの最初の列車番号。「さんぜん・よんひゃく・よんじゅうさん・エム」とつないで 3443M になる。</td></tr><tr><th>雰囲気</th><td>受話器を取って最初に出る声。どの数も同じ高さ・同じ大きさにする。1 つだけ強いと、つないだ時に目立つ。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>ななじゅうろく、
+&lt;long pause>
 ななじゅうなな、
-
+&lt;long pause>
 ななじゅうはち、
-
+&lt;long pause>
 ななじゅうきゅう、
-
+&lt;long pause>
 はちじゅう、
-
+&lt;long pause>
 はちじゅういち、
-
+&lt;long pause>
 はちじゅうに、
-
+&lt;long pause>
 はちじゅうさん、
-
+&lt;long pause>
 はちじゅうよん、
-
+&lt;long pause>
 はちじゅうご、
-
+&lt;long pause>
 はちじゅうろく、
-
+&lt;long pause>
 はちじゅうなな、
-
+&lt;long pause>
 はちじゅうはち、
-
+&lt;long pause>
 はちじゅうきゅう、
-
+&lt;long pause>
 きゅうじゅう、
-
+&lt;long pause>
 きゅうじゅういち、
-
+&lt;long pause>
 きゅうじゅうに、
-
+&lt;long pause>
 きゅうじゅうさん、
-
+&lt;long pause>
 きゅうじゅうよん、
-
+&lt;long pause>
 きゅうじゅうご、
-
+&lt;long pause>
 きゅうじゅうろく、
-
+&lt;long pause>
 きゅうじゅうなな、
-
+&lt;long pause>
 きゅうじゅうはち、
-
+&lt;long pause>
 きゅうじゅうきゅう、
-
-ひゃく、</pre></div><div class="b"><h3>D5　番号　<small>23 行</small><button>コピー</button></h3><pre>にひゃく、
-
+&lt;long pause>
+ひゃく、</pre></div></section>
+<section id="D5"><h3><b>D5</b>番号<small>23 行　保存する名前 声の番号-D5.wav</small></h3><table><tr><th>場面</th><td>呼びかけの最初の列車番号。「さんぜん・よんひゃく・よんじゅうさん・エム」とつないで 3443M になる。</td></tr><tr><th>雰囲気</th><td>受話器を取って最初に出る声。どの数も同じ高さ・同じ大きさにする。1 つだけ強いと、つないだ時に目立つ。</td></tr></table><div class="cp"><h4>話し方(Style に貼る)<button>コピー</button></h4><pre>calm, businesslike, flat intonation, each phrase unfinished and continuing</pre><p>落ち着いた、事務的な、平らな調子。どの言葉も言い切らず、続きがある</p></div><div class="cp"><h4>読む文(本文に貼る)<button>コピー</button></h4><pre>にひゃく、
+&lt;long pause>
 さんびゃく、
-
+&lt;long pause>
 よんひゃく、
-
+&lt;long pause>
 ごひゃく、
-
+&lt;long pause>
 ろっぴゃく、
-
+&lt;long pause>
 ななひゃく、
-
+&lt;long pause>
 はっぴゃく、
-
+&lt;long pause>
 きゅうひゃく、
-
+&lt;long pause>
 せん、
-
+&lt;long pause>
 にせん、
-
+&lt;long pause>
 さんぜん、
-
+&lt;long pause>
 よんせん、
-
+&lt;long pause>
 ごせん、
-
+&lt;long pause>
 ろくせん、
-
+&lt;long pause>
 ななせん、
-
+&lt;long pause>
 はっせん、
-
+&lt;long pause>
 きゅうせん、
-
+&lt;long pause>
 エー、
-
+&lt;long pause>
 ビー、
-
+&lt;long pause>
 シー、
-
+&lt;long pause>
 ディー、
-
+&lt;long pause>
 エム、
-
-ティー、</pre></div>
+&lt;long pause>
+ティー、</pre></div></section>
+<h2>決まった声が合わない時</h2><p>声を文で作る欄(Voice design)に貼る。</p><section><div class="cp"><h4>声 1<button>コピー</button></h4><pre>A composed Japanese train driver in his late forties with a low, dry, even voice. He speaks standard Japanese in the plain, clipped manner of a work radio call.</pre><p>40 代後半の落ち着いた日本人の電車運転士。低く乾いた、むらのない声。標準語で、業務無線らしく飾らず短く話す。</p></div></section><section><div class="cp"><h4>声 2<button>コピー</button></h4><pre>A conscientious Japanese train driver in his late twenties with a clear, mid-pitched voice. He speaks standard Japanese and articulates every word carefully, as trained for radio calls.</pre><p>20 代後半のまじめな日本人の電車運転士。澄んだ中くらいの高さの声。標準語で、教わったとおり一語ずつはっきり話す。</p></div></section><section><div class="cp"><h4>声 3<button>コピー</button></h4><pre>A steady Japanese train driver in her mid thirties with a firm, medium-low voice. She speaks standard Japanese in a plain work-radio manner, not like a station announcer.</pre><p>30 代半ばの落ち着いた日本人の電車運転士。芯のある、やや低めの声。標準語で、駅の放送ではなく業務無線らしく話す。</p></div></section>
 <script>document.querySelectorAll('button').forEach(function(b){b.onclick=function(){var p=b.parentNode.nextSibling,done=function(){b.textContent='コピーした';},old=function(){getSelection().selectAllChildren(p);if(document.execCommand('copy'))done();};navigator.clipboard?navigator.clipboard.writeText(p.textContent).then(done,old):old();};});</script></html>
