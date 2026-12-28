@@ -13,38 +13,12 @@ const boardShot = (cam, root, floor, px, o = {}) => (q) => shoot(root(), V(cam, 
 const kaya = () => add(G(), slab(10.1, 11, 1.5, .05, .045, woodMat('kaya')));
 
 // ------------------------------------------------------------------ 将棋の駒
-const KOMA = { 1: '歩兵', 2: '香車', 3: '桂馬', 4: '銀将', 5: '金将', 6: '角行', 7: '飛車', 8: '王将', 9: 'と', 10: '成香', 11: '成桂', 12: '成銀', 13: '竜馬', 14: '竜王', 15: '玉将' };
-const BASE = { 9: 1, 10: 2, 11: 3, 12: 4, 13: 6, 14: 7, 15: 8 };
-const SIZE = { 1: [.7, .83], 2: [.72, .86], 3: [.76, .87], 4: [.81, .91], 5: [.81, .91], 6: [.85, .95], 7: [.85, .95], 8: [.88, .985] };
-async function komaInk(k, w, h) {
-  await document.fonts.load('200px "Koma"', '歩');
-  const S = 640, mk = (blur) => {
-    const c = document.createElement('canvas'); c.width = S; c.height = Math.round(S * h / w); const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); if (blur) x.filter = `blur(${blur}px)`;
-    const t = KOMA[k], H = c.height; x.fillStyle = x.strokeStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = S * .017; x.lineJoin = 'round';
-    const put = (ch, cy, sz, sx = 1) => { x.save(); x.translate(S / 2, H * cy); x.scale(sx, 1); x.font = `${sz}px "Koma"`; const m = x.measureText(ch), oy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; x.fillText(ch, 0, oy); x.strokeText(ch, 0, oy); x.restore(); };
-    if (t.length === 1) put(t, .56, H * .66); else { put(t[0], .355, H * .405, 1.1); put(t[1], .745, H * .405, 1.16); }
-    return x.getImageData(0, 0, c.width, H);
-  };
-  const a = mk(0), b = mk(3); for (let i = 0; i < a.data.length; i += 4) a.data[i + 1] = b.data[i];
-  const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; c.getContext('2d').putImageData(a, 0, 0);
-  const tex = new THREE.CanvasTexture(c); tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8; return tex;
-}
-// 五角形で、下が厚く上が薄い(本物の駒と同じ)。ふちは細く面取り
-function komaGeo(w, h) {
-  const t0 = .27, t1 = .15, sy = h * .35, out = [[-w / 2, -h / 2], [w / 2, -h / 2], [w * .385, sy], [0, h / 2], [-w * .385, sy]];
-  const cx = 0, cy = -h * .03, inset = (d) => out.map(([x, y]) => { const L = Math.hypot(x - cx, y - cy); const k = 1 - d * 1.25 / L; return [cx + (x - cx) * k, cy + (y - cy) * k]; });
-  const tz = (y) => t0 + (t1 - t0) * ((y + h / 2) / h);
-  const rings = [[0, out.map((p) => [...p, 0])], [1, inset(.012).map(([x, y]) => [x, y, tz(y) - .035])], [2, inset(.022).map(([x, y]) => [x, y, tz(y) - .01])], [3, inset(.046).map(([x, y]) => [x, y, tz(y)])]].map((r) => r[1]);
-  const v = [], tri = (a, b, c) => v.push(...a, ...b, ...c);
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { const j = (i + 1) % 5, a = rings[r][i], b = rings[r][j], c = rings[r + 1][j], d = rings[r + 1][i]; tri(a, b, c); tri(a, c, d); }
-  const top = rings[3]; for (let i = 1; i < 4; i++) tri(top[0], top[i], top[i + 1]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
-}
+// 形・木地・字は、対局の画面の立体の駒(web/pc-firebase/js/boards/t3-shogi.mjs)と同じ物を使う(2026-12-28。画面の駒と、持ち駒・ルールの駒の一覧の絵をそろえる)
 const koma = (k, op) => async (q) => {
-  const [w, h] = SIZE[BASE[k] || k], red = k >= 9 && k <= 14;
-  const mat = woodMat('koma', { seed: k * 1.7 + (op ? 9 : 0), ink: { tex: await komaInk(k, w, h), w, h, color: red ? '#94200f' : '#0f0906', depth: .45 } });
-  const m = new THREE.Mesh(komaGeo(w, h), mat); if (op) m.rotation.z = Math.PI;
-  return shoot(add(G(), m), sprV(CAMS.kaya, SPR.koma), SPX, { samples: q.spr, span: 1.4, map: 1024, soft: .2, shadow: .5 });
+  const T = await import('/pc-firebase/js/boards/table3d.mjs'), S3 = await import('/pc-firebase/js/boards/t3-shogi.mjs');
+  const kind = k >= 9 && k <= 14 ? { 9: 1, 10: 2, 11: 3, 12: 4, 13: 6, 14: 7 }[k] : k, m = S3.koma(kind), pose = S3.rest(k === 15 ? 8 : k, 0, 0, 0, op); await T.loaded();
+  m.material.envMapIntensity = .75; m.position.copy(pose.p); m.quaternion.copy(pose.q); const up = add(G(), m); up.rotation.x = Math.PI / 2; // 画面は y が上、この道具は z が上
+  return shoot(add(G(), up), sprV(CAMS.kaya, SPR.koma), SPX, { samples: q.spr, span: 1.4, map: 1024, soft: .2, shadow: .5 });
 };
 // 駒台(脚つきの小さな台を、盤と同じ向きから)
 const komadai = (q) => { const g = add(G(), slab(2.34, 5.3, .22, .06, .035, woodMat('kaya', { A: '#d2ab72', B: '#a3774a', seed: 4 }))); return shoot(g, { phi: 64, d: 45, l: -1.5, r: 1.6, b: -2.95, t: 2.6 }, 150, { samples: q.board, floor: -.5, span: 4, map: 2048, soft: .3, shadow: .34, fade: .3 }); };

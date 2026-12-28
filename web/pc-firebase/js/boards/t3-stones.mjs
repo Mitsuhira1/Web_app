@@ -58,7 +58,7 @@ function reversi(b, A) {
 // ============================================================ 碁・五目ならべ
 const CZ = 1.075; let stG = null, stM = null, dead = null; const SHH = .365;
 const goDef = (N, five) => {
-  const W = N - 1 + (N > 15 ? 1.5 : 1.7), D = (N - 1) * CZ + (N > 15 ? 1.55 : 1.75), F = -Math.max(1.6, W * .13), R = W * .155, bx = W / 2 + R * 1.18, bz = D / 2 - R * 1.1, lz = bz - R * 2.15;
+  const W = N - 1 + (N > 15 ? 1.5 : 1.7), D = (N - 1) * CZ + (N > 15 ? 1.55 : 1.75), F = -Math.max(1.6, W * .13), R = W * .122, bx = W / 2 + R * 1.1, bz = D / 2 - R * 1.1, lz = bz - R * 2.15;
   return {
     name: (five ? 'gomoku' : 'go') + N, N, W, D, F, R, bx, bz, lz, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368', light: { at: [-W * .55, W * 1.1, -W * .47], key: 2.3, color: '#fff4e0', fill: .5, sky: '#fff9ee', ground: '#a08c60', env: .42, span: W * .98, soft: 2.6 },
     need() { T.tex('tatami'); T.tex('tatami-n', { color: false }); T.tex('kaya'); T.tex('rosewood'); T.tex('cloth'); },
@@ -71,16 +71,16 @@ const goDef = (N, five) => {
       stG = P.stoneGeo(.485, SHH); stM = P.stoneMats(); dead = stM.map((m) => { const c = m.clone(); c.transparent = true; c.opacity = .42; return c; }); sc.lids = {};
       // 碁笥: 右の手前 = 自分、左の奥 = 相手。中の石は動かないので、まとめて描く
       sc.bw = [];
-      for (const mine of [1, 0]) { const q = mine ? 1 : -1, g = P.bowl(R); g.position.set(q * bx, F, q * bz); sc.add(g); sc.bw[mine] = { g }; const n = 74, im = new THREE.InstancedMesh(stG, stM[0], n), o = new THREE.Object3D(), rr = R * .74; let k = 0; for (let l = 0; l < 3; l++) for (let i = 0; i < [36, 26, 12][l]; i++) { const a = i * 2.39996 + l, r = Math.sqrt((i + .5) / [36, 26, 12][l]) * (rr - .4 - l * .12); o.position.set(Math.cos(a) * r, R * .66 + l * .3 + (1 - r / rr) * R * .14, Math.sin(a) * r); o.rotation.set((T.rnd(k) - .5) * .8, 0, (T.rnd(k + 9) - .5) * .8); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); } im.castShadow = im.receiveShadow = true; g.add(im); sc[mine ? 'myBowl' : 'opBowl'] = im;
-        if (!five) { const l = P.lidOf(R); l.position.set(q * (bx + R * .1), F, q * lz); sc.add(l); sc.bw[mine].l = l; } }
+      for (const mine of [1, 0]) { const q = mine ? 1 : -1, g = P.bowl(R); g.position.set(q * bx, F, q * bz); sc.add(g); sc.bw[mine] = { g }; const n = 74, im = new THREE.InstancedMesh(stG, stM[0], n), o = new THREE.Object3D(), rr = R * .74, k1 = Math.min(1, R / 1.5); o.scale.setScalar(k1); /* 9 路は石が大きいので、碁笥の中の石を少し小さく */ let k = 0; for (let l = 0; l < 3; l++) for (let i = 0; i < [36, 26, 12][l]; i++) { const a = i * 2.39996 + l, r = Math.sqrt((i + .5) / [36, 26, 12][l]) * (rr - .4 * k1 - l * .12 * k1); o.position.set(Math.cos(a) * r, R * .66 + l * .3 * k1 + (1 - r / rr) * R * .14, Math.sin(a) * r); o.rotation.set((T.rnd(k) - .5) * .8, 0, (T.rnd(k + 9) - .5) * .8); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); } im.castShadow = im.receiveShadow = true; g.add(im); sc[mine ? 'myBowl' : 'opBowl'] = im;
+        if (!five) { const l = P.lidOf(R); l.position.set(q * bx, F, q * lz); sc.add(l); sc.bw[mine].l = l; } }
     },
-    view({ port }) { const w = W / 2, d = D / 2, p = [[-w, 0, -d], [w, 0, -d], [-w, 0, d], [w, 0, d], [-w, F * .55, d], [w, F * .55, d]]; if (port) return { pitch: 1.2, fov: 20, pts: [...p, [0, 0, -d - R * .7], [0, F, d + R * .7]], pad: [0, .008, 0, .008] }; return { pitch: 1.13, fov: 18, pts: p, pad: [.0, .0, .012, .0] }; },
+    view({ port }) { const w = W / 2, d = D / 2, p = [[-w, 0, -d], [w, 0, -d], [-w, 0, d], [w, 0, d], [-w, F * .55, d], [w, F * .55, d]]; if (port) return { pitch: 1.2, fov: 20, pts: [...p, [0, 0, -d - R * .7], [0, F, d + R * .7]], pad: [0, .008, 0, .008] }; return { pitch: 1.13, fov: 18, pts: document.querySelector('.play-screen.mp-h') ? p : [...p, ...[bz, lz].flatMap((z) => [[bx + R * 1.02, F, z], [-bx - R * 1.02, F, -z]])], pad: [.0, .0, .012, .0] }; },
     cell(ray, t, on, cx, cy) { const p = on(cx, cy, .08); if (!p) return null; const c = Math.round(p.x + (N - 1) / 2), r = Math.round(p.z / CZ + (N - 1) / 2); return c < 0 || c >= N || r < 0 || r >= N ? null : 'i' + (t.flip ? N * N - 1 - (r * N + c) : r * N + c); },
     hover(k, t) { const [x, z] = t.xz(+k.slice(1)), g = P.ghost(stG, stM[t.turn], 'go' + t.turn); g.position.set(x, SHH / 2, z); return g; },
   };
 };
 /** 碁笥とふたの場所。横持ちのスマホは、左上の相手の名札・右下の自分の名札とボタンをよけて、相手を下げ、自分を上げる */
-function goPlaces(t, def) { const land = !t.port && !!document.querySelector('.play-screen.mp-h'), { R, D, bx, bz, lz } = def, z = land ? [[R * .35, D / 2 - R * .75], [-R * 1.05, -D / 2 - R * .15 + R * .3]] : [[-bz, -lz], [bz, lz]]; t.at = [0, 1].map((m) => ({ x: (m ? 1 : -1) * bx, z: z[m][0], lx: (m ? 1 : -1) * (bx + R * .1), lz: z[m][1] })); [0, 1].forEach((m) => { const o = t.bw[m], a = t.at[m]; o.g.position.set(a.x, def.F, a.z); if (o.l) o.l.position.set(a.lx, def.F, a.lz); }); }
+function goPlaces(t, def) { const out = t.port ? 1.55 : 1 /* 縦長の画面は横に置く所が無いので、端で切れて見えないように画面の外に置く(石はそこから飛んで来る) */, land = !t.port && !!document.querySelector('.play-screen.mp-h'), { R, D, bx, bz, lz } = def, z = land ? [[R * .35, D / 2 - R * .75], [-R * 1.05, -D / 2 - R * .15 + R * .3]] : [[-bz, -lz], [bz, lz]]; t.at = [0, 1].map((m) => ({ x: (m ? 1 : -1) * bx * out, z: z[m][0], lx: (m ? 1 : -1) * bx * out, lz: z[m][1] })); [0, 1].forEach((m) => { const o = t.bw[m], a = t.at[m]; o.g.position.set(a.x, def.F, a.z); if (o.l) o.l.position.set(a.lx, def.F, a.lz); }); }
 const goDefs = {}; const goOf = (N, five) => goDefs[N + (five ? 'f' : '')] || (goDefs[N + (five ? 'f' : '')] = goDef(N, five));
 function go(b, A) {
   const five = b.kind === 'gomoku', N = five ? 15 : b.n, cells = five ? b.cells : b.board, def = goOf(N, five), t = T.show(def, A); if (!t) return false; pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C', five ? undefined : b.captures);

@@ -295,7 +295,9 @@ function disposeTable(t) {
   t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose(); if (cur === t) cur = null;
 }
 /** 素材の読み込みを待つ。def.need() が素材を頼む */
-export async function ready(def) { if (!boot()) return false; if (def.need) def.need(); while (waits.length) await Promise.all(waits.splice(0)); return !broken; }
+export async function ready(def) { if (!boot()) return false; if (def.need) def.need(); await loaded(); return !broken; }
+/** 頼んだ絵・形がすべて読めるまで待つ(tools/build_board_art.cjs も使う) */
+export const loaded = async () => { while (waits.length) await Promise.all(waits.splice(0)); };
 export const current = () => cur;
 
 // ------------------------------------------------------------ マウス・指
