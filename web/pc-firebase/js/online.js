@@ -627,10 +627,12 @@ async function ensureNetOnce() {
 }
 const cpuLvForRoom = () => lvIndex(S.set.cpuLv);
 
-// 起動時に Firebase 匿名ログインを開始しておく(app.js 読込完了後に実行)
-const startNetInit = () => { ensureNet().catch(() => {}); };
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startNetInit, { once: true });
-else setTimeout(startNetInit, 0);
+// Firebase 匿名ログインを先に済ませておく。画面が出て落ち着いてから(前は開いた瞬間に始め、最初の表示と取り合っていた)。
+// それより早く「みんなで遊ぶ」を開いた時は、その時に始める(syncPublicRoomsWatch)。続けて失敗しても繰り返さないよう 1 回だけ
+let netKicked = false;
+const startNetInit = () => { if (netKicked) return; netKicked = true; ensureNet().catch(() => {}); };
+if (document.readyState === 'complete') whenIdle(startNetInit, 1500);
+else window.addEventListener('load', () => whenIdle(startNetInit, 1500), { once: true });
 
 // ---------------------------------------------------------------- ホスト移譲・引き継ぎ・キック・フラグ操作
 // 切断中(リロード・スマホで画面を離れた等)の人は、この時間だけ席を残して戻るのを待つ
@@ -1163,6 +1165,7 @@ function publicRoomsListHtml() {
 }
 
 function syncPublicRoomsWatch() {
+  if (S.screen === 'room' && !netReady) startNetInit();
   const shouldWatch = !!(netReady && netApi && typeof netApi.watchPublicRooms === 'function' && S.screen === 'room' && !fbState.roomId);
   if (shouldWatch && !publicRoomsUnsub) {
     fbState.publicRoomsLoading = true;

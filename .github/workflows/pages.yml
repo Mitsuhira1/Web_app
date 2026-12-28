@@ -23,6 +23,9 @@ jobs:
       - uses: actions/configure-pages@v5
       # アプリ名「あそび箱N」の N をゲームの数に合わせてから公開する(index.html の title・manifest。ずれて 49 が残っていた)
       - run: node tools/sync_app_name.cjs
+      # あそび箱の中身の一覧(変わったファイルだけを取り直すため)。名前を直した後に作る。失敗しても公開は続ける(一覧が無ければ毎回ネットに確かめるだけ)
+      - run: node tools/build_hashes.cjs
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

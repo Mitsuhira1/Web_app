@@ -1,6 +1,15 @@
-// PC 版(Web): ネットにつながる時はいつもネットから新しいファイルを取り、切れている時だけ保存したものを使う(tools/sync_pc.py が作る)
-const CACHE = "asobipcfb-20261223-yacht-1";
+// PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
+// 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
+const CACHE = "asobipcfb-20261228-light-1";
 const FILES = [
+"./css/fonts-split.css",
+"./fonts/ZenMaruGothic-Black-Core.woff2",
+"./fonts/ZenMaruGothic-Bold-Extra-Core.woff2",
+"./fonts/ZenMaruGothic-Medium-Extra-Core.woff2",
+"./fonts/KaiseiTokumin-ExtraBold-Core.woff2",
+"./fonts/ShipporiMinchoB1-ExtraBold-Core.woff2",
+"./fonts/DelaGothicOne-Core.woff2",
+"./fonts/ZenAntique-Core.woff2",
 "./js/boot.js",
 "./js/nine-core-loader.mjs",
 "./js/diag.js",
@@ -221,6 +230,7 @@ const FILES = [
 "./icons/maskable-512.png",
 "./index.html",
 "./js/app.js",
+"./js/catalog.js",
 "./js/art.js",
 "./js/mob-play.js",
 "./js/mahjong-yaku.js",
@@ -375,8 +385,34 @@ const FILES = [
 "./pwa.js",
 "./worker.js"
 ];
+const HASH = "x-asobi-hash"; // 保存した物に付ける、中身の印
+const root = new URL("./", self.location.href).href;
+const keyOf = (url) => { const k = decodeURIComponent(url.slice(root.length)); return k === "" ? "index.html" : k; };
+let mapP = null; // 中身の一覧。ページを開く(読み込み直す)たびに読み直す
+const loadMap = async () => { try { const r = await fetch("./hashes.json", { cache: "no-cache" }); return r.ok ? (await r.json()).files || null : null; } catch (e) { return null; } };
+// 取った物を保存する。印は一覧から写さず、届いた中身から計算する(公開の途中で古い中身が届いても、次に開いた時に取り直せる)
+async function save(cache, req, res) {
+  const buf = await res.arrayBuffer(), d = await crypto.subtle.digest("SHA-256", buf);
+  const h = new Headers(res.headers); h.delete("content-encoding"); h.delete("content-length");
+  h.set(HASH, [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 20));
+  await cache.put(req, new Response(buf, { status: 200, headers: h }));
+}
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const map = await loadMap(), cache = await caches.open(CACHE);
+    const olds = await Promise.all((await caches.keys()).filter((k) => k.startsWith("asobipcfb-")).map((k) => caches.open(k)));
+    const list = FILES.map((u) => new URL(u, root).href);
+    // 前の版で保存した中に同じ中身の物があれば写し、変わった物だけを取る。一度に頼むのは 6 つまで(遊んでいる間の通信をふさがない)
+    const one = async (url) => {
+      const want = map && map[keyOf(url)];
+      if (want) for (const c of olds) { const hit = await c.match(url); if (hit && hit.headers.get(HASH) === want) return cache.put(url, hit); }
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status + " " + url);
+      return save(cache, url, res);
+    };
+    await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await one(list.shift()); }));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("asobipcfb-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -385,10 +421,23 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
-  e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => {
-    if (res.ok && !url.search) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-    // サーバーが一時的に 404・5xx を返した時も、保存してある同じ版のファイルがあればそれで起動する(QA BOOT-01)
-    if (res.status === 404 || res.status >= 500) return caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || res);
-    return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error()))));
+  if (req.mode === "navigate") mapP = loadMap();
+  const plain = !url.search && !req.headers.has("range") && req.url.startsWith(root);
+  const map = plain && req.mode !== "navigate" ? (mapP = mapP || loadMap()) : null;
+  e.respondWith((async () => {
+    const want = map && ((await map) || {})[keyOf(req.url)];
+    if (want) {
+      const hit = await caches.open(CACHE).then((c) => c.match(req.url));
+      if (hit && hit.headers.get(HASH) === want) return hit;
+    }
+    try {
+      const res = await fetch(req, { cache: "no-cache" });
+      if (res.status === 200 && !url.search) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => save(c, req.url, copy)).catch(() => {})); }
+      // サーバーが一時的に 404・5xx を返した時も、保存してある同じ版のファイルがあればそれで起動する(QA BOOT-01)
+      if (res.status === 404 || res.status >= 500) return (await caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true }))) || res;
+      return res;
+    } catch (err) {
+      return (await caches.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? caches.match("./index.html") : Response.error());
+    }
+  })());
 });

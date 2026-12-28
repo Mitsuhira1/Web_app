@@ -86,22 +86,24 @@ const FSND = (() => {
 
 /* ---------------------------------------------------------------- 光と粒(舞台に重ねたキャンバス) */
 const FFX = (() => {
-  let cv, cx, dpr=1, items=[], host=null, drew=false;
+  let cv, cx, dpr=1, items=[], host=null, drew=false, frame=0;
+  /* 描く物がある間だけ回す(前はメニューやほかのゲームの間も、毎フレーム回っていた) */
+  const kick=()=>{ if(!frame) frame=requestAnimationFrame(loop); };
   function attach(canvas) { cv=canvas; cx=cv.getContext('2d'); host=cv.parentElement; items=[]; resize(); }
   function resize() { if(!cv) return; const r=host.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1);
     cv.width=Math.max(1,Math.round(r.width*dpr)); cv.height=Math.max(1,Math.round(r.height*dpr)); }
-  function add(o) { if(!cv||!cv.isConnected||S.set.reduce&&!o.keep) return; o.t0=performance.now()+(o.delay||0); items.push(o); }
+  function add(o) { if(!cv||!cv.isConnected||S.set.reduce&&!o.keep) return; o.t0=performance.now()+(o.delay||0); items.push(o); kick(); }
   function clear() { items=[]; }
   function loop(now) {
+    frame=0;
     if (cv && cv.isConnected) {
       /* 何も描いていない時は消し直さない(毎フレーム画面いっぱいの絵を送り直さない。スマホで重かった) */
       if (items.length||drew) { cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,cv.width,cv.height); }
       drew=items.length>0;
       items=items.filter(o=>{ const t=(now-o.t0)/o.dur; if(t<0) return true; if(t>=1){ o.end&&o.end(); return false; } o.draw(cx,t,(now-o.t0)/1000); return true; });
-    } else if (items.length) { items.forEach(o=>o.end&&o.end()); items=[]; }
-    requestAnimationFrame(loop);
+    } else { drew=false; if (items.length) { items.forEach(o=>o.end&&o.end()); items=[]; } }
+    if (items.length||drew) kick();
   }
-  requestAnimationFrame(loop);
   function star(c,x,y,r,a,col) { c.save(); c.globalAlpha=Math.max(0,a); c.translate(x,y); c.fillStyle='#fff'; c.shadowColor=col; c.shadowBlur=r*2.2;
     c.strokeStyle=col; c.lineWidth=Math.max(1,r*.18); c.beginPath();
     for(let i=0;i<8;i++){ const rr=i%2?r*.28:r, an=i*Math.PI/4; c.lineTo(Math.cos(an)*rr,Math.sin(an)*rr); }

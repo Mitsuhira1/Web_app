@@ -30,10 +30,11 @@
   box-shadow:0 1px 0 #0e4d1b, 0 1px 2px #0009, inset 0 2px 3px #0006;
 }
 .mn-btn.bad i { background:radial-gradient(circle at 34% 28%,#fff 0 9%,#ffd34a 30%,#e09a00 70%,#a86a00); }
-.mn-board .mn-sweat { animation:mnSweat 1.8s ease-in infinite; }
-@keyframes mnSweat { 0% { transform:translateY(0); opacity:0; } 25% { opacity:1; } 100% { transform:translateY(14px); opacity:0; } }
-.mn-board .mn-man { animation:mnFidget 2.6s ease-in-out infinite; }
-@keyframes mnFidget { 50% { transform:translateY(3px); } }
+/* なめらかさは見た目で変わらない細かさの段(1 秒に約 20 回)にして、毎フレーム絵全体を描き直さない(2026-12-28 軽量化) */
+.mn-board .mn-sweat { animation:mnSweat 1.8s step-end infinite; }
+@keyframes mnSweat{0%{transform:translateY(0.005px);opacity:0.005}2.778%{transform:translateY(0.044px);opacity:0.044}5.556%{transform:translateY(0.118px);opacity:0.113}8.333%{transform:translateY(0.226px);opacity:0.205}11.111%{transform:translateY(0.364px);opacity:0.315}13.889%{transform:translateY(0.53px);opacity:0.443}16.667%{transform:translateY(0.722px);opacity:0.584}19.444%{transform:translateY(0.94px);opacity:0.74}22.222%{transform:translateY(1.18px);opacity:0.909}25%{transform:translateY(1.442px);opacity:0.999}27.778%{transform:translateY(1.725px);opacity:0.995}30.556%{transform:translateY(2.028px);opacity:0.985}33.333%{transform:translateY(2.349px);opacity:0.972}36.111%{transform:translateY(2.688px);opacity:0.956}38.889%{transform:translateY(3.044px);opacity:0.936}41.667%{transform:translateY(3.417px);opacity:0.913}44.444%{transform:translateY(3.805px);opacity:0.887}47.222%{transform:translateY(4.208px);opacity:0.859}50%{transform:translateY(4.626px);opacity:0.828}52.778%{transform:translateY(5.057px);opacity:0.795}55.556%{transform:translateY(5.503px);opacity:0.76}58.333%{transform:translateY(5.961px);opacity:0.723}61.111%{transform:translateY(6.433px);opacity:0.685}63.889%{transform:translateY(6.916px);opacity:0.644}66.667%{transform:translateY(7.413px);opacity:0.602}69.444%{transform:translateY(7.921px);opacity:0.557}72.222%{transform:translateY(8.441px);opacity:0.512}75%{transform:translateY(8.974px);opacity:0.465}77.778%{transform:translateY(9.517px);opacity:0.416}80.556%{transform:translateY(10.073px);opacity:0.365}83.333%{transform:translateY(10.64px);opacity:0.314}86.111%{transform:translateY(11.22px);opacity:0.26}88.889%{transform:translateY(11.812px);opacity:0.206}91.667%{transform:translateY(12.417px);opacity:0.149}94.444%{transform:translateY(13.036px);opacity:0.091}97.222%{transform:translateY(13.672px);opacity:0.031}100%{transform:translateY(13.672px);opacity:0.031}}
+.mn-board .mn-man { animation:mnFidget 2.6s step-end infinite; }
+@keyframes mnFidget{0%{transform:translateY(0.007px)}3.571%{transform:translateY(0.068px)}7.143%{transform:translateY(0.194px)}10.714%{transform:translateY(0.387px)}14.286%{transform:translateY(0.646px)}17.857%{transform:translateY(0.962px)}21.429%{transform:translateY(1.316px)}25%{transform:translateY(1.684px)}28.571%{transform:translateY(2.038px)}32.143%{transform:translateY(2.354px)}35.714%{transform:translateY(2.613px)}39.286%{transform:translateY(2.806px)}42.857%{transform:translateY(2.932px)}46.429%{transform:translateY(2.993px)}50%{transform:translateY(2.993px)}53.571%{transform:translateY(2.932px)}57.143%{transform:translateY(2.806px)}60.714%{transform:translateY(2.613px)}64.286%{transform:translateY(2.354px)}67.857%{transform:translateY(2.038px)}71.429%{transform:translateY(1.684px)}75%{transform:translateY(1.316px)}78.571%{transform:translateY(0.962px)}82.143%{transform:translateY(0.646px)}85.714%{transform:translateY(0.387px)}89.286%{transform:translateY(0.194px)}92.857%{transform:translateY(0.068px)}96.429%{transform:translateY(0.007px)}100%{transform:translateY(0.007px)}}
 .mn-board.fired .mn-man { visibility:hidden; }
 .reduce .mn-board .mn-man, .reduce .mn-board .mn-sweat { animation:none; }
 .mn-pop {
@@ -49,7 +50,7 @@
 }
 
 /* 表情の段階は見た目だけ。点火スイッチの場所を推測して変化させない。 */
-.mn-board[data-mood="restless"] .mn-man { animation:mnFidget 1.8s ease-in-out infinite; }
+.mn-board[data-mood="restless"] .mn-man { animation:mnFidget 1.8s step-end infinite; }
 .mn-board[data-mood="restless"] .mg-pupil { animation:mnGlance 2.4s ease-in-out infinite; }
 .mn-board[data-mood="scared"] .mn-man { animation:mnNervous 1.2s ease-in-out infinite; }
 .mn-board[data-mood="scared"] .mn-sweat { animation-duration:1.3s; }

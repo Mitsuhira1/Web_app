@@ -57,6 +57,17 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-28(JST)/ Claude Code / あそび箱 `web/pc-firebase/`: 軽量化(規則・見た目・操作は変えない)
+- ユーザーの指示「あそび箱が重いから軽量化して」。10Mbps・往復 80ms・CPU 1/4 の条件で、開いてメニューが出るまで 9.97 秒 → 1.52 秒。
+- **一番の原因**: `index.html` に CSP の meta があると Chromium は先読みをせず、60 個の `<script>` を 1 つずつ順番に読んでいた。`defer` を付けて同時に読む(実行は書いた順)。**`defer` を外さない。新しい `<script>` にも付ける**。`type="module"` は最後に置く(前と同じく、ほかが全部動いた後に動く)。
+- メニューの一覧は `js/catalog.js`(`node tools/build_catalog.mjs`。core の `catalogJson` を変えたら動かす。`--check` でずれを調べる)。core の読み込み(1.7MB)を待たない。core が読めたら比べて、違えば差し替える。
+- 画面側の core(`mainCore`)・Firebase・ルールの文(`rules-steps.js`)・飾りの書体は、画面が出て手が空いてから読む(`app.js` の `whenIdle`・`coreReady`)。`mainCore` を通信以外で使う時は、先に `await coreReady`。`index.html` に `rules-steps.js` を戻さない。
+- 書体: 画面で使う字だけの `fonts/*-Core.woff2`・`css/fonts-split.css`(`tools/build_split_fonts.py`)。無い漢字はもとの書体から読む。字の形・幅・行の高さは同じ。
+- アイコン 4 つ(人狼・クアルト・ペグ・坊主めくり)が 512〜823px で最大 554KB だった → ほかと同じ 320px(12〜27KB)。
+- 毎フレーム回っていた処理(`bunyo.js`・`falling-fx.js`)は、使う時だけ回す。人生すごろくの光・胸毛の体と汗は、約 11〜20 回/秒の細かい段で動かす(CPU 時間 約 1/4)。
+- オフライン用の保存(`sw.js`): 公開の時に `tools/build_hashes.cjs` が中身の一覧 `hashes.json` を作り(コミットしない)、開くたびに一覧だけを確かめて、変わったファイルだけを取る。保存の版を替えた時の取り直しは 19MB → 変わった分だけ。一覧が無い時は前と同じ動き。
+- 確かめたこと(Chromium): 主な画面と全ゲームを、乱数をそろえて前の版と画素で比べて同じ(動きが続くスライド・ぶにょぶにょ・パクリス・ルーレットは、前の版どうしでも違うので動作で確認。縮めたアイコンは細部だけ違う)。規則などの試験 20 本、オフライン、直した物がすぐ出るか、2 人の部屋(通信は代わりの部品)。**Edge・本物の Firebase・実際のスマホでは見ていない**。`check_firebase_ui.py`・`check_records_ui.py` は、直す前の版でも同じ行で止まる(今の画面と合っていない)。
+
 ### 2026-12-28(JST)/ Claude Code / 発電所シミュレータ: 運転員の声の台本に、声の指定・状況・雰囲気・手順を入れた。録音の切り分けの道具
 - ユーザーの指示「computer use で AI Studio を動かして音声生成したいので、声の指定とか、状況、雰囲気も台本に詳細に組み込んで」。台本は `web/power-sim/docs/voice/script.html`(同じ中身の表が `jobs.json`。どちらも `node web/power-sim/tools/export_voice_script.js` が作る)。1 枚のカード = 1 つの録音 = シナリオ 1 つ。「保存した名前」を書くと緑になり、途中から続けられる。運転指令の運転士の台本は別のセッションが同じ日に作った物を使う。
 - 場面・雰囲気・話し方・日英露の読みは `web/power-sim/tools/voice_direct.js`。シナリオ・文を足して場面や読みが無いと、書き出しが止まる。
