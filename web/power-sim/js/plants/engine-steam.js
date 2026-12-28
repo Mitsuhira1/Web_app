@@ -622,8 +622,10 @@
     if (this.condPressureKPa > 30) { bpvTgt = 0; lpTgt = 0; }   // 復水器の真空が悪いと蒸気を受けられない
     if (this.bypQT > 0) { this.bypQT -= dt; bpvTgt = Math.max(bpvTgt, this.bypQ); lpTgt = Math.max(lpTgt, this.bypQ); }
     var bRate = this.bypQT > 0 ? 1 : 4;
-    this.bpvPos += clamp(clamp(bpvTgt, 0, 1) - this.bpvPos, -dt / 8, dt / bRate);
-    this.lpbPos += clamp(clamp(lpTgt, 0, 1) - this.lpbPos, -dt / 8, dt / bRate);
+    // 手動では全行程 40 秒でゆっくり動く (開きすぎて中低圧タービンの蒸気が急に無くならないように。推定)。自動の逃がしと急開は速い
+    var bMan = !(this.bypQT > 0), hs = bMan && this.bpvMan >= 0 ? 40 : 0, ls = bMan && this.lpbMan >= 0 ? 40 : 0;
+    this.bpvPos += clamp(clamp(bpvTgt, 0, 1) - this.bpvPos, -dt / (hs || 8), dt / (hs || bRate));
+    this.lpbPos += clamp(clamp(lpTgt, 0, 1) - this.lpbPos, -dt / (ls || 8), dt / (ls || bRate));
     var bypassKgS = P.hpBypassKgS * this.bpvPos * clamp(pDrum / P.drumPressureRatedMPa, 0, 1.15);
     // 主蒸気元弁 (ボイラ出口の 2 系列、電動)。タービンとバイパスはこの下流
     var bsvF = (this.pvF('bsv1') + this.pvF('bsv2')) / 2;

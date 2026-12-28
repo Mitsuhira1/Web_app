@@ -832,7 +832,7 @@ if(window.PPSShell&&PPSShell.attachRecData){
 function msFull(){return bop&&bop.msivP!=null?bop.msivP>=1:msivOpen}   // 主蒸気隔離弁が開き切っている
 function tvBump(d){if(msFull())sim.setTurbineValve(clamp(sim.turbineValve+d,0,1));else{savedValve=clamp(savedValve+d,0,1);if(bop)bop.msivTv=savedValve}}
 function airMsiv(){if(bop.msivAir==null)return;if(msivOpen){msivOpen=false;savedValve=bop.msivAir}bop.msivAir=null}
-if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);airMsiv();if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}
+if(params.simsec){var remain=+params.simsec;while(remain>0){var chunk=Math.min(remain,5);bop.step(chunk,pumps);airMsiv();if(sim.autoReq){sim.autoReq=false;rodAuto=true}if(rodAuto)bop.rodAuto(chunk);sim.step(chunk/Math.max(timeScale,1),Math.max(timeScale,1));var st0=sim.getState();hist.push(RbmkUI.histPoint(st0,bop.getState()));remain-=chunk}}
 if(params.pump){params.pump.split(',').forEach(function(p){var kv=p.split(':');pumps[+kv[0]]=+kv[1]});syncPumps()}
 if(params.rod){sim.commandRods(parseFloat(params.rod));sim.step(2,timeScale)}
 var lastTs=performance.now(),histAcc=0,tvHold=0;
@@ -840,7 +840,7 @@ function advance(dt){
   if(tvHold&&timeScale>0&&!mpGuest){var dv=tvHold*dt*timeScale/30;   // タービン弁を押している間(主蒸気弁が閉まっている間は、開ける時の開度を動かす)
     tvBump(dv)}
   if(timeScale>0){
-    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);airMsiv();if(bop.lastReject){flash(bop.lastReject);bop.lastReject=''}if(rodAuto)bop.rodAuto(dt*timeScale)}
+    if(bop&&!mpGuest){bop.step(dt*timeScale,pumps);airMsiv();if(bop.lastReject){flash(bop.lastReject);bop.lastReject=''}if(sim.autoReq){sim.autoReq=false;rodAuto=true}if(rodAuto)bop.rodAuto(dt*timeScale)}
     sim.step(dt,timeScale);
     if(window.TroubleUI)TroubleUI._tick(sim,dt*timeScale);
     if(!mpGuest){btAcc+=dt*timeScale;if(btAcc>=BT_EVERY){btAcc=0;btRecord()}}
