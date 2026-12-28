@@ -21,10 +21,14 @@ window.PPS_EN_MP = {
   'タービン弁 開': 'TURB VLV OPEN', 'タービン弁 閉': 'TURB VLV CLOSE', '警報 全確認': 'ALARMS ACK ALL', 'ブザー止 切替': 'BUZZER OFF', '警報試験': 'ALARM TEST', '修理 依頼': 'REPAIR REQUEST', '現場報告 選択': 'REPORT SELECT', '遮断器 投入': 'BRKR CLOSE', '遮断器 開放': 'BRKR OPEN'
 };
 window.PPS_EN_MP_RE = [
-  [/^その操作は (.+) の権限外です$/, function (m, a) { return 'NOT ALLOWED FOR ' + (window.PPS_EN_MP[a] || a); }], [/^ロールが(.+)に変わりました$/, function (m, a) { return 'YOUR ROLE IS NOW ' + (window.PPS_EN_MP[a] || a); }],
-  [/^ロール変更: (.+) → (.+)$/, function (m, n, a) { return 'ROLE: ' + n + ' → ' + (window.PPS_EN_MP[a] || a); }],
   [/^送電指令 (.+)$/, 'DEMAND $1'], [/^操作 (.+)$/, 'OPERATE $1'], [/^倍率 ×(.+)$/, 'SPEED ×$1'], [/^トラブル注入 (.+)$/, 'FAULT $1'], [/^警報確認 (.+)$/, 'ALARM ACK $1'],
   [/^部屋「(.+)」が見つかりません$/, 'Room $1 not found'], [/^部屋「(.+)」は有効期限（3時間）が切れています$/, 'Room $1 has expired (3 h)'],
   [/^ルーム「(.+)」が見つかりません（同じブラウザでホストが開いている必要があります）$/, 'Room $1 not found (the host must be open in the same browser)'],
   [/^作成に失敗しました: ?(.*)$/, 'Could not create: $1'], [/^参加に失敗しました: ?(.*)$/, 'Could not join: $1'], [/^最終更新: ?(.*)$/, 'UPDATED: $1']
 ];
+/* ロールの名前が入る知らせ(js/multiplayer.js の mpNote)。ほかの訳と同じく、置き換え先は文字だけにする(関数にすると 1号機のロシア語で関数の文が出る) */
+['当直長', '原子炉操作員', 'タービン操作員', 'インストラクター', '見学', 'ボイラ操作員', 'GT操作員', 'ST・HRSG操作員', '水車操作員', '系統操作員'].forEach(function (r) {
+  [['その操作は ' + r + ' の権限外です', 'NO ACCESS: '], ['ロールが' + r + 'に変わりました', 'NEW ROLE: ']].forEach(function (x) {
+    var en = x[1] + window.PPS_EN_MP[r]; window.PPS_EN_MP[x[0]] = en; window.PPS_EN_MP_RE.push([new RegExp('^' + x[0] + '$'), en, window.PPS_ru && window.PPS_ru(en)]);
+  });
+});

@@ -1197,7 +1197,7 @@ function roleStep() {
     p = MP.players[roleNow.u];
     if (p && !p.offline && p.role !== roleNow.r && now < roleNow.till) return;
     if (p && p.role === roleNow.r) { if (roleNow.p) oplog(MP.name, "ロール変更: " + safeName(p.name, "ゲスト") + " → " + roleName(p.role)); }
-    else if (p) { st = L(safeName(p.name, "ゲスト") + " のロールを変えられませんでした", "Could not change the role of " + safeName(p.name, "GUEST")); if (roleNow.p) mpNote(st); else setErr("#mpLobbyErr", st); }
+    else if (p) { st = L(safeName(p.name, "ゲスト") + " のロールを変えられませんでした", "ROLE NOT CHANGED: " + safeName(p.name, "GUEST")); if (roleNow.p) mpNote(st); else setErr("#mpLobbyErr", st); }
   } else if (!roleQ.length && !rs.roleSet) return;   // roleSet だけ残っている = 前のホストが途中でいなくなった。下で元に戻す
   clearTimeout(roleTimer);
   var q = roleQ.shift(), run = MP.roomPhase === "playing"; roleNow = null;

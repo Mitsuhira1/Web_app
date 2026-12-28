@@ -5,7 +5,7 @@
  * 表に無い単語しか無い字は英語のまま。ボタンの大きさは日本語・英語で決まる(js/lang-lock.js)ので、ソ連の盤のように略して短くする。 */
 (function () {
   "use strict";
-  var PH = {
+  var PH = { "ROLE NOT CHANGED": "РОЛЬ НЕ ИЗМЕНЕНА",
     "OVERTORQUE": "ПЕРЕГР.", "FIELD CREW": "ПЕРСОНАЛ", "SEND": "ПОСЛ.", "AIR COMPRESSORS": "КОМПРЕССОРЫ",
     "HRSG HP DRUM LEVEL HI-HI: FEED ISOLATED": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ПИТАНИЕ ОТКЛ.", "HRSG HP DRUM LEVEL HI-HI: ST TRIP": "УРОВЕНЬ БАР. ВД КУ ОЧЕНЬ ВЫСОК.: ОТКЛ. ПТ",
     "TURB BEARING": "ПОДШ. ТУРБИНЫ", "TURB BEARING FAILED": "ПОДШ. ТУРБИНЫ НЕИСПР.", "GENERATOR FAILED": "ГЕНЕРАТОР НЕИСПР.", "TURBINE NOT AT SPEED": "ТУРБИНА НЕ НА НОМИН. ОБОРОТАХ", "EXCITATION AVR ON REQUIRED": "НУЖНО ВКЛ. АРВ", "STATOR TEMP HIGH (>120℃): TURBINE TRIP": "ТЕМП. СТАТОРА ВЫСОК. (>120℃): ОТКЛ. ТУРБ.", "STATOR CW FAULT": "ОХЛ. СТАТОРА НЕИСПР.", "NO FIRE (GOES IN AT IGNITION)": "НЕТ ФАКЕЛА (ВКЛ. ПРИ РОЗЖИГЕ)", "MFT: FLAME LOSS (LOW COAL, NO OIL SUPPORT)": "ОСТАНОВ КОТЛА: ПОГАС ФАКЕЛ", "LOAD REJECTION: FUEL CUT TO 25 %": "СБРОС НАГРУЗКИ: ТОПЛИВО ДО 25 %", "OIL SUPPORT ON": "ПОДСВЕТКА МАЗУТОМ ВКЛ.", "OIL SUPPORT OFF": "ПОДСВЕТКА МАЗУТОМ ОТКЛ.", "REVERSE POWER RELAY OPERATED": "СРАБ. РЕЛЕ ОБРАТНОЙ МОЩН.", "MOTOR BFP STARTED": "ЭПН ПУЩЕН", "MOTOR BFP STOPPED": "ЭПН ОСТАНОВЛЕН", "MOTOR BFP START FAILED": "ЭПН: ОТКАЗ ПУСКА", "MOTOR BFP AUTO START": "ЭПН: АВТОПУСК", "TURBINE BYPASS MANUAL OPEN": "БРОУ ОТКР. ВРУЧНУЮ", "TURBINE BYPASS BACK TO AUTO": "БРОУ НА АВТОМАТЕ", "HOTWELL LEVEL LOW": "НИЗК. УРОВЕНЬ КОНДЕНСАТА", "CONDENSATE PUMP IS STOPPED": "КЭН СТОИТ", "OVER LIMIT": "ВЫШЕ НОРМЫ", "MFT / NO FIRE (PURGE & IGNITION REQUIRED)": "НЕТ ФАКЕЛА (НУЖНЫ ПРОДУВКА И РОЗЖИГ)", "BUNKER LEVEL LOW": "НИЗК. УРОВЕНЬ БУНКЕРА", "PAF REQUIRED": "НУЖЕН ВПВ", "MAIN STEAM TEMP LOW": "ТЕМП. СВЕЖ. ПАРА НИЗК.", "SPEED NOT WITHIN RATED ±1%": "ОБОРОТЫ ВНЕ НОМИН. ±1%",
@@ -219,6 +219,16 @@
   Object.assign(W, { EMERG: "АВАР.", SUCT: "ВСАС.", REC: "РЕГ.", INST: "ПРИБ.", OK: "НОРМ.", RDY: "ГОТОВ", PENET: "ПРОХ." });
   // 2・3・8・9・10号機の副盤とタブ (2026-12-25)。字ぜんぶが同じ時だけ使う
   var EX2 = {
+    // マルチのロールの知らせ(js/i18n-en-mp.js の終わり)
+    "SHIFT SUPERVISOR": "НАЧ. СМЕНЫ", "NO ACCESS: SHIFT SUPERVISOR": "НЕТ ДОСТУПА: НАЧ. СМЕНЫ", "NEW ROLE: SHIFT SUPERVISOR": "НОВАЯ РОЛЬ: НАЧ. СМЕНЫ",
+    "REACTOR OPERATOR": "ОПЕРАТОР РЕАКТОРА", "NO ACCESS: REACTOR OPERATOR": "НЕТ ДОСТУПА: ОПЕРАТОР РЕАКТОРА", "NEW ROLE: REACTOR OPERATOR": "НОВАЯ РОЛЬ: ОПЕРАТОР РЕАКТОРА",
+    "TURBINE OPERATOR": "ОПЕРАТОР ТУРБИНЫ", "NO ACCESS: TURBINE OPERATOR": "НЕТ ДОСТУПА: ОПЕРАТОР ТУРБИНЫ", "NEW ROLE: TURBINE OPERATOR": "НОВАЯ РОЛЬ: ОПЕРАТОР ТУРБИНЫ",
+    "INSTRUCTOR": "ИНСТРУКТОР", "NO ACCESS: INSTRUCTOR": "НЕТ ДОСТУПА: ИНСТРУКТОР", "NEW ROLE: INSTRUCTOR": "НОВАЯ РОЛЬ: ИНСТРУКТОР",
+    "OBSERVER": "НАБЛЮДАТЕЛЬ", "NO ACCESS: OBSERVER": "НЕТ ДОСТУПА: НАБЛЮДАТЕЛЬ", "NEW ROLE: OBSERVER": "НОВАЯ РОЛЬ: НАБЛЮДАТЕЛЬ",
+    "BOILER OPERATOR": "ОПЕРАТОР КОТЛА", "NO ACCESS: BOILER OPERATOR": "НЕТ ДОСТУПА: ОПЕРАТОР КОТЛА", "NEW ROLE: BOILER OPERATOR": "НОВАЯ РОЛЬ: ОПЕРАТОР КОТЛА",
+    "GT OPERATOR": "ОПЕРАТОР ГТ", "NO ACCESS: GT OPERATOR": "НЕТ ДОСТУПА: ОПЕРАТОР ГТ", "NEW ROLE: GT OPERATOR": "НОВАЯ РОЛЬ: ОПЕРАТОР ГТ",
+    "ST / HRSG OPERATOR": "ОПЕРАТОР ПТ / КУ", "NO ACCESS: ST / HRSG OPERATOR": "НЕТ ДОСТУПА: ОПЕРАТОР ПТ / КУ", "NEW ROLE: ST / HRSG OPERATOR": "НОВАЯ РОЛЬ: ОПЕРАТОР ПТ / КУ",
+    "GRID OPERATOR": "ОПЕРАТОР СЕТИ", "NO ACCESS: GRID OPERATOR": "НЕТ ДОСТУПА: ОПЕРАТОР СЕТИ", "NEW ROLE: GRID OPERATOR": "НОВАЯ РОЛЬ: ОПЕРАТОР СЕТИ",
     "GRP": "ГР.", "RHR OUT ℃": "RHR ВЫХ. ℃", "SI FLOW t/h": "РАСХ. САОЗ t/h",
     "NUC INST": "НФК", "CORE/FEED": "АЗ/ПИТ.", "SAFETY/CVCS": "СБ/ПОДП.", "SAFETY/PCV": "СБ/ГО", "MIMIC": "СХЕМА", "LOG/MAINT": "ЖУРН./ТО",
     "MAIN CONTROL BOARD": "БЛОЧНЫЙ ЩИТ УПРАВЛЕНИЯ", "SHDN GRP S": "ГР. ОСТ. S", "RWST / CCW": "RWST / ПК", "CV SPRAY": "СПРИНКЛ.", "NUCLEAR INSTRUMENTATION": "НЕЙТРОННО-ФИЗИЧЕСКИЙ КОНТРОЛЬ", "SOURCE RANGE SR": "ДИАП. ИСТОЧН. SR",
