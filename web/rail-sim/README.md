@@ -53,6 +53,7 @@ node tools/test_sound.js                         # 警報と呼出音が重な�
 node tools/test_mp_same.js 0 30 5                # 操作を入れても、別々の計算が同じになるか
 RAIL_FB=フォルダ node tools/test_mp.js room       # マルチの通し(room play host cut late rules)。準備は tools/mp_env.js の頭。見た目は test_mp_look.js
 node tools/voice_script.js                       # 運転士の声の台本(docs/voice/)を作り直す
+python3 ../../tools/voice/split.py docs/voice/jobs.json 録音のフォルダ 出すフォルダ   # AI Studio の録音を部品に切り分ける
 node tools/check_wall.js                         # JRの盤の線の途切れを探す
 node tools/test_ui_sanyo.js 1920 1080         # 山陽新幹線の画面で、地震から運転再開まで操作する。はみ出しは LINE=2 check_layout.js
 ```

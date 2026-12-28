@@ -4,19 +4,19 @@
 
 ## 作り方(Google AI Studio)
 
-1. 1 行ずつ声にして、表の「ファイル名」で保存する(拡張子は .wav・.mp3・.ogg・.m4a のどれでもよい)。
-2. `web/power-sim/sound/voice/<言葉>/` に置く(日本語は `ja`、英語は `en`、ロシア語は `ru`)。
+1. `docs/voice/script.html` を開き、そのとおりに作る(声・場面・話し方・読む文が、シナリオごとのカードに入っている)。1 枚のカードが 1 つの録音になる。
+2. 録音を 1 つのフォルダに集め、`python3 tools/voice/split.py web/power-sim/docs/voice/jobs.json <録音のフォルダ> web/power-sim/sound/voice`(リポジトリの根で)で切り分ける。下の表の「ファイル名」で `<言葉>/` に入る。
 3. もう一度 `node tools/export_voice_script.js` を動かす(置いた声の一覧 `sound/voice/index.json` が作り直され、画面がその声を鳴らす)。
 
 - 声は 1 人(`RO` = 運転員(計器・トラブルの読み上げ))。計器の値とトラブルを読み上げるだけ。了解・復唱・当直長の確認は入れない(2026-12-08 ユーザーの指示)。
-- 話し方の指示の例: 「発電所の中央制御室。計器の値と異常を読み上げる。落ち着いて、はっきり、少し速めに。感情は込めない。」
+- 話し方・場面・読みを直す所は `tools/voice_direct.js`。
 - 無い声は字幕だけで進む(全部そろっていなくてもよい)。
 
 ## そろっている数
 
-- 日本語: 0 / 38
-- 英語: 0 / 38
-- ロシア語: 0 / 38
+- 日本語: 0 / 37
+- 英語: 0 / 37
+- ロシア語: 0 / 37
 
 ## 日本語(`sound/voice/ja/`)
 
@@ -36,7 +36,6 @@
 | ro-6e77665c | RO | ГЦН-1-2 停止。АП 作動。 |  |
 | ro-88891e43 | RO | 出力 102%。平均温度 上昇中。 |  |
 | ro-88a233a2 | RO | 発電機 1 台 トリップ。 |  |
-| ro-8b190057 | RO | 加圧器逃がし弁 開。指令は閉です。 |  |
 | ro-8bea572a | RO | HTP-3 停止。ステップバック。 |  |
 | ro-8c8b6fd0 | RO | 主給水 喪失。SG 給水流量 ゼロ。 |  |
 | ro-970e4148 | RO | 主循環ポンプ 1 台トリップ。 |  |
@@ -79,7 +78,6 @@
 | ro-6e77665c | RO | GCN-1-2 tripped. AP actuated. |  |
 | ro-88891e43 | RO | Power 102 percent. Average temperature rising. |  |
 | ro-88a233a2 | RO | One generating unit tripped. |  |
-| ro-8b190057 | RO | PORV open. Commanded closed. |  |
 | ro-8bea572a | RO | HTP 3 tripped. Stepback. |  |
 | ro-8c8b6fd0 | RO | Loss of main feedwater. SG feed flow zero. |  |
 | ro-970e4148 | RO | One main circulation pump tripped. |  |
@@ -122,7 +120,6 @@
 | ro-6e77665c | RO | ГЦН-1-2 отключился. Сработала АП. |  |
 | ro-88891e43 | RO | Мощность 102 процента. Средняя температура растёт. |  |
 | ro-88a233a2 | RO | Отключился гидроагрегат. |  |
-| ro-8b190057 | RO | ИПУ КД открыт. Команда — закрыть. |  |
 | ro-8bea572a | RO | HTP-3 отключился. Ступенчатое снижение мощности. |  |
 | ro-8c8b6fd0 | RO | Потеря основной питательной воды. Расход в ПГ — ноль. |  |
 | ro-970e4148 | RO | Отключился ГЦН. |  |

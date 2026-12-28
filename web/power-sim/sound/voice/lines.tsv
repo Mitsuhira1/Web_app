@@ -13,7 +13,6 @@ ja	ro-5b1fc60a	RO	主循環ポンプ 1 台トリップ。循環流量 低下中�
 ja	ro-6e77665c	RO	ГЦН-1-2 停止。АП 作動。	bn800.gcn1-trip
 ja	ro-88891e43	RO	出力 102%。平均温度 上昇中。	pwr.boron-dilution
 ja	ro-88a233a2	RO	発電機 1 台 トリップ。	common.training-random
-ja	ro-8b190057	RO	加圧器逃がし弁 開。指令は閉です。	pwr.porv-stuck-open
 ja	ro-8bea572a	RO	HTP-3 停止。ステップバック。	candu6.htp-trip
 ja	ro-8c8b6fd0	RO	主給水 喪失。SG 給水流量 ゼロ。	pwr.porv-stuck-open
 ja	ro-970e4148	RO	主循環ポンプ 1 台トリップ。	common.training-random
@@ -51,7 +50,6 @@ en	ro-5b1fc60a	RO	One main circulation pump tripped. Loop flow decreasing.	rbmk.
 en	ro-6e77665c	RO	GCN-1-2 tripped. AP actuated.	bn800.gcn1-trip
 en	ro-88891e43	RO	Power 102 percent. Average temperature rising.	pwr.boron-dilution
 en	ro-88a233a2	RO	One generating unit tripped.	common.training-random
-en	ro-8b190057	RO	PORV open. Commanded closed.	pwr.porv-stuck-open
 en	ro-8bea572a	RO	HTP 3 tripped. Stepback.	candu6.htp-trip
 en	ro-8c8b6fd0	RO	Loss of main feedwater. SG feed flow zero.	pwr.porv-stuck-open
 en	ro-970e4148	RO	One main circulation pump tripped.	common.training-random
@@ -89,7 +87,6 @@ ru	ro-5b1fc60a	RO	Отключился ГЦН. Расход КМПЦ снижа�
 ru	ro-6e77665c	RO	ГЦН-1-2 отключился. Сработала АП.	bn800.gcn1-trip
 ru	ro-88891e43	RO	Мощность 102 процента. Средняя температура растёт.	pwr.boron-dilution
 ru	ro-88a233a2	RO	Отключился гидроагрегат.	common.training-random
-ru	ro-8b190057	RO	ИПУ КД открыт. Команда — закрыть.	pwr.porv-stuck-open
 ru	ro-8bea572a	RO	HTP-3 отключился. Ступенчатое снижение мощности.	candu6.htp-trip
 ru	ro-8c8b6fd0	RO	Потеря основной питательной воды. Расход в ПГ — ноль.	pwr.porv-stuck-open
 ru	ro-970e4148	RO	Отключился ГЦН.	common.training-random

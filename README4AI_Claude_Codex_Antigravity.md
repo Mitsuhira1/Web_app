@@ -57,6 +57,13 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-28(JST)/ Claude Code / 声の台本(運転指令の運転士・発電所の運転員)に、声の指定・状況・雰囲気・手順を組み込んだ
+- ユーザーの指示「computer use で AI Studio を動かして音声生成したいので、声の指定とか、状況、雰囲気も台本に詳細に組み込んで」。台本は `web/rail-sim/docs/voice/script.html` と `web/power-sim/docs/voice/script.html`(同じ中身の表が `jobs.json`)。1 枚のカード = 1 つの録音で、声・話し方(人物・場面・演出)・読む文・行の数・長さの目安が入る。「保存した名前」を書くと緑になり、途中から続けられる。
+- ページを書く所は `tools/voice/sheet.js`(共通)。演出は `web/rail-sim/tools/voice_script.js` と `web/power-sim/tools/voice_direct.js`(シナリオごとの場面、日英露の読み)。シナリオ・文を足して場面や読みが無いと、書き出しが止まる。
+- AI Studio の決まり(公式の見本 `google-gemini/cookbook` の `Get_started_TTS.ipynb` で確かめた。Gemini 3.8 TTS): 読む文はそのまま声になるので演技の指示を入れない。話し方は別の欄(Style)。間は `<long pause>`。年齢・性別は話し方に書かず、声の名前で決める。AI Studio の画面そのものは見ていない。
+- 録音の切り分け: `python3 tools/voice/split.py jobs.json 録音のフォルダ 出すフォルダ [記録.tsv]`(行の数だけ切れない録音は「作り直す」に出る)。試験 `tools/voice/test_split.py`。本物の録音ではまだ試していない。
+- computer use はブラウザを見るだけで、押す・打つができない。AI Studio は Claude in Chrome などブラウザ用の道具で動かす。
+
 ### 2026-12-28(JST)/ Claude Code / 発電所シミュレータ: マルチのホストが、ほかの人のロールを替えられるようにした
 - ユーザーの指示「ホストはほかプレイヤーのロール変えれるように」。ロビーの枠と、盤の上の「MP 番号」の引き出しの一覧で選ぶ。運転中も替えられる(途中で参加した見学の人を操作員にできる)。Firebase の規則の貼り直しは要らない。仕組みは `web/power-sim/docs/DESIGN-multiplayer.md` §6。
 - 運転中は `state.phase` が一瞬 `lobby` になる。`phase` を直接見る所を足す時は、`roleSet.p` がある間は運転中として扱う(`js/multiplayer.js` の `onState`)。

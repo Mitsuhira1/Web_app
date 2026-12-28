@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>訓練シナリオの声の台本</title>
+<style>body{font:15px/1.7 "BIZ UDPGothic","Yu Gothic",Meiryo,sans-serif;color:#1c1f24;background:#fff;max-width:960px;margin:0 auto;padding:20px}h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;border-bottom:2px solid #24427c;margin:32px 0 12px}h3{font-size:15px;margin:0;padding:6px 10px;background:#e4e7ec;display:flex;flex-wrap:wrap;gap:0 16px;align-items:baseline;justify-content:space-between}small{font-weight:400;font-size:13px}li{margin:5px 0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #b5bac4;padding:4px 8px;text-align:left}.job,.one{border:1px solid #b5bac4;margin:0 0 18px}.t{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 0}button{font:inherit;min-width:120px;border:1px solid #8a909c;background:#fff;padding:2px 10px;cursor:pointer}pre{font:inherit;margin:0;padding:4px 10px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #d5d9e0}label{display:flex;gap:10px;align-items:center;padding:8px 10px}input{font:inherit;flex:1;min-width:0;border:1px solid #8a909c;padding:2px 6px}nav{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid #b5bac4;z-index:1}nav a{border:1px solid #8a909c;padding:2px 12px;color:inherit;text-decoration:none}nav a.on{background:#24427c;color:#fff}nav button{margin-left:auto}.job{scroll-margin-top:60px}.job.done h3{background:#cfe3cf}[hidden]{display:none!important}</style>
+<h1>訓練シナリオの声の台本</h1>
+<h2>声</h2>
+<table><tr><th>組</th><th>声の名前</th><th>役</th></tr><tr><td>ja</td><td>Charon</td><td>運転員(日本語)。低めで落ち着いた男性の声。3 つの言葉とも同じ声</td></tr><tr><td>en</td><td>Charon</td><td>運転員(英語)。低めで落ち着いた男性の声。3 つの言葉とも同じ声</td></tr><tr><td>ru</td><td>Charon</td><td>運転員(ロシア語)。低めで落ち着いた男性の声。3 つの言葉とも同じ声</td></tr></table>
+<h2>動かし方</h2>
+<ol>
+<li>AI Studio の音声を作る画面 https://aistudio.google.com/generate-speech を開く。ログインは本人がする。規約への同意・支払いの設定・有料への切り替えを求められたら、押さずに本人に聞く。</li>
+<li>初めに 1 回だけ選ぶ: モデル <b>Gemini 3.8 Flash TTS</b>、話す人は 1 人、言語は ja = 日本語、en = 英語(米国)、ru = ロシア語。ほかの数値は初めのまま変えない。同じ組の間は、モデル・声・言語を変えない。</li>
+<li>カードを上から順に 1 枚ずつ作る。声を、カードの「声」に合わせる。</li>
+<li>「話し方」の「コピー」を押し、話し方(Style)の欄を空にしてから貼る。読む文の欄には入れない(入れると、指示まで読み上げる)。</li>
+<li>「読む文」の「コピー」を押し、読む文の欄を空にしてから貼る。<code>&lt;long pause&gt;</code> は行の間をあける印。消さない・訳さない・書き直さない。</li>
+<li>作る。できた音声の長さが、カードの秒数の半分より短い時は、行が抜けている。もう一度作る。同じカードは 3 回まで。だめなら飛ばして、最後に伝える。</li>
+<li>ダウンロードし、ファイルの名前をカードの見出し(例: <code>ja-bn800.gcn1-trip.wav</code>)に変える。名前を変えられない時は、保存された名前を「保存した名前」に書く。変えた時も書く(書いたカードは緑になり、続きの目印になる)。</li>
+<li>初めの「試し」ができたら止まり、本人に聴いてもらう。声・読み・話し方・行の間に良いと言われてから、残りを作る。</li>
+<li>回数の上限と出たら、そこで止まる。別のアカウントや有料には替えない。次は、緑でない一番上のカードから続ける。</li>
+<li>終わったら「記録をコピー」を押し、音声のファイルと一緒に渡す。</li>
+</ol>
+<p>話し方が長くて効かない時(棒読みになる・指示が読まれる)は、代わりに下の短い文を使う。使ったら、その組は最後まで短い文で通す。</p>
+<div class="one"><div class="t"><b>短い話し方(日本語)</b><button type="button" data-copy>コピー</button></div><pre>発電所の中央制御室の運転員が、計器の値と異常を読み上げている。低めでよく通る声。落ち着いて、はっきり、少し速めに、短く言い切る。</pre><div class="t"><b>短い話し方(英語・ロシア語)</b><button type="button" data-copy>コピー</button></div><pre>A control room operator at a power plant reading out instrument values and faults. Low, clear, calm voice; slightly brisk; short, final endings. No emotion.</pre></div>
+<h2>カード</h2>
+<nav><a href="#ja" data-set="ja">日本語</a><a href="#en" data-set="en">英語</a><a href="#ru" data-set="ru">ロシア語</a><button type="button" id="log">記録をコピー</button></nav>
+<div data-group="ja"><section class="job" id="ja-try" data-file="ja-try"><h3><span>1/16　ja-try</span><small>試し　声 Charon　6 行　約 35 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。黒鉛減速の大型の原子炉。定格で運転中に、炉心へ水を送る大きなポンプが 1 台止まり、もう 1 台の流量も落ち始めた。出力が上がり出し、最後は非常停止で全部の制御棒が入っていく。行が進むほど緊張が高まる。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>しゅ循環ポンプ、いちだい、トリップ。循環流量、低下ちゅう。
+&lt;long pause>
+しゅ循環ポンプ、いちだいの流量、低下ちゅう。
+&lt;long pause>
+出力、上昇ちゅう。ひゃくよんパーセントを、超えました。
+&lt;long pause>
+エーゼットファイブ、さどう。ぜん制御棒、挿入ちゅう。
+&lt;long pause>
+ゲーツェーエン、いちのに、停止。アーペー、さどう。
+&lt;long pause>
+ろでぐち、ナトリウム温度、ごひゃくごじゅうご度、超え。</pre><label>保存した名前 <input data-save aria-label="ja-try の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-bn800.gcn1-trip" data-file="ja-bn800.gcn1-trip"><h3><span>2/16　ja-bn800.gcn1-trip</span><small>ГЦН-1 1 台停止 (АП)　声 Charon　2 行　約 10 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。ナトリウム冷却の高速炉。定格で運転中に、ナトリウムを回すポンプの 1 台が急に止まり、自動で出力が下がり始めた。続いて、炉の出口の温度が上がっていく。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>ゲーツェーエン、いちのに、停止。アーペー、さどう。
+&lt;long pause>
+ろでぐち、ナトリウム温度、ごひゃくごじゅうご度、超え。</pre><label>保存した名前 <input data-save aria-label="ja-bn800.gcn1-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-bn800.sg-leak" data-file="ja-bn800.sg-leak"><h3><span>3/16　ja-bn800.sg-leak</span><small>蒸気発生器 水漏えい (ループ 2)　声 Charon　3 行　約 11 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。ナトリウム冷却の高速炉。蒸気発生器の中で、水がナトリウムの側へ漏れ始めた。水素計の値がじわじわ上がり、急に伸び、最後にその蒸気発生器を切り離し終える。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 静かな緊張。すぐに止まる事故ではないが、放っておくと悪くなる。気づいた値を、落ち着いて正確に伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>ループツー、エスジー、水素、こう。
+&lt;long pause>
+ループツー、エスジー、水素、急上昇。
+&lt;long pause>
+ループツー、エスジー、隔離、完了。</pre><label>保存した名前 <input data-save aria-label="ja-bn800.sg-leak の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-bwr.feed-heater-loss" data-file="ja-bwr.feed-heater-loss"><h3><span>4/16　ja-bwr.feed-heater-loss</span><small>給水加熱器の喪失　声 Charon　2 行　約 6 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。沸騰水型の原子炉。定格で運転中に給水を温める機器が外れ、冷たい水が炉に入っている。給水の温度が下がり、少し遅れて出力がじわりと定格を超える。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 静かな緊張。すぐに止まる事故ではないが、放っておくと悪くなる。気づいた値を、落ち着いて正確に伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>給水温度、低下ちゅう。
+&lt;long pause>
+出力、ひゃくさんパーセント。</pre><label>保存した名前 <input data-save aria-label="ja-bwr.feed-heater-loss の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-candu6.feed-pump-trip" data-file="ja-candu6.feed-pump-trip"><h3><span>5/16　ja-candu6.feed-pump-trip</span><small>主給水ポンプ 1 台トリップ　声 Charon　2 行　約 8 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。重水炉。定格で運転中に、蒸気発生器へ水を送るポンプの 1 台が止まった。水位が下がり始め、予備のポンプを動かすまでの時間が無い。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>しゅ給水ポンプ、トリップ。給水流量、低下。
+&lt;long pause>
+エスジー水位、低下ちゅう。</pre><label>保存した名前 <input data-save aria-label="ja-candu6.feed-pump-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-candu6.htp-trip" data-file="ja-candu6.htp-trip"><h3><span>6/16　ja-candu6.htp-trip</span><small>1 次冷却材ポンプ HTP 1 台停止　声 Charon　2 行　約 7 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。重水炉。定格で運転中に、炉心を冷やすポンプの 1 台が止まり、出力を一気に下げる装置が働いた。続いて蒸気発生器の水位が低くなる。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>エイチティーピー、さん、停止。ステップバック。
+&lt;long pause>
+エスジー水位、低下。</pre><label>保存した名前 <input data-save aria-label="ja-candu6.htp-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-common.training-random" data-file="ja-common.training-random"><h3><span>7/16　ja-common.training-random</span><small>異常時対応訓練(ランダム故障)　声 Charon　4 行　約 16 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。訓練中の中央制御室。何が起きるか知らされていない。平穏だった盤に、突然 1 つの警報が点き、止まった機器の名前をその場で読み上げる。どの行も別の日の、別の出来事。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>しゅ循環ポンプ、いちだい、トリップ。
+&lt;long pause>
+ミル、いちだい、トリップ。
+&lt;long pause>
+発電機、いちだい、トリップ。
+&lt;long pause>
+発電機、同期はずれ。遮断器、開放。</pre><label>保存した名前 <input data-save aria-label="ja-common.training-random の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-gtcc.exhaust-tc-low" data-file="ja-gtcc.exhaust-tc-low"><h3><span>8/16　ja-gtcc.exhaust-tc-low</span><small>排気温度計の低め指示　声 Charon　1 行　約 2 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。ガスタービンの発電所。高い負荷で運転中。排気の温度計の 1 本だけが、ほかと食い違ってきた。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 静かな緊張。すぐに止まる事故ではないが、放っておくと悪くなる。気づいた値を、落ち着いて正確に伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>排気温度、へんさ、だい。</pre><label>保存した名前 <input data-save aria-label="ja-gtcc.exhaust-tc-low の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-gthtr300.precool-fan-loss" data-file="ja-gthtr300.precool-fan-loss"><h3><span>9/16　ja-gthtr300.precool-fan-loss</span><small>前置冷却器 送風機 停止 (2 台、続いて 1 台)　声 Charon　3 行　約 14 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。ヘリウム冷却の高温ガス炉。空気で冷やす前置冷却器の送風機が 2 台止まり、しばらくしてもう 1 台止まった。圧縮機に入るガスの温度が上がっていく。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 静かな緊張。すぐに止まる事故ではないが、放っておくと悪くなる。気づいた値を、落ち着いて正確に伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>ぜんち冷却器、送風機、にだい、停止。
+&lt;long pause>
+ぜんち冷却器、送風機、もういちだい、停止。
+&lt;long pause>
+圧縮機、入口温度、よんじゅう度、超え。</pre><label>保存した名前 <input data-save aria-label="ja-gthtr300.precool-fan-loss の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-pwr.boron-dilution" data-file="ja-pwr.boron-dilution"><h3><span>10/16　ja-pwr.boron-dilution</span><small>意図しないホウ素希釈　声 Charon　1 行　約 4 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。加圧水型の原子炉。定格で運転中。だれも操作していないのに、出力と平均温度が少しずつ上がっている。原因はまだ分からない。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 静かな緊張。すぐに止まる事故ではないが、放っておくと悪くなる。気づいた値を、落ち着いて正確に伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>出力、ひゃくにパーセント。平均温度、上昇ちゅう。</pre><label>保存した名前 <input data-save aria-label="ja-pwr.boron-dilution の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-pwr.mfw-pump-trip" data-file="ja-pwr.mfw-pump-trip"><h3><span>11/16　ja-pwr.mfw-pump-trip</span><small>主給水ポンプ 1 台トリップ　声 Charon　1 行　約 4 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。加圧水型の原子炉。定格で運転中に、蒸気発生器へ水を送る大きなポンプの 1 台が止まり、給水が落ちた。蒸気発生器の水位が下がり始める。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>しゅ給水ポンプ、ビー、トリップ。給水流量、低下。</pre><label>保存した名前 <input data-save aria-label="ja-pwr.mfw-pump-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-pwr.porv-stuck-open" data-file="ja-pwr.porv-stuck-open"><h3><span>12/16　ja-pwr.porv-stuck-open</span><small>加圧器逃がし弁の開固着(TMI 型の小破断 LOCA)　声 Charon　5 行　約 21 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。加圧水型の原子炉。給水が全部止まり、原子炉が自動で止まった。その後も圧力が下がり続ける。どこかから冷却水が漏れているが、まだだれも気づいていない。スリーマイル島の事故と同じ流れ。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 重く、張りつめている。炉心を守れるかどうかの場面。声は低く抑え、1 語も聞き違えられないように言う。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>しゅ給水、喪失。エスジー給水流量、ゼロ。
+&lt;long pause>
+原子炉、トリップ。
+&lt;long pause>
+補助給水、自動起動。
+&lt;long pause>
+いちじ系圧力、じゅうさんメガパスカル。低下ちゅう。
+&lt;long pause>
+サブクール度、じゅうケルビン。低下ちゅう。</pre><label>保存した名前 <input data-save aria-label="ja-pwr.porv-stuck-open の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-rbmk.mcp-trip" data-file="ja-rbmk.mcp-trip"><h3><span>13/16　ja-rbmk.mcp-trip</span><small>主循環ポンプ 1 台トリップと続く流量低下　声 Charon　4 行　約 23 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。黒鉛減速の大型の原子炉。定格で運転中に、炉心へ水を送る大きなポンプが 1 台止まり、もう 1 台の流量も落ち始めた。出力が上がり出し、最後は非常停止で全部の制御棒が入っていく。行が進むほど緊張が高まる。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>しゅ循環ポンプ、いちだい、トリップ。循環流量、低下ちゅう。
+&lt;long pause>
+しゅ循環ポンプ、いちだいの流量、低下ちゅう。
+&lt;long pause>
+出力、上昇ちゅう。ひゃくよんパーセントを、超えました。
+&lt;long pause>
+エーゼットファイブ、さどう。ぜん制御棒、挿入ちゅう。</pre><label>保存した名前 <input data-save aria-label="ja-rbmk.mcp-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-steam.bfp-trip-runback-fail" data-file="ja-steam.bfp-trip-runback-fail"><h3><span>14/16　ja-steam.bfp-trip-runback-fail</span><small>給水ポンプトリップ(ランバック不動作)　声 Charon　3 行　約 9 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。大型の石炭火力発電所。定格で運転中に、ボイラへ水を送るポンプが 1 台止まった。予備のポンプは動いたが、自動で下がるはずの負荷が下がらず、ドラムの水位が落ちていく。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>給水ポンプ、エー、トリップ。
+&lt;long pause>
+電動給水ポンプ、自動起動。
+&lt;long pause>
+ドラム水位、低下ちゅう。</pre><label>保存した名前 <input data-save aria-label="ja-steam.bfp-trip-runback-fail の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-vver1200.boron-dilution" data-file="ja-vver1200.boron-dilution"><h3><span>15/16　ja-vver1200.boron-dilution</span><small>1 次系 ホウ素の意図しない希釈　声 Charon　2 行　約 8 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。ロシア型の加圧水型の原子炉。定格で運転中。出力がわずかに高く、自動の制御棒が、だれも頼んでいないのに少しずつ入り続けている。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 静かな緊張。すぐに止まる事故ではないが、放っておくと悪くなる。気づいた値を、落ち着いて正確に伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>出力、ひゃくにパーセント。
+&lt;long pause>
+アーエルエムの調節ぐん、挿入方向へ、動き続けている。</pre><label>保存した名前 <input data-save aria-label="ja-vver1200.boron-dilution の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ja-vver1200.gcn-trip" data-file="ja-vver1200.gcn-trip"><h3><span>16/16　ja-vver1200.gcn-trip</span><small>ГЦН 1 台停止 (ПЗ-1 / УПЗ)　声 Charon　2 行　約 6 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: 発電所の中央制御室の運転員
+計器の番をして、値と異常を読み上げる係。経験が長く、どんな時もあわてた声を出さない。機械のようではなく、仕事に集中している人の声。
+
+THE SCENE: 発電所の中央制御室。広く静かな部屋に、盤のかすかなうなりだけがある。ロシア型の加圧水型の原子炉。定格で運転中に、炉心を冷やす大きなポンプの 1 台が止まり、自動で出力が下がり始めた。続いて一次系の圧力が上がる。
+運転員は盤の前に立ち、計器から目を離さずに、部屋の全員に聞こえるように読み上げる。
+
+DIRECTOR'S NOTES:
+- 気持ち: 張りつめている。警報が鳴り始めた直後で、全員が盤を見ている。あわてず、要る事だけを短く、すぐ伝える。驚き・恐れ・あせりは声に出さない。芝居にしない。
+- 声: 低めで、よく通る。叫ばない。語りかけず、読み上げる。
+- 速さ: 少し速め、一定。「、」で短く、「。」で一拍置く。機器の名前と、起きた事(停止・低下・上昇)を、同じ強さではっきり言う。
+- 終わり方: 文の終わりは短く言い切る。伸ばさない。
+- 発音: 日本の標準語。1 語ずつ切れた読み方にしない。
+- 録音: 雑音・息づかい・警報の音・部屋の響き・音楽を入れない。どの行も同じ大きさ、同じ近さ。
+- 行: 書いてある字だけを読む。返事・復唱・言葉の付け足しをしない。行と行の間は黙る。</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>ゲーツェーエン、さん、停止。
+&lt;long pause>
+いちじ圧、上昇。</pre><label>保存した名前 <input data-save aria-label="ja-vver1200.gcn-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section></div>
+<div data-group="en"><section class="job" id="en-try" data-file="en-try"><h3><span>1/16　en-try</span><small>試し　声 Charon　6 行　約 31 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A large graphite-moderated reactor at full power. One main circulation pump has stopped, and a second one is losing flow. Power starts to rise, and in the end the emergency shutdown drives in all the rods. Tension builds from line to line.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>One main circulation pump tripped. Loop flow decreasing.
+&lt;long pause>
+One main circulation pump flow decreasing.
+&lt;long pause>
+Power rising, above one hundred four percent.
+&lt;long pause>
+A Z five actuated. All rods inserting.
+&lt;long pause>
+G C N, one, two, tripped. A P actuated.
+&lt;long pause>
+Core outlet sodium above five hundred fifty-five degrees Celsius.</pre><label>保存した名前 <input data-save aria-label="en-try の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-bn800.gcn1-trip" data-file="en-bn800.gcn1-trip"><h3><span>2/16　en-bn800.gcn1-trip</span><small>ГЦН-1 1 台停止 (АП)　声 Charon　2 行　約 10 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A sodium-cooled fast reactor at full power. One of the big sodium pumps has suddenly stopped and the automatics are cutting power. Then the core outlet temperature climbs.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>G C N, one, two, tripped. A P actuated.
+&lt;long pause>
+Core outlet sodium above five hundred fifty-five degrees Celsius.</pre><label>保存した名前 <input data-save aria-label="en-bn800.gcn1-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-bn800.sg-leak" data-file="en-bn800.sg-leak"><h3><span>3/16　en-bn800.sg-leak</span><small>蒸気発生器 水漏えい (ループ 2)　声 Charon　3 行　約 11 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A sodium-cooled fast reactor. Inside one steam generator, water is leaking into the sodium. The hydrogen reading creeps up, then jumps; at the end that steam generator has been isolated.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Loop two, S G hydrogen high.
+&lt;long pause>
+Loop two, S G hydrogen rising fast.
+&lt;long pause>
+Loop two, S G isolated.</pre><label>保存した名前 <input data-save aria-label="en-bn800.sg-leak の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-bwr.feed-heater-loss" data-file="en-bwr.feed-heater-loss"><h3><span>4/16　en-bwr.feed-heater-loss</span><small>給水加熱器の喪失　声 Charon　2 行　約 7 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A boiling water reactor at full power. A feedwater heater has dropped out and colder water is entering the reactor. Feed temperature falls, and a little later the power creeps above rated.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Feedwater temperature decreasing.
+&lt;long pause>
+Power one hundred three percent.</pre><label>保存した名前 <input data-save aria-label="en-bwr.feed-heater-loss の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-candu6.feed-pump-trip" data-file="en-candu6.feed-pump-trip"><h3><span>5/16　en-candu6.feed-pump-trip</span><small>主給水ポンプ 1 台トリップ　声 Charon　2 行　約 7 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A heavy-water reactor at full power. One of the pumps feeding the steam generators has tripped. The level starts to fall, and there is little time to start the spare pump.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Main feed pump tripped. Feed flow decreasing.
+&lt;long pause>
+S G level decreasing.</pre><label>保存した名前 <input data-save aria-label="en-candu6.feed-pump-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-candu6.htp-trip" data-file="en-candu6.htp-trip"><h3><span>6/16　en-candu6.htp-trip</span><small>1 次冷却材ポンプ HTP 1 台停止　声 Charon　2 行　約 5 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A heavy-water reactor at full power. One of the heat transport pumps has stopped and the control system has stepped the power down. Then the steam generator level goes low.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>H T P three tripped. Stepback.
+&lt;long pause>
+S G level low.</pre><label>保存した名前 <input data-save aria-label="en-candu6.htp-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-common.training-random" data-file="en-common.training-random"><h3><span>7/16　en-common.training-random</span><small>異常時対応訓練(ランダム故障)　声 Charon　4 行　約 15 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A control room during a drill, with no warning of what will fail. A quiet panel, then one alarm lights up, and you read out what has stopped. Each line is a separate event on a separate day.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>One main circulation pump tripped.
+&lt;long pause>
+One coal mill tripped.
+&lt;long pause>
+One generating unit tripped.
+&lt;long pause>
+Generator out of step. Breaker open.</pre><label>保存した名前 <input data-save aria-label="en-common.training-random の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-gtcc.exhaust-tc-low" data-file="en-gtcc.exhaust-tc-low"><h3><span>8/16　en-gtcc.exhaust-tc-low</span><small>排気温度計の低め指示　声 Charon　1 行　約 2 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A gas turbine power plant at high load. One exhaust thermocouple has drifted away from all the others.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Exhaust temperature spread high.</pre><label>保存した名前 <input data-save aria-label="en-gtcc.exhaust-tc-low の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-gthtr300.precool-fan-loss" data-file="en-gthtr300.precool-fan-loss"><h3><span>9/16　en-gthtr300.precool-fan-loss</span><small>前置冷却器 送風機 停止 (2 台、続いて 1 台)　声 Charon　3 行　約 11 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A helium-cooled high-temperature reactor. Two fans of the air-cooled precooler have stopped, and after a while one more. The gas entering the compressor is getting hotter.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Two precooler fans stopped.
+&lt;long pause>
+Another precooler fan stopped.
+&lt;long pause>
+Compressor inlet above forty degrees Celsius.</pre><label>保存した名前 <input data-save aria-label="en-gthtr300.precool-fan-loss の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-pwr.boron-dilution" data-file="en-pwr.boron-dilution"><h3><span>10/16　en-pwr.boron-dilution</span><small>意図しないホウ素希釈　声 Charon　1 行　約 4 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A pressurized water reactor at full power. Nobody has touched anything, yet power and average temperature are slowly rising. The cause is still unknown.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Power one hundred two percent. Average temperature rising.</pre><label>保存した名前 <input data-save aria-label="en-pwr.boron-dilution の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-pwr.mfw-pump-trip" data-file="en-pwr.mfw-pump-trip"><h3><span>11/16　en-pwr.mfw-pump-trip</span><small>主給水ポンプ 1 台トリップ　声 Charon　1 行　約 3 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A pressurized water reactor at full power. One of the two main feed pumps has tripped and feed flow has dropped. The steam generator level begins to fall.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Main feed pump B tripped. Feed flow decreasing.</pre><label>保存した名前 <input data-save aria-label="en-pwr.mfw-pump-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-pwr.porv-stuck-open" data-file="en-pwr.porv-stuck-open"><h3><span>12/16　en-pwr.porv-stuck-open</span><small>加圧器逃がし弁の開固着(TMI 型の小破断 LOCA)　声 Charon　5 行　約 21 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A pressurized water reactor. All main feedwater is lost and the reactor has tripped. Even so, the pressure keeps falling. Coolant is escaping somewhere and nobody has realized it yet: the same course as Three Mile Island.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Grave and tense. The core itself is at stake. Keep the voice low and held back, so that not one word can be misheard. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Loss of main feedwater. S G feed flow zero.
+&lt;long pause>
+Reactor trip.
+&lt;long pause>
+Auxiliary feedwater auto-started.
+&lt;long pause>
+R C S pressure, thirteen megapascals, decreasing.
+&lt;long pause>
+Subcooling, ten kelvin, decreasing.</pre><label>保存した名前 <input data-save aria-label="en-pwr.porv-stuck-open の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-rbmk.mcp-trip" data-file="en-rbmk.mcp-trip"><h3><span>13/16　en-rbmk.mcp-trip</span><small>主循環ポンプ 1 台トリップと続く流量低下　声 Charon　4 行　約 19 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A large graphite-moderated reactor at full power. One main circulation pump has stopped, and a second one is losing flow. Power starts to rise, and in the end the emergency shutdown drives in all the rods. Tension builds from line to line.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>One main circulation pump tripped. Loop flow decreasing.
+&lt;long pause>
+One main circulation pump flow decreasing.
+&lt;long pause>
+Power rising, above one hundred four percent.
+&lt;long pause>
+A Z five actuated. All rods inserting.</pre><label>保存した名前 <input data-save aria-label="en-rbmk.mcp-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-steam.bfp-trip-runback-fail" data-file="en-steam.bfp-trip-runback-fail"><h3><span>14/16　en-steam.bfp-trip-runback-fail</span><small>給水ポンプトリップ(ランバック不動作)　声 Charon　3 行　約 10 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A large coal-fired power plant at full load. One boiler feed pump has tripped. The spare pump has started, but the automatic load cut has not come, and the drum level is dropping.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Feed pump A tripped.
+&lt;long pause>
+Motor-driven feed pump auto-started.
+&lt;long pause>
+Drum level decreasing.</pre><label>保存した名前 <input data-save aria-label="en-steam.bfp-trip-runback-fail の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-vver1200.boron-dilution" data-file="en-vver1200.boron-dilution"><h3><span>15/16　en-vver1200.boron-dilution</span><small>1 次系 ホウ素の意図しない希釈　声 Charon　2 行　約 7 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A Russian-type pressurized water reactor at full power. Power is slightly high, and the automatic control rods keep creeping in although nobody asked for it.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Power one hundred two percent.
+&lt;long pause>
+A R M regulating group keeps moving in.</pre><label>保存した名前 <input data-save aria-label="en-vver1200.boron-dilution の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="en-vver1200.gcn-trip" data-file="en-vver1200.gcn-trip"><h3><span>16/16　en-vver1200.gcn-trip</span><small>ГЦН 1 台停止 (ПЗ-1 / УПЗ)　声 Charon　2 行　約 5 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A Russian-type pressurized water reactor at full power. One of the four large coolant pumps has stopped and the automatics are cutting power. Then the primary pressure rises.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: neutral General American, as used by professional control room staff.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>G C N three tripped.
+&lt;long pause>
+Primary pressure rising.</pre><label>保存した名前 <input data-save aria-label="en-vver1200.gcn-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section></div>
+<div data-group="ru"><section class="job" id="ru-try" data-file="ru-try"><h3><span>1/16　ru-try</span><small>試し　声 Charon　6 行　約 32 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A large graphite-moderated reactor at full power. One main circulation pump has stopped, and a second one is losing flow. Power starts to rise, and in the end the emergency shutdown drives in all the rods. Tension builds from line to line.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Отключился гэ-цэ-эн. Расход ка-эм-пэ-цэ снижается.
+&lt;long pause>
+Расход одного гэ-цэ-эн снижается.
+&lt;long pause>
+Мощность растёт, выше ста четырёх процентов.
+&lt;long pause>
+Сработала а-зэ пять. Все стержни вводятся.
+&lt;long pause>
+Гэ-цэ-эн один-два отключился. Сработала а-пэ.
+&lt;long pause>
+Температура натрия на выходе из активной зоны выше пятисот пятидесяти пяти градусов.</pre><label>保存した名前 <input data-save aria-label="ru-try の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-bn800.gcn1-trip" data-file="ru-bn800.gcn1-trip"><h3><span>2/16　ru-bn800.gcn1-trip</span><small>ГЦН-1 1 台停止 (АП)　声 Charon　2 行　約 11 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A sodium-cooled fast reactor at full power. One of the big sodium pumps has suddenly stopped and the automatics are cutting power. Then the core outlet temperature climbs.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Гэ-цэ-эн один-два отключился. Сработала а-пэ.
+&lt;long pause>
+Температура натрия на выходе из активной зоны выше пятисот пятидесяти пяти градусов.</pre><label>保存した名前 <input data-save aria-label="ru-bn800.gcn1-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-bn800.sg-leak" data-file="ru-bn800.sg-leak"><h3><span>3/16　ru-bn800.sg-leak</span><small>蒸気発生器 水漏えい (ループ 2)　声 Charon　3 行　約 10 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A sodium-cooled fast reactor. Inside one steam generator, water is leaking into the sodium. The hydrogen reading creeps up, then jumps; at the end that steam generator has been isolated.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Водород в пэ-гэ два высокий.
+&lt;long pause>
+Водород в пэ-гэ два быстро растёт.
+&lt;long pause>
+Пэ-гэ два отключён.</pre><label>保存した名前 <input data-save aria-label="ru-bn800.sg-leak の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-bwr.feed-heater-loss" data-file="ru-bwr.feed-heater-loss"><h3><span>4/16　ru-bwr.feed-heater-loss</span><small>給水加熱器の喪失　声 Charon　2 行　約 7 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A boiling water reactor at full power. A feedwater heater has dropped out and colder water is entering the reactor. Feed temperature falls, and a little later the power creeps above rated.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Температура питательной воды снижается.
+&lt;long pause>
+Мощность сто три процента.</pre><label>保存した名前 <input data-save aria-label="ru-bwr.feed-heater-loss の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-candu6.feed-pump-trip" data-file="ru-candu6.feed-pump-trip"><h3><span>5/16　ru-candu6.feed-pump-trip</span><small>主給水ポンプ 1 台トリップ　声 Charon　2 行　約 9 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A heavy-water reactor at full power. One of the pumps feeding the steam generators has tripped. The level starts to fall, and there is little time to start the spare pump.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Питательный насос отключился. Расход питательной воды снижается.
+&lt;long pause>
+Уровень в пэ-гэ снижается.</pre><label>保存した名前 <input data-save aria-label="ru-candu6.feed-pump-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-candu6.htp-trip" data-file="ru-candu6.htp-trip"><h3><span>6/16　ru-candu6.htp-trip</span><small>1 次冷却材ポンプ HTP 1 台停止　声 Charon　2 行　約 8 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A heavy-water reactor at full power. One of the heat transport pumps has stopped and the control system has stepped the power down. Then the steam generator level goes low.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Насос эйч-ти-пи три отключился. Ступенчатое снижение мощности.
+&lt;long pause>
+Уровень в пэ-гэ низкий.</pre><label>保存した名前 <input data-save aria-label="ru-candu6.htp-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-common.training-random" data-file="ru-common.training-random"><h3><span>7/16　ru-common.training-random</span><small>異常時対応訓練(ランダム故障)　声 Charon　4 行　約 15 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A control room during a drill, with no warning of what will fail. A quiet panel, then one alarm lights up, and you read out what has stopped. Each line is a separate event on a separate day.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Отключился гэ-цэ-эн.
+&lt;long pause>
+Отключилась мельница.
+&lt;long pause>
+Отключился гидроагрегат.
+&lt;long pause>
+Генератор выпал из синхронизма. Выключатель отключён.</pre><label>保存した名前 <input data-save aria-label="ru-common.training-random の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-gtcc.exhaust-tc-low" data-file="ru-gtcc.exhaust-tc-low"><h3><span>8/16　ru-gtcc.exhaust-tc-low</span><small>排気温度計の低め指示　声 Charon　1 行　約 3 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A gas turbine power plant at high load. One exhaust thermocouple has drifted away from all the others.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Большой разброс температуры выхлопа.</pre><label>保存した名前 <input data-save aria-label="ru-gtcc.exhaust-tc-low の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-gthtr300.precool-fan-loss" data-file="ru-gthtr300.precool-fan-loss"><h3><span>9/16　ru-gthtr300.precool-fan-loss</span><small>前置冷却器 送風機 停止 (2 台、続いて 1 台)　声 Charon　3 行　約 14 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A helium-cooled high-temperature reactor. Two fans of the air-cooled precooler have stopped, and after a while one more. The gas entering the compressor is getting hotter.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Остановились два вентилятора предохладителя.
+&lt;long pause>
+Остановился ещё один вентилятор предохладителя.
+&lt;long pause>
+Температура на входе компрессора выше сорока градусов.</pre><label>保存した名前 <input data-save aria-label="ru-gthtr300.precool-fan-loss の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-pwr.boron-dilution" data-file="ru-pwr.boron-dilution"><h3><span>10/16　ru-pwr.boron-dilution</span><small>意図しないホウ素希釈　声 Charon　1 行　約 4 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A pressurized water reactor at full power. Nobody has touched anything, yet power and average temperature are slowly rising. The cause is still unknown.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Мощность сто два процента. Средняя температура растёт.</pre><label>保存した名前 <input data-save aria-label="ru-pwr.boron-dilution の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-pwr.mfw-pump-trip" data-file="ru-pwr.mfw-pump-trip"><h3><span>11/16　ru-pwr.mfw-pump-trip</span><small>主給水ポンプ 1 台トリップ　声 Charon　1 行　約 4 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A pressurized water reactor at full power. One of the two main feed pumps has tripped and feed flow has dropped. The steam generator level begins to fall.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Отключился тэ-пэ-эн бэ. Расход питательной воды снижается.</pre><label>保存した名前 <input data-save aria-label="ru-pwr.mfw-pump-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-pwr.porv-stuck-open" data-file="ru-pwr.porv-stuck-open"><h3><span>12/16　ru-pwr.porv-stuck-open</span><small>加圧器逃がし弁の開固着(TMI 型の小破断 LOCA)　声 Charon　5 行　約 25 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A pressurized water reactor. All main feedwater is lost and the reactor has tripped. Even so, the pressure keeps falling. Coolant is escaping somewhere and nobody has realized it yet: the same course as Three Mile Island.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Grave and tense. The core itself is at stake. Keep the voice low and held back, so that not one word can be misheard. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Потеря основной питательной воды. Расход в пэ-гэ, ноль.
+&lt;long pause>
+Срабатывание а-зэ.
+&lt;long pause>
+Аварийная питательная вода включилась автоматически.
+&lt;long pause>
+Давление первого контура, тринадцать мегапаскалей, снижается.
+&lt;long pause>
+Недогрев, десять кельвинов, снижается.</pre><label>保存した名前 <input data-save aria-label="ru-pwr.porv-stuck-open の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-rbmk.mcp-trip" data-file="ru-rbmk.mcp-trip"><h3><span>13/16　ru-rbmk.mcp-trip</span><small>主循環ポンプ 1 台トリップと続く流量低下　声 Charon　4 行　約 19 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A large graphite-moderated reactor at full power. One main circulation pump has stopped, and a second one is losing flow. Power starts to rise, and in the end the emergency shutdown drives in all the rods. Tension builds from line to line.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Отключился гэ-цэ-эн. Расход ка-эм-пэ-цэ снижается.
+&lt;long pause>
+Расход одного гэ-цэ-эн снижается.
+&lt;long pause>
+Мощность растёт, выше ста четырёх процентов.
+&lt;long pause>
+Сработала а-зэ пять. Все стержни вводятся.</pre><label>保存した名前 <input data-save aria-label="ru-rbmk.mcp-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-steam.bfp-trip-runback-fail" data-file="ru-steam.bfp-trip-runback-fail"><h3><span>14/16　ru-steam.bfp-trip-runback-fail</span><small>給水ポンプトリップ(ランバック不動作)　声 Charon　3 行　約 10 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A large coal-fired power plant at full load. One boiler feed pump has tripped. The spare pump has started, but the automatic load cut has not come, and the drum level is dropping.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Отключился пэн а.
+&lt;long pause>
+Резервный пэн включился автоматически.
+&lt;long pause>
+Уровень в барабане снижается.</pre><label>保存した名前 <input data-save aria-label="ru-steam.bfp-trip-runback-fail の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-vver1200.boron-dilution" data-file="ru-vver1200.boron-dilution"><h3><span>15/16　ru-vver1200.boron-dilution</span><small>1 次系 ホウ素の意図しない希釈　声 Charon　2 行　約 8 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A Russian-type pressurized water reactor at full power. Power is slightly high, and the automatic control rods keep creeping in although nobody asked for it.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Quiet tension. Nothing has tripped yet, but it will get worse if left alone. Calmly and exactly report what the instrument shows. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Мощность сто два процента.
+&lt;long pause>
+Регулирующая группа а-эр-эм продолжает погружаться.</pre><label>保存した名前 <input data-save aria-label="ru-vver1200.boron-dilution の保存した名前" autocomplete="off" spellcheck="false"></label></section>
+<section class="job" id="ru-vver1200.gcn-trip" data-file="ru-vver1200.gcn-trip"><h3><span>16/16　ru-vver1200.gcn-trip</span><small>ГЦН 1 台停止 (ПЗ-1 / УПЗ)　声 Charon　2 行　約 6 秒</small></h3><div class="t"><b>話し方</b><button type="button" data-copy>コピー</button></div><pre>AUDIO PROFILE: Control room operator at a power plant
+The person who watches the instruments and reads out values and faults. Long experience; never sounds flustered, whatever happens. Not a machine: a person fully focused on the job.
+
+THE SCENE: The main control room, large and quiet, with only a faint hum from the panels. A Russian-type pressurized water reactor at full power. One of the four large coolant pumps has stopped and the automatics are cutting power. Then the primary pressure rises.
+The operator stands at the panel, eyes on the instruments, and reads out so that everyone in the room can hear.
+
+DIRECTOR'S NOTES:
+- Mood: Taut and alert. The alarm has just come in and everyone is looking at the panel. No panic; short, immediate, only what matters. Never let surprise, fear or hurry into the voice. No acting.
+- Voice: low and clear, carrying without shouting. A readout, not a conversation.
+- Pace: slightly brisk and even. A short break at commas, one beat at full stops. Give the equipment name and what happened to it equal weight.
+- Endings: short and final. Do not drag the last word.
+- Accent: native standard Russian (Moscow), as used by staff in a Russian power plant control room. The transcript is Russian; read it as Russian, with natural word stress.
+- Recording: no noise, breaths, alarm sounds, room echo or music. Every line at the same loudness and distance.
+- Lines: speak only what is written. No acknowledgements, no repeats, nothing added. Stay silent between lines.</pre><div class="t"><b>読む文</b><button type="button" data-copy>コピー</button></div><pre>Гэ-цэ-эн три отключился.
+&lt;long pause>
+Давление первого контура растёт.</pre><label>保存した名前 <input data-save aria-label="ru-vver1200.gcn-trip の保存した名前" autocomplete="off" spellcheck="false"></label></section></div>
+<script>(function(){var K="voice:power:",Q=function(s){return [].slice.call(document.querySelectorAll(s));};
+function copy(b,s){var t=b.textContent,ok=function(){b.textContent='コピーした';setTimeout(function(){b.textContent=t;},1500);},old=function(){var a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();if(document.execCommand('copy'))ok();a.remove();};navigator.clipboard?navigator.clipboard.writeText(s).then(ok,old):old();}
+Q('[data-copy]').forEach(function(b){b.onclick=function(){copy(b,b.parentNode.nextSibling.textContent);};});
+Q('.job').forEach(function(j){var i=j.querySelector('input'),k=K+j.dataset.file;try{i.value=localStorage.getItem(k)||'';}catch(e){}var f=function(){j.classList.toggle('done',!!i.value.trim());try{localStorage.setItem(k,i.value.trim());}catch(e){}};i.oninput=f;f();});
+document.getElementById('log').onclick=function(){copy(this,Q('.job').map(function(j){return [j.dataset.file,j.querySelector('input').value.trim()];}).filter(function(x){return x[1];}).map(function(x){return x.join('\t');}).join('\n'));};
+function show(){var h=decodeURIComponent(location.hash.slice(1)),g=Q('[data-group]'),on=g.filter(function(x){return x.dataset.group===h||h.indexOf(x.dataset.group+'-')===0;})[0]||g[0];g.forEach(function(x){x.hidden=x!==on;});Q('nav a').forEach(function(a){a.classList.toggle('on',a.dataset.set===on.dataset.group);});var e=h&&document.getElementById(h);if(e)e.scrollIntoView();}
+addEventListener('hashchange',show);show();})();</script></html>
