@@ -1017,8 +1017,8 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .hfield .pc.can{outline:.5cqh solid var(--mark);box-shadow:0 0 2cqh rgba(255,198,92,.8)}
 .hinfo{top:auto;bottom:2.6cqh;left:auto;right:3cqh;transform:none}
 /* ポーカー */
-.comm{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:flex;gap:1cqh;--cw:9.4cqh}
-.pot{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;font-size:1.8cqh;color:var(--on-felt-sub)}
+.comm{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:1cqh;--cw:9.4cqh}
+.pot{position:absolute;left:50%;top:61.5%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;font-size:1.8cqh;color:var(--on-felt-sub)}
 .pot.mid{top:44%}
 .mybet{position:absolute;left:50%;bottom:7cqh;transform:translateX(-50%);display:flex;gap:1cqh;align-items:center}
 .tw.pk .pinfo{top:72%}
@@ -3704,8 +3704,8 @@ body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:
 .pkres li.win{background:rgba(214,170,60,.18)}
 .pkres li.fold{opacity:.55}
 .pkres .pkr{display:flex;gap:4px}
-.pkres i{font-style:normal;font-weight:700;color:#A8781A}
-.pkres i.f{color:inherit;font-weight:400}
+.pkres li>i{font-style:normal;font-weight:700;color:#A8781A}
+.pkres li>i.f{color:inherit;font-weight:400}
 .ginres{display:grid;gap:10px;margin:8px 0}
 .ginres-row{display:grid;grid-template-columns:6em minmax(0,1fr) 3.5em;align-items:center;gap:8px}
 .ginres-row small{display:block;font-weight:400;font-size:12px;opacity:.7}
@@ -3768,3 +3768,13 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 
 /* ウサギと猟犬: 駒の絵は押せる輪(data-i)の上に描くので、押した時は下の輪が受ける */
 .hpiece{pointer-events:none}
+
+/* 被りの直し(2026-12-28) */
+/* 小さい札は、隅の小さいマークが真ん中のマークと重なるので、数字だけにする */
+.pc.mini:not(.joker):not(.svgc) .ix{height:1.02em;overflow:hidden;font-size:calc(var(--cw)*.5)}.pc.mini:not(.joker):not(.svgc)>b{font-size:calc(var(--cw)*.56)}
+.lifewrap2:has(#lstop:not([hidden])) #lcard{visibility:hidden}
+@media (min-width:921px) and (max-width:1180px){.play-screen .side .status{white-space:normal;line-height:1.35;font-size:14px;min-height:54px;height:auto;word-break:auto-phrase}}
+@media (min-width:921px){.play-screen.mpg-holdem #acts,.play-screen #acts:has(>.btn:nth-child(6)){gap:7px}.play-screen #acts:has(>.btn:nth-child(6)) .btn{min-width:122px;padding-inline:10px}.play-screen #acts:has(>.btn:nth-child(7)) .btn{min-width:106px;padding-inline:8px}}
+@media (max-width:480px){.pkres.five li{grid-template-columns:minmax(0,4.4em) auto 1fr;gap:6px;padding:4px 6px}.pkres.five .pkr{gap:3px}.pkres.five .pc.mini{--cw:31px}.pkres.five li>i{white-space:nowrap;font-size:13px;text-align:right}}
+.pkr .pc.mini,.pkres .pc.mini{--cw:34px;width:var(--cw);height:calc(var(--cw)*1.36);aspect-ratio:auto;flex:none}
+@media (max-width:480px){.pkr .pc.mini,.pkres .pc.mini{--cw:31px}}@media (max-height:480px){.pkr .pc.mini,.pkres .pc.mini{--cw:25px}}

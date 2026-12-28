@@ -466,9 +466,9 @@
       return;
     }
     if (g === 'battleship') {
-      if (a === 'place') { if (!clickActButton('ここに置く')) clickActButton('OK'); }
-      else if (a === 'rotate') clickActButton('向きを変える');
-      else if (a === 'fire') clickActButton('発射');
+      // 置く・撃つ = カーソルの所を押す(艦の上なら持ち上げる・もう一度で置く)。向き = 持っている艦か、カーソルの下の艦を回す
+      if (a === 'rotate') { if (window.__bsPad) window.__bsPad('rotate', cur.x, cur.y); }
+      else commonAction('ok');
       return;
     }
     if (g === 'quoridor') {

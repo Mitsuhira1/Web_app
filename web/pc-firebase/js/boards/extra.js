@@ -7,6 +7,7 @@
   const backHtml = (attrs = '', cls = '') => `<span class="pcard back ${cls}" ${attrs}></span>`;
 
   // ---------------------------------------------------------------- スピード
+  let prevTops = { h: -1, t: [], html: [] };
   function speed(b, A) {
     const me = b.me, op = 1 - me, SEAT = 1000000, PLAY = 100;
     const mine = new Map();
@@ -14,9 +15,11 @@
     const reset = A.view.legal.find((m) => m % SEAT === 0);
     const sel = A.sel && A.sel.speed != null ? A.sel.speed : null;
     A.strip(['あなた', A.name(op)].map((n, k) => { const s = k ? op : me; return `<div class="pl ${b.lastMover === s ? 'turn' : ''}"><span class="dot" style="background:${k ? '#3F78C4' : '#C8463C'}"></span><span class="who"><span class="nm">${E(k ? n : A.name(me))}</span><span class="nt">山札 ${b.reserves[s]}枚</span></span><span class="num">${b.hands[s].length + b.reserves[s]}</span></div>`; }).join(''));
-    const opRow = b.hands[op].map((c) => cardHtml(c, '', 'sm')).join('');
-    const tops = b.tops.map((c, i) => { const can = sel != null && (mine.get(sel) || []).some(([t]) => t === i); return cardHtml(c, `data-tgt="${i}"`, `big ${can ? 'can' : ''} ${b.lastCard === c.c ? 'flash' : ''}`); }).join('');
-    const myRow = b.hands[me].map((c) => cardHtml(c, `data-card="${c.c}"`, `${mine.has(c.c) ? 'tap' : 'dim'} ${sel === c.c ? 'on' : ''}`)).join('');
+    const opRow = b.hands[op].map((c) => cardHtml(c, `data-cc="${c.c}"`, 'sm')).join('');
+    const tops = b.tops.map((c, i) => { const can = sel != null && (mine.get(sel) || []).some(([t]) => t === i); return cardHtml(c, `data-tgt="${i}" data-cc="${c.c}"`, `big ${can ? 'can' : ''}`); }).join('');
+    const myRow = b.hands[me].map((c) => cardHtml(c, `data-card="${c.c}" data-cc="${c.c}"`, `${mine.has(c.c) ? 'tap' : 'dim'} ${sel === c.c ? 'on' : ''}`)).join('');
+    // 出した札は、出した人の手札のあった所から台札へ飛ぶ(前は決まった向きから出ていて、自分の札が相手の側から飛んで来た)
+    const was = new Map([...document.querySelectorAll('#boardwrap .felt-table.speed [data-cc]')].map((e) => [+e.dataset.cc, e.getBoundingClientRect()]));
     A.board(`<div class="felt-table speed"><div class="srow">${backHtml('', 'sm stack')}<span class="cnt">${b.reserves[op]}</span>${opRow}</div><div class="srow mid">${tops}</div><div class="srow">${backHtml('', 'stack')}<span class="cnt">${b.reserves[me]}</span>${myRow}</div></div>`, (d) => {
       if (d.card != null) {
         const opts = mine.get(+d.card) || []; if (!opts.length) return;
@@ -26,6 +29,16 @@
       if (d.tgt != null && sel != null) { const o = (mine.get(sel) || []).find(([t]) => t === +d.tgt); A.sel = null; if (o) return A.play(o[1]); return A.redraw(); }
     });
     A.drag({ src: '[data-card]', dst: '[data-tgt]', drop: (sEl, dEl) => { const o = (mine.get(+sEl.dataset.card) || []).find(([t]) => t === +dEl.dataset.tgt); if (o) { A.sel = null; A.play(o[1]); } } });
+    if (was.size && !A.reduce) {
+      const wr = document.getElementById('boardwrap'), stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
+      b.tops.forEach((c, i) => {
+        const el = wr.querySelector(`[data-tgt="${i}"]`), from = was.get(c.c); if (!el || tops0[i] === c.c || tops0[i] == null) return;
+        const u = was.get(tops0[i]); if (u) { const d = FLY.copy(wr, prevTops.html[i], u); d.style.zIndex = 0; d.firstElementChild.style.margin = 0; setTimeout(() => d.remove(), 300 * A.speed); }
+        const at = FLY.arc(el, from || stacks[i ? 0 : 1], A, { ms: 300, h: 14, grow: .05, bounce: 0 }); A.land(at - 20);
+      });
+      [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (el) FLY.arc(el, w || st, A, { ms: 240, h: w ? 0 : 8, grow: 0, bounce: 0, delay: w ? 0 : 120 }); }); });
+    }
+    prevTops = { h: A.handle, t: b.tops.map((c) => c.c), html: b.tops.map((c) => cardHtml(c, '', 'big')) };
     A.acts([{ label: '台札を替える', move: reset ?? -1, enabled: reset != null }]);
   }
 
