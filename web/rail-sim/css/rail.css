@@ -6,7 +6,8 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; font: 13px U; color: #1d2430; }
 button, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-svg { display: block; user-select: none; }
+body { -webkit-user-select: none; user-select: none; } input, textarea, .code b, .log { -webkit-user-select: text; user-select: text; }   /* 名札や盤の字は選択できない(選ぶとブラウザの小窓がかぶさる)。打つ欄・部屋の番号・伝言だけ選べる */
+svg { display: block; }
 svg text { font-family: U; }
 .hit { cursor: pointer; }
 #stage { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; overflow: hidden; }
