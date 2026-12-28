@@ -137,3 +137,22 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 /* ルールの「駒の一覧」の図も、盤と同じ木の色に */
 .pgrid.chess .lt{background:#e2cda3}.pgrid.chess .dk{background:#9b7657}
 .pgrid span.ok i{background:#b9503c}
+
+/* ---- 立体の盤の画面(js/boards/table3d.mjs): 卓・畳・布は .stage の一番後ろの canvas。盤の上には、押す所の透明なボタンだけを重ねる */
+.stage.t3on{isolation:isolate}
+.t3bg{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:-1;display:block;pointer-events:none}
+.stage.t3on .stagehead h2,.stage.t3on .mp-top,.stage.t3on .mp-top h2{color:var(--t3ink)}
+.stage.t3on .stagehead span,.stage.t3on .dimtxt,.stage.t3on .clockbar,.stage.t3on .mp-info,.stage.t3on .mp-top #hround{color:var(--t3sub)}
+.stage.t3on .stagehead .hchip,.stage.t3on .stagehead .myturn{color:#2b2118}
+.boardwrap .t3{position:absolute;inset:0 -16px;overflow:visible;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.boardwrap .t3 .t3b{position:absolute;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:4px;pointer-events:none;min-width:0;min-height:0;opacity:1;transform:none;filter:none}
+.boardwrap .t3 .t3b:focus{outline:none}
+.boardwrap .t3 .komadai{all:unset;display:contents}
+.boardwrap .t3 .komadai::before{content:none}
+.t3n{position:absolute;transform:translate(-50%,-50%);min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fffdf6;color:#2b2118;font-size:13px;line-height:20px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(40,24,8,.45);pointer-events:none}
+.play-screen.mp .boardwrap .mp-table:has(>.t3){flex:1 1 0;width:auto;margin:0 -8px;padding:0}
+.play-screen.mp .boardwrap .t3{inset:0}
+/* 縦持ち: 取った駒を盤の上下に並べるので、その分だけ欄を縦に伸ばす */
+.play-screen.mp-v .stage[data-t3="chess"] .boardwrap,.play-screen.mp-v .stage[data-t3="checkers"] .boardwrap,.play-screen.mp-v .stage[data-t3="morris"] .boardwrap{--ar:1.42}
+.play-screen.mp-v .stage[data-t3="reversi"] .boardwrap{--ar:1.16}
+.play-screen.mp-v .stage[data-t3^="go"] .boardwrap{--ar:1.24}
