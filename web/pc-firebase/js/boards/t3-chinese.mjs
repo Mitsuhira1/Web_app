@@ -1,4 +1,4 @@
-/* チャイニーズチェッカーの場面(2026-12-29): 布をかけた机に、円い木の盤。穴は本当にくぼませ、線と 6 つの陣地の色は木に染めてある。ガラス玉は転がりながら進む。
+/* チャイニーズチェッカーの場面(2026-12-29): くるみの机に、赤みのある木の輪をはめた白っぽい楓の円い盤(前は緑の布の上に置いていて「背景がださい」と言われた)。穴は本当にくぼませ、線と 6 つの陣地の色は木に染めてある。ガラス玉は転がりながら進む。
  * 飛び越す時は、実際に跳べる穴を 1 つずつたどって弾む。自分の陣地がいつも手前に来るように盤を回す(2 人で 1 台の時は回さない)。
  * 長さの単位 = となりの穴との間。盤の上の面が y = 0。 */
 import * as T from './table3d.mjs';
@@ -38,13 +38,13 @@ function marble(k) {
 }
 let SG = null, SM = null;
 const def = {
-  name: 'chinese', ink: ['#f3efe2', '#d4d8cf'], bg: '#4c6468', light: { at: [-6.2, 11, -5.2], key: 2.35, color: '#fff3e0', fill: .56, sky: '#fdfaf2', ground: '#8a8578', env: .46, span: 10.5, soft: 2.8 },
-  need() { T.tex('cloth'); T.tex('cloth-n', { color: false }); T.tex('kaya'); T.tex('walnut'); },
+  name: 'chinese', ink: ['#f6ead6', '#d8c3a4'], bg: '#5a3b2b', light: { at: [-6.2, 11, -5.2], key: 2.35, color: '#fff3e0', fill: .56, sky: '#fdfaf2', ground: '#7a5a44', env: .46, span: 10.5, soft: 2.8 },
+  need() { T.tex('maple'); T.tex('kaya'); T.tex('rosewood'); T.tex('walnut'); },
   build(sc) {
-    const cl = T.std({ map: T.tex('cloth', { rep: [26, 26] }), normalMap: T.tex('cloth-n', { color: false, rep: [26, 26] }), normalScale: new THREE.Vector2(.5, .5), color: '#6c8a8e', roughness: .95, envMapIntensity: .3 }); sc.add(T.mesh(T.flat(90, 90), cl, { cast: false, at: [0, TB, 0] }));
-    const [face, pits] = top(PTS), wood = { map: T.tex('kaya'), color: '#f0deba', roughness: .42, clearcoat: .28, clearcoatRoughness: .3 }; sc.add(T.mesh(face, T.phy(wood))); sc.add(T.mesh(pits, T.phy(Object.assign({}, wood, { color: '#a9794a', roughness: .55, clearcoat: .1 })))); // くぼみの中は、玉でみがかれて少し濃い
+    P.darkTable(sc, TB, { s: 1.55 });
+    const [face, pits] = top(PTS), wood = { map: T.tex('maple'), color: '#fdf6e8', roughness: .42, clearcoat: .28, clearcoatRoughness: .3 }; sc.add(T.mesh(face, T.phy(wood))); sc.add(T.mesh(pits, T.phy(Object.assign({}, wood, { map: T.tex('kaya'), color: '#a9794a', roughness: .55, clearcoat: .1 })))); // くぼみの中は、玉でみがかれて少し濃い
     // ふち: 浅い溝をはさんで、くるみの輪
-    const rim = T.lathe([[RT + .62, TB], [RT + .66, TB + .08], [RT + .66, TB + .36], [RT + .62, -.02], [RT + .53, .08], [RT + .38, .13], [RT + .22, .12], [RT + .1, .06], [RT + .05, 0], [RT + .03, -.035], [RT, -.03], [RT - .03, 0]], 128), u = rim.attributes.uv, p = rim.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * .11, p.getZ(i) * .11 + p.getY(i) * .2); sc.add(T.mesh(rim, T.phy({ map: T.tex('walnut'), color: '#b98a66', roughness: .36, clearcoat: .4, clearcoatRoughness: .24 })));
+    const rim = T.lathe([[RT + .62, TB], [RT + .66, TB + .08], [RT + .66, TB + .36], [RT + .62, -.02], [RT + .53, .08], [RT + .38, .13], [RT + .22, .12], [RT + .1, .06], [RT + .05, 0], [RT + .03, -.035], [RT, -.03], [RT - .03, 0]], 128), u = rim.attributes.uv, p = rim.attributes.position; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * .11, p.getZ(i) * .11 + p.getY(i) * .2); sc.add(T.mesh(rim, T.phy({ map: T.tex('rosewood'), color: '#e0a27c', roughness: .32, clearcoat: .4, clearcoatRoughness: .24 })));
     SG = SG || new THREE.SphereGeometry(RM, 40, 28); SM = SM || COL.map((_, k) => marble(k));
   },
   view({ port }) { const r = RT + .62, p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; p.push([Math.cos(a) * r, 0, Math.sin(a) * r]); } p.push([0, TB, r], [r * .7, TB, r * .7], [-r * .7, TB, r * .7]); return { pitch: 1.3, fov: 16, pts: p, pad: port ? [.004, .006, .004, .006] : [.006, .01, .008, .01], key: String(port) }; },
