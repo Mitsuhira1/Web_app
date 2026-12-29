@@ -5,6 +5,7 @@
  * - 変わった時だけ描く(動きが無い間は描かない)。時計は performance.now()(js/modal-pause.js が、窓を開いている間は止める)。
  * - ゲームごとの場面は js/boards/t3-*.mjs。つなぎは js/boards/t3-ui.js。 */
 import * as THREE from '../vendor/three.module.js';
+import { finish } from './t3-post.mjs';
 export { THREE };
 const DIR = new URL('../../assets/table3d/', import.meta.url).href;
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -145,9 +146,9 @@ function ringGeo(r0, r1) { const k = ['r', r0, r1].join(); if (markGeo.has(k)) r
 const markMat = new Map();
 const mmat = (c, o) => { const k = c + o; if (!markMat.has(k)) markMat.set(k, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); return markMat.get(k); };
 /** kind: sel/hover/last = 角の印、can/cap/from/able = 面。shape: 'cell'(四角) | 'spot'(丸) */
-export function mark(kind, at, { w = 1, d = 1, shape = 'cell', r = .3, color, op, ring = /^(sel|hover|last|win)$/.test(kind) } = {}) {
+export function mark(kind, at, { w = 1, d = 1, shape = 'cell', r = .3, color, op, thin = .16, ring = /^(sel|hover|last|win)$/.test(kind) } = {}) {
   const [c0, o0] = MARK[kind], c = color || c0, o = op ?? o0, k = Math.min(w, d), g = new THREE.Group(); let m;
-  if (shape === 'spot') m = new THREE.Mesh(ring ? ringGeo(r * .84, r) : ringGeo(0, r), mmat(c, o));
+  if (shape === 'spot') m = new THREE.Mesh(ring ? ringGeo(r * (1 - thin), r) : ringGeo(0, r), mmat(c, o));
   else if (ring) m = new THREE.Mesh(cornerGeo(w, d, k * .075, k * .26, k * (kind === 'hover' ? -.01 : .035)), mmat(c, o));
   else m = new THREE.Mesh(plateGeo(w * .93, d * .93, k * .05), mmat(c, o));
   m.renderOrder = kind === 'hover' ? 6 : 4; m.position.copy(at); g.add(m); g.userData.mark = kind; return g;
@@ -288,7 +289,7 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 // ------------------------------------------------------------ 1 コマ
 function frame() {
   raf = 0; if (!cur || !canvas.isConnected) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false;
-  R.shadowMap.needsUpdate = true; need = false; if (cur.def.before) cur.def.before(R, cur, camera, lite()); R.render(cur.scene, camera); if (live || need || ex || fx || dragging) raf = requestAnimationFrame(frame);
+  R.shadowMap.needsUpdate = true; need = false; if (cur.def.before) cur.def.before(R, cur, camera, lite()); R.render(cur.scene, camera); if (!lite() && cur.def.finish !== false) finish(R, cur.scene, camera, cur.region, cur.def.finish); if (live || need || ex || fx || dragging) raf = requestAnimationFrame(frame);
 }
 /** 場面を画面に出す。html = 押す所、onTap = 今までの 2D の盤と同じ形 */
 let cache = new Map();

@@ -20,7 +20,7 @@ let SG = null, SM = null;
 const stoneGeo = (port) => T.loft(T.rounded(hexPts(SR, port), .13, 5), [{ y: 0, d: .07, a: -.6 }, { y: .035, d: .015, a: -.35 }, { y: .09, d: 0 }, { y: .17, d: .004, a: .1 }, { y: .23, d: .035, a: .5 }, { y: .27, d: .085, a: .85 }, { y: .29, d: .15, a: 1.25 }, { y: .294, d: .185, a: 1.57 }, { y: .287, d: .212, a: 1.0 }, { y: .272, d: .24, a: 1.35 }, { y: .27, d: .27, a: 1.57 }], { uvs: .3 });
 const defs0 = {};
 const defOf = (n, port) => defs0[n + (port ? 'p' : '')] || (defs0[n + (port ? 'p' : '')] = {
-  name: 'hex' + n + (port ? 'p' : ''), n, /* 大きさごとに別の場面(同じ名前だと、大きさを変えた時に前のカメラのままになる) */ ink: ['#2b2118', '#5b4a37'], bg: '#d9bf92', light: { at: [-5.6, 11, -4.8], key: 2.35, color: '#fff2df', fill: .55, sky: '#fff8ee', ground: '#b99b74', env: .46, span: n * .95 + 1.5, soft: 2.8 },
+  name: 'hex' + n + (port ? 'p' : ''), n, /* 大きさごとに別の場面(同じ名前だと、大きさを変えた時に前のカメラのままになる) */ ink: ['#2b1a0e', '#3f2814'], bg: '#d9bf92', light: { at: [-5.6, 11, -4.8], key: 2.35, color: '#fff2df', fill: .55, sky: '#fff8ee', ground: '#b99b74', env: .46, span: n * .95 + 1.5, soft: 2.8 },
   need() { T.tex('walnut'); T.tex('oak'); T.tex('kaya'); T.tex('rosewood'); },
   build(sc) {
     P.oakTable(sc, RT, { s: 1.5 }); const wal = T.phy({ map: T.tex('walnut'), color: '#c39a7c', roughness: .38, clearcoat: .35, clearcoatRoughness: .28 });

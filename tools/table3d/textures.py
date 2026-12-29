@@ -75,30 +75,122 @@ def tsuge():
     t = .30 + late * .20 + figure(h, w) * .05 + noise(h, w, 26, .7) * .022
     save('tsuge', ramp(t, [(0, '#fbe4b4'), (.4, '#f3d294'), (1, '#dcac64')]))
 
-def oak():
-    """卓の板(明るいナラ。木目は横)。板ごとに、丸太のどこを挽いたか(山形・追い柾・柾目)と色味が違う。早材に沿って導管が点線のように並ぶ"""
-    H, W = 1024, 2048; out = np.zeros((H, W, 3)); n = 4; ph = H // n; hg = np.zeros((H, W)); cut = [(.9, 1.35, 30, .08), (.20, .46, 25, .11), (.7, -.6, 28, .07), (.30, .58, 22, .13)]
-    for k, (dep, off, cnt, dv) in enumerate(cut):
-        late, early = rings(W, ph, dep, off, cnt, 1.2, dv); late, early = gaussian_filter(late.T, (.6, 3), mode='wrap'), early.T
-        p = pores(W, ph, (rng.integers(0, 900), rng.integers(0, 900))).T; v = np.clip(-p - .35, 0, 2.6); vein = v * (.05 + .20 * early)
-        t = .30 + late * .20 + vein * .62 + figure(W, ph).T * .035 + p * -.012 + [.02, -.05, .05, -.01][k]
-        out[k * ph:(k + 1) * ph] = ramp(t, [(0, '#efd0a0'), (.35, '#e0b981'), (.7, '#c4935a'), (1, '#96683a')]) * np.array([[1, 1, 1], [1.02, 1.0, .97], [.97, .975, .985], [1.01, 1, .985]][k])
-        e = np.minimum(np.arange(ph), np.arange(ph)[::-1])[:, None]; g = np.exp(-(e / 1.1) ** 2); out[k * ph:(k + 1) * ph] *= (1 - .52 * g)[..., None]; hg[k * ph:(k + 1) * ph] = -np.exp(-(e / 2.2) ** 2) * 3 - vein * 1.3
-    save('oak', out, 86); normal('oak-n', gaussian_filter(hg, .8, mode='wrap'), .5, 82)
+PINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'Wood048_1K_Color.jpg')
+_pine = None
+def pine():
+    """木目のはっきりした本物の板の写真(ambientCG「Wood048」、CC0。木目は横、継ぎ目なし)の明暗。平均 0・標準偏差 1。大きい濃淡は除く"""
+    global _pine
+    if _pine is None:
+        l = np.asarray(Image.open(PINE).convert('L')).astype(float); l = l - gaussian_filter(l, 160, mode='wrap') * .8; _pine = np.clip((l - l.mean()) / l.std(), -2.6, 2.4)
+    return _pine
 
-def dark(name, mean, gain, band, flip=False):
-    """濃い木(クルミ・紫檀): 写真の筋と濃淡をそのまま使い、色味だけ合わせる。band = 縦に長い濃い縞の強さ"""
+def board(h, w, y0, sy, turns=1, flip=1, shift=0.0, knots=(), wob=1.0):
+    """写真の y0 から h/sy 行を、w 点の幅に turns 回くり返して取り出す(横はつながる)。knots = [(x 0〜1, y 0〜1, 半径 px, 長さ px)]: 木目は節をよけて流れ、中は年輪になる"""
+    y, x = np.mgrid[0:h, 0:w].astype(float); dy = np.zeros((h, w)); core = np.zeros((h, w)); ringt = np.zeros((h, w))
+    dy += (gaussian_filter1d(np.random.default_rng(int(y0) + 7).standard_normal(w), w / 14, mode='wrap') * 240 * wob)[None, :]
+    for kx, ky, r, ln in knots:
+        X = (x - kx * w + w / 2) % w - w / 2; Y = y - ky * h; q = 1.25 * r * np.exp(-(X / ln) ** 2) + 1e-3; dy += (Y * np.abs(Y) / np.sqrt(Y ** 2 + q ** 2) - Y) * np.exp(-(Y / (h * .8)) ** 2)
+        d = np.hypot(X / 1.35, Y) / r; wv = noise(h, w, 5, 9) * .05; core = np.maximum(core, np.clip((1.12 - d - wv) / .22, 0, 1)); ringt = np.where(d < 1.4, .5 + .5 * np.sin((d + wv) * 15 + kx * 9) - (1 - np.clip(d, 0, 1)) * 1.5, ringt)
+    P = pine(); n = P.shape[0]; sx = (x * turns * n / w + shift * n) * flip; v = map_coordinates(P, [y0 + (y + dy) / sy, sx], order=3, mode='grid-wrap')
+    return v, core, ringt
+
+def oak():
+    """卓の板(蜜色の無垢板。木目は横)。板ごとに幅・色味・木目が違い、いくつかに節がある。板の間は面を取った溝"""
+    N = 2048; out = np.zeros((N, N, 3)); hg = np.zeros((N, N)); ws = np.array([1.05, .92, 1.12, .88, 1.0, 1.08, .95]); ed = np.round(np.concatenate([[0], np.cumsum(ws)]) / ws.sum() * N).astype(int)
+    K = {1: [(.22, .62, 17, 46)], 3: [(.71, .36, 13, 38), (.80, .74, 7, 22)], 5: [(.43, .30, 21, 60)], 6: [(.06, .55, 9, 28)]}
+    tone = [.02, -.07, .06, -.02, -.10, .04, .0]; hue = [(1, 1, 1), (1.02, .985, .95), (.985, 1, 1.03), (1.015, .99, .97), (1, .97, .94), (1, 1.005, 1), (.985, .985, .99)]
+    for k in range(7):
+        a, b = ed[k], ed[k + 1]; h = b - a; v, core, rt = board(h, N, [40, 610, 250, 860, 470, 130, 720][k], [1.55, 1.75, 1.45, 1.9, 1.6, 1.5, 1.7][k], 1, 1 if k % 2 else -1, [.1, .55, .3, .8, .02, .67, .42][k], K.get(k, ()))
+        p = pores(N, h, (rng.integers(0, 900), rng.integers(0, 900))).T; t = .44 - v * .118 + p * -.022 + figure(N, h).T * .055 + tone[k]
+        t = t * (1 - core) + (.80 + rt * .10) * core; t += np.clip(core * (1 - core) * 4, 0, 1) * .16
+        c = ramp(t, [(0, '#f0c78a'), (.28, '#dba866'), (.52, '#c08447'), (.76, '#97602e'), (1, '#5a3417')]) * np.array(hue[k])
+        i = np.arange(h); e = np.minimum(i, h - 1 - i)[:, None]; lit = np.where(i < h / 2, 1.0, -1.0)[:, None]  # 上の縁は光を受け、下の縁は陰になる
+        c *= (1 - .78 * np.exp(-(e / 1.7) ** 2) - .16 * np.exp(-(e / 9.0) ** 2) + .10 * lit * np.exp(-((e - 5) / 3.0) ** 2))[..., None]
+        out[a:b] = c; hg[a:b] = -np.exp(-(e / 3.2) ** 2) * 7 - np.clip(-v, -1, 2) * .55 * (1 - core) + p * .14 - core * rt * .5
+    save('oak', out, 84); normal('oak-n', gaussian_filter(hg, .7, mode='wrap'), .42, 80)
+
+def grain(h, w, y0, across=1.4, along=2.6, bend=9, seed=0):
+    """縦に長く流れる木目(h×w、上下も左右もつながる)。写真 Wood048 を木目の向きに引きのばす。上下は重ねてつなぐ"""
+    q = np.random.default_rng(4000 + seed); m = h // 5; P = pine(); H = h + m; y, x = np.mgrid[0:H, 0:w].astype(float); n = max(1, round(w / across / 1024)); b = gaussian_filter1d(q.standard_normal(H), H / 9); b = b / b.std() * bend
+    v = map_coordinates(P, [y0 + (x + b[:, None]) * n * 1024 / w, y / along + seed * 170], order=3, mode='grid-wrap'); t = np.linspace(0, 1, m)[:, None]; t = t * t * (3 - 2 * t)
+    return np.concatenate([(v[h:] * (1 - t) + v[:m] * t) / np.sqrt((1 - t) ** 2 + t ** 2), v[m:h]], 0)
+
+def dark(name, mean, gain, band, fig, flip=False, seed=0):
+    """濃い木(クルミ・紫檀): 写真(Wood027)の導管の筋と濃淡に、山形の木目(Wood048)をうすく重ねる。木目は縦。band = 縦に長い濃い縞、fig = 山形の木目の強さ"""
     a, l = photo(1024); a = l[..., None] + (a - l[..., None]) * .5; a = a[:, ::-1] if flip else a
     h = w = 1024; b = noise(h, w, h / 1.6, w / 46) * .6 + noise(h, w, h / 2.4, w / 120) * .4; wob = 1 - np.clip(b, 0, 2.2) * band + np.clip(-b, 0, 2) * band * .35
-    c = a ** gain * wob[..., None]; c = c / c.reshape(-1, 3).mean(0) * hexc(mean); save(name, c, 86)
+    v = grain(h, w, 200 + seed * 311, 1.0, 2.8, 14, seed)
+    c = a ** gain * (wob * (1 + np.clip(v, -2, 2) * fig))[..., None]; c = c / c.reshape(-1, 3).mean(0) * hexc(mean); save(name, c, 88)
 
-def walnut(): dark('walnut', '#6b4530', 1.05, .13)
-def rosewood(): dark('rosewood', '#552217', 1.15, .20, True)
+def walnut(): dark('walnut', '#74492f', 1.1, .12, .11)
+def rosewood(): dark('rosewood', '#5a2418', 1.2, .20, .10, True, 1)
 def maple():
-    """カエデ。目が細かく、ほとんど無地。大きな山形の木目がごく淡く"""
-    h = w = 1024; late, _ = rings(h, w, .45, 1.25, 24, 1.0, .05); late = gaussian_filter(late, (5, 1.6), mode='wrap')
-    t = .27 + late * .17 - pores(h, w, (300, 500)) * .013 + figure(h, w) * .035 + noise(h, w, 9, .8) * .014
-    save('maple', ramp(t, [(0, '#f6e1b9'), (.4, '#ecca94'), (1, '#cb9f64')]))
+    """カエデ。明るく、目が細かい。大きな山形の木目が淡く、ところどころに光の縞(杢)"""
+    h = w = 1024; v = grain(h, w, 520, 1.0, 2.6, 10, 3)
+    fl = noise(h, w, 9, 46) * np.clip(noise(h, w, 130, 90) * .5 + .3, 0, 1)
+    t = .38 - v * .095 - pores(h, w, (300, 500)) * .030 + figure(h, w) * .05 + fl * .022
+    save('maple', ramp(t, [(0, '#fae8c4'), (.4, '#efd09c'), (.75, '#dbb078'), (1, '#bd8a52')]), 90)
+
+# ---- 寄せ木の盤のマス(2048×2048 に 4×4 枚。1 枚 512)
+def veneer(kind, S, seed, rot=0):
+    """S×S の薄板。kind = 木の種類。木目は縦(rot = 90 度ごと)"""
+    q = np.random.default_rng(900 + seed); T = 1.42 if kind == 'cherry' else 1.7
+    y0, sh = q.integers(0, 1024), q.random(); y, x = np.mgrid[0:S, 0:S].astype(float); P = pine(); bend = np.interp(np.arange(S), np.linspace(0, S, 6), q.normal(0, 9, 6))
+    v = map_coordinates(P, [y0 + (x + gaussian_filter1d(bend, 40)[:, None]) / T, sh * 1024 + y / 2.6], order=3, mode='grid-wrap')
+    d = pores(1024, 1024, (int(q.integers(0, 900)), int(q.integers(0, 900))))[:S, :S]; big = gaussian_filter(q.standard_normal((S, S)), (S / 3, S / 9), mode='wrap'); big /= big.std()
+    if kind == 'cherry': t = .42 - v * .105 - d * .035 + big * .05; c = ramp(t, [(0, '#f0bd85'), (.35, '#d9965c'), (.65, '#bd7341'), (1, '#8a4a28')])
+    elif kind == 'maple': t = .32 - v * .06 - d * .022 + big * .04; c = ramp(t, [(0, '#fdeccb'), (.4, '#f1d5a4'), (1, '#c4925c')])
+    elif kind == 'ebony': t = .5 - v * .07 - d * .09 + big * .05; c = ramp(t, [(0, '#5a4032'), (.5, '#38251c'), (1, '#1c110c')])
+    else: t = .46 - v * .115 - d * .085 + big * .06; c = ramp(t, [(0, '#ae7a52'), (.35, '#865232'), (.65, '#633720'), (1, '#3a1d11')])
+    return np.rot90(c, rot // 90)
+
+def poly(S, pts, ss=4):
+    im = Image.new('L', (S * ss, S * ss), 0); ImageDraw.Draw(im).polygon([(x * S * ss, y * S * ss) for x, y in pts], fill=255); return np.asarray(im.resize((S, S), Image.LANCZOS), float)[..., None] / 255
+
+def box(S, r):
+    y, x = np.mgrid[0:S, 0:S]; d = np.minimum(np.minimum(x, S - 1 - x), np.minimum(y, S - 1 - y)); return np.clip((r * S - d) + .5, 0, 1)[..., None]
+
+def matched(kind, S, seed, gain=.09):
+    """4 枚はぎ: 対角線で 4 つに分け、木目を中心へ向ける。となりどうしは、木目の向きで少し明るさが違って見える"""
+    a = veneer(kind, S, seed); y, x = (np.mgrid[0:S, 0:S] + .5) / S - .5; m = np.clip((np.abs(y) - np.abs(x)) * S + .5, 0, 1)[..., None]
+    a = np.where(np.broadcast_to(y[..., None] < 0, a.shape), a, a[::-1]); b = np.rot90(a, 1).copy(); c = a * m * (1 + gain) + b * (1 - m) * (1 - gain); j = np.exp(-((np.abs(np.abs(y) - np.abs(x)) * S) / 1.1) ** 2)[..., None]; return c * (1 - .30 * j)
+
+def yosegi():
+    S = 512; out = np.zeros((S * 4, S * 4, 3)); rim = lambda c, r0, r1, col, seed: c * (1 - box(S, r1) + box(S, r0)) + veneer(col, S, seed) * (box(S, r1) - box(S, r0))
+    for i in range(16):
+        r, k = divmod(i, 4)
+        if r < 2: c = matched('walnut', S, i); c = rim(c, .098, .112, 'maple', 40 + i); c = rim(c, .112, .118, 'ebony', 60 + i); c = c * (1 - box(S, .098)) + veneer('walnut', S, 70 + i, 0) * .80 * box(S, .098)
+        elif r == 2 or k < 3: c = veneer('cherry', S, i); c = rim(c, .098, .108, 'ebony', 80 + i); e = veneer('cherry', S, 90 + i, 0) * .86; c = c * (1 - box(S, .098)) + e * box(S, .098)
+        else:  # 真ん中のマス: 八つの角の星
+            c = veneer('ebony', S, i); c = rim(c, .098, .112, 'maple', 41); c = c * (1 - box(S, .098)) + veneer('walnut', S, 70, 0) * .80 * box(S, .098); C = .5
+            for n in range(8):
+                L = .355 if n % 2 == 0 else .25; W = .088 if n % 2 == 0 else .062; order = n % 2; a = n * np.pi / 4
+            for n in [1, 3, 5, 7, 0, 2, 4, 6]:
+                L, W = (.355, .105) if n % 2 == 0 else (.262, .088); a = n * np.pi / 4; f = lambda u, v: (C + np.sin(a) * u + np.cos(a) * v, C - np.cos(a) * u + np.sin(a) * v)
+                for sg, col, sd in ((1, 'maple', 50 + n), (-1, 'cherry', 60 + n)):
+                    m = poly(S, [f(0, 0), f(W * .98, sg * W * .41), f(L, 0)]); c = c * (1 - m) + veneer(col, S, sd, 90 if n % 4 in (1, 2) else 0) * m
+        y, x = np.mgrid[0:S, 0:S]; d = np.minimum(np.minimum(x, S - 1 - x), np.minimum(y, S - 1 - y)); c = c * (1 - .30 * np.exp(-(d / 10.0) ** 2))[..., None]
+        out[r * S:(r + 1) * S, k * S:(k + 1) * S] = c
+    save('yosegi', out, 88)
+
+def quarto():
+    """クアルトの盤の面(寄せ木)。くぼみ 16 個のまわりは、くるみの輪。そのあいだに残る星形は、桜の明暗 2 色のはぎ合わせ。盤の内のり 4.52(マスの間 1.12)"""
+    N = 2048; U = 4.52 / N; y, x = (np.mgrid[0:N, 0:N] + .5) * U - 2.26; f = lambda q: q - (np.clip(np.round(q / 1.12 + 1.5), 0, 3) - 1.5) * 1.12
+    a, b = f(x), f(y); r = np.hypot(a, b); g = lambda q: ((q / 1.12 + 2) % 1 - .5) * 1.12  # g = 星の真ん中からの場所
+    sx, sy = ((x / 1.12 + .5) % 1 - .5) * 1.12, ((y / 1.12 + .5) % 1 - .5) * 1.12; sx, sy = np.where(np.abs(sx) > .56, 0, sx), np.where(np.abs(sy) > .56, 0, sy)
+    W = np.kron(np.ones((2, 2, 1)), np.zeros((1, 1, 3))); big = lambda k, seed, rot=0: np.concatenate([np.concatenate([veneer(k, 1024, seed + i * 2 + j, rot) for j in range(2)], 1) for i in range(2)], 0)
+    v, h = big('walnut', 300), big('walnut', 310, 90); m = np.clip((np.abs(b) - np.abs(a)) / U * .7 + .5, 0, 1)[..., None]; ring = v * 1.05 * m + h * .93 * (1 - m)  # 輪も 4 枚はぎ
+    lo, hi = big('cherry', 320, 0) * np.array([.80, .67, .58]), big('cherry', 330, 90) * 1.10; th = np.arctan2(sy, sx); k = ((np.floor(th / (np.pi / 4)).astype(int)) % 2)[..., None]; dd = np.abs((th / (np.pi / 4)) % 1 - .5) * 2; star = np.where(k == 1, hi, lo); star = star * (1 - .35 * np.exp(-((1 - dd) * np.hypot(sx, sy) / U / 2.6) ** 2))[..., None]
+    e = lambda c, t: np.clip((c - r) / U / t + .5, 0, 1)[..., None]; out = star * (1 - e(.560, 1)) + ring * e(.560, 1); li = big('maple', 340); eb = big('ebony', 350)
+    out = out * (1 - (e(.566, 1) - e(.550, 1))) + li * (e(.566, 1) - e(.550, 1)); out = out * (1 - (e(.550, 1) - e(.544, 1))) + eb * (e(.550, 1) - e(.544, 1))
+    q = np.minimum(2.26 - np.abs(x), 2.26 - np.abs(y)); out = out * (1 - .35 * np.exp(-(q / .035) ** 2) - .30 * np.exp(-(np.clip(r - .46, 0, None) / .02) ** 2))[..., None]; save('quarto', out, 88)
+
+def endgrain():
+    """木口(こぐち)。芯をはずれた年輪の弧と、放射の細い筋"""
+    N = 512; y, x = (np.mgrid[0:N, 0:N] + .5) / N; q = np.random.default_rng(77); w = gaussian_filter(q.standard_normal((N, N)), 26); w = w / w.std(); dx, dy = x - .30, y - .24; r = np.hypot(dx, dy) + w * .006; th = np.arctan2(dy, dx)
+    ed = np.cumsum(np.clip(1 + q.standard_normal(60) * .38, .4, 2)); ed = np.concatenate([[0], ed]) / ed[34]; i = np.clip(np.searchsorted(ed, r.ravel()) - 1, 0, 59); fr = np.clip((r.ravel() - ed[i]) / (ed[i + 1] - ed[i]), 0, 1).reshape(N, N); late = fr ** 2.6 * (1 - np.clip((fr - .93) / .07, 0, 1)) * np.clip(.8 + q.standard_normal(60) * .3, .3, 1.3)[i].reshape(N, N)
+    ray = np.interp(th, np.linspace(-np.pi, np.pi, 2400), gaussian_filter1d(q.standard_normal(2400), 1.2)); por = noise(N, N, 1.1, 1.1); t = .30 + late * .42 + ray * .045 * np.clip(r * 3, 0, 1) + por * .035 + w * .02
+    save('endgrain', ramp(t, [(0, '#fdeccb'), (.4, '#efd09c'), (.75, '#d3a468'), (1, '#a97340')]), 88)
 
 def tatami():
     """畳表。細かい横の目と、それを縦に渡る い草。1 枚の絵に 24 目。盤より目立たないように、濃淡は浅く"""
@@ -183,7 +275,7 @@ def koma():
     a = np.asarray(sheet, float) / 255; dist = distance_transform_edt(a > .5); dome = np.sqrt(np.clip(dist / 11, 0, 1)); dome = gaussian_filter(dome, 1.0)
     save('koma', np.stack([a, dome, a * 0], -1), 94)
 
-ALL = dict(kaya=kaya, tsuge=tsuge, oak=oak, walnut=walnut, rosewood=rosewood, maple=maple, tatami=tatami, felt=felt, cloth=cloth, leather=leather, slate=slate, ornament=ornament, koma=koma)
+ALL = dict(kaya=kaya, tsuge=tsuge, oak=oak, walnut=walnut, rosewood=rosewood, maple=maple, yosegi=yosegi, quarto=quarto, endgrain=endgrain, tatami=tatami, felt=felt, cloth=cloth, leather=leather, slate=slate, ornament=ornament, koma=koma)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in (sys.argv[1:] or ALL): ALL[n]()

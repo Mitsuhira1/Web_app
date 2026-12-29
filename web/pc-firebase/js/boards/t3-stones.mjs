@@ -13,7 +13,7 @@ let revG = null, revM = null;
 function revStone() { return T.mesh(revG, revM); }
 const rackPose = (t, mine, k) => { const s = mine ? 1 : -1, l = RSTEP * (RACKN - 1); return { p: V(s * RACKX, RT + .16 + SR, s * (l / 2 - k * RSTEP)), q: QX(Math.PI / 2), floor: RT + .16 }; };
 const revDef = {
-  name: 'reversi', ink: ['#3a2814', '#6b5230'], bg: '#d9b98a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
+  name: 'reversi', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
   need() { T.tex('rosewood'); T.tex('oak'); T.tex('felt'); T.tex('felt-n', { color: false }); },
   build(sc) {
     P.oakTable(sc, RT); const f = 1 / 3.2;
@@ -113,7 +113,7 @@ const MP = [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 
 const ML = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23], [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23]];
 const MT = -.62, MH = .25, MF = 4.2; let mG = null, mM = null;
 const morDef = {
-  name: 'morris', ink: ['#3a2814', '#6b5230'], bg: '#d9b98a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
+  name: 'morris', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
   need() { T.tex('walnut'); T.tex('maple'); T.tex('oak'); },
   build(sc) {
     P.oakTable(sc, MT); const top = T.std({ map: T.tex('maple', { rep: [.16, .16] }), color: '#f3dfbb', roughness: .42 }); sc.add(T.mesh(T.slab(T.rectPts(MF * 2, MF * 2), .34, MT, 0, .07), top));

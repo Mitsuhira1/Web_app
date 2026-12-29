@@ -24,7 +24,7 @@ function face(g) {
   g.strokeStyle = line; g.lineWidth = .045; g.strokeRect(-c, -c, c * 2, c * 2); g.lineWidth = .06; g.strokeRect(-7.47, -7.47, 14.94, 14.94);
 }
 const def = {
-  name: 'ludo', ink: ['#3a2814', '#6b5230'], bg: '#d9b98a', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
+  name: 'ludo', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
   need() { for (const k of ['oak', 'walnut', 'maple', 'felt']) T.tex(k); T.tex('felt-n', { color: false }); },
   build(sc) {
     BODY = null; P.oakTable(sc, TY, { s: 1.9 }); const wood = (n, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(n, { rep: [rep, rep] }), color, roughness: .38, clearcoat: .3, clearcoatRoughness: .25 }, o));

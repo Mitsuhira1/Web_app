@@ -27,7 +27,7 @@ function fallY(h, t) { let a = Math.sqrt(2 * h / G); if (t < a) return h - G * t
 const fallMs = (h) => { const a = Math.sqrt(2 * h / G); return (a + 2 * a * (E1 + E1 * E1 + E1 * E1 * E1)) * 1000; };
 
 const def = {
-  name: 'connect', ink: ['#2b2118', '#5b4a37'], bg: '#d9bf92', light: { at: [-5.5, 11, 9.5], key: 2.2, color: '#fff3df', fill: .62, sky: '#fffaf2', ground: '#b99b74', env: .5, span: 13, soft: 2.8 },
+  name: 'connect', ink: ['#2b1a0e', '#3f2814'], bg: '#d9bf92', light: { at: [-5.5, 11, 9.5], key: 2.2, color: '#fff3df', fill: .62, sky: '#fffaf2', ground: '#b99b74', env: .5, span: 13, soft: 2.8 },
   need() { T.tex('oak'); T.tex('walnut'); },
   build(sc) {
     { const m = T.mesh(T.flat(110, 210), T.std({ map: T.tex('oak', { rep: [110 / 28.8, 210 / 14.4], off: [.13, .31] }), color: '#f4e6cf', roughness: .5 }), { cast: false }); m.position.z = -75; sc.add(m);

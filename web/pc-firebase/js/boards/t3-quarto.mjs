@@ -1,45 +1,59 @@
-/* クアルトの場面: 卓の上の木の盤(丸いくぼみ 16)、残りの駒は盤の横の台に、渡された駒は手前(相手は奥)の丸い台に立つ。
+/* クアルトの場面(2026-12-29 作り直し): 寄せ木の盤(素材 quarto.webp: くるみの輪と、桜 2 色の星)に、真ちゅうの縁と藍のフェルトのくぼみが 16。枠には丸と四角の象嵌。
+ * 駒は、上の面に木口の年輪、すそに象嵌の帯。穴のある駒は真ちゅうの口金、無い駒は丸い山(四角は四つの面)。残りの駒は、フェルトを張った台に、渡された駒は手前(相手は奥)の丸い台に立つ。
  * 駒の番号 0〜15 の 4 ビット: 1 = 濃い木、2 = 高い、4 = 四角い、8 = 上に穴。マスの間 = 1.12、盤の上の面が y = 0。 */
 import * as T from './table3d.mjs';
 import * as P from './t3-parts.mjs';
 const { THREE, V } = T;
-const S = 1.12, B = 2.56, TY = -.52, RT = TY + .13, CT = TY + .11, HR = .455, HD = .065, HT = 1.36, HS = .74, PR = .305, PH = .272;
+const S = 1.12, B = 2.56, TY = -.52, RT = TY + .13, CT = TY + .11, HR = .455, HD = .085, HT = 1.36, HS = .74, PR = .305, PH = .272;
 const cellXZ = (i) => [((i & 3) - 1.5) * S, ((i >> 2) - 1.5) * S];
-let G = null, M = null, W = null;
-function geoOf(id) { // 形 8 通り(高さ × 丸/四角 × 穴)
-  const k = id >> 1; if (G[k]) return G[k]; const h = id & 2 ? HT : HS, hole = id & 8, r0 = .148, hd = .34, b = .035; let g;
+let G = null, M = null;
+/** 上を向いた面は真上から、横の面は木目が縦になるように貼る(旋盤の形は、そのままだと真ん中に放射の模様が出る) */
+const wrap = (g, k, ku = .9) => { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > .6) u.setXY(i, p.getX(i) * k + .5, p.getZ(i) * k + .5); else u.setXY(i, Math.atan2(p.getZ(i), p.getX(i)) / 6.283 * ku, p.getY(i) * .45); return g; };
+/** 形: side = 胴、top = 木口の面、band = すその帯、rim = 穴の口金 */
+function geoOf(id) {
+  const k = id >> 1; if (G[k]) return G[k]; const h = id & 2 ? HT : HS, hole = id & 8, r0 = .148, hd = .36, b = .03, q = [0, .35, .7, 1].map((t) => [Math.cos(t * Math.PI / 2) * b, Math.sin(t * Math.PI / 2) * b]), y0 = .13, y1 = .2; let side, top, band;
+  const sqr = (d) => T.rounded(T.rectPts(PH * 2, PH * 2), .045, 5);
   if (id & 4) {
-    const o = T.rounded(T.rectPts(PH * 2, PH * 2), .045, 5), inner = hole ? [T.circlePts(r0 + .018, 32).map((p) => [p[0], p[1]])] : null, rings = [{ y: 0, d: .02, a: -.6 }, { y: .02, d: 0 }, ...[0, .35, .7, 1].map((t) => ({ y: h - b + Math.sin(t * Math.PI / 2) * b, d: b - Math.cos(t * Math.PI / 2) * b, a: t * Math.PI / 2 }))];
-    g = T.loft(o, rings, { uvs: .42, hole: inner });
-  } else { const p = [[PR - .02, 0], [PR, .02]]; for (const t of [0, .35, .7, 1]) p.push([PR - b + Math.cos(t * Math.PI / 2) * b, h - b + Math.sin(t * Math.PI / 2) * b]); p.push([PR - b - .001, h]); p.push([hole ? r0 + .018 : 0, h]); g = T.lathe(p, 48); }
-  const l = [g]; if (hole) { const c = T.lathe([[r0 + .018, h], [r0 + .006, h - .006], [r0, h - .02], [r0, h - .021], [r0, h - hd], [r0 - .001, h - hd], [0, h - hd]], 32); l.push(c); }
-  // 旋盤の模様は u が 1 周なので、木目の細かさを四角い駒とそろえる
-  if (!(id & 4)) { const uv = l[0].attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .8, uv.getY(i) * h * .5); } if (hole) { const uv = l[1].attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .4, uv.getY(i) * .2); }
-  return (G[k] = T.merge(l));
+    side = T.loft(sqr(), [{ y: 0, d: .02, a: -.6 }, { y: .02, d: 0 }, ...q.map(([c, s], i) => ({ y: h - b + s, d: b - c, a: i / 3 * Math.PI / 2 }))], { uvs: .42, cap: false }); band = T.loft(sqr(), [{ y: y0, d: 0 }, { y: y0 + .006, d: -.004 }, { y: y1 - .006, d: -.004 }, { y: y1, d: 0 }], { uvs: .4, cap: false }); const w = PH - b;
+    if (hole) top = T.loft(T.rounded(T.rectPts(w * 2, w * 2), .016, 4), [{ y: h, d: 0, a: 1.57 }], { uvs: 1.4, hole: [T.circlePts(r0 + .012, 36).map((p) => [p[0], p[1]])] });
+    else { const pos = [], nor = [], uv = [], c = [[-w, -w], [w, -w], [w, w], [-w, w]], H = .055; for (let i = 0; i < 4; i++) { const [A, B2] = [c[i], c[(i + 1) % 4]], n = V((A[0] + B2[0]) / 2, 0, (A[1] + B2[1]) / 2).normalize().multiplyScalar(H).setY(w).normalize(); for (const [x, y, z] of [[A[0], h, A[1]], [0, h + H, 0], [B2[0], h, B2[1]]]) { pos.push(x, y, z); nor.push(n.x, n.y, n.z); uv.push(x * 1.4 + .5, z * 1.4 + .5); } } top = new THREE.BufferGeometry(); top.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); top.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); top.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
+  } else {
+    side = T.lathe([[PR - .02, 0], [PR, .02], ...q.map(([c, s]) => [PR - b + c, h - b + s])], 56); band = T.lathe([[PR, y0], [PR + .004, y0 + .006], [PR + .004, y1 - .006], [PR, y1]], 56); const w = PR - b;
+    top = wrap(hole ? T.lathe([[w, h], [w - .0005, h], [r0 + .012, h]], 48) : T.lathe(Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI / 2; return [Math.cos(t) * w, h + Math.sin(t) * .06]; }), 48), 1.4); if (hole) { const n = top.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+    const uv = side.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .8, side.attributes.position.getY(i) * .42);
+  }
+  const well = hole ? T.lathe([[r0 - .012, h - .02], [r0 - .013, h - hd], [0, h - hd]], 32) : null, rim = hole ? T.lathe([[r0 + .016, h - .002], [r0 + .012, h + .012], [r0, h + .016], [r0 - .01, h + .01], [r0 - .012, h - .03]], 40) : null;
+  const all = T.merge([side, top, ...(rim ? [rim] : [])]); return (G[k] = { side, top, band, well, rim, all });
 }
-const pieceMesh = (id) => { const g = new THREE.Group(); T.mesh(geoOf(id), M[id & 1], { parent: g }); g.rotation.y = 0; return g; };
+const pieceMesh = (id) => { const g = new THREE.Group(), q = geoOf(id), m = M[id & 1]; T.mesh(q.side, m.side, { parent: g }); T.mesh(q.top, m.top, { parent: g }); T.mesh(q.band, m.band, { parent: g, cast: false }); if (q.rim) { T.mesh(q.rim, M.brass, { parent: g, cast: false }); T.mesh(q.well, m.well, { parent: g, cast: false }); } return g; };
 /** 残りの駒の置き場。横長: 左の台に明るい木、右の台に濃い木(外の列が高い駒)。縦長: 手前の 1 枚の台に 2 列 */
 function rackAt(id, port) { const dark = id & 1, tall = id & 2, k = (id >> 2) & 3; if (port) return V((dark ? .33 + k * .66 : -.33 - (3 - k) * .66), RT, B + (tall ? 2.3 : 3.14)); return V((dark ? 1 : -1) * (B + (tall ? 1.83 : .83)), RT, (k - 1.5) * S * .98); }
 const dishAt = (mine, port) => V(0, CT, (mine ? 1 : -1) * (B + (port ? .7 : .82)));
 
 const def = {
-  name: 'quarto', ink: ['#3a2814', '#6b5230'], bg: '#d9b98a', light: { at: [-5.4, 10.5, 5.2], key: 2.35, color: '#fff4e2', fill: .6, ground: '#c4a677', env: .5, span: 8, soft: 2.4 },
-  need() { for (const k of ['oak', 'walnut', 'maple', 'rosewood']) T.tex(k); },
+  name: 'quarto', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.4, 10.5, 5.2], key: 2.35, color: '#fff4e2', fill: .6, ground: '#d6ab7a', env: .5, span: 8, soft: 2.4 },
+  need() { for (const k of ['oak', 'walnut', 'maple', 'rosewood', 'quarto', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
   build(sc) {
-    P.oakTable(sc, TY); G = {}; const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep], rot: o.rot || 0 }), color, roughness: .4, clearcoat: .22, clearcoatRoughness: .3 }, o.m));
-    M = [w('maple', 1, '#fff1d6', { m: { roughness: .42 } }), w('walnut', 1, '#8f6048', { m: { roughness: .36 } })];
-    // 盤
-    const top = w('maple', .24, '#bd8455'), floor = w('maple', .4, '#a06a42'), o = T.rounded(T.rectPts(B * 2, B * 2), .3, 10), holes = []; for (let i = 0; i < 16; i++) { const [x, z] = cellXZ(i); holes.push(T.circlePts(HR + .02, 44).map((p) => [p[0] + x, p[1] + z])); }
-    const b = .07, rings = [{ y: TY + .1, d: .16 }, { y: TY + .12, d: .05 }, { y: TY + .2, d: 0 }, ...[0, .25, .5, .75, 1].map((t) => ({ y: -b + Math.sin(t * Math.PI / 2) * b, d: b - Math.cos(t * Math.PI / 2) * b, a: t * Math.PI / 2 }))]; sc.add(T.mesh(T.loft(o, rings, { uvs: 1, hole: holes }), top));
-    const foot = w('maple', .3, '#93603d'); sc.add(T.mesh(T.slab(T.rectPts(B * 2 - .4, B * 2 - .4), .2, TY, TY + .12, .02), foot));
-    const cup = T.lathe([[HR + .02, 0], [HR + .004, -.008], [HR, -.02], [HR, -HD + .03], [HR - .008, -HD + .008], [HR - .03, -HD], [0, -HD]], 48); for (let i = 0; i < 16; i++) { const [x, z] = cellXZ(i), m = T.mesh(cup, floor, { at: [x, 0, z] }); m.rotation.y = T.rnd(i) * 6; sc.add(m); }
-    // くぼみのまわりと、盤の縁に、明るい木の細い筋
-    sc.add(T.drawn(B * 2, B * 2, 150, (g) => { g.strokeStyle = '#f6dfb2'; g.lineWidth = .026; for (let i = 0; i < 16; i++) { const [x, z] = cellXZ(i); g.beginPath(); g.arc(x, z, HR + .062, 0, 7); g.stroke(); } const q = B - .2, r = .16; g.lineWidth = .03; g.beginPath(); g.roundRect(-q, -q, q * 2, q * 2, r); g.stroke(); })).position.y = .002;
-    // 残りの駒の台・渡す駒の台
-    const tray = (w1, d1) => { const g = new THREE.Group(); T.mesh(T.slab(T.rectPts(w1, d1), .2, TY, RT, .045), foot, { parent: g }); sc.add(g); return g; }, spots = (g, list, w1, d1) => { const m = T.drawn(w1, d1, 120, (c) => { c.strokeStyle = '#e4c792'; c.globalAlpha = .55; c.lineWidth = .02; for (const [x, z] of list) { c.beginPath(); c.arc(x, z, PR + .055, 0, 7); c.stroke(); } }); m.position.y = RT + .002; g.add(m); };
-    sc.wide = [-1, 1].map((s) => { const g = tray(2.06, S * 4 + .34), cx = s * (B + 1.33); g.position.set(cx, 0, 0); spots(g, [...Array(8).keys()].map((k) => { const p = rackAt(k * 2 + (s > 0 ? 1 : 0), false); return [p.x - cx, p.z]; }), 2.06, S * 4 + .34); return g; });
-    { const g = tray(5.62, 1.86), cz = B + 2.72; g.position.set(0, 0, cz); spots(g, [...Array(16).keys()].map((k) => { const p = rackAt(k, true); return [p.x, p.z - cz]; }), 5.62, 1.86); sc.tall = g; }
-    const dish = T.lathe([[0, 0], [.6, 0], [.64, .02], [.655, .06], [.63, .1], [.6, .11], [.52, .11], [0, .11]], 56); sc.dish = [0, 1].map(() => { const m = T.mesh(dish, foot); sc.add(m); const r = T.drawn(1.2, 1.2, 120, (c) => { c.strokeStyle = '#f0d6a4'; c.lineWidth = .024; c.beginPath(); c.arc(0, 0, .47, 0, 7); c.stroke(); }); r.position.y = .113; m.add(r); return m; });
+    P.oakTable(sc, TY, { s: .94, off: [.13, .02] }); G = {}; const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .36, clearcoat: .4, clearcoatRoughness: .18 }, o)), end = T.tex('endgrain'), brass = P.brass();
+    M = [{ side: w('maple', 1, '#fff4de'), top: T.phy({ map: end, color: '#fffaf0', roughness: .42, clearcoat: .3, clearcoatRoughness: .2 }), band: w('walnut', 1, '#7a5644'), well: T.std({ map: T.tex('maple'), color: '#a88a64', roughness: .8 }) }, { side: w('walnut', 1, '#7d5442', { clearcoat: .55, clearcoatRoughness: .12 }), top: T.phy({ map: end, color: '#7a4a34', roughness: .36, clearcoat: .5, clearcoatRoughness: .14 }), band: w('maple', 1, '#fff1d8'), well: T.std({ map: T.tex('walnut'), color: '#4a3026', roughness: .8 }) }]; M.brass = brass;
+    const rose = w('rosewood', 1, '#e3b99c', { roughness: .32, clearcoat: .6, clearcoatRoughness: .14 }), felt = T.std({ map: T.tex('felt', { rep: [1.6, 1.6] }), normalMap: T.tex('felt-n', { color: false, rep: [1.6, 1.6] }), color: '#3a66a4', roughness: .95, envMapIntensity: .35 });
+    // 盤: 寄せ木の面(くぼみ 16)と、紫檀の枠
+    const I = 2.26, o = T.rounded(T.rectPts(I * 2, I * 2), .002, 1), holes = []; for (let i = 0; i < 16; i++) { const [x, z] = cellXZ(i); holes.push(T.circlePts(HR + .018, 48).map((p) => [p[0] + x, p[1] + z])); }
+    const face = T.loft(o, [{ y: 0, d: 0, a: 1.57 }], { hole: holes }), fu = face.attributes.uv, fp = face.attributes.position; for (let i = 0; i < fu.count; i++) fu.setXY(i, fp.getX(i) / (I * 2) + .5, .5 - fp.getZ(i) / (I * 2)); sc.add(T.mesh(face, T.phy({ map: T.tex('quarto', { clamp: true }), color: '#fffaf2', roughness: .32, clearcoat: .55, clearcoatRoughness: .14 })));
+    const f = .02, prof = [[0, -.03], [0, f], [.01, f + .012], [.03, f + .012], [.04, f, 1], [.215, f, 1], [.226, f + .016], [.25, f + .026], [.274, f + .012], [.286, f - .03, 1], [.294, f - .05, 1], [.316, f - .07], [.336, f - .12], [.34, f - .2], [.34, TY + .16], [.33, TY + .1], [.30, TY + .06, 1], [.30, TY, 1]].map(([a, y, c]) => [a - .04, y, c]); sc.add(T.mesh(P.moulding(I * 2 + .08, I * 2 + .08, prof, { r0: .02, r1: .26, seg: 10, uvs: .24 }), rose));
+    // 枠の象嵌: 丸と四角(駒の形)が 1 つおき。間は真ちゅうの線
+    const c0 = I + .1275, n = 27, st = c0 * 2 / n, sq = [], ci = [], cx = []; for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) { const a = -c0 + i * st, [x, z] = [[a, -c0], [c0, a], [-a, c0], [-c0, -a]][e]; if (i % 2) ci.push(T.circlePts(.046, 24).map((p) => [p[0] + x, p[1] + z])); else (e + i) % 1 || sq.push([[x - .042, z - .042], [x + .042, z - .042], [x + .042, z + .042], [x - .042, z + .042]]); }
+    for (const [l, m] of [[sq, w('maple', 1, '#d28f55')], [ci, w('maple', 1, '#fff4de')], [cx, null]]) if (m) sc.add(T.mesh(P.inlay(l, { y: f + .001, uvs: .8 }), P.lay(m), { cast: false }));
+    for (const q of [.012, .182]) sc.add(T.mesh(P.moulding(I * 2 + .08, I * 2 + .08, [[q - .002, f + .001], [q + .001, f + .005], [q + .008, f + .005], [q + .011, f + .001]], { r0: .02, r1: .02, seg: 4 }), brass, { cast: false }));
+    // くぼみ: 真ちゅうの縁・木の壁・藍のフェルト
+    const rim = T.lathe([[HR + .034, .0], [HR + .03, .012], [HR + .018, .017], [HR + .006, .012], [HR, -.004], [HR - .001, -.02]], 56), wall = T.lathe([[HR, -.018], [HR - .003, -HD]], 48), fl = P.inlay([T.circlePts(HR - .002, 48).map((p) => [p[0], p[1]])], { y: -HD, uvs: .5 }), at = [...Array(16).keys()].map(cellXZ), put = (g) => T.merge(at.map(([x, z], i) => { const c = g.clone(); c.translate(x, 0, z); if (g === fl) { const u = c.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) + i * .37, u.getY(k) + i * .23); } return c; }));
+    sc.add(T.mesh(put(rim), brass, { cast: false })); sc.add(T.mesh(put(wall), w('walnut', 1, '#6b4a3a'), { cast: false })); sc.add(T.mesh(put(fl), felt, { cast: false }));
+    // 残りの駒の台: 紫檀の額ぶちに、藍のフェルト
+    const tray = (w1, d1) => { const g = new THREE.Group(), e = .15, a = w1 - e * 2, b = d1 - e * 2; T.mesh(P.moulding(a, b, [[0, RT - .02], [0, RT + .02], [.012, RT + .045], [.04, RT + .055], [.07, RT + .04], [.08, RT + .015, 1], [.105, RT + .005, 1], [.13, RT - .02], [.145, TY + .05], [.13, TY]], { r0: .06, r1: .2, seg: 8, uvs: .3 }), rose, { parent: g }); T.mesh(P.moulding(a, b, [[.082, RT + .013], [.086, RT + .021], [.098, RT + .019], [.102, RT + .008]], { r0: .1, r1: .1, seg: 6 }), brass, { parent: g, cast: false }); const m = T.flat(a + .02, b + .02), u = m.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * a * .5, u.getY(i) * b * .5); T.mesh(m, felt, { parent: g, cast: false, at: [0, RT, 0] }); sc.add(g); return g; };
+    sc.wide = [-1, 1].map((s) => { const g = tray(2.06, S * 4 + .34); g.position.set(s * (B + 1.33), 0, 0); return g; }); { const g = tray(5.62, 1.86); g.position.set(0, 0, B + 2.72); sc.tall = g; }
+    // 渡す駒の台: ろくろで引いた皿
+    const dish = wrap(T.lathe(T.curve([[0, 0, 1], [.58, 0, 1], [.63, .02], [.655, .06], [.65, .1], [.62, .128], [.585, .13], [.56, .118, 1], [.5, .112]], 5), 64), .8), dr = T.lathe([[.575, .127], [.57, .137], [.555, .137], [.548, .12]], 56), df = P.inlay([T.circlePts(.555, 48).map((p) => [p[0], p[1]])], { y: .11, uvs: .5 });
+    sc.dish = [0, 1].map(() => { const g = new THREE.Group(); T.mesh(dish, rose, { parent: g }); T.mesh(dr, brass, { parent: g, cast: false }); T.mesh(df, felt, { parent: g, cast: false }); sc.add(g); return g; });
   },
   view({ port }) { const p = [[-B, 0, -B], [B, 0, -B], [-B, TY, B], [B, TY, B]]; if (port) return { pitch: 1.04, fov: 20, pts: [...p, [-2.82, TY, B + 3.62], [2.82, TY, B + 3.62], [0, 1.0, -B - .74], [-1, HT * .6, -B - .3], [1, HT * .6, -B - .3]], pad: [.004, .01, .008, .01], key: 'p' }; const x = B + 2.36; return { pitch: .98, fov: 18, pts: [...p, [-x, TY, B - .1], [x, TY, B - .1], [-x, RT + HT, -B + .2], [x, RT + HT, -B + .2], [0, TY, B + 1.42], [0, CT + HT, -B - .82]], pad: [.0, .006, .01, .006], key: 'w' }; },
   cell(ray, t, on, cx, cy) {
@@ -48,7 +62,7 @@ const def = {
   },
   hover(k, t) {
     const i = +k.slice(1); if (k[0] === 'r') { const p = rackAt(i, t.port); return T.mark('hover', p.setY(RT + .012), { shape: 'spot', r: .45 }); } if (k[0] !== 'c' || t.b.chosenPiece < 0) return null;
-    const [x, z] = cellXZ(i), g = new THREE.Group(); g.add(T.mark('hover', V(x, .008, z), { shape: 'spot', r: HR + .1 })); if (!t.dragging3) { const id = t.b.chosenPiece, m = P.ghost(geoOf(id), M[id & 1], 'q' + (id & 1)); m.position.set(x, -HD, z); g.add(m); } return g;
+    const [x, z] = cellXZ(i), g = new THREE.Group(); g.add(T.mark('hover', V(x, .008, z), { shape: 'spot', r: HR + .1 })); if (!t.dragging3) { const id = t.b.chosenPiece, m = P.ghost(geoOf(id).all, M[id & 1].side, 'q' + (id & 1)); m.position.set(x, -HD, z); g.add(m); } return g;
   },
 };
 export function render(b, A) {
@@ -61,8 +75,8 @@ export function render(b, A) {
   let mover = -1; if (moved) mover = b.phase === 'place' ? b.chosenPiece : b.lastCell >= 0 && st.b.board[b.lastCell] < 0 ? b.board[b.lastCell] : b.chosenPiece; const want = wants(b); let hold = null; if (mover >= 0) { hold = want.get('q' + mover); const p = [...t.pieces.values()].find((q) => q.slot === 'q' + mover); if (p && hold && !A.reduce) { t.finish(); p.key = 'moving'; } else hold = null; }
   T.sync(t, want, { fresh, speed: sp, reduce: A.reduce, plan: !hold ? null : (c) => { const p = c.take('q' + mover), w = c.need('q' + mover); if (!p || !w) return; c.adopt(p, 'q' + mover, w); const far = Math.hypot(p.g.position.x - w.pose.p.x, p.g.position.z - w.pose.p.z); end = t.go(p, w.pose, { at: now, dur: (st.dragged ? 170 : 360 + far * 30) * sp, hop: st.dragged ? .06 : 1.25 }); } });
   if (end) { A.anim((end - now) / sp + 50); A.land(Math.max(0, (end - now) / sp - 25)); }
-  const Mk = []; if (b.lastCell >= 0) { const [x, z] = cellXZ(b.lastCell); Mk.push(T.mark('last', V(x, .008, z), { shape: 'spot', r: HR + .1 })); }
-  if (placing && A.canPlay) { const p = dishAt(b.turn === me, port); Mk.push(T.mark('able', V(p.x, CT + .012, p.z), { shape: 'spot', r: .53, ring: true, color: '#35cfe8', op: 1 })); }
+  const Mk = []; if (b.lastCell >= 0) { const [x, z] = cellXZ(b.lastCell); Mk.push(T.mark('last', V(x, .008, z), { shape: 'spot', r: HR + .1, thin: .115 })); }
+  if (placing && A.canPlay) { const p = dishAt(b.turn === me, port); Mk.push(T.mark('able', V(p.x, CT + .012, p.z), { shape: 'spot', r: .53, ring: true, thin: .09, color: '#35cfe8', op: 1 })); }
   t.fx = null; if (b.winLine && b.winLine.length) { // そろった 4 つ: 端から順にはねて、金の輪が残る
     const l = b.winLine, k = A.handle + ':' + l.join(), first = t.won !== k && !A.reduce; t.won = k; const T0 = Math.max(now, end) + 120 * sp, rs = l.map((i) => { const [x, z] = cellXZ(i), m = T.mark('win', V(x, .012, z), { shape: 'spot', r: HR + .12 }); Mk.push(m); return m; });
     if (first) { A.anim((T0 - now) / sp + 1350); l.forEach((i, n) => { const p = [...t.pieces.values()].find((q) => q.slot === 'q' + b.board[i]); if (p) t.go(p, p.home, { at: T0 + n * 140 * sp, dur: 460 * sp, hop: .85, ease: 'plain' }); rs[n].visible = false; }); t.fx = (tn) => { let live = false; rs.forEach((m, n) => { const u = (tn - T0) / (140 * sp) - n - 2; m.visible = u > 0; if (u < 1) live = true; }); return live; }; }

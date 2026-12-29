@@ -41,7 +41,7 @@ const holes = (D) => (D === 4 ? [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .
 const colX = (D, i) => -widthOf(D) / 2 + FR + NUM + (i + .5) * CP, rowZ = (R, r) => -depthOf(R) / 2 + FR + (r < 0 ? HEAD / 2 - .06 : HEAD + (r + .5) * PITCH), pegX = (D) => widthOf(D) / 2 - FR - PEG / 2 + .04;
 
 const def = {
-  name: 'hit', ink: ['#2b2118', '#5b4a37'], bg: '#d9bf92', light: { at: [-6, 15, -6.5], key: 2.25, color: '#fff3de', fill: .6, sky: '#fffaf0', ground: '#b59a74', env: .42, span: 16, soft: 2.4 },
+  name: 'hit', ink: ['#2b1a0e', '#3f2814'], bg: '#d9bf92', light: { at: [-6, 15, -6.5], key: 2.25, color: '#fff3de', fill: .6, sky: '#fffaf0', ground: '#b59a74', env: .42, span: 16, soft: 2.4 },
   need() { T.tex('oak'); T.tex('walnut'); T.tex('felt'); },
   build(sc) {
     P.oakTable(sc, 0, { s: 1.5 }); faceMat = sc.face = T.phy({ map: atlas(), roughness: .55, clearcoat: .1, clearcoatRoughness: .5, envMapIntensity: .55 }); sc.used = T.phy({ map: faceMat.map, roughness: .5, color: '#b9b2a4' });
