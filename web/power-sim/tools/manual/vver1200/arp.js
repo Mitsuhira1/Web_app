@@ -177,6 +177,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     "EOP-VVER1200-07", "警報窓（31-52）");
 
   const q = n => "ARP-VVER1200-" + n;
+  require("../arppos.js").bump(docs, "VVER1200");
   return {
     key: "alarm", kind: "alarm", no: "ARP-VVER1200", rev: 4, name: "警報処置手順書", docs,
     front: [
@@ -186,7 +187,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
         "2 つ以上点灯した時は、「АЗ 作動」「1次圧 低」「サブクール 低」「高圧注入」を先に行う。",
         "「確認」を押すと点滅が点灯に替わる。条件が消えると、窓は自動で消える。"]),
       h("主操作盤の警報窓（12-01）"),
-      p(P.HOW), raw(P.map(docs.slice(0, WIN).map(d => [d.no, d.title]))),
+      raw(P.map(docs.slice(0, WIN).map(d => [d.no, d.title]))),
       h("ほかの警報窓"),
       p("次の窓は、点灯した時に右の文書を使う。どの窓も自動で消える。"),
       tbl([36, 74, 0], ["場所", "窓", "使う文書"], [

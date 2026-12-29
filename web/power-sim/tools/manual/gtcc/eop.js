@@ -3,7 +3,7 @@
 module.exports = ({ h, p, L, tbl, S, N, C, proc }) => {
   const LV = "HP 水位（64-16）", LD = "負荷設定（63-11）", CP = "復水器圧力（64-18）", R0 = "EOP-GTCC-00 の手順 1 へ。", REP = "EOP-GTCC-13 の手順 1 へ。";
   const docs = [];
-  const add = (no, title, blocks) => docs.push({ no: "EOP-GTCC-" + no, title, rev: 6, blocks });
+  const add = (no, title, blocks) => docs.push({ no: "EOP-GTCC-" + no, title, rev: 7, blocks });
 
   add("00", "GT トリップの後の処置", [
     h("目的"), p("燃料が切れたことを確かめ、HRSG の水位を保ち、ST の軸を守る。"),

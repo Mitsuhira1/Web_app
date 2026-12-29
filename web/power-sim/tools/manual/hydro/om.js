@@ -3,7 +3,7 @@
 const PIPE = require("../ompipe.js");
 const F = require("./figs.js"), BD = F.D.band, UN = F.D.unit;
 module.exports = ({ h, p, L, tbl, fig, draw, h3 }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-HYDRO-" + no, title, rev: 9, blocks }), n0 = v => v.toLocaleString("en-US");
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-HYDRO-" + no, title, rev: 10, blocks }), n0 = v => v.toLocaleString("en-US");
 
   add("01", "総則・主要仕様", [
     h("目的"), p("10号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),

@@ -217,6 +217,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       ["脱塩器（56-11） 10 % 未満", "もう一方の脱塩器を「使用」にし、減った方の「再生」を押す。"]])] });
 
   const map = P.map(names);
+  require("../arppos.js").bump(docs, "CANDU6");
   return {
     key: "alarm", kind: "alarm", no: "ARP-CANDU6", rev: 7, name: "警報処置手順書", docs, noList: true,
     front: [

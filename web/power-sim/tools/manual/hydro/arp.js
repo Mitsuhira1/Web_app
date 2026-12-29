@@ -100,6 +100,7 @@ module.exports = (D) => {
     ["2 回線とも開くか外部系統が無くなると、負荷遮断になり、補機のポンプも止まる。"], ["送電線の事故。", "開閉器を「開放」に回した。"],
     [S("送電線を確かめる", [["EOP-HYDRO-03 の手順 1 へ。"]])], "EOP-HYDRO-03");
 
+  require("../arppos.js").bump(docs, "HYDRO");
   return {
     key: "alarm", kind: "alarm", no: "ARP-HYDRO", rev: 2, name: "警報処置手順書", docs, noList: true,
     front: [

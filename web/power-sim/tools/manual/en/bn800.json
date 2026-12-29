@@ -1582,5 +1582,6 @@
 "不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装・Na系」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beeps are the neutron count audio, which becomes faster as neutrons increase. Select the detector and the divider (one beep per how many counts) in COUNT AUDIO on NIS / SODIUM. It is not an alarm.",
 "「挿入」か「引抜」に回している間だけ動く。手を離すと「保持」に戻って止まる。": "Moves only while the switch is held at IN or OUT. When released, it returns to HOLD and the rods stop.",
 "同期検定（54-01）が「入」で、回転数 3,000 ±15 rpm の時だけ入る。同期検定が「切」の間は入らない。": "Closes only when SYNC SW (54-01) is ON and the speed is 3,000 ±15 rpm. It does not close while SYNC SW is OFF.",
-"1 回回すと 5 % 動く。動き終わる（6 秒）まで待ってから、もう一度回す。": "One turn moves 5 %. Wait until the movement ends (6 seconds) before turning it again."
+"1 回回すと 5 % 動く。動き終わる（6 秒）まで待ってから、もう一度回す。": "One turn moves 5 %. Wait until the movement ends (6 seconds) before turning it again.",
+"引抜阻止": "ROD BLK"
 }

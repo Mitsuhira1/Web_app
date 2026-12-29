@@ -1804,5 +1804,6 @@
 "暖管とドレン抜きをせずに、主蒸気元弁を開いた。": "The main steam stop valve was opened without warming and draining the pipe.",
 "主蒸気元弁が開いている時は、閉じる。": "If the main steam stop valve is open, close it.",
 "「⚙ 設定」の「シナリオ」で選び、「始める」を押す。最初のメニューの「トラブル」で「シナリオ」を選び、題を選んで始めることもできる。その時は、そのシナリオの初期条件から始まる。「異常時対応訓練（ランダム故障）」を選ぶと、上のランダム故障が始まる。": "Select one under \"Scenario\" in ⚙ SETTINGS and press \"Start\". It can also be started from the first menu: set TROUBLE to SCENARIO and select the title. In that case the session starts from the initial condition of the scenario. Selecting \"Abnormal-response training (random failures)\" starts the random failures above.",
-"つまみを左の「開放」、右の「投入」に回す。緑ランプが開、赤ランプが閉。先に同期検定（タービン 54-01）を「入」にする。「投入」は、位相が合うまで待って入る。待つ間は緑ランプが点滅する。": "Turn the switch left to TRIP or right to CLOSE. Green lamp: open. Red lamp: closed. First set SYNC SW (TURB 54-01) to ON. CLOSE waits until the phase matches, then the breaker closes. The green lamp flashes while it waits."
+"つまみを左の「開放」、右の「投入」に回す。緑ランプが開、赤ランプが閉。先に同期検定（タービン 54-01）を「入」にする。「投入」は、位相が合うまで待って入る。待つ間は緑ランプが点滅する。": "Turn the switch left to TRIP or right to CLOSE. Green lamp: open. Red lamp: closed. First set SYNC SW (TURB 54-01) to ON. CLOSE waits until the phase matches, then the breaker closes. The green lamp flashes while it waits.",
+"大気圧からの差。大きいほど良い。復水器の欄（タービン 55-02）の表示": "Difference from atmospheric pressure. Larger is better. Shown on the condenser section (TURB 55-02)"
 }

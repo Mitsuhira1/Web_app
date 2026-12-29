@@ -159,6 +159,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     ["圧縮機入口温度低", "15 ℃ 未満", "起こらない（外気 20 ℃）。計器を疑い、EOP-GTHTR300-10 の手順 2 へ。"], ["前置冷却器入口温度高", "圧縮機 出口 160 ℃ 超で、運転 3 台以下", "EOP-GTHTR300-05 の手順 1 へ。"]]);
 
   const map = P.map(names);
+  require("../arppos.js").bump(docs, "GTHTR300");
   return {
     key: "alarm", kind: "alarm", no: "ARP-GTHTR300", rev: 4, name: "警報処置手順書", docs, noList: true,
     front: [
@@ -168,7 +169,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
         "左の欄の状態にならない時だけ、右の欄を行う。",
         "警報の原因が分かっている操作（起動・停止の途中など）でも、設定値と自動動作を確かめる。",
         "（　）の中は、操作や確認をする場所で、「タブ › 欄」の順に書いてある。「系統盤 › 〇〇」は、系統盤のタブで「〇〇」を押すと出る図。弁は、図の弁を押して動かす。"]),
-      h("警報窓（12-01）と文書"), p(P.HOW), raw(map),
+      h("警報窓（12-01）と文書"), raw(map),
       h("ほかの警報窓と文書"),
       tbl([62, 28, 0], ["警報窓", "場所", "文書"], docs.slice(ORD.length).map((d, k) => [d.title, TAGS[k], d.no]), { mid: [1, 2], whole: 1 }),
     ],

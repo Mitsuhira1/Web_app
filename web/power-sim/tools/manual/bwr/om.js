@@ -3,7 +3,7 @@
 const PIPE = require("../ompipe.js");
 const F = require("./figs.js");
 module.exports = ({ h, p, tbl, fig, draw, h3, L }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-BWR-" + no, title, rev: 14, blocks });
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "OM-BWR-" + no, title, rev: 15, blocks });
 
   add("01", "総則・主要仕様", [
     h("目的"), p("3号機の運転に必要な制限、設備、盤、保護の設定値を定める。操作の順序は OP（起動・停止）、ARP（警報処置）、EOP（非常時）の各手順書による。"),

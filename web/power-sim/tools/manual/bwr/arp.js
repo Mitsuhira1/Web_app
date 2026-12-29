@@ -89,6 +89,7 @@ module.exports = (D) => {
     "EOP-BWR-01、EOP-BWR-00");
   A("fwpDmg", "給水ポンプ<br>破損", "給水ポンプ FWP-A・B・C（67-01）", [["赤", "1 台以上 破損"]], ...V.damage({ S }, { nm: "給水ポンプ", no: "記録 61-01", spare: [["FWP-A・B・C（67-01）", "2 台以上 運転", "止まっているポンプの「起動」を押す。"]], ref: "EOP-BWR-02 の手順 2 へ。" }), "EOP-BWR-02");
 
+  require("../arppos.js").bump(docs, "BWR");
   return {
     key: "alarm", kind: "alarm", no: "ARP-BWR", rev: 2, name: "警報処置手順書", docs, noList: true,
     front: [

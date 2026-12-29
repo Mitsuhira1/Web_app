@@ -190,6 +190,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       ["機器の名前と「故障」", "―", "予備機を起動し、現場報告（64-01）の作業の「依頼」を押す。"]])] });
 
   const map = P.map(names);
+  require("../arppos.js").bump(docs, "RBMK");
   return {
     key: "alarm", kind: "alarm", no: "ARP-RBMK", rev: 4, name: "警報処置手順書", docs, noList: true,
     front: [

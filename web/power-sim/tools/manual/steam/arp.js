@@ -154,6 +154,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     "OP-STEAM-02、OP-STEAM-06");
 
   const map = P.map(names);
+  require("../arppos.js").bump(docs, "STEAM");
   return {
     key: "alarm", kind: "alarm", no: "ARP-STEAM", rev: 3, name: "警報処置手順書", docs, noList: true,
     front: [

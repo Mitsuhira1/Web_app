@@ -1720,5 +1720,7 @@
 "壊れたポンプや固着した弁は、「記録・保守」の現場報告（記録 61-01）で選び、作業の「依頼」を押す。直るまでに時間がかかる。": "Select a damaged pump or stuck valve in the field reports of the records tab (LOG 61-01) and press REQ of the work. The repair takes time.",
 "回している間だけ動く。1 分に 10 %。手を離すと「保持」に戻って止まる。回すと「手動」に替わる。": "Moves only while the switch is held, 10 % per minute. When released, it returns to HOLD and the rods stop. Turning it changes the control to MAN.",
 "つまみを左の「切」、右の「入」に回す。上のランプは、緑が切、赤が入。遮断器は、同期検定（タービン 54-01）が「入」の時だけ入る。": "Turn the switch left to OFF or right to ON. Lamps above: green is OFF, red is ON. The breaker closes only while SYNC SW (TURB 54-01) is ON.",
-"物理起動・1/M（核計装 13-39）": "1/M plot (NIS 13-39)"
+"物理起動・1/M（核計装 13-39）": "1/M plot (NIS 13-39)",
+"「起動」を 1 回押すと、4 台が 1 台ずつ順に起動する（約 1 分）。「停止」を 1 回押すと、4 台とも止まる。「1次系・タービン発電機」のタブでは、1〜4 を別々に操作する。故障した送風機は起動しない。": "One press of START starts the 4 fans one after another (about 1 min). One press of STOP stops all 4. On the PRIMARY / TURBINE GEN tab, fans 1-4 are operated separately. A failed fan does not start.",
+"今の在庫量を示す。目標は、調節計（22-02）と指示（炉心 22-05）で見る。": "Shows the present inventory. See the target on the controller (22-02) and the indicator (CORE 22-05)."
 }

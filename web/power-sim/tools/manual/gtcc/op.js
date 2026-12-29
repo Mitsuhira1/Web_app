@@ -3,7 +3,7 @@
 const F = require("./figs.js");
 module.exports = ({ h, p, L, tbl, S, N, C, proc, draw }) => {
   const docs = [], K = { check: true };
-  const add = (no, title, blocks) => docs.push({ no: "OP-GTCC-" + no, title, rev: 7, blocks });
+  const add = (no, title, blocks) => docs.push({ no: "OP-GTCC-" + no, title, rev: 8, blocks });
   const a = (t, r) => [t, r || "", ""];
 
   add("01", "起動準備・復水器の真空", [

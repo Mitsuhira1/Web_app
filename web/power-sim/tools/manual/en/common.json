@@ -313,5 +313,7 @@
 "同期検定のスイッチと、今のタブの名前に、操作を合わせた。": "Operations matched to the SYNC SW switch and the present tab names.",
 "シナリオ": "Scenarios",
 "異常時対応訓練（ランダム故障）": "Abnormal-response training (random failures)",
-"「⚙ 設定」の「シナリオ」で選び、「始める」を押す。最初のメニューの「トラブル」で「シナリオ」を選び、題を選んで始めることもできる。その時は、そのシナリオの初期条件から始まる。「異常時対応訓練（ランダム故障）」を選ぶと、上のランダム故障が始まる。": "Select one under \"Scenario\" in ⚙ SETTINGS and press \"Start\". It can also be started from the first menu: set TROUBLE to SCENARIO and select the title. In that case the session starts from the initial condition of the scenario. Selecting \"Abnormal-response training (random failures)\" starts the random failures above."
+"「⚙ 設定」の「シナリオ」で選び、「始める」を押す。最初のメニューの「トラブル」で「シナリオ」を選び、題を選んで始めることもできる。その時は、そのシナリオの初期条件から始まる。「異常時対応訓練（ランダム故障）」を選ぶと、上のランダム故障が始まる。": "Select one under \"Scenario\" in ⚙ SETTINGS and press \"Start\". It can also be started from the first menu: set TROUBLE to SCENARIO and select the title. In that case the session starts from the initial condition of the scenario. Selecting \"Abnormal-response training (random failures)\" starts the random failures above.",
+"1/M 約 1.0": "1/M about 1.0",
+"1/M 1.0 未満": "1/M below 1.0"
 }

@@ -3,7 +3,7 @@
 module.exports = ({ h, p, L, tbl, S, N, C, proc }) => {
   const RP = "回転速度（21-01）", MW = "合計出力（21-01）", GV = "ガイドベーン（21-01）", DM = "出力指令（01-21）", UN = "運転台数（22-02）", PP = "鉄管圧力（23-01）", ST = "No.1-2 ポンプ水車（31-01）の「停止」を押す。", AL = "全機一括指令（号機 32-01）の「一括待機」を押す。", R0 = "EOP-HYDRO-00 の手順 1 へ。", REP = "EOP-HYDRO-14 の手順 1 へ。";
   const docs = [];
-  const add = (no, title, blocks) => docs.push({ no: "EOP-HYDRO-" + no, title, rev: 5, blocks });
+  const add = (no, title, blocks) => docs.push({ no: "EOP-HYDRO-" + no, title, rev: 6, blocks });
 
   add("00", "全機停止の後の処置", [
     h("目的"), p("水が止まったことを確かめ、水車を 0 rpm まで止め、原因を調べる。"),

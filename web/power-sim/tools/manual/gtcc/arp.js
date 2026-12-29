@@ -122,6 +122,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [S("非常用 DG を起動する", [["非常用 DG（ST 63-11）の「起動」を押す。", "約 10 秒で「並列」点灯", "もう一度「起動」を押す。"], ["EOP-GTCC-03 の手順 1 へ。"]])], "EOP-GTCC-03");
 
   const map = P.map(names);
+  require("../arppos.js").bump(docs, "GTCC");
   return {
     key: "alarm", kind: "alarm", no: "ARP-GTCC", rev: 2, name: "警報処置手順書", docs, noList: true,
     front: [

@@ -135,6 +135,7 @@ module.exports = (D) => {
     [S("停止を確かめる", [["全制御棒（34-11）", "0 step", TRIP], ["中性子束（11-51）", "5 % 未満で低下", "EOP-PWR-00 の手順 1 へ。"], ["EOP-PWR-00 へ。"]])],
     "EOP-PWR-00");
 
+  require("../arppos.js").bump(docs, "PWR");
   return {
     key: "alarm", kind: "alarm", no: "ARP-PWR", rev: 5, name: "警報処置手順書", docs, noList: true,
     front: [

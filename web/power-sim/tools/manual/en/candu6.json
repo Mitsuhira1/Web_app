@@ -1916,5 +1916,9 @@
 "急速冷却 MSSV（42-21）の「開」を押す。": "Press OPEN of FAST MSSV (42-21).",
 "不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装・停止系・1次系」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beeps are the neutron count audio, which becomes faster as neutrons increase. Select the detector and the divider (one beep per how many counts) in COUNT AUDIO on NIS / SDS / PRIMARY. It is not an alarm.",
 "棒を動かすひねりスイッチ、同期検定のスイッチ、今のタブの名前に、操作を合わせた。": "Operations matched to the rod turn switches, the SYNC SW switch and the present tab names.",
-"棒を動かすひねりスイッチと、今のタブの名前に、操作を合わせた。": "Operations matched to the rod turn switches and the present tab names."
+"棒を動かすひねりスイッチと、今のタブの名前に、操作を合わせた。": "Operations matched to the rod turn switches and the present tab names.",
+"31-01、33-01、34-01、37-01 は、主操作盤と、ほかのタブの両方にある。同じ機器なので、どちらで操作してもよい。": "31-01, 33-01, 34-01 and 37-01 are on both MAIN and another tab. They are the same equipment and can be operated from either.",
+"停止系の信号の欄（63-11・63-21）で、点灯している信号を読む。": "Read the lit signals on the shutdown system signal sections (63-11, 63-21).",
+"圧力の制御と停止系は、指示とは別の検出器で動く。指示が 10.7 MPa を超えても、停止系は作動しない。停止系の信号の欄（63-11）の値も、同じ指示である。": "Pressure control and the shutdown systems use detectors separate from the indication. They do not act even if the indication exceeds 10.7 MPa. The value on the shutdown system signal section (63-11) is the same indication.",
+"HTP、圧力制御、停止時冷却 SDC、給水ポンプの操作は、主操作盤と、ほかのタブの両方にある。同じ機器なので、どちらで操作してもよい。": "HTP, pressure control, shutdown cooling SDC and the feed pumps can be operated on both MAIN and another tab. They are the same equipment, so either can be used."
 }

@@ -1,7 +1,7 @@
 /* 3号機 シミュレータの操作説明(手順書とは別の冊子) */
 "use strict";
 module.exports = ({ h, p, L, tbl }) => {
-  const docs = [], add = (no, title, blocks) => docs.push({ no: "SIM-BWR-" + no, title, rev: 0, blocks });
+  const docs = [], add = (no, title, blocks) => docs.push({ no: "SIM-BWR-" + no, title, rev: 1, blocks });
   add("01", "画面と設定", [
     h("上の帯のボタン"), tbl([36, 0], ["ボタン", "働き"], [
       ["◀ メニュー", "号機を選ぶ画面に戻る。"], ["保存・読込", "今の状態を 5 つの枠に保存し、読み込む。"], ["マニュアル", "手順書を窓で開く。盤を操作しながら読める。文書番号を押すと、その文書へ移る。"],
