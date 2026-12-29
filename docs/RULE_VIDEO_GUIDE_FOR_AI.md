@@ -177,6 +177,7 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 - **先に下見をする**: `RV_DRY=1 node tools/rule_video/<id>.cjs /tmp/dry` で、録らずに台本だけ通せる(1 本 30〜40 秒。文が欄に入らない・かぶり・止まる所が先に分かる。`RV_SHOT=フォルダ` を付けると、文が出るたびに画面を撮る)。全部通ってから録る。
 - **CPU が混んでいる時**: 画面の取り込みが遅れてコマが抜け、後ろの文が映らない事がある。道具がコマの間を調べ、抜けたら「コマが抜けた。録り直す」と出して終わる(終了コード 2)。`RV_R=0.13` で時計をさらに遅くして録り直す。
 - **盤に残る見えない札**: `.cy-reveal`(結果の札)は、消えた後も次の手まで DOM に残る事がある。待つ時は見えているか(opacity)で決める(`nine.cjs` の `D.calm`)。
+- **モーダル・シート表示中の `modal-pause.js`**: 「駒の一覧」や確認シートが開くと `js/modal-pause.js` が対象外の CSS トランジションを一時停止する。`overlay.js` の `#tut` に `class="padcfg"` を付けて対象外にして対応済み(2026-12-29)。
 
 ---
 
@@ -188,19 +189,24 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 
 | ゲーム | 状態 | 動画 | 台本 |
 |---|---|---|---|
-| マンカラ(mancala) | **済**(2026-11-28 公開) | mc-v3-step1・mc-v2-step2〜6(6 本) | `tools/rule_video/mancala.cjs` |
-| 大富豪(daifugo) | **済**(2026-11-28 公開) | df-v2-step1〜5,7,8・df-v3-step6(8 本) | `tools/rule_video/daifugo.cjs` |
-| 将棋(shogi) | **済**(2026-11-28 公開) | sh-v2-step1〜7(7 本) | `tools/rule_video/shogi.cjs` |
+| マンカラ(mancala) | 公開済み(2026-12-29・新3D盤面) | mc-v4-step1〜6(6 本) | `tools/rule_video/mancala.cjs` |
+| 大富豪(daifugo) | 公開済み(2026-12-29・新トランプ机) | df-v4-step1〜8(8 本) | `tools/rule_video/daifugo.cjs` |
+| 将棋(shogi) | 公開済み(2026-12-29・新3D盤面) | sh-v3-step1〜7(7 本) | `tools/rule_video/shogi.cjs` |
+| リバーシ(reversi) | 公開済み(2026-12-29・新3D盤面) | rv-v5-step1〜6(6 本) | `tools/rule_video/reversi.cjs` |
 | スカル(skull) | 公開済み(2026-12-23) | sk-v3-step1〜5(5 本) | `tools/rule_video/skull.cjs`(共通 `nine.cjs`) |
 | コヨーテ(coyote) | 公開済み(2026-12-23) | cy-v3-step1〜5(5 本) | `tools/rule_video/coyote.cjs`(共通 `nine.cjs`) |
-| バトルシップ(battleship) | 公開済み(2026-12-23) | bs-v4-step1〜5(5 本) | `tools/rule_video/battleship.cjs`(共通 `nine.cjs`) |
+| バトルシップ(battleship) | 公開済み(2026-12-29) | bs-v5-step1〜5(5 本) | `tools/rule_video/battleship.cjs`(共通 `nine.cjs`) |
 | 6ニムト(take6) | 公開済み(2026-12-23) | t6-v3-step1〜6(6 本) | `tools/rule_video/five.cjs` |
 | インカの黄金(incangold) | 公開済み(2026-12-23) | ig-v3-step1〜5(5 本) | `tools/rule_video/five.cjs` |
-| 神経衰弱(memory) | 公開済み(2026-12-23) | mm-v3-step1〜6(6 本) | `tools/rule_video/memory.cjs`(共通 `nine.cjs`) |
-| ヨット(yacht) | 作成済み・公開待ち(2026-12-23) | ya-v2-step1〜7(7 本) | `tools/rule_video/yacht.cjs`(共通 `nine.cjs`) |
-| ほか | `docs/RULE_VIDEO_STATUS.md` を見る(旧版のままは 5 ゲーム) | | |
+| 神経衰弱(memory) | 公開済み(2026-12-29・新トランプ机) | mm-v4-step1〜6(6 本) | `tools/rule_video/memory.cjs`(共通 `nine.cjs`) |
+| ヨット(yacht) | 公開済み(2026-12-29・新3D盤面) | ya-v3-step1〜7(7 本) | `tools/rule_video/yacht.cjs`(共通 `nine.cjs`) |
+| 人生すごろく(life) | 公開済み(2026-12-29) | lf-v3-step1〜7(7 本) | `tools/rule_video/life.cjs`(局面 `life-plan.mjs`) |
+| チャイニーズチェッカー(chinese) | 公開済み(2026-12-29) | chx-v2-step1〜5(5 本) | `tools/rule_video/chinese.cjs`(局面 `chinese-plan.mjs`) |
+| 碁(go) | 公開済み(2026-12-29) | go-v2-step1〜5(5 本) | `tools/rule_video/go.cjs`(局面 `go-plan.mjs`) |
+| バックギャモン(backgammon) | 公開済み(2026-12-29) | bg-v2-step1〜5(5 本) | `tools/rule_video/backgammon.cjs`(局面 `backgammon-plan.mjs`) |
+| ほか | `docs/RULE_VIDEO_STATUS.md`・`docs/UPDATED_GAMES.md` を見る | | |
 
-まだのゲーム(`js/rules-steps.js` の ID): chinese・ludo・backgammon・go・mahjong
+まだ旧版のままのゲーム(`js/rules-steps.js` の ID): ludo(△)・mahjong
 - 作り直したら `tools/build_rule_steps.cjs` の `REMADE` に足し、この表を直す。
 - 盤の種類で、見本にする台本が違う: 盤のマスを押すゲーム(将棋・5五将棋・チェスなど)は `shogi.cjs`(駒を押す → 点 → 行き先、成るかの確認、アプリの「駒の一覧」を開いて見せる形)、盤が SVG(マンカラ・リバーシ・碁など)は `mancala.cjs`、札・HTML の卓(トランプ・花札など)は `daifugo.cjs`。落ち物(ぶにょぶにょ・パクリス)・リアルタイム(スピード)・1 人用(ソリティア・スライド)は時計の扱いに注意(ページの時計を遅くしているので、操作のタイミングもページの時間で考える)。
 

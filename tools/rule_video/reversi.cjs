@@ -1,200 +1,224 @@
-// リバーシのルール動画(6 本)。使い方:
-//   python3 -m http.server -d web 8400 &   (リポジトリの一番上で)
-//   node tools/rule_video/reversi-sim.mjs            (一局を探す。reversi-game.json を作る。局面を変えた時だけ)
-//   node tools/rule_video/reversi.cjs [出力フォルダ] [ステップ番号...]
-// 出力: rv-v2-step1.mp4 〜 rv-v2-step6.mp4(既定は web/pc-firebase/assets/rule-steps/)
-// 局面は reversi-game.json(seed 1 の一局。黒=あなた、白=CPU。途中で黒は 1 回パスになる)。
-// 手順の意味(game の手の番号 = 0 から。pass は自動パス):
-//   1 何をするゲーム / 2 置き方(黒 19・白 18) / 3 まとめて裏返る(黒 26 の 3 方向) /
-//   4 挟めないマスには置けない(白 18 の後、20 は挟めない) / 5 パス(手 45 で黒が自動パス) / 6 終わりと勝敗
+// リバーシ(3D 盤面)のルール動画(6 本)。出力: rv-v5-step1.mp4 〜 rv-v5-step6.mp4
+// 局面は reversi-game.json(seed 1 の一局。黒=あなた、白=CPU)。resume() で指定手数から即座に再開する。
 const path = require('path');
-const { launch, openGame, record } = require('./engine.cjs');
+const { launch, record, DRY } = require('./engine.cjs');
 const GAME = require('./reversi-game.json');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../../web/pc-firebase/assets/rule-steps'));
 const ONLY = process.argv.slice(3).map(Number);
 const K = 0.8;
-const FILE = {}; // 録り直した物は新しい名前にする(端末のキャッシュで古い版が見え続けるため)
 const E = GAME.moves; // { m, seat, pass }
 const PLAN = {
   1: { upto: 0, live: [] },
   2: { upto: 0, live: [0, 1] },
   3: { upto: 26, live: [26, 27] },
   4: { upto: 2, live: [2], illegal: 20 },
-  5: { upto: 46, live: [46, 47] },
-  6: { upto: 59, live: [59, 60] },
+  5: { upto: 45, live: [45, 46, 47] }, // CPU 63 → 黒自動パス(64) → CPU 1
+  6: { upto: 59, live: [59, 60] },     // CPU 62 → 黒 9 → 終局
 };
-const cpuQueue = (n) => { const last = PLAN[n].upto + PLAN[n].live.length; return E.slice(0, last).filter((x) => x.seat === 1 && !x.pass).map((x) => x.m); };
 
-// ページの中で使う、リバーシ用の小道具(T は overlay.js)
 const HELP = () => {
-  const S = (window.RV = {});
-  S.cell = (i) => document.querySelector(`#boardwrap .cell[data-i="${i}"]`);
-  S.cells = (pred) => [...document.querySelectorAll('#boardwrap .cell')].filter((c) => pred(+c.dataset.i, c));
-  S.stoneCells = (b) => S.cells((i, c) => c.querySelector(`.stone.${b}`));
+  const S = (window.RVX = {});
+  S.cell = (i) => document.querySelector(`#boardwrap [data-i="${i}"]`);
+  S.stoneIdx = (v) => view.board.cells.map((c, i) => (c === v ? i : -1)).filter((i) => i >= 0);
+  S.ringCell = (id, i, o) => {
+    const r = S.cell(i).getBoundingClientRect();
+    const rad = Math.min(r.width, r.height) * 0.48;
+    T.ring(id, { page: { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: rad } }, o);
+  };
   const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  S.tap = async (el, ms = 900) => { T.cursorOn(); await T.cursorTo({ page: mid(el) }, ms); await T.sleep(250); await T.press(el); };
+  S.tap = async (el, ms = 780) => { T.cursorOn(); await T.cursorTo({ page: mid(el) }, ms); await T.sleep(200); await T.press(el); };
   S.myTurn = () => T.until(() => view && view.human && !busy && !document.querySelector('#cutlayer .cutin') && performance.now() > animUntil);
   S.calm = () => T.until(() => !document.querySelector('#cutlayer .cutin') && performance.now() > animUntil);
-  // 自分の番で、マスを押して置く
-  S.move = async (m) => { await S.myTurn(); const n = view.moves; await S.tap(S.cell(m), 1000); await T.until(() => view.moves > n); T.cursorHide(); await S.calm(); };
-  // CPU の番を進める(台本の手)
-  S.cpu = async () => { const n = view.moves; window.__hold = false; await T.until(() => view.moves > n); window.__hold = true; await T.until(() => performance.now() > animUntil); };
+  S.move = async (m) => { await S.myTurn(); const n = view.moves; await S.tap(S.cell(m), 820); await T.until(() => view.moves > n); T.cursorHide(); await S.calm(); };
+  S.cpu = async () => { const n = view.moves; window.__one = true; window.__hold = false; await T.until(() => view.moves > n); await S.calm(); };
   S.setup = () => {
-    // 説明の文は右の側板の「手数」の下の空いた欄(盤の下は「制限時間」の表示があるため、そこには出さない)
     const note = document.querySelector('#sidenote'), side = note.closest('.side').getBoundingClientRect(), nr = note.getBoundingClientRect();
     const last = [...note.children].reduce((b, e) => Math.max(b, e.getBoundingClientRect().bottom), nr.top);
-    T.capBox = { left: nr.left + 2, top: last + 18, width: nr.width - 4, maxH: side.bottom - last - 30 };
-    T.avoid(['#boardwrap .stone', '#boardwrap .cell.can', '#strip', '#status', '.side .ops button', '#sheet', '.stagehead']);
+    T.capBar = null;
+    T.capBox = { left: side.left + 12, top: last + 18, width: side.width - 24, maxH: side.bottom - last - 28 };
+    T.avoid(['#strip .pl', '#status', '.side .ops button', '#sheet', '.stagehead']);
   };
+  S.end = async () => { await T.cap(null); T.clearAll(); await T.sleep(450); };
 };
-
-// 録る前の局面を作る(見せない手を進める)。pass は app が自動で打つ(台本の手には入れない)
-async function replay(env, n) {
-  const { page, wait } = env;
-  await page.evaluate(() => { window.__hold = false; S.set.reduce = true; render(); });
-  for (let k = 0; k < n; k++) {
-    const e = E[k];
-    if (!e.pass && e.seat === 0) {
-      await page.waitForFunction((k) => view && view.moves === k && view.human && !busy, k, { timeout: 60000 });
-      // 最後の手の後で CPU が次の手を打たないよう、先に止めておく
-      if (k === n - 1) await page.evaluate(() => { window.__hold = true; });
-      await page.evaluate((m) => humanMove(m), e.m);
-    } else {
-      // CPU の手と、自動のパス
-      await page.waitForFunction((k) => view && view.moves > k && !busy, k, { timeout: 60000 });
-    }
-  }
-  await page.waitForFunction((n) => view && view.moves === n, n, { timeout: 60000 });
-  await page.evaluate(() => { window.__hold = true; S.set.reduce = false; render(); });
-  await wait(600);
-}
 
 // ---- 1. 何をするゲーム?
 const step1 = async () => {
-  RV.setup();
-  await T.sleep(700);
-  T.ring('bk', { els: RV.stoneCells('b'), pad: 4, rr: 10 });
-  await T.cap('リバーシは、<em>黒と白</em>の石を 交互に置いて 遊ぶゲームです');
-  await T.sleep(5000);
-  T.clear('bk');
-  T.ring('wh', { els: RV.stoneCells('w'), pad: 4, rr: 10 });
-  await T.cap('黒があなた、白が相手の石です');
-  await T.sleep(4300);
-  T.clear('wh');
-  await T.cap('石を挟むと、挟まれた相手の石が 自分の色に<em>裏返ります</em>');
-  await T.sleep(5200);
-  await T.cap(null); T.clearAll();
+  RVX.setup();
   await T.sleep(500);
+  RVX.stoneIdx(1).forEach((i, k) => RVX.ringCell('b' + k, i));
+  await T.cap('黒と白の石を交互に置き、相手の石をはさんで<em>裏返す</em>ゲームです');
+  await T.sleep(4400);
+  T.clearPrefix('b');
+  RVX.stoneIdx(2).forEach((i, k) => RVX.ringCell('w' + k, i));
+  await T.cap('黒があなた、白が相手の石です');
+  await T.sleep(3800);
+  T.clearPrefix('w');
+  T.ring('st', { el: '#strip', pad: 4, rr: 12 });
+  await T.cap('最後に、盤の上で石が<em>多い方</em>の勝ちです');
+  await T.sleep(4200);
+  await RVX.end();
 };
 
 // ---- 2. 置き方。黒 19 を置き、白 18 が返す
 const step2 = async () => {
-  RV.setup();
-  await T.sleep(600);
-  await T.cap('置けるマスには、<em>点</em>が出ています');
-  await T.sleep(4000);
-  T.cursorShow({ page: [560, 640] });
-  await T.cap('置きたいマスを 押します');
-  await T.sleep(2200);
-  await RV.move(19);
+  RVX.setup();
   await T.sleep(500);
-  await T.cap('相手の石を挟んだ所に置くと、置けます');
-  await T.sleep(4300);
+  await T.cap('置けるマスには、うすい<em>点</em>が出ています');
+  await T.sleep(3600);
+  RVX.ringCell('tg', 19);
+  await T.cap('相手の石をはさめるマスを押すと、石が置かれます');
+  await T.sleep(2400);
+  T.clear('tg');
   await T.cap(null);
-  await RV.cpu();
-  await T.sleep(1100);
-  await T.cap('こうして、<em>1手ずつ交互</em>に 置いていきます');
-  await T.sleep(4300);
-  await T.cap(null); T.clearAll();
-  await T.sleep(500);
+  await RVX.move(19);
+  await T.sleep(400);
+  await T.cap('はさんだ相手の石が裏返り、次は<em style="white-space:nowrap">相手の番</em>です');
+  await T.sleep(1500);
+  await RVX.cpu();
+  await T.sleep(2000);
+  await RVX.end();
 };
 
 // ---- 3. まとめて裏返る。黒 13 は 3 方向の白を一度に裏返す
 const step3 = async () => {
-  RV.setup();
-  await T.sleep(600);
-  T.ring('tg', { el: RV.cell(13), pad: 3, rr: 10 });
-  await T.cap('青い枠に置くと、<em>挟める全ての方向</em>の白が一度に裏返ります');
-  await T.sleep(5000);
+  RVX.setup();
+  await T.sleep(500);
+  RVX.ringCell('tg', 13);
+  await T.cap('青い輪のマスに置くと、<em>はさめる全ての方向</em>の白が一度に裏返ります');
+  await T.sleep(4300);
   T.clear('tg');
   await T.cap(null);
-  await T.sleep(300);
-  await RV.move(13);
-  await T.cap('挟まれた白は、<em>すべて</em>黒に裏返ります');
-  await T.sleep(5000);
-  await T.cap(null);
-  await RV.cpu();
-  await T.sleep(900);
-  T.clearAll();
-  await T.sleep(500);
+  await RVX.move(13);
+  await T.sleep(350);
+  await T.cap('縦・横・斜めの白が、<em>すべて</em>黒に裏返りました');
+  await T.sleep(4200);
+  await RVX.end();
 };
 
-// ---- 4. 挟めないマスには置けない。20 は挟める白が無いので置けない
+// ---- 4. はさめないマスには置けない。20 ははさめる白が無いので置けない
 const step4 = async () => {
-  RV.setup();
-  await T.sleep(600);
-  T.ring('ng', { el: RV.cell(20), pad: 3, rr: 14 }, { ng: true, dash: true });
-  await T.cap('ここは、<em>挟める白が無い</em>ので置けません');
-  await T.sleep(4600);
+  RVX.setup();
+  await T.sleep(500);
+  RVX.ringCell('ng', 20, { ng: true, dash: true });
+  await T.cap('ここは<em>はさめる白が無い</em>ので置けません');
+  await T.sleep(4000);
   T.clear('ng');
-  await T.cap('挟める所は、点で教えてくれます');
-  await T.sleep(3600);
-  await RV.move(26);
+  RVX.ringCell('ok', 26);
+  await T.cap('置ける所は、<em>点</em>で教えてくれます');
+  await T.sleep(2600);
+  T.clear('ok');
   await T.cap(null);
-  await T.sleep(500);
-  await RV.cpu();
-  await T.sleep(900);
-  T.clearAll();
-  await T.sleep(500);
+  await RVX.move(26);
+  await T.sleep(800);
+  await RVX.end();
 };
 
-// ---- 5. パス。黒は置ける所が無いので、自動でパスになる
+// ---- 5. パス。CPU 63 のあと、黒は置ける所が無いので自動でパスになり CPU が続けて 1 を置く
 const step5 = async () => {
-  RV.setup();
-  await T.sleep(600);
-  await T.cap('置ける所が無い時は、<em>自動でパス</em>になり、相手がもう一度置きます');
-  await T.sleep(5200);
-  await T.cap(null);
-  window.__hold = false;
-  await T.until(() => view.moves >= 48 && !busy);
-  window.__hold = true;
-  await RV.calm();
-  await T.sleep(1200);
-  T.clearAll();
+  RVX.setup();
   await T.sleep(500);
+  await T.cap('置ける所が無い時は<em>自動でパス</em>になり、相手がもう一度置きます');
+  await T.sleep(4200);
+  await T.cap(null);
+  // CPU 63 → 黒自動パス(64) → CPU 1 まで通す
+  window.__hold = false;
+  await T.until(() => view.moves >= 48);
+  window.__hold = true;
+  await RVX.calm();
+  await T.sleep(900);
+  await T.cap('相手が2回続けて置いたあと、また<em>あなたの番</em>になります');
+  await T.sleep(4000);
+  await RVX.end();
 };
 
-// ---- 6. 終わりと勝敗。どちらも置けなくなったら終わり
+// ---- 6. 終わりと勝敗。CPU 62 → 黒 9 で終局
 const step6 = async () => {
-  RV.setup();
-  await T.sleep(600);
+  RVX.setup();
+  window.__holdResult = true;
+  await T.sleep(500);
   await T.cap('どちらも置ける所が無くなったら、<em>終わり</em>です');
-  await T.sleep(4600);
+  await T.sleep(3600);
   await T.cap(null);
-  await RV.cpu();
-  await T.sleep(900);
-  await RV.move(9);
-  await T.cap(null);
-  await T.until(() => !document.querySelector('#result').hidden);
-  await T.sleep(3800);
-  T.clearAll();
+  await RVX.cpu();
+  await T.sleep(500);
+  await RVX.move(9);
+  await T.sleep(400);
+  T.ring('st', { el: '#strip', pad: 4, rr: 12 });
+  await T.cap('石の数を比べて、<em>多い方</em>の勝ちです');
+  await T.sleep(4000);
+  await RVX.end();
+  window.__holdResult = false;
+  if (window.__resultPending) window.__resultPending();
+  await T.sleep(3600);
 };
 
 const RUN = { 1: step1, 2: step2, 3: step3, 4: step4, 5: step5, 6: step6 };
 
+async function buildRec(C, upto) {
+  const h = C.newMatchNamed('reversi', '', String(GAME.seed), '0', 1, 'あなた');
+  for (let k = 0; k < upto; k++) C.playMove(h, E[k].m);
+  const rec = C.matchRecord(h);
+  C.dropMatch(h);
+  return rec;
+}
+
+async function openReversiAt(env, rec, cpuQ) {
+  const { page, wait } = env;
+  if (await page.getByText('スキップ').count()) await page.getByText('スキップ').click();
+  await wait(300);
+  await page.evaluate(({ dry, q }) => {
+    window.__t3fix = 1;
+    Object.assign(S.set, { speed: dry ? '速い' : 'ゆっくり', cutin: true, reduce: false, cursor: '手番のみ', cpuLen: 'ふつう', sound: false, bgm: false });
+    window.__cpuQ = q.slice(); window.__hold = true; window.__one = false; window.__holdResult = false; window.__resultPending = null;
+    if (!worker) throw new Error('worker なし');
+    const pm = worker.postMessage.bind(worker);
+    worker.postMessage = (msg) => {
+      if (msg && msg.fn === 'cpuChoose') {
+        const give = () => {
+          if (window.__hold) { setTimeout(give, 40); return; }
+          if (window.__one) { window.__one = false; window.__hold = true; }
+          if (window.__cpuQ.length) worker.onmessage({ data: { id: msg.id, r: window.__cpuQ.shift(), ms: 1 } });
+          else pm(msg);
+        };
+        setTimeout(give, 0);
+        return;
+      }
+      pm(msg);
+    };
+    const sr = showResult;
+    window.showResult = function () {
+      if (window.__holdResult) { window.__resultPending = () => sr(); return; }
+      return sr();
+    };
+  }, { dry: DRY, q: cpuQ });
+  await page.evaluate((r) => resume({ id: 'reversi', rec: r, cfg: cfg('reversi'), mode: 'cpu' }), rec);
+  await page.waitForFunction(() => S.screen === 'play' && view && window.T3D && T3D.on('reversi') && document.querySelector('#boardwrap [data-i="0"]'), null, { timeout: 60000 });
+  await page.evaluate(() => { window.__calm = 0; });
+  await page.waitForFunction(() => {
+    const t = performance.now();
+    if (!view || document.querySelector('#cutlayer .cutin') || t < turnPending || t < animUntil) window.__calm = t;
+    else if (!window.__calm) window.__calm = t;
+    return window.__calm && t - window.__calm > 1200;
+  }, null, { timeout: 60000 });
+}
+
 (async () => {
+  const C = await import(path.join(__dirname, '../../web/pc-firebase/core/asobi-pc-core.mjs'));
   for (const n of Object.keys(RUN).map(Number)) {
     if (ONLY.length && !ONLY.includes(n)) continue;
     const P = PLAN[n];
+    const rec = await buildRec(C, P.upto);
+    const cpuQ = P.live.map((i) => E[i]).filter((x) => x.seat === 1 && !x.pass).map((x) => x.m);
     const env = await launch();
     try {
-      await openGame(env, 'reversi', null, { seed: GAME.seed, cpuQ: cpuQueue(n), hold: true });
-      await env.page.waitForFunction(() => view && !document.querySelector('#cutlayer .cutin'), null, { timeout: 60000 });
-      if (P.upto) await replay(env, P.upto);
-      const got = await env.page.evaluate(() => ({ moves: view.moves, q: window.__cpuQ.length }));
-      if (got.moves !== P.upto) throw new Error(`step${n}: 局面が台本と違う ${JSON.stringify(got)}`);
+      await openReversiAt(env, rec, cpuQ);
       await env.page.evaluate(`(${HELP})()`);
-      await record(env, path.join(OUT, FILE[n] || `rv-v2-step${n}.mp4`), RUN[n].toString(), {}, K);
-    } catch (e) { console.log(`step${n} 失敗: ${String(e.message).split('\n')[0]}`); process.exitCode = 1; } finally { await env.browser.close(); }
+      await env.page.evaluate((t) => Promise.all([700, 900].map((w) => document.fonts.load(`${w} 28px "Zen Maru Gothic"`, t))), [...new Set(RUN[n].toString())].join(''));
+      await record(env, path.join(OUT, `rv-v5-step${n}.mp4`), RUN[n].toString(), {}, K);
+    } catch (e) {
+      console.log(`step${n} 失敗: ${String(e.message).split('\n')[0]}`);
+      try { await env.page.screenshot({ path: path.join(OUT, `rv-v5-step${n}-fail.png`) }); } catch {}
+      process.exitCode = 1;
+    } finally { await env.browser.close(); }
   }
 })().catch((e) => { console.error(e); process.exit(1); });

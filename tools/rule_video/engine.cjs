@@ -44,7 +44,7 @@ async function openGame(env, id, setupFn, o = {}) {
   const { page, wait } = env;
   if (await page.getByText('スキップ').count()) await page.getByText('スキップ').click();
   await wait(400);
-  await page.evaluate((o) => { Object.assign(S.set, { speed: 'ゆっくり', cutin: true, reduce: false, cursor: '手番のみ', cpuLen: 'ふつう', sound: false, bgm: false }, o); }, { ...(o.set || {}), ...(DRY ? { speed: '速い' } : {}) });
+  await page.evaluate((o) => { window.__t3fix = 1; Object.assign(S.set, { speed: 'ゆっくり', cutin: true, reduce: false, cursor: '手番のみ', cpuLen: 'ふつう', sound: false, bgm: false }, o); }, { ...(o.set || {}), ...(DRY ? { speed: '速い' } : {}) });
   await page.click(`[data-tile="${id}"]`);
   await page.getByText('進む', { exact: true }).click();
   await wait(400);

@@ -57,6 +57,35 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-29(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第2弾(優先度2の6ゲーム・40本、公開)
+- ユーザーの指示: 優先度1の承認(`ok`)を受け、`docs/UPDATED_GAMES.md` の ○ ゲームのうち既存台本がある優先度2の6種(新3D盤面4種・新トランプ机2種)を最新盤面に合わせてテンポ良く録り直す。
+- **録画基盤の改善**(`tools/rule_video/engine.cjs`・`overlay.js`):
+  - `openGame()` で `window.__t3fix = 1` を自動設定し、全3D盤面を最高品質(`lv = 0`)で録画できるようにした。
+  - `overlay.js` の `#tut` に `class="padcfg"` を付与し、「駒の一覧」や確認シート表示中に `js/modal-pause.js` が注釈・カーソルの CSS トランジションを一時停止してしまう問題(将棋 step3 で発覚)を解消した。
+- **ルール動画(計40本、すべて 1280×720・実画面録画・コンタクトシート確認済み)**:
+  - マンカラ(`mancala`): `mc-v4-step1..6.mp4`(6本、3D木盤＋ガラス石・`T3D.core.toRegion` で倉と穴を囲み)、台本 `tools/rule_video/mancala.cjs`、見本 `mancala-rules.html`。旧 `mc-v3-step1`・`mc-v2-step2..6` 削除。
+  - ヨット(`yacht`): `ya-v3-step1..7.mp4`(7本、3D革ダイスカップ＋手前のくぼみ対応)、台本 `tools/rule_video/yacht.cjs`、見本 `yacht-rules.html`。step3 文面も「手前のくぼみに移ります」に更新。旧 `ya-v2-step1..7` 削除。
+  - リバーシ(`reversi`): `rv-v5-step1..6.mp4`(6本、3D盤面・`resume()`＋`C.matchRecord()` で指定手数から即時再開し step5 の黒自動パスを正確に再現)、台本 `tools/rule_video/reversi.cjs`、見本 `reversi-rules.html`。旧 `rv-v2-step1,2,4,5,6`・`rv-v4-step3` 削除。
+  - 将棋(`shogi`): `sh-v3-step1..7.mp4`(7本、3D盤面＋駒台を `T3D.core.toRegion` で囲み、step3「駒の一覧」モーダル上の注釈表示とテンポ短縮)、台本 `tools/rule_video/shogi.cjs`、見本 `shogi-rules.html`。step2 文面も「行けるマスが光ります」に更新。旧 `sh-v2-step1..7` 削除。
+  - 大富豪(`daifugo`): `df-v4-step1..8.mp4`(8本、新ワイン色のトランプ机・step3 のカットイン回避・step8 の「札の交換」確認ダイアログ `#dfExOk` 操作対応)、台本 `tools/rule_video/daifugo.cjs`、見本 `daifugo-rules.html`。旧 `df-v2-step1..5,7,8`・`df-v3-step6` 削除。
+  - 神経衰弱(`memory`): `mm-v4-step1..6.mp4`(6本、新ネイビーのトランプ机・テンポ改善)、台本 `tools/rule_video/memory.cjs`、見本 `memory-rules.html`。旧 `mm-v3-step1..6`・`mm-step1..3` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-5` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全6台本の `T.cap` / `T.tag` 欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0)、録画後全40本のコンタクトシート目視確認、`node --check`(`rules-steps.js`・`sw.js`)、`rules-steps.js` 全61ゲーム350本の動画存在確認(欠け0)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記6ゲームのルール画面・全40本の読込(1280×720)・文面更新・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度3の残り25ゲーム(26項目)。
+
+### 2026-12-29(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第1弾(優先度1の5ゲーム・27本)と人生すごろく選択パネル白紙バグ修正(公開)
+- ユーザーの指示: `docs/UPDATED_GAMES.md` の ○ ゲームのみ対象に、最新の盤面・操作でルール動画を分かりやすく・無駄に長くならないように作り直す(優先度1から順に)。あわせて、録画中に見つかった人生すごろくの選択パネル白紙バグの修正も承認済み。
+- **人生すごろく選択パネル修正**(`web/pc-firebase/js/boards/life.mjs`): `el()` が `<template>` 内の要素をそのまま返し、DOM 挿入前に `o.animate(..., { fill: 'backwards' })` を掛けていたため就職・転職・家購入の `.lf-opt` カードが非表示のまま残っていた。`document.adoptNode` で取り出し、`st.ov.append(e); pop(e);` の後に `animPanel(e, b)` でアニメを掛けるように直した。
+- **ルール動画(計27本、すべて 1280×720・実画面録画・コンタクトシート確認済み)**:
+  - 人生すごろく(`life`): `lf-v3-step1..7.mp4`(7本)、台本 `tools/rule_video/life.cjs`・局面 `life-plan.mjs` / `life-steps.json`、見本 `docs/mockups/rules-video/life-rules.html`。旧 `lf-step1..3`・`lf-v2-step1..9` 削除。
+  - バトルシップ(`battleship`): `bs-v5-step1..5.mp4`(5本、新配置・単発クリック攻撃に対応)、台本 `tools/rule_video/battleship.cjs`、見本 `battleship-rules.html`(旧タイトル「6ニムト」誤記も修正)。旧 `bs-v4-step1..5` 削除。
+  - チャイニーズチェッカー(`chinese`): `chx-v2-step1..5.mp4`(5本、新3D盤面)、台本 `tools/rule_video/chinese.cjs`・局面 `chinese-plan.mjs` / `chinese-steps.json`、見本 `chinese-rules.html`。旧 `chx-step1..3` 削除。
+  - 碁(`go`): `go-v2-step1..5.mp4`(5本、新3D 9路盤・呼吸点・かたまり取り・着手禁止点・両方パス終局の地表示)、台本 `tools/rule_video/go.cjs`・局面 `go-plan.mjs` / `go-steps.json`、見本 `go-rules.html`。旧 `go-step1..3` 削除。
+  - バックギャモン(`backgammon`): `bg-v2-step1..5.mp4`(5本、新3D革ケース盤・振って進む・ヒット/壁・バー復帰・ベアオフ勝利)、台本 `tools/rule_video/backgammon.cjs`・局面 `backgammon-plan.mjs` / `backgammon-steps.json`、見本 `backgammon-rules.html`。旧 `bg-step1..3` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新(`battleship` 補足の旧操作文・`backgammon` 補足のボタン表記も最新化)、`tools/build_rule_steps.cjs` の `REMADE` に `life`・`chinese`・`go`・`backgammon` を追加、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-4` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全27本の欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0)・録画後の全本コンタクトシート目視、`node --check`(3本)、`node tools/tests/test_life_core.mjs`(300局 OK)、`rules-steps.js` 全61ゲーム350本の存在確認(欠け0)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記5ゲームのルール画面・全27本の読込(1280×720)・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度2以降の残り31ゲーム(32項目)。
+
 ### 2026-12-29(JST)/ Antigravity(Gemini) / 発電所シミュレータ: 警報音の不具合 3 件修正・同時鳴動制限撤廃・重要警報窓の追加・履歴通知音(⑤ピポッ)の実装
 - ユーザーの指示(警報音検証最終レポート 1〜3 修正、4 制限撤廃、5c 重要警報窓の追加、5b 通知音⑤「ピポッ」採用):
   1. **BWR ブザー止→解除→再発生で鳴らない**(`web/power-sim/bwr/index.html`): `ANN.forEach` の直後に `if (almLat.fresh()) buzzerSilenced = false;` を追加し、再発生時にブザー消音を解除するようにした(PWR・汽力・GTCC・水力・RBMK と同じ)。

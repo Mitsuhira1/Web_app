@@ -10,39 +10,39 @@
 - 作り終えて公開したら: `[ ]` を `[x]` にし、本数・動画の名前・台本・公開日・作った AI を書く。手引き 10 章の表も直す。
 - 並びはメニューの順(`js/app.js` の `ORDER`)。ID は `js/rules-steps.js` の名前。見本の HTML(`docs/mockups/rules-video/<名前>-rules.html`)が ID と違う物は「見本」に書いた。
 
-最終更新: 2026-12-23(新しい作り方で公開中 55 / 全 61、作成済み・未アップ 1(ヨット)、旧版のまま 5: チャイニーズチェッカー・ルドー・バックギャモン・碁・麻雀)
+最終更新: 2026-12-29(新盤面で公開済み 11: 人生すごろく・バトルシップ v5・チャイニーズチェッカー・碁・バックギャモン・マンカラ v4・ヨット v3・リバーシ v5・将棋 v3・大富豪 v4・神経衰弱 v4、旧版のまま 2: ルドー(△)・麻雀)
 
-> **2026-12-29: 見た目が大きく変わったゲームがある。** 下の [x] は「新しい作り方で作った」という印で、今の盤と同じ見た目とは限らない。録り直しが要るゲームは [`docs/UPDATED_GAMES.md`](UPDATED_GAMES.md) の「ルール動画」の列を見る。人生すごろくは規則も変わり、`lf-v2-*` は使えない(新しい `lf-v3-step1`〜`lf-v3-step7` は未作成)。
+> **2026-12-29: 見た目が大きく変わったゲームがある。** 下の [x] は「新しい作り方で作った」という印で、今の盤と同じ見た目とは限らない。録り直しが要るゲームは [`docs/UPDATED_GAMES.md`](UPDATED_GAMES.md) の「ルール動画」の列を見る。
 
 ## 一覧
-- [x] **将棋**(`shogi`) — 7 本 `sh-v2-step1` `sh-v2-step2` `sh-v2-step3` `sh-v2-step4` `sh-v2-step5` `sh-v2-step6` `sh-v2-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-11-28 公開(Claude)
+- [x] **将棋**(`shogi`) — 7 本 `sh-v3-step1`〜`sh-v3-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-12-29 公開(Antigravity。新3D盤面・駒台対応)
 - [x] **5五将棋**(`gogo`) — 6 本 `gg-v2-step1`〜`gg-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **リバーシ**(`reversi`) — 作り直し済み(他の AI が作成・2026-11-28 ユーザー申告により済み)
+- [x] **リバーシ**(`reversi`) — 6 本 `rv-v5-step1`〜`rv-v5-step6` ・台本 `tools/rule_video/reversi.cjs` ・2026-12-29 公開(Antigravity。新3D盤面対応)
 - [x] **コネクトフォー**(`connect4`) — 7 本 `c4-v2-step1`〜`c4-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **五目ならべ**(`gomoku`) — 6 本 `gm-v2-step1`〜`gm-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ヘックス**(`hex`) — 5 本 `hx-v2-step1`〜`hx-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **マンカラ**(`mancala`) — 6 本 `mc-v3-step1` `mc-v2-step2` `mc-v2-step3` `mc-v2-step4` `mc-v2-step5` `mc-v2-step6` ・台本 `tools/rule_video/mancala.cjs` ・2026-11-28 公開(Claude)
+- [x] **マンカラ**(`mancala`) — 6 本 `mc-v4-step1`〜`mc-v4-step6` ・台本 `tools/rule_video/mancala.cjs` ・2026-12-29 公開(Antigravity。新3D盤面対応)
 - [x] **ナインメンズモリス**(`morris`) — 7 本 `mr-v2-step1`〜`mr-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **チェッカー**(`checkers`) — 7 本 `ck-v2-step1`〜`ck-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **チェス**(`chess`) — 7 本 `ch-v2-step1`〜`ch-v3-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ドット＆ボックス**(`dots`) — 5 本 `dt-v2-step1`〜`dt-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ヒット＆ブロー**(`hitblow`) — 5 本 `hb-v2-step1`〜`hb-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ウサギと猟犬**(`hare`) — 6 本 `hr-v2-step1`〜`hr-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [ ] **チャイニーズチェッカー**(`chinese`) — 旧版 3 本 `chx-step1` `chx-step2` `chx-step3`
+- [x] **チャイニーズチェッカー**(`chinese`) — 5 本 `chx-v2-step1`〜`chx-v2-step5` ・台本 `tools/rule_video/chinese.cjs`(局面 `chinese-plan.mjs`) ・2026-12-29 公開(Antigravity)
 - [ ] **ルドー**(`ludo`) — 旧版 3 本 `lu-step1` `lu-step2` `lu-step3`
-- [ ] **バックギャモン**(`backgammon`) — 旧版 3 本 `bg-step1` `bg-step2` `bg-step3`
-- [ ] **碁**(`go`) — 旧版 3 本 `go-step1` `go-step2` `go-step3`
-- [ ] **ヨット**(`yacht`) — 作成済み・未アップ 7 本 `ya-v2-step1`〜`ya-v2-step7` ・台本 `tools/rule_video/yacht.cjs`(局面 `yacht-plan.mjs`) ・2026-12-23 作成(Claude)
+- [x] **バックギャモン**(`backgammon`) — 5 本 `bg-v2-step1`〜`bg-v2-step5` ・台本 `tools/rule_video/backgammon.cjs`(局面 `backgammon-plan.mjs`) ・2026-12-29 公開(Antigravity)
+- [x] **碁**(`go`) — 5 本 `go-v2-step1`〜`go-v2-step5` ・台本 `tools/rule_video/go.cjs`(局面 `go-plan.mjs`) ・2026-12-29 公開(Antigravity)
+- [x] **ヨット**(`yacht`) — 7 本 `ya-v3-step1`〜`ya-v3-step7` ・台本 `tools/rule_video/yacht.cjs`(局面 `yacht-plan.mjs`) ・2026-12-29 公開(Antigravity。新3D盤面・手前のくぼみ対応)
 - [ ] **麻雀**(`mahjong`) — 旧版 3 本 `mj-step1` `mj-step2` `mj-step3`・見本 `mj-rules.html`
-- [ ] **人生すごろく**(`life`) — 未作成 7 本 `lf-v3-step1`〜`lf-v3-step7`(2026-12-28 に規則から作り直した。前の `lf-v2-*` は使えない)
+- [x] **人生すごろく**(`life`) — 7 本 `lf-v3-step1`〜`lf-v3-step7` ・台本 `tools/rule_video/life.cjs`(局面 `life-plan.mjs`) ・2026-12-29 公開(Antigravity)
 - [x] **花札**(`hanafuda`) — 7 本 `hn-v2-step1`〜`hn-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **7ならべ**(`sevens`) — 6 本 `sv-v2-step1`〜`sv-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **神経衰弱**(`memory`) — 6 本 `mm-v3-step1`〜`mm-v3-step6` ・台本 `tools/rule_video/memory.cjs`(局面 `memory-plan.mjs`) ・2026-12-23 作成(Claude) ・2026-12-23 公開
+- [x] **神経衰弱**(`memory`) — 6 本 `mm-v4-step1`〜`mm-v4-step6` ・台本 `tools/rule_video/memory.cjs`(局面 `memory-plan.mjs`) ・2026-12-29 公開(Antigravity。新トランプ机対応)
 - [x] **スピード**(`speed`) — 6 本 `sd-v2-step1`〜`sd-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ポーカー**(`poker`) — 6 本 `po-v2-step1`〜`po-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **テキサスポーカー**(`holdem`) — 6 本 `tp-v2-step1`〜`tp-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ブラックジャック**(`blackjack`) — 8 本 `bj-v2-step1`〜`bj-v2-step8` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **大富豪**(`daifugo`) — 8 本 `df-v2-step1` `df-v2-step2` `df-v2-step3` `df-v2-step4` `df-v2-step5` `df-v3-step6` `df-v2-step7` `df-v2-step8` ・台本 `tools/rule_video/daifugo.cjs` ・2026-11-28 公開(Claude)
+- [x] **大富豪**(`daifugo`) — 8 本 `df-v4-step1`〜`df-v4-step8` ・台本 `tools/rule_video/daifugo.cjs` ・2026-12-29 公開(Antigravity。新トランプ机・札の交換ダイアログ対応)
 - [x] **Oh, No!**(`uno`) — 9 本 `oh-v2-step1`〜`oh-v2-step9` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ソリティア**(`solitaire`) — 7 本 `so-v2-step1`〜`so-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **スパイダー(ソリティアの種類)**(`spider`) — 6 本 `sp-v2-step1`〜`sp-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
@@ -74,6 +74,6 @@
 - [x] **6ニムト**(`take6`) — 6 本 `t6-v3-step1`〜`t6-v3-step6` ・台本 `tools/rule_video/five.cjs` ・2026-12-23 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
 - [x] **ブロックス**(`blokus`) — 7 本 `bl-v2-step1`〜`bl-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **コリドール**(`quoridor`) — 7 本 `qd-v2-step1`〜`qd-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **バトルシップ**(`battleship`) — 5 本 `bs-v4-step1`〜`bs-v4-step5` ・台本 `tools/rule_video/battleship.cjs` ・2026-12-22 作成(Claude。新しい盤面で録り直し) ・2026-12-23 公開
+- [x] **バトルシップ**(`battleship`) — 5 本 `bs-v5-step1`〜`bs-v5-step5` ・台本 `tools/rule_video/battleship.cjs` ・2026-12-29 公開(Antigravity。新配置・新攻撃操作に対応)
 - [x] **チンチロリン**(`chinchiro`) — 8 本 `cc-v2-step1`〜`cc-v2-step8` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 

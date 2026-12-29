@@ -6,6 +6,13 @@
 
 ---
 
+## 2026-12-29 ルール動画第2弾(優先度2の6ゲーム・40本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: マンカラ(`mc-v4-step1..6`)・ヨット(`ya-v3-step1..7`、step3 文面「手前のくぼみに移ります」)・リバーシ(`rv-v5-step1..6`)・将棋(`sh-v3-step1..7`、step2 文面「行けるマスが光ります」)・大富豪(`df-v4-step1..8`、札の交換確認ダイアログ対応)・神経衰弱(`mm-v4-step1..6`)。
+
+## 2026-12-29 人生すごろく選択パネル白紙バグ修正・ルール動画第1弾(Antigravity、pc-firebase。規則は不変)
+- 画面(`js/boards/life.mjs`): `<template>` 内の要素に DOM 挿入前から `Element.animate(..., { fill: 'backwards' })` を掛けていたため、就職・転職・家購入の `.lf-opt` カードが透明(`opacity:0`)のままになる不具合を、`document.adoptNode` と `st.ov.append(e)` 後の `animPanel(e, b)` で修正。他版へ人生すごろくを移植する時は必ず含める。
+- ルール動画・文面: 人生すごろく(`lf-v3-step1..7`)・バトルシップ(`bs-v5-step1..5`)・チャイニーズチェッカー(`chx-v2-step1..5`)・碁(`go-v2-step1..5`)・バックギャモン(`bg-v2-step1..5`)。
+
 ## 2026-12-29 動きの重さの直し(Claude、pc-firebase)
 - 規則は変えていない。描き方だけ: `js/boards/t3-draw.mjs`(変わった所だけ描く)・`js/marks.js`(大きい入れ物の CSS `:has()` の代わりの印)・`table3d.mjs`(前もって用意、細かさの段)・`desk.js`(札の影)。`web/pc/` などに立体の盤やカードの机を入れる時は、この 4 つも一緒に入れる。
 

@@ -34,7 +34,7 @@ export function life(b, A, stage) {
   if (running) return; clearOv(fresh); if (fresh) { start(b); return; } settle();
 }
 const clone = (P) => P.map((p) => Object.assign({}, p, { cards: p.cards.slice(), mem: p.mem.slice() }));
-const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return document.adoptNode(t.content.firstElementChild); };
 const mineSeat = (i) => { const s = st.A.view.seats[i]; return st.A.isOnline ? i === st.A.mySeat : !!(s && s.human); };
 const meSeat = () => { const { A, b } = st; if (A.isOnline) return A.mySeat; if (b.turn >= 0 && mineSeat(b.turn)) return b.turn; return A.view.seats.findIndex((s) => s.human); };
 const clearOv = (keepPanel) => { [...st.ov.children].forEach((e) => { if (!(e.classList.contains('lf-info') || keepPanel && e.classList.contains('lf-panel') || keepPanel && e.classList.contains('lf-band'))) e.remove(); }); };
@@ -187,8 +187,11 @@ function panelOf(b) {
     default: return null;
   }
   const e = el(`<div class="lf-panel ${cls} ${half} ${A.view.human ? '' : 'watch'}" data-t="${a.t}" data-noz>${head}<div class="lf-pb">${body}</div></div>`);
-  if (!still() && (a.t === 'job' || a.t === 'jobchange' || a.t === 'house')) e.querySelectorAll('.lf-opt').forEach((o, j) => { o.animate([{ opacity: 0, transform: 'translateY(26px) rotate(3deg) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 90 + j * (a.t === 'house' ? 45 : 110), easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'backwards' }); if (j < 3) st.A.sfx('DEAL', 90 + j * 110, { volume: .5 }); });
   return e;
+}
+function animPanel(e, b) {
+  const a = b.ask;
+  if (!still() && a && (a.t === 'job' || a.t === 'jobchange' || a.t === 'house')) e.querySelectorAll('.lf-opt').forEach((o, j) => { o.animate([{ opacity: 0, transform: 'translateY(26px) rotate(3deg) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 90 + j * (a.t === 'house' ? 45 : 110), easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'backwards' }); if (j < 3) st.A.sfx('DEAL', 90 + j * 110, { volume: .5 }); });
 }
 /** 選ばれた物を残して、ほかを消す */
 async function leavePanel(e, b, D) {

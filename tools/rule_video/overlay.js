@@ -50,7 +50,7 @@
   @keyframes tutRip{from{transform:scale(.4);opacity:1}to{transform:scale(3.4);opacity:0}}
   .tut-draw{transition:stroke-dashoffset ${900 * K}ms cubic-bezier(.4,0,.2,1)}
   `;
-  const root = document.createElement('div'); root.id = 'tut';
+  const root = document.createElement('div'); root.id = 'tut'; root.className = 'padcfg';
   root.innerHTML = `<style>${css}</style><svg width="1280" height="720" viewBox="0 0 1280 720"><defs>
     <filter id="tutGlow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>
     <marker id="tutHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0L10 5L0 10z" fill="${AC}"/></marker>
