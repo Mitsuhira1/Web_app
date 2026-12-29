@@ -15,7 +15,7 @@
 .lf-pl.flash{animation:lf-flash .7s ease-out}@keyframes lf-flash{0%{box-shadow:0 0 0 0 #e2ab2b}30%{box-shadow:0 0 0 4px #e2ab2b}to{box-shadow:0 0 0 0 #e2ab2b00}}
 .strip:has(.lf-pl:nth-child(5)) .lf-pl{padding-block:3px}.strip:has(.lf-pl:nth-child(5)) .lf-av{width:44px}.strip:has(.lf-pl:nth-child(5)) .lf-m{font-size:16px}
 /* ---- 右の欄: 手札と「回す」 */
-.side:has(.lf-side) .sidenote{min-height:0;overflow:hidden;padding:10px}
+.h-lf .side .sidenote{min-height:0;overflow:hidden;padding:10px}
 .lf-side{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}.lf-hand{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:5px}
 .lf-hcard{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--line);border-radius:9px;padding:4px 8px 4px 6px;background:var(--surface);line-height:1.25;flex:none}.lf-hcard .lfi{width:32px;height:32px}.lf-hcard span{display:grid}.lf-hcard b{font-size:13.5px;font-weight:900}.lf-hcard small{font-size:11.5px;color:var(--sub);line-height:1.3}
 .lf-hcard:not(:disabled){cursor:pointer;border-color:#c99a2e}.lf-hcard:not(:disabled):hover{background:color-mix(in srgb,#e2ab2b 16%,var(--surface))}.lf-hcard:disabled{opacity:1}.lf-hcard:disabled .lfi{opacity:.6}.lf-hcard:disabled b{color:var(--sub)}

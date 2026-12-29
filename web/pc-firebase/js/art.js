@@ -340,11 +340,11 @@ function ohCard(kind,ci,chosen=-1){ return `<svg class="ohc" viewBox="0 0 60 87"
 function ohAnimate(svg,kind,ci,chosen,delay=0,speed=1,blocked=null,hold=null){
   if(!svg||!(kind in OH_DUR)||(kind==='wild'||kind==='+4')&&chosen<0) return 0;
   const sp=Math.max(.3,speed), end=OH_DUR[kind];
-  svg.innerHTML=ohFace(kind,ci,chosen,0);
+  svg.innerHTML=ohFace(kind,ci,chosen,0); svg.style.willChange='transform'; // 動く間は、この札だけを別の層で塗る(分けないと、下の布と机まで毎コマ塗り直す)
   let t=0, last=performance.now(), wait=delay;
   const step=(now)=>{ if(!svg.isConnected) return; const dt=now-last; last=now;
     if(wait>0) wait-=dt; else if(!(blocked&&blocked())) t+=dt/1000*sp;
-    if(t>=end){ svg.innerHTML=ohFace(kind,ci,chosen); return; }
+    if(t>=end){ svg.innerHTML=ohFace(kind,ci,chosen); svg.style.willChange=''; return; }
     if(hold) hold(Math.max(0,wait)+(end-t)/sp*1000+150);
     if(t>0) svg.innerHTML=ohFace(kind,ci,chosen,t); requestAnimationFrame(step); };
   requestAnimationFrame(step);

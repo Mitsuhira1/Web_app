@@ -34,12 +34,16 @@ function boot() {
     out: mat(OUT, { a: null, c: new THREE.Vector4(), m: new THREE.Vector4(), tint: new THREE.Color(), edge: new THREE.Color(), up: 1 }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, transparent: true }) };
   S.A.texture.minFilter = S.A.texture.magFilter = THREE.NearestFilter;
 }
+/** 陰の計算式を、使う前に用意しておく */
+export async function prep(R) { if (bad || S) return; boot(); for (const m of [S.ao, S.bl, S.out]) { S.quad.material = m; await R.compileAsync(S.sc, S.cam); } }
 const size = new THREE.Vector2(), at = new THREE.Vector3();
-/** o: { ao 強さ, r 半径(画面の高さの割合), pool: [明るい所の大きさ, 暗くなりきる所], up 真ん中の明るさ, edge すみの色, tint 陰の色 }、g = 盤の枠 { x, y, w, h, W, H } */
-export function finish(R, scene, camera, g, o = {}) {
+/** rect = [x, y, 幅, 高さ](画素。下が 0)だけに掛ける。null = 全部
+ *  o: { ao 強さ, r 半径(画面の高さの割合), pool: [明るい所の大きさ, 暗くなりきる所], up 真ん中の明るさ, edge すみの色, tint 陰の色 }、g = 盤の枠 { x, y, w, h, W, H } */
+export function finish(R, scene, camera, g, o = {}, rect = null) {
   if (bad || !g) return; const auto = R.autoClear, tm = R.toneMapping;
   try {
     if (!S) boot(); R.getDrawingBufferSize(size); const W = Math.max(8, size.x >> 1), H = Math.max(8, size.y >> 1); for (const k of ['D', 'A', 'B']) if (S[k].width !== W || S[k].height !== H) S[k].setSize(W, H);
+    for (const k of ['D', 'A', 'B']) { S[k].scissorTest = !!rect; if (rect) S[k].scissor.set(rect[0] >> 1, rect[1] >> 1, rect[2] >> 1, rect[3] >> 1); }
     // 奥行き: 透けた物・印は除く
     S.hid.length = 0; scene.traverseVisible((m) => { if (!m.isMesh && !m.isPoints && !m.isLine && !m.isSprite) return; const a = Array.isArray(m.material) ? m.material[0] : m.material; if (!m.isMesh || !a || (a.transparent && !m.userData.solid) || a.depthWrite === false || a.colorWrite === false) { S.hid.push(m); } }); for (const m of S.hid) m.layers.disable(0);
     const om = scene.overrideMaterial; scene.overrideMaterial = S.flat; R.setRenderTarget(S.D); R.clear(); R.render(scene, camera); scene.overrideMaterial = om; for (const m of S.hid) m.layers.enable(0);

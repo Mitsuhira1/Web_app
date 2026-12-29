@@ -293,7 +293,7 @@
 :root[data-theme="dark"]{--bk-c0:#4A86F2; --bk-c1:#F5C431; --bk-c2:#EC5A45; --bk-c3:#3BBE63}
 .bk-plsw{display:inline-block;width:12px;height:12px;border-radius:3.5px;background:var(--k);margin-right:4px;vertical-align:-1px}
 #boardwrap.k-blokus + #acts:empty{display:none}
-body:has(#boardwrap.k-blokus) #sidenote.custom:empty{display:none}
+body :is(.h-blokus,#_._) #sidenote.custom:empty{display:none}
 .nine-scene .bk-table{position:absolute;inset:14px 12px;border-radius:24px;background:var(--bk-table);box-shadow:inset 0 0 0 1px var(--bk-table-line),0 8px 22px #00000024}
 .nine-scene .bk-table.mob{inset:4px 6px}
 .k0{--k:var(--bk-c0)} .k1{--k:var(--bk-c1)} .k2{--k:var(--bk-c2)} .k3{--k:var(--bk-c3)}
@@ -570,7 +570,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 html.reduce .cy-reveal{animation:none!important;opacity:1}
 .pig-took{opacity:.75}
 /* バトルシップ: 盤の下のボタンは使わない(PC)ので、その欄を消して盤を真ん中に */
-.play-screen:not(.mp):has(#boardwrap.k-battleship) .acts:empty{display:none}
+.play-screen:not(.mp):is(.h-ship,#_._) .acts:empty{display:none}
 /* 取った駒の置き場(ペグ・ガイスター) */
 .peg-tray{display:grid;grid-template-columns:repeat(4,32px);grid-auto-rows:44px;align-content:start;justify-content:center;width:158px;height:384px;padding:16px 0;box-sizing:border-box;border-radius:14px;background:linear-gradient(112deg,#fff0cf66,#efcf9688 58%,#dab47777),var(--grain),#e3bf87;box-shadow:inset 0 3px 7px #5b3d1c88,inset 0 0 0 6px #d9b176,0 3px #b58a53,0 7px #91643c,3px 13px 10px #3c271c4a}
 .peg-tray.low{grid-template-columns:repeat(11,40px);grid-auto-rows:38px;width:490px;height:142px;padding:18px 0 0}

@@ -1311,7 +1311,7 @@ function room() {
 
   if (none) {
     const e = roomEntry();
-    return `<div class="screen">${rail('room')}<div class="main"><h2 class="pagehead">みんなで遊ぶ</h2><div class="cols rl-cols"><div class="stack">${authPanel}${e.left}</div><div class="stack">${e.right}</div></div></div></div>`;
+    return `<div class="screen">${rail('room')}<div class="main rl-wide"><h2 class="pagehead">みんなで遊ぶ</h2><div class="cols rl-cols"><div class="stack">${authPanel}${e.left}</div><div class="stack">${e.right}</div></div></div></div>`;
   }
 
   const n = st.members.length;
@@ -1341,7 +1341,7 @@ function room() {
   const danger = host
     ? `<div class="rl-danger"><button class="btn" data-leavego ${n > 1 ? '' : 'disabled'}>部屋を出る</button><button class="btn danger" data-dissolve>部屋を解散する</button></div>`
     : '<div class="rl-danger"><button class="btn" data-leave>部屋を出る</button></div>';
-  return `<div class="screen">${rail('room')}<div class="main rl-lobby">${authPanel}${band}<div class="cols rl-cols"><div class="stack">${members}${chat}</div><div class="stack">${playing}${settings}${danger}</div></div></div></div>`;
+  return `<div class="screen">${rail('room')}<div class="main rl-lobby rl-wide">${authPanel}${band}<div class="cols rl-cols"><div class="stack">${members}${chat}</div><div class="stack">${playing}${settings}${danger}</div></div></div></div>`;
 }
 
 function afterRoom() {

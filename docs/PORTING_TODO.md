@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-29 動きの重さの直し(Claude、pc-firebase)
+- 規則は変えていない。描き方だけ: `js/boards/t3-draw.mjs`(変わった所だけ描く)・`js/marks.js`(大きい入れ物の CSS `:has()` の代わりの印)・`table3d.mjs`(前もって用意、細かさの段)・`desk.js`(札の影)。`web/pc/` などに立体の盤やカードの机を入れる時は、この 4 つも一緒に入れる。
+
 ## 2026-12-29 人生すごろくの作り直し・トランプの机・立体の盤を 11 種追加(Claude、pc-firebase)
 - **規則**: 人生すごろくを作り直した(`core/games/life.mjs`・`life-data.mjs`。`extra-games.mjs` に登録。`asobi-pc-core.mjs` の古い人生すごろくは一覧から外し、版の番号を 2 に上げた)。Kotlin 版には無い。前の版とは規則が合わない。
 - 画面: 立体の盤 `js/boards/t3-*.mjs`(マンカラ・人生すごろく・ヨット・ルドー・ライアーズダイス・ヒット＆ブロー・コネクトフォー・ヘックス・チャイニーズチェッカー・ウサギと猟犬・コリドール)、作り直し(クアルト・モリス)、仕上げの陰 `t3-post.mjs`、木の表面 `table3d.mjs` の `skin`、カードの机 `desk.js`・`css/desk.css`・`assets/cards/`・`assets/desk/`。

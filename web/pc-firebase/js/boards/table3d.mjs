@@ -5,8 +5,9 @@
  * - 変わった時だけ描く(動きが無い間は描かない)。時計は performance.now()(js/modal-pause.js が、窓を開いている間は止める)。
  * - ゲームごとの場面は js/boards/t3-*.mjs。つなぎは js/boards/t3-ui.js。 */
 import * as THREE from '../vendor/three.module.js';
-import { finish } from './t3-post.mjs';
-export { THREE };
+import { draw, hook, one, stat } from './t3-draw.mjs';
+import { prep } from './t3-post.mjs';
+export { THREE, stat };
 const DIR = new URL('../../assets/table3d/', import.meta.url).href;
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -23,7 +24,7 @@ const lite = () => { try { return S.set.look === '軽量'; } catch (e) { return 
 export function tex(name, o = {}) {
   const k = name + JSON.stringify(o); if (texes.has(k)) return texes.get(k);
   let done; waits.push(new Promise((r) => { done = r; }));
-  const t = loader.load(DIR + name + '.webp', () => { done(); dirty(); }, undefined, () => { fail(new Error('素材を読めません: ' + name)); done(); });
+  const t = loader.load(DIR + name + '.webp', () => { done(); redraw(); }, undefined, () => { fail(new Error('素材を読めません: ' + name)); done(); });
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
   if (o.rep) t.repeat.set(o.rep[0], o.rep[1]); if (o.rot) t.rotation = o.rot; if (o.off) t.offset.set(o.off[0], o.off[1]); if (o.mid) t.center.set(.5, .5);
   t.anisotropy = 8; t.name = name; texes.set(k, t); return t;
@@ -37,7 +38,7 @@ export function model(name) {
     const d = new DataView(buf), nv = d.getUint32(0, true), nf = d.getUint32(4, true), lo = [8, 12, 16].map((o) => d.getFloat32(o, true)), s = d.getFloat32(20, true);
     const q = new Int16Array(buf, 24, nv * 3), n8 = new Int8Array(buf, 24 + nv * 6, nv * 3), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3);
     for (let i = 0; i < nv * 3; i++) { pos[i] = (q[i] + 32767) * s + lo[i % 3]; nor[i] = n8[i] / 127; }
-    let o = 24 + nv * 9; o += o % 2; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, o, nf * 3), 1)); g.computeBoundingSphere(); dirty();
+    let o = 24 + nv * 9; o += o % 2; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, o, nf * 3), 1)); g.computeBoundingSphere(); redraw();
   }).catch(fail));
   return g;
 }
@@ -138,11 +139,14 @@ export function drawn(w, d, px, draw, o = {}) {
 export const flat = (w, d) => { const n = w > 40 ? 10 : 1, g = new THREE.PlaneGeometry(w, d, n, n); /* 大きい卓は細かく分ける(1 枚の大きい三角だと、奥行きの誤差で上の布が隠れる) */ g.rotateX(-Math.PI / 2); return g; };
 
 // ------------------------------------------------------------ 描画器(1 つだけ)
-let R = null, canvas = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null;
+let R = null, canvas = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null, whole = true;
 export const failed = () => broken;
 function fail(e) { if (broken) return; broken = true; console.warn('[table3d]', e && e.message); leave(); try { if (S.screen === 'play') drawPlay(true); } catch (x) {} }
 function dirty() { need = true; if (!raf && cur) raf = requestAnimationFrame(frame); }
 export { dirty };
+/** 全部描き直す(素材が読めた・大きさや見る向きが変わった)。ふつうは dirty() だけで、変わった所を t3-draw.mjs が見つける */
+function redraw() { whole = true; dirty(); }
+export { redraw };
 function studio() {
   const s = new THREE.Scene(), box = (c, k, w, h, p, at = [0, 0, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(...at); s.add(m); };
   s.background = new THREE.Color('#9a9086').multiplyScalar(.55);
@@ -152,14 +156,14 @@ function studio() {
 function boot() {
   if (R || broken) return !!R;
   try {
-    R = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    R = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); hook(R);
   } catch (e) { fail(e); return false; }
   canvas = R.domElement; canvas.className = 't3bg'; canvas.setAttribute('aria-hidden', 'true');
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor('#cbb999');
   camera = new THREE.PerspectiveCamera(26, 1, .5, 200); env = studio();
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('描画が止まりました')); });
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 3, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.92)'); gr.addColorStop(.52, 'rgba(255,255,255,.62)'); gr.addColorStop(.8, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); blobTex = new THREE.CanvasTexture(c);
-  ro = new ResizeObserver(() => { if (!cur) return; layout(); dirty(); const s = shapeNow(); if (cur.shape && s && s !== cur.shape) { clearTimeout(turnT); turnT = setTimeout(turned, 90); } });
+  ro = new ResizeObserver(() => { if (!cur) return; layout(); const s = shapeNow(); if (cur.shape && s && s !== cur.shape) { clearTimeout(turnT); turnT = setTimeout(turned, 90); } });
   return true;
 }
 
@@ -253,8 +257,8 @@ let lastFit = '';
 function layout(force) {
   if (!cur || !stageEl) return; const g = regionOf(); if (!g || g.w < 20 || g.h < 20) return;
   const v = cur.def.view({ w: g.w, h: g.h, a: g.w / g.h, mob: !!stageEl.closest('.mp'), sc: cur, port: cur.port, W: g.W, H: g.H }), key = [g.x, g.y, g.w, g.h, g.W, g.H, v.key || '', cur.port ? 1 : 0, cur.def.name].map((q) => (typeof q === 'number' ? Math.round(q * 2) : q)).join();
-  if (!force && key === lastFit) return; lastFit = key;
-  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.__t3px || 1), cap = lite() ? 1.1e6 : 4.2e6, k = Math.min(lite() ? 1 : dpr, Math.sqrt(cap / (g.W * g.H))); R.setPixelRatio(k); R.setSize(g.W, g.H, false);
+  if (!force && key === lastFit) return; lastFit = key; redraw();
+  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.__t3px || 1), cap = lite() ? 1.1e6 : LV[lv].px, k = Math.min(lite() ? 1 : dpr, Math.sqrt(cap / (g.W * g.H))); R.setPixelRatio(k); R.setSize(g.W, g.H, false);
   const pitch = v.pitch ?? 1.05, yw = v.yaw || 0, dir = V(Math.sin(yw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yw) * Math.cos(pitch)), pts = v.pts.map((p) => V(...p)), c = V(0, 0, 0); pts.forEach((p) => c.add(p)); c.divideScalar(pts.length);
   camera.fov = v.fov || 24; camera.aspect = g.w / g.h; camera.near = 1; camera.far = 300; camera.clearViewOffset();
   let d = 20; const pad = v.pad || [.0, .0, .0, .0], q = V(0, 0, 0), up = V(0, 0, 0), rt = V(0, 0, 0);
@@ -272,7 +276,7 @@ function layout(force) {
   lens(); place();
 }
 /** 拡大(def.zoom = いちばん大きい倍率。無い場面はいつも 1 倍)。z = { k: 倍率, x, y: 拡大した絵の中の、枠の左上 } */
-function lens() { const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); if (cur.def.moved && cur.lens) cur.def.moved(); }
+function lens() { whole = true; const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); if (cur.def.moved && cur.lens) cur.def.moved(); }
 /** 点(画面の px)を動かさずに k 倍にする */
 function zoomTo(k, cx, cy, from) { const z = cur.lens || (cur.lens = { k: 1, x: 0, y: 0 }), s = from || z, g = cur.region, r = stageEl.getBoundingClientRect(), u = r.width / stageEl.offsetWidth || 1, mx = (cx - r.left) / u - g.x, my = (cy - r.top) / u - g.y; k = clamp(k, 1, cur.def.zoom); const q = k / s.k; Object.assign(z, { x: (mx + s.x) * q - (from ? from.mx : mx), y: (my + s.y) * q - (from ? from.my : my), k }); if (k < 1.02) Object.assign(z, { k: 1, x: 0, y: 0 }); lens(); place(); dirty(); }
 /** ホイール・2 本指で拡大、ドラッグ・1 本指で動かす(拡大している時) */
@@ -321,18 +325,32 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 
 // ------------------------------------------------------------ 1 コマ
 function frame() {
-  raf = 0; if (!cur || !canvas.isConnected) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false;
-  R.shadowMap.needsUpdate = true; need = false; if (cur.def.before) cur.def.before(R, cur, camera, lite()); R.render(cur.scene, camera); if (!lite() && cur.def.finish !== false) finish(R, cur.scene, camera, cur.region, cur.def.finish); if (live || need || ex || fx || dragging) raf = requestAnimationFrame(frame);
+  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
+  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole; whole = false; const drew = draw(R, cur, camera, { whole: w, lite: light, ao: !light && L.ao, samples: light ? 2 : L.ms });
+  const more = live || need || ex || fx || dragging; pace(now, more, drew && !w); if (more || probe) raf = requestAnimationFrame(frame);
+}
+// ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
+const LV = [{ px: 4.2e6, ms: 4, ao: true }, { px: 2.1e6, ms: 4, ao: true }, { px: 1.3e6, ms: 2, ao: true }, { px: .9e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
+let lv = 0, last = 0, probe = 0; const keep = () => { try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
+try { const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { }
+const gaps = [], idle = [], mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+function pace(now, more, drew) {
+  const d = now - last; last = now; if (window.__t3fix) return;
+  if (probe) { // 何も描かないコマの間かくと比べる(電池の節約などで、もともと 1 秒 30 コマの画面もある)
+    if (drew || more) { probe = 0; idle.length = 0; return; } if (d < 200) idle.push(d); if (--probe) return;
+    const a = mid(gaps), b = mid(idle) || 16.7; gaps.length = idle.length = 0; if (a > b * 1.5 && lv < LV.length - 1) { lv++; keep(); layout(true); } return;
+  }
+  if (drew && d < 200) { gaps.push(d); if (gaps.length > 60) gaps.shift(); } if (!more && gaps.length >= 24 && !lite() && lv < LV.length - 1 && mid(gaps) > 22) probe = 10;
 }
 /** 場面を画面に出す。html = 押す所、onTap = 今までの 2D の盤と同じ形 */
 let cache = new Map();
 export function show(def, A) {
   if (!boot()) return null;
-  let t = cache.get(def.name); if (!t) { for (const o of cache.values()) disposeTable(o); cache.clear(); t = new Table(def); cache.set(def.name, t); }
+  let t = cache.get(def.name); if (!t) { for (const o of cache.values()) disposeTable(o); cache.clear(); t = new Table(def); cache.set(def.name, t); } if (!t.ok) prime(t);
   const st = document.querySelector('.stage'); if (!st) return null;
   if (stageEl !== st || canvas.parentElement !== st) { if (stageEl) ro.disconnect(); stageEl = st; st.prepend(canvas); st.classList.add('t3on'); ro.observe(st); lastFit = ''; }
   if (st.dataset.t3 !== def.name) { st.dataset.t3 = def.name; const [a, b] = def.ink || ['#2b2118', '#5b4a37']; st.style.setProperty('--t3ink', a); st.style.setProperty('--t3sub', b); st.style.setProperty('--t3bg', def.bg || '#54392a'); }
-  if (cur !== t) { cur = t; lastFit = ''; R.setClearColor(t.bg); }
+  if (cur !== t) { cur = t; lastFit = ''; whole = true; R.setClearColor(t.bg); }
   const w = document.querySelector('#boardwrap'); t.port = shapeNow() === 'v'; // 縦長の画面(取った駒は盤の上下へ)
   t.shape = shapeNow();
   return t;
@@ -350,12 +368,20 @@ function disposeTable(t) {
   t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose(); if (cur === t) cur = null;
 }
 /** 素材の読み込みを待つ。def.need() が素材を頼む */
-export async function ready(def) { if (!boot()) return false; if (def.need) def.need(); await loaded(); return !broken; }
+export async function ready(def) { if (!boot()) return false; if (def.need) def.need(); await loaded(); if (broken) return false; if (!cur && !cache.has(def.name)) { try { for (const o of cache.values()) disposeTable(o); cache.clear(); const t = new Table(def); cache.set(def.name, t); await prime(t); } catch (e) { console.warn('[table3d] 用意', e && e.message); } } return !broken; }
+/** 場面の計算式(材質ごと)と絵を、動きが始まる前に機械へ渡しておく(動きの途中で用意すると、そこで画面が止まる)。用意ができるまで描かない */
+function prime(t) {
+  if (t.priming) return t.priming; const g = new THREE.Group(); for (const [k, o] of [['can', { shape: 'spot' }], ['last', {}], ['sel', {}], ['win', { shape: 'spot' }]]) g.add(mark(k, V(0, -99, 0), o)); g.add(t.blob(.01)); t.scene.traverse((m) => { if (m.isInstancedMesh) { const q = new THREE.Mesh(m.geometry, m.material); q.receiveShadow = m.receiveShadow; g.add(q); } }); /* たくさん並べた物は、1 個で動く時の分も */ t.scene.add(g);
+  t.scene.traverse((m) => { for (const a of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) { one(a); for (const k of ['map', 'normalMap', 'bumpMap', 'alphaMap', 'roughnessMap']) if (a[k] && a[k].image && (a[k].image.complete ?? true)) R.initTexture(a[k]); } });
+  const cap = new Promise((r) => setTimeout(r, 6000)); return t.priming = Promise.race([Promise.all([R.compileAsync(t.scene, camera), prep(R)]), cap]).catch(() => {}).then(() => { g.removeFromParent(); t.ok = true; redraw(); });
+}
 /** ほかの準備(書体など)も、場面を作る前に待つ */
 export const wait = (p) => { waits.push(p); };
 /** 頼んだ絵・形がすべて読めるまで待つ(tools/build_board_art.cjs も使う) */
 export const loaded = async () => { while (waits.length) await Promise.all(waits.splice(0)); };
 export const current = () => cur;
+/** 絵を、使う前に描く機械へ渡しておく */
+export const upload = (tex) => { if (R) R.initTexture(tex); };
 
 // ------------------------------------------------------------ マウス・指
 let dragging = null;

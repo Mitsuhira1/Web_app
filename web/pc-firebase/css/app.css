@@ -921,6 +921,8 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .pc.svgc{background:none;border:0;aspect-ratio:60/87;border-radius:calc(var(--cw)*.14)}
 .pc.svgc.hana{aspect-ratio:40/66;border-radius:calc(var(--cw)*.08)}
 .pc.svgc svg{width:100%;height:100%;display:block}
+/* 札 1 枚ずつの影は、フィルターでなく箱の影で(フィルターは、動く間ずっと塗り直して重い) */
+.pc.svgc:not(.hana){border-radius:calc(var(--cw)*.1);box-shadow:0 2px 2.5px rgba(0,0,0,.3)}.pc.svgc>.ohc{filter:none}
 .pc.mini{--cw:4.2cqh;box-shadow:0 1px 1px rgba(0,0,0,.4)}
 .pc.tap{cursor:pointer}
 .pc.no{filter:brightness(.62) saturate(.7)}
@@ -2047,12 +2049,12 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 .chatpop-close{width:30px;height:30px;padding:0;border-radius:999px;font-size:14px;line-height:1}
 .chatpop .chat{flex:1;min-height:0;border:0;border-radius:0}
 .chatpop .stpanel{max-height:min(210px,calc(38 * var(--dvh,1dvh)))}
-body:has(#bgs:not([hidden])) .chatfab{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+:is(.h-bgs,#_._) body .chatfab{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+:is(.h-bgs,#_._) body .chatpop{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 
 @media (max-width:640px){
-  body:has(#bgs:not([hidden])) .chatfab{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
-  body:has(#bgs:not([hidden])) .chatpop{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+  :is(.h-bgs,#_._) body .chatfab{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  :is(.h-bgs,#_._) body .chatpop{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
 }
 
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
@@ -2067,9 +2069,9 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 }
 
 @media (max-width:680px) and (min-height:541px){
-  html:has(.play-screen),body:has(.play-screen){height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden}
-  html:has(.play-screen){height:100dvh;min-height:100dvh}
-  body:has(.play-screen) .app{flex:1 1 0;min-height:0;overflow:hidden}
+  html.h-play,.h-play body{height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden}
+  html.h-play{height:100dvh;min-height:100dvh}
+  .h-play body .app{flex:1 1 0;min-height:0;overflow:hidden}
   .screen.play-screen{
     position:relative;
     flex:1 1 0;
@@ -2103,7 +2105,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 
   /* ステータス + 手数 */
   .play-screen .side .status{grid-column:1 / -1;grid-row:3;margin-top:5px;min-width:0;min-height:32px;padding:4px 10px;font-size:12.5px;border-radius:8px;white-space:normal;line-height:1.25}
-  .play-screen:has(.sidenote:not(.custom)) .side .status{grid-column:1}
+  .play-screen.h-note.h-note .side .status{grid-column:1}
   .play-screen .side .sidenote:not(.custom){grid-column:2;grid-row:3;margin-top:5px;flex:none;padding:4px 10px;min-height:32px;display:flex;align-items:center;border-radius:8px}
   .play-screen .side .sidenote:not(.custom) .kv{gap:6px;align-items:baseline}
   .play-screen .side .sidenote:not(.custom) .kv span{font-size:11.5px;color:var(--sub)}
@@ -2683,7 +2685,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 .rq-player-money { margin-left:auto; text-align:right; flex:none; }
 .rq-player-money small { display:block; white-space:nowrap; color:var(--sub); font-size:10px; }
 
-.play-screen:has(.rq-layout) #acts { flex-direction:column; flex-wrap:nowrap; gap:5px; align-items:center; flex:none; min-height:0; }
+.play-screen.h-rq #acts { flex-direction:column; flex-wrap:nowrap; gap:5px; align-items:center; flex:none; min-height:0; }
 .rq-tools, .rq-actions { display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; }
 .rq-wallet { min-width:76px; white-space:nowrap; font-size:11px; color:var(--sub); }
 .rq-wallet span { margin-right:3px; }
@@ -2728,7 +2730,7 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
 .rq-layout.is-leaving .rq-wheel { animation:rqFall2 .34s ease-in var(--rq-leave-delay,0ms) both; }
 .rq-layout:is(.is-settling, .is-leaving) .rq-wheel-panel { cursor:pointer; }
 .rq-layout:is(.is-spinning, .is-settling, .is-leaving) .rq-wheel { width:min(92cqw, 84cqh, 600px); filter:drop-shadow(0 14px 22px #000b); }
-.play-screen .boardwrap.k-roulette:has(.rq-layout.is-spinning) { overflow:hidden; }
+.play-screen.h-spin.h-spin .boardwrap.k-roulette { overflow:hidden; }
 @keyframes rqRise { from { opacity:0; } }
 @keyframes rqRise2 { from { opacity:0; transform:scale(.78) translateY(34px); } 60% { opacity:1; } }
 @keyframes rqFall { to { opacity:0; } }
@@ -2786,15 +2788,15 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
   .rq-denom { width:60px; height:60px; font-size:17px; border-width:4px; }
   .rq-wallet { font-size:13px; min-width:96px; }
   .rq-wallet b { font-family:"Cinzel",serif; font-size:21px; }
-  .play-screen:has(.rq-layout) #acts { gap:8px; }
+  .play-screen.h-rq #acts { gap:8px; }
 }
 .reduce .rq-denom { transition:none; }
 @media (min-width:681px) and (min-height:541px) {
-  .play-screen:has(.rq-layout) .rq-actions { margin-inline:44px; }
+  .play-screen.h-rq .rq-actions { margin-inline:44px; }
 }
 @media (max-width:680px) and (min-height:541px) {
   .play-screen .boardwrap.k-roulette { height:100%; }
-  .play-screen:has(.rq-layout) #acts { width:100%; }
+  .play-screen.h-rq #acts { width:100%; }
   .rq-player-money small { font-size:9px; }
   .rq-player .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
@@ -3042,7 +3044,7 @@ body.gpnav .tile[aria-pressed="true"]:not(:focus-visible):not(.gp-focus) { outli
 .cutin.murasaki { --c1:#8C6B98; --c2:#563A61; --ct:#FFF6FF; --edge:#D3AE62; --petal:#f4d8ff2e; --ts:#0006; }
 
 /* ---- ソリティア: 盤の下のボタンを置かないので、その欄を消して盤を広げる ---- */
-.play-screen .stage:has(> .boardwrap.k-solitaire) > .acts { display: none; }
+.play-screen .stage>.boardwrap.k-solitaire~.acts { display: none; }
 
 /* 坊主めくり: 坊主で場へ・姫で手元へ流れる札 */
 .poet-stream { position:absolute; z-index:4; pointer-events:none; transform-origin:50% 50%; transform-style:preserve-3d; }
@@ -3065,9 +3067,9 @@ body.gpnav .tile[aria-pressed="true"]:not(:focus-visible):not(.gp-focus) { outli
 /* ---- スマホ: スクロールしない対局画面(.screen.fit。マインスイーパー・スライドパズル・ぶにょぶにょ・パクリス)
    画面の高さに収め、盤が残りいっぱいに広がる。右の側板(共通)は下に小さくまとめる(札・案内・ボタン)。 */
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
-  html:has(.screen.fit),body:has(.screen.fit){height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden;overscroll-behavior:none}
-  html:has(.screen.fit){height:100dvh;min-height:100dvh}
-  body:has(.screen.fit) .app{flex:1 1 0;min-height:0;overflow:hidden}
+  html.h-fit.h-fit,.h-fit.h-fit body{height:calc(100 * var(--dvh,1dvh));min-height:calc(100 * var(--dvh,1dvh));overflow:hidden;overscroll-behavior:none}
+  html.h-fit.h-fit{height:100dvh;min-height:100dvh}
+  .h-fit.h-fit body .app{flex:1 1 0;min-height:0;overflow:hidden}
   .screen.fit{flex:1 1 0;min-height:0;height:100%;overflow:hidden;flex-direction:column}
   .screen.fit>.stage{flex:1 1 0;min-height:0;overflow:hidden;padding-bottom:4px}
   .screen.fit>.side{flex:none;max-height:calc(32 * var(--dvh,1dvh));overflow-y:auto;overscroll-behavior:contain;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
@@ -3100,7 +3102,7 @@ body.gpnav .tile[aria-pressed="true"]:not(:focus-visible):not(.gp-focus) { outli
 html,body{overscroll-behavior-y:none}
 
 /* ---- みんなで遊ぶ: 入口とロビー(2026-11-24 承認済みの見本 entry-prototype2 / lobby-prototype3 / guest-prototype / dark-*) ---- */
-.main:has(.rl-cols)>*{max-width:1060px;margin-left:auto;margin-right:auto}
+.main.rl-wide>*{max-width:1060px;margin-left:auto;margin-right:auto}
 .cols.rl-cols{grid-template-columns:1.2fr .9fr;gap:16px}
 .rl-card{padding:16px 18px;border-radius:16px}
 .rl-card>h3,.rl-card .pubrooms-hd h3{margin:0 0 12px;font-size:16.5px;color:var(--ink);letter-spacing:0;font-weight:900}
@@ -3415,8 +3417,8 @@ html,body{overscroll-behavior-y:none}
    チャットは上のボタンで開いた時だけ、側板を下から重ねて出す */
 .mine-topbtns,.mine-chips,.mvs-bars,.mvs-notice{display:none}
 @media (max-width:680px), (max-width:960px) and (max-height:540px){
-  .screen.fit:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:none}
-  .screen.fit.mine-chat-open:has(> .stage.mine-stage, > .stage.mine-duel) > .side{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;max-height:calc(62 * var(--dvh,1dvh));overflow:auto;z-index:30;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+  .screen.fit>.stage:is(.mine-stage,.mine-duel)~.side{display:none}
+  .screen.fit.mine-chat-open>.stage:is(.mine-stage,.mine-duel)~.side{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;max-height:calc(62 * var(--dvh,1dvh));overflow:auto;z-index:30;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
   .screen.fit.mine-chat-open > .side > :not(.chat){display:none}
   /* 上の右(歯車の左)に並べる。見出しの行が折り返さないよう、「ひとりで遊ぶ」などの小さい字はスマホでは出さない */
   .stage:is(.mine-stage,.mine-duel){position:relative}
@@ -3526,7 +3528,7 @@ html,body{overscroll-behavior-y:none}
 @keyframes cdnum{from{transform:scale(1.5);opacity:.75}to{transform:scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.cdbig,.cdbig b{animation:none;opacity:.6}}
 /* 結果の画面が出ている間は、相手のカーソルを出さない(結果の上にかぶっていた 2026-12-03) */
-body:has(.resultlayer:not([hidden])) .rcur.live{opacity:0 !important;visibility:hidden}
+.h-result.h-result body .rcur.live{opacity:0 !important;visibility:hidden}
 /* コネクトフォー: 合わせた列は上に薄く浮かせ、クリックした列(仮置き)は普通の色で止めて置く */
 .c4slot.h .hov{opacity:.4;animation:c4bob .8s ease-in-out infinite alternate}
 .c4slot.pre .hov{opacity:1;animation:none}

@@ -292,12 +292,12 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp .tw .tseat{left:50%!important;top:10px!important;transform:translate(-50%,0);gap:5px}
 .mp-v .tw .tseat.ms-l{left:17%!important}.mp-v .tw .tseat.ms-r{left:83%!important}
 .mp-v .tw .tseat.ms-tl{left:37.5%!important}.mp-v .tw .tseat.ms-tr{left:62.5%!important}
-.mp-v .tw:has(.ms-tl) .tseat.ms-l{left:12.5%!important}.mp-v .tw:has(.ms-tl) .tseat.ms-r{left:87.5%!important}
-.mp-v .tw:has(.ms-tl):has(.ms-t) .tseat.ms-l{left:10%!important}.mp-v .tw:has(.ms-tl):has(.ms-t) .tseat.ms-tl{left:30%!important}.mp-v .tw:has(.ms-tl):has(.ms-t) .tseat.ms-tr{left:70%!important}.mp-v .tw:has(.ms-tl):has(.ms-t) .tseat.ms-r{left:90%!important}
+.mp-v .tw.h-tl .tseat.ms-l{left:12.5%!important}.mp-v .tw.h-tl .tseat.ms-r{left:87.5%!important}
+.mp-v .tw.h-tl.h-t .tseat.ms-l{left:10%!important}.mp-v .tw.h-tl.h-t .tseat.ms-tl{left:30%!important}.mp-v .tw.h-tl.h-t .tseat.ms-tr{left:70%!important}.mp-v .tw.h-tl.h-t .tseat.ms-r{left:90%!important}
 .mp .tw .tseat .scards{gap:2px;margin:0}
 .mp .tw .tseat .scards .pc,.mp .tw .tseat .scards .pc.mini{--cw:min(38px,8.6cqw,11cqh)}
 .mp .tw .tseat .scards:has(.pc:nth-child(5)){--ov:-.52}
-.mp-v .tw:has(.ms-tl) .tseat .scards:has(.pc:nth-child(5)) .pc.mini{--cw:min(38px,5.5cqw,11cqh)}
+.mp-v .tw.h-tl .tseat .scards:has(.pc:nth-child(5)) .pc.mini{--cw:min(38px,5.5cqw,11cqh)}
 .mp .tw .tseat .scards:has(.pc:nth-child(5)) .pc+.pc{margin-left:calc(var(--cw)*-.52)}
 .mp .chips{font-size:14px;gap:5px;padding:2px 10px 2px 4px}.mp .chips i{width:16px;height:16px}
 .mp .pot .chips.big{font-size:24px;padding:4px 18px 4px 8px;gap:8px}.mp .pot .chips.big i{width:24px;height:24px}
@@ -393,7 +393,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp-h.mpt-felt .tw>.table>.feltin{position:absolute;inset:0;width:auto;height:auto;background:none!important;box-shadow:none;border:0;border-radius:0;container-type:size}
 .mp-h.mpt-felt .tw>.table::before{display:none}
 .play-screen.mp-h.mpt-felt .boardwrap.k-cards .tw>.hand2{--cw:var(--hw);position:absolute;left:0;right:0;bottom:0;width:auto;height:var(--hh);padding:2px 10px 4px;align-items:center}
-.play-screen.mp-h.mpt-felt:has(.tw.nohand,.felt-table,.rq-layout){--hh:0px}
+.play-screen.mp-h.mpt-felt.h-flat.h-flat{--hh:0px}
 .mp-h.mpt-felt .mp-pl.self{bottom:calc(var(--hh) + 8px)}
 .play-screen.mp-h .boardwrap.k-cards .pile2{--cw:min(84px,30cqh);top:50%;gap:6px}
 .play-screen.mp-h .boardwrap.k-cards .tw .pinfo{top:auto;bottom:10px}
@@ -411,7 +411,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .tw .pot{top:calc(50% + min(46px,18.2cqh) + 26px);flex-direction:row;gap:8px}.mp-h .tw .pot.mid{top:58%;flex-direction:column;gap:0}
 .mp-h .mybet{bottom:10px}
 .mp-h.mpt-table .mp-dock[data-acts="many"]{max-width:min(54cqw,430px)}
-.mp-h.mpt-felt:has(.tw.pk) .mp-pl:is(.l,.r){top:calc((100cqh - var(--hh))*.26)}
+.mp-h.mpt-felt.h-pk.h-pk .mp-pl:is(.l,.r){top:calc((100cqh - var(--hh))*.26)}
 .mp-h .tw.pk .tseat:is(.ms-l,.ms-r){top:calc(26cqh + 50px)!important}
 .mp-h.mpt-felt.mpg-memory .mp-pl:not(.self){left:10px;right:auto;top:60px;translate:none;max-width:150px}
 .mp-h.mpt-felt.mpg-memory .mp-pl:is(.r,.tr){left:auto;right:10px}
@@ -567,7 +567,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-scene .pc.selectable{outline:2.5px solid #ffd674;outline-offset:1px}
 .mp-flash{position:absolute;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none}
 .mp-flight{position:absolute;z-index:9;pointer-events:none}.mp-flight .pc{display:block}
-.play-screen.mp-h.mpt-table:has(.mp-scene.nohand){--hh:0px}
+.play-screen.mp-h.mpt-table.h-nohand.h-nohand{--hh:0px}
 /* 相手の札を全部上に並べる卓(横向き): その人の札・台を、名前のすぐ下に置く */
 .mp-h .tops .mp-opps.n2 .mp-pl{top:7px;left:33%;right:auto;translate:-50% 0}.mp-h .tops .mp-opps.n2 .mp-pl.r{left:67%}
 .mp-h .tops .mp-opps.n3 .mp-pl{top:7px;left:25%;right:auto;translate:-50% 0}.mp-h .tops .mp-opps.n3 .mp-pl.t{left:50%}.mp-h .tops .mp-opps.n3 .mp-pl.r{left:75%}
@@ -697,7 +697,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h.mpg-bozu .poet-piles{top:41%}.mp-h.mpg-bozu .poet-place.front .poet-reveal{width:min(24cqw,22cqh)}.mp-h.mpg-bozu .poet-place.front .poet-own{--depth:calc(var(--k,0)*20px)}
 .mp-h.mpg-bozu .poet-table{border:0;border-radius:0;background:none;box-shadow:none}
 /* マインスイーパー */
-.play-screen.mpx:has(.mine-stage,.mine-duel){background:var(--ml-bg)}
+.play-screen.mpx.h-mine{background:var(--ml-bg)}
 .mpx .stage:is(.mine-stage,.mine-duel){background:var(--ml-bg);padding:var(--st) var(--sr) var(--sb) var(--sl)}
 .mp-mine{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 8px 10px}
 .mp-mine>*{order:0!important;margin:0!important}
@@ -849,18 +849,18 @@ html.reduce .modal.mp-sheet .mbox{animation:none!important;transition:none}
 .mp>.chatpop .chatpop-close{width:44px;height:44px;background:none;border:0;font-size:18px}
 
 /* 麻雀の局の結果(横向き): 点を左、役と手牌を右に並べて、1 画面に収める */
-body:has(.mp-h) #sheet:has(.mjres){width:min(700px,calc(94 * var(--dvw,1vw)));max-width:none;padding:14px 20px 12px}
-body:has(.mp-h) #sheet .mjres{display:flow-root}
-body:has(.mp-h) #sheet .mjres>div:not(.mjhand){float:left;clear:left;width:40%}
-body:has(.mp-h) #sheet .mjres>:is(h4,p,.mjhand){margin-left:44%}
-body:has(.mp-h) #sheet .mjhand.small{width:56%;flex-wrap:wrap;justify-content:flex-start;gap:2px 1px}
-body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
+.h-mph body #sheet:has(.mjres){width:min(700px,calc(94 * var(--dvw,1vw)));max-width:none;padding:14px 20px 12px}
+.h-mph body #sheet .mjres{display:flow-root}
+.h-mph body #sheet .mjres>div:not(.mjhand){float:left;clear:left;width:40%}
+.h-mph body #sheet .mjres>:is(h4,p,.mjhand){margin-left:44%}
+.h-mph body #sheet .mjhand.small{width:56%;flex-wrap:wrap;justify-content:flex-start;gap:2px 1px}
+.h-mph body #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 
 /* ---- 結果 */
 .play-screen.mp .resultlayer{z-index:15}
 .play-screen.mp .resultlayer.review{place-items:end center;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 .play-screen.mp-h .resultlayer.review{place-items:end end;padding:0 calc(10px + env(safe-area-inset-right,0px)) calc(var(--hh,0px) + 10px + env(safe-area-inset-bottom,0px)) 0}
-.mp:has(.resultlayer.review) .mp-dock{visibility:hidden}
+.mp.h-review.h-review .mp-dock{visibility:hidden}
 :root[data-theme="dark"] .mp-tag,:root[data-theme="dark"] .mp-badge{background:#b8503e}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.mp-plus,.mp-ml .red,.mp-pl.hot .mp-clk){color:#f0907c}}
 :root[data-theme="dark"] :is(.mp-plus,.mp-ml .red,.mp-pl.hot .mp-clk){color:#f0907c}
@@ -872,7 +872,7 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 @media (max-height:600px) and (orientation:portrait){.play-screen.mp-v .boardwrap.k-cards .unoc{gap:46px}}
 @media (max-width:700px) and (orientation:landscape){
 .mp-h.mpg-life{--sw:150px}
-.mp-h.mpt-felt:has(.tw.pk) .mp-opps:is(.n4,.n5) .mp-pl:is(.l,.r){top:96px}.mp-h .tw.pk:has(.ms-tl) .tseat:is(.ms-l,.ms-r){top:142px!important}
+.mp-h.mpt-felt.h-pk.h-pk .mp-opps:is(.n4,.n5) .mp-pl:is(.l,.r){top:96px}.mp-h .tw.pk.h-tl .tseat:is(.ms-l,.ms-r){top:142px!important}
 .mp-h.mpg-holdem .tw .pot small{display:none}
 .mp-h.mpt-col.mpg-chinchiro .mp-me .pl.mp-pl{padding:5px 6px;gap:1px 5px}.mp-h.mpt-col.mpg-chinchiro .mp-me .mp-av{width:20px;height:20px}.mp-h.mpt-col.mpg-chinchiro .mp-me .nt{white-space:nowrap;letter-spacing:-.04em}
 .mp-h.mpt-felt.mpg-roulette .mp-opps:is(.n3,.n4,.n5) .rq-player{padding:0 7px 0 6px;gap:0 3px;font-size:13px}.mp-h.mpt-felt.mpg-roulette .mp-opps:is(.n3,.n4,.n5) .rq-player .mp-dot{width:14px;height:14px}

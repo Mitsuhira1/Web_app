@@ -19,6 +19,10 @@ html.pcimg .pc:is(.f,.back){border-radius:calc(var(--cw)*.062)}
 html.pcimg .pcard:is(.f,.back){border-radius:calc(var(--w)*.062)}
 html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 
+/* 札が浮いている間の影(desk.js の glide。濃さだけ動かす) */
+.lift{position:absolute;inset:0;border-radius:inherit;box-shadow:0 14px 16px rgba(24,10,2,.34);opacity:0;pointer-events:none}
+.turning-card>.lift{visibility:visible}
+
 /* ---- 敷物 */
 .desk[data-desk="wine"]{--cl:url("../assets/desk/cloth-wine.webp")}.desk[data-desk="teal"]{--cl:url("../assets/desk/cloth-teal.webp")}.desk[data-desk="moss"]{--cl:url("../assets/desk/cloth-moss.webp")}.desk[data-desk="slate"]{--cl:url("../assets/desk/cloth-slate.webp")}
 .desk[data-desk="plum"]{--cl:url("../assets/desk/cloth-plum.webp")}.desk[data-desk="earth"]{--cl:url("../assets/desk/cloth-earth.webp")}.desk[data-desk="forest"]{--cl:url("../assets/desk/cloth-forest.webp")}.desk[data-desk="indigo"]{--cl:url("../assets/desk/cloth-indigo.webp")}
@@ -93,7 +97,7 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .play-screen:not(.mp) .stage.desk .chips.big i{width:4.6cqh;height:4.6cqh}
 .stage.desk .pot{color:#f6e9cf}.stage.desk .pot small{text-shadow:0 1px 2px rgba(20,8,0,.6)}
 .play-screen:not(.mp) .stage.desk .pk .pot.mid{top:60%}
-.play-screen:not(.mp) .stage.desk .pk .comm{--cw:10.6cqh;top:46%}.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pot{top:67%}.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pinfo{top:77%}
+.play-screen:not(.mp) .stage.desk .pk .comm{--cw:10.6cqh;top:46%}.play-screen:not(.mp) .stage.desk .pk.h-comm .pot{top:67%}.play-screen:not(.mp) .stage.desk .pk.h-comm .pinfo{top:77%}
 .play-screen:not(.mp) .stage.desk .tw .tseat .scards .pc,.play-screen:not(.mp) .stage.desk .tw .tseat .scards .pc.mini{--cw:5.4cqh}
 .play-screen:not(.mp) .stage.desk .tw .tseat .scards{gap:0;margin-top:.5cqh}.play-screen:not(.mp) .stage.desk .tw .tseat .scards .pc+.pc{margin-left:calc(var(--cw)*-.3)}
 .stage.desk .dlr{background:#fbf3df;color:#2b2118;border-radius:50%;width:auto;border-radius:5px}
@@ -157,7 +161,7 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .play-screen:not(.mp) .stage.desk .pk .chips.big i{margin-bottom:.4cqh}
 .play-screen:not(.mp) .stage.desk .pk .pot.mid{top:50%}
 .play-screen:not(.mp) .stage.desk .pk .comm{top:43%;--cw:11cqh}
-.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pot{top:66%}.play-screen:not(.mp) .stage.desk .pk:has(.comm) .pinfo{top:77%}
+.play-screen:not(.mp) .stage.desk .pk.h-comm .pot{top:66%}.play-screen:not(.mp) .stage.desk .pk.h-comm .pinfo{top:77%}
 .play-screen:not(.mp) .stage.desk .pk .mybet{bottom:3cqh}
 .play-screen:not(.mp) .stage.desk .pk .tround{display:none}
 /* ---- ハゲタカのえじき: 数の札(紙に刷った数。伏せると茶の裏) */

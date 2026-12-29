@@ -35,7 +35,6 @@ window.DESK = (() => {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: e.offsetWidth * z, h: e.offsetHeight * z, rot, z };
   }
   const poseOf = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, rot: 0, z: 1 });
-  const EDGE = 'inset 0 0 0 .7px rgba(70,52,30,.34),0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d', shadow = (u) => `${EDGE},0 ${(3 + 15 * u).toFixed(1)}px ${(4 + 14 * u).toFixed(1)}px rgba(24,10,2,${(.42 - .14 * u).toFixed(2)})`;
   const N = 14, out = (t) => 1 - Math.pow(1 - t, 2.7), near = (a) => ((a + 540) % 360 + 360) % 360 - 180;
   // 札 el を、置かれ方 from から今の場所へすべらせる。lift = 途中で机から浮く量。着く前に速さが落ち、行き過ぎない
   function glide(el, from, A, { ms = 380, delay = 0, lift = .5, fade = false, z = 9 } = {}) {
@@ -43,8 +42,11 @@ window.DESK = (() => {
     const to = pose(el), own = ROT(el), M = MAT(el), par = (to.rot - own) * Math.PI / 180, k = to.z || 1, gx = (from.x - to.x) / k, gy = (from.y - to.y) / k;
     const dx = gx * Math.cos(-par) - gy * Math.sin(-par), dy = gx * Math.sin(-par) + gy * Math.cos(-par), s0 = from.w && to.w ? from.w / to.w : 1, dr = near(from.rot - to.rot), sh = !el.matches('.svgc,.turning-card'), fr = [];
     if (Math.hypot(gx, gy) < 1.5 && Math.abs(s0 - 1) < .02 && Math.abs(dr) < 1) return 0;
-    for (let i = 0; i <= N; i++) { const t = i / N, p = out(t), u = Math.sin(Math.PI * Math.min(1, t * 1.15)) * lift, f = { transform: `translate(${(M[4] + dx * (1 - p)).toFixed(2)}px,${(M[5] + dy * (1 - p)).toFixed(2)}px) rotate(${(own + dr * (1 - p)).toFixed(2)}deg) scale(${((s0 + (1 - s0) * p) * (1 + .1 * Math.max(0, u))).toFixed(4)})`, offset: t }; if (sh) f.boxShadow = shadow(Math.max(0, u)); if (fade) f.opacity = Math.min(1, t * 5); fr.push(f); }
-    const a = el.animate(fr, { duration: ms * A.speed, delay: delay * A.speed, fill: 'backwards' }), zi = el.style.zIndex; if (z) { el.style.zIndex = z; const back = () => { el.style.zIndex = zi; }; a.finished.then(back, back); }
+    for (let i = 0; i <= N; i++) { const t = i / N, p = out(t), u = Math.sin(Math.PI * Math.min(1, t * 1.15)) * lift, f = { transform: `translate(${(M[4] + dx * (1 - p)).toFixed(2)}px,${(M[5] + dy * (1 - p)).toFixed(2)}px) rotate(${(own + dr * (1 - p)).toFixed(2)}deg) scale(${((s0 + (1 - s0) * p) * (1 + .1 * Math.max(0, u))).toFixed(4)})`, offset: t }; if (fade) f.opacity = Math.min(1, t * 5); fr.push(f); }
+    const T = { duration: ms * A.speed, delay: delay * A.speed, fill: 'backwards' };
+    // 浮いている間の影: 影の形は動かさず、濃さだけ変える(形を動かすと、毎コマ札を塗り直して重い)
+    if (sh && lift) { const s = document.createElement('s'); s.className = 'lift'; el.append(s); const b = s.animate([0, .25, .5, .75, 1].map((t) => ({ opacity: Math.max(0, Math.sin(Math.PI * Math.min(1, t * 1.15))) * Math.min(1, lift * 1.2) })), T), off = () => s.remove(); b.finished.then(off, off); }
+    const a = el.animate(fr, T), zi = el.style.zIndex; if (z) { el.style.zIndex = z; const back = () => { el.style.zIndex = zi; }; a.finished.then(back, back); }
     A.anim(delay + ms); return delay + ms;
   }
 
@@ -63,7 +65,7 @@ window.DESK = (() => {
   function settle(wrap, A) {
     if (!was || A.reduce) return;
     wrap.querySelectorAll('.hand2 [data-cc]').forEach((e) => { const p = was.hand.get(e.dataset.cc); if (p) glide(e, p, A, { ms: 230, lift: 0, z: 0 }); });
-    wrap.querySelectorAll('[data-fan]').forEach((f) => { const a = was.fans.get(f.dataset.fan), c = [...f.children]; if (!a || a.length === c.length || !c.length || !a.length) return; c.forEach((e, i) => glide(e, a[Math.round(i * (a.length - 1) / Math.max(1, c.length - 1))], A, { ms: 260, lift: 0, z: 0 })); });
+    wrap.querySelectorAll('[data-fan]').forEach((f) => { const a = was.fans.get(f.dataset.fan), c = [...f.children]; if (!a || a.length === c.length || !c.length || !a.length) return; c.forEach((e, i) => e.getAnimations().length /* 山札から飛んで来る途中の札 */ ? 0 : glide(e, a[Math.round(i * (a.length - 1) / Math.max(1, c.length - 1))], A, { ms: 260, lift: 0, z: 0 })); });
   }
   // 席 seat の手札の i 枚目(出した札が元あった所)。扇が無い時は名札の所
   function seatPose(wrap, seat, i = 0) {

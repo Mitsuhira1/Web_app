@@ -861,7 +861,7 @@ function api() {
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) && !(window.T3D && view.board && T3D.on(view.board.kind)) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       if (window.DESK) DESK.before(wrap, h, DESK.CLOTH[cur.id]);
-      wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
+      wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html; MARKS();
       if (MOBUI.on()) MOBUI.place();
       if (window.DESK) DESK.mount(wrap, cur.id);   // カードゲームの机(木の卓・敷物)と、本物の絵柄の札
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
@@ -2061,7 +2061,7 @@ function render() {
   // 出ているカットインは、描き直しで消さない(クリックで飛ばされないように)
   const keepCut = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && $('#cutlayer') && $('#cutlayer').firstChild ? $('#cutlayer').firstChild : null;
   const mpSnap = MOBUI.snap();
-  app.innerHTML = (screens[S.screen] || menu)();
+  app.innerHTML = (screens[S.screen] || menu)(); MARKS();
   if (keepCut && $('#cutlayer')) $('#cutlayer').appendChild(keepCut);
   if (typeof keepStampScroll === 'function') keepStampScroll();
   const newMain = $('.main'); if (newMain) newMain.scrollTop = keepTop != null ? keepTop : ((S.scrollMem || {})[S.screen] || 0);

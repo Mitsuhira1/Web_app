@@ -54,10 +54,10 @@ function tint(c) { return new THREE.ShaderMaterial({ uniforms: { uK: { value: V(
   vertexShader: 'varying vec3 n, v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = -normalize(p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform vec3 uK; varying vec3 n, v; void main() { gl_FragColor = vec4(exp(-uK * .55 * clamp(dot(normalize(n), normalize(v)), 0., 1.)), 1.); }' }); }
 let BACK = null; const bsz = new THREE.Vector2();
 /** 石のうしろの景色を先に描く */
-function behind(R, t, cam, lite) {
+function behind(R, t, cam, lite, rects, W, H) {
   if (!t.stones || !t.stones.length) return; R.getDrawingBufferSize(bsz).multiplyScalar(lite ? .4 : .6).floor(); if (!BACK) BACK = new THREE.WebGLRenderTarget(bsz.x, bsz.y, { type: THREE.HalfFloatType }); else if (BACK.width !== bsz.x || BACK.height !== bsz.y) BACK.setSize(bsz.x, bsz.y);
   const swap = (a) => { for (const p of t.stones) if (p) { p.g.children[0].visible = a; p.g.children[1].visible = !a; } for (const m of t.nums || []) if (m && m.material.map) m.visible = a && m.userData.on; };
-  uB.value = null; swap(false); R.setRenderTarget(BACK); R.render(t.scene, cam); R.setRenderTarget(null); swap(true); uB.value = BACK.texture; uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  uB.value = null; swap(false); const kx = BACK.width / W, ky = BACK.height / H; for (const r of rects || [null]) { BACK.scissorTest = !!r; if (r) BACK.scissor.set(Math.floor(r[0] * kx), Math.floor(r[1] * ky), Math.ceil(r[2] * kx) + 1, Math.ceil(r[3] * ky) + 1); R.setRenderTarget(BACK); R.render(t.scene, cam); } R.setRenderTarget(null); swap(true); uB.value = BACK.texture; uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
 }
 // ---- 石を通って集まった光: 影の真ん中に、石の色の明るい所ができる
 let GLOW = null; const gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), gn = V(0, 1, 0), gp = V(0, 0, 0), gs = V(1, 1, 1), g0 = V(0, 0, 0), KL = V(5.6, -10.5, 5.6).normalize();
@@ -142,8 +142,9 @@ function inside(a, W, H) {
   for (let x = 0; x < W; x++) pass(H, (q) => f[q * W + x], (q, d) => { f[q * W + x] = d; }); for (let y = 0; y < H; y++) pass(W, (q) => f[y * W + q], (q, d) => { f[y * W + q] = d; });
   return f.map((d) => Math.sqrt(d));
 }
+const numKey = (n, big, port) => [n, !!big, !!port].join();
 function numOf(n, big, port) {
-  const k = [n, big, port].join(); if (nums.has(k)) return nums.get(k); const W = Math.round(NW * NPX), H = Math.round(NH * NPX), A = document.createElement('canvas'); A.width = W; A.height = H;
+  const k = numKey(n, big, port); if (nums.has(k)) return nums.get(k); const W = Math.round(NW * NPX), H = Math.round(NH * NPX), A = document.createElement('canvas'); A.width = W; A.height = H;
   const g = A.getContext('2d', { willReadFrequently: true }), base = (big ? .5 : .4) * NPX, bold = (big ? .034 : .03) * NPX, face = (z) => { g.font = `700 ${z}px Cinzel`; }; face(base); const w = g.measureText(n).width, fit = (port ? (big ? .43 : .36) : .7) * NPX; face(base * Math.min(1, fit / w)); g.textBaseline = 'alphabetic'; g.lineJoin = 'miter'; g.lineWidth = bold;
   { const m = g.measureText(n), x = (W + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y = (H + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; g.strokeText(n, x, y); g.fillText(n, x, y); }
   const src = g.getImageData(0, 0, W, H).data, a = new Float32Array(W * H); for (let i = 0; i < a.length; i++) a[i] = src[i * 4 + 3] / 255;
@@ -173,6 +174,14 @@ function carveNum(t, i) {
   if (m.material.map !== o) { const first = !m.material.map; m.material.map = o; if (first) m.material.needsUpdate = true; } T.dirty();
 }
 const carveAll = (t) => { for (let i = 0; i < 14; i++) carveNum(t, i); };
+/** これから出る数の字を、何も動いていない間に 1 つずつ作っておく(配っている途中で作ると、そこで動きが止まる) */
+let ahead = 0; const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 90);
+function prepare(t) {
+  if (ahead) return; const job = () => {
+    ahead = 0; if (T.current() !== t || !numFont) return; const port = !!t.port, top = Math.max(t.shown[6] || 0, t.shown[13] || 0), list = []; for (let n = 1; n <= 12; n++) list.push([n, false]); for (let n = 1; n <= top + 10; n++) list.push([n, true]);
+    const next = list.find(([n, big]) => !nums.has(numKey(n, big, port))); if (!next) return; if (!t.tick.length && !t.spin) T.upload(numOf(String(next[0]), next[1], port)); ahead = idle(job);
+  }; ahead = idle(job);
+}
 /** 手前・奥の帯 */
 function band(len, c) {
   const d = .4, n = Math.round((len - .1) / .47), p = (len - .1) / n, x0 = -len / 2 + .05, z1 = .125, z0 = -.125, S = [];
@@ -205,7 +214,7 @@ const def = {
     for (const w of WELLS) { const m = T.mesh(rimOf(w), brass); m.position.set(w.x, 0, w.z); BODY.add(m); }
     GEMS = [0, 1, 2, 3].map(gem); MATS.clear(); GLOW = glowMesh(); sc.add(GLOW);
   },
-  before(R, t, cam, lite) { glows(t); behind(R, t, cam, lite); },
+  before(R, t) { glows(t); }, reach: .05, under: behind,
   view({ port }) { const p = []; for (const x of [-HW, HW]) for (const z of [-HD, HD]) p.push([x, 0, z], [x, -TH, z]); return port ? { pitch: 1.22, yaw: Math.PI / 2, fov: 20, pts: p, pad: [.01, .02, .01, .02], key: 'v' } : { pitch: 1.08, fov: 20, pts: p, pad: [.02, .012, .02, .012], key: 'h' }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, -.02); if (!p) return null; const x = p.x * sg(), z = p.z * sg(); for (let i = 0; i < 14; i++) { const w = WELLS[i]; if (!w.s && Math.abs(x - w.x) < PITCH / 2 && z * w.z > 0 && Math.abs(z) < HD) return 'pit' + i; } return null; },
   hover(k, t) { const i = +k.slice(3), g = new THREE.Group(); g.add(ring(i, '#19b9d8', 1, .012)); if (t.A && t.A.hints) { const e = endOf(i, t.b.pits); if (e !== i) g.add(ring(e, '#19b9d8', .55)); } return g; },
@@ -278,7 +287,7 @@ export function render(b, A) {
   // ---- 押す所と、石の数
   const human = A.view.human && !A.view.outcome, legal = new Set(human ? A.view.legal : []); let html = '';
   for (let i = 0; i < 14; i++) { const w = WELLS[i], [x, z] = xz(i); if (!w.s) html += T.hit(`data-pit="${i}"`, [x, 0, z, PITCH * .96, 1.6], legal.has(i), `${i < 6 ? '先手' : '後手'}の穴${i % 7 + 1}、石${b.pits[i]}個`); }
-  carveAll(t); if (!numFont) document.fonts.load('700 40px Cinzel', '0123456789').then(() => { numFont = true; nums.clear(); for (const m of t.nums) if (m) m.material.map = null; carveAll(t); }).catch(() => {});
+  carveAll(t); if (!numFont) document.fonts.load('700 40px Cinzel', '0123456789').then(() => { numFont = true; nums.clear(); for (const m of t.nums) if (m) m.material.map = null; carveAll(t); prepare(t); }).catch(() => {}); else prepare(t);
   if (later) { const mv = A.view.moves; setTimeout(() => { if (t.state && t.state.h === A.handle && t.state.mv === mv && T.current() === t) A.redraw(); }, Math.max((dur + 60) * A.speed, t.busyTo - performance.now() + 40)); }
   const M = []; if (b.last >= 0 && A.view.moves > 0) M.push(markOf('last', b.last, '#c8372a', 1)); if (A.hints) for (const i of legal) M.push(markOf('able', i, '#22b6d3', 1));
   t.setMarks(M, dur ? performance.now() + dur * A.speed : 0);
