@@ -159,3 +159,5 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .play-screen.mp-v .stage[data-t3="chess"] .boardwrap,.play-screen.mp-v .stage[data-t3="checkers"] .boardwrap,.play-screen.mp-v .stage[data-t3="morris"] .boardwrap{--ar:1.42}
 .play-screen.mp-v .stage[data-t3="reversi"] .boardwrap{--ar:1.16}
 .play-screen.mp-v .stage[data-t3^="go"] .boardwrap{--ar:1.24}
+/* 拡大している間は、盤が見出しの下まで来るので、見出しに机の色の帯を敷く(スマホ縦) */
+.mp-v .stage.t3on.t3zoom .mp-top{background:var(--t3bg,#54392a)}
