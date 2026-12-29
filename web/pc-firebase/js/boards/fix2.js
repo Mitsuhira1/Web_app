@@ -482,9 +482,26 @@
   const xyOf = (p, slot, t) => p < 0 ? BASEP(slot, t) : p <= 50 ? RING[(slot * 13 + p) % 52] : p <= 55 ? HOMEC[slot](p - 51) : [6.2 + (t % 2) * 1.6 + (slot === 1 || slot === 2 ? 0 : 0), 6.2 + Math.floor(t / 2) * 1.6];
   const disc = (x, y, U, col, g) => `<circle cx="${x + U * .05}" cy="${y + U * .1}" r="${U * .38}" fill="#000" opacity=".3"/><circle cx="${x}" cy="${y}" r="${U * .38}" fill="url(#${g})" stroke="#FFFDF7" stroke-width="${U * .07}"/><circle cx="${x}" cy="${y}" r="${U * .2}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="${U * .04}"/>`;
   const pawn = (x, y, U, col, g) => `<ellipse cx="${x}" cy="${y + U * .34}" rx="${U * .34}" ry="${U * .12}" fill="#000" opacity=".3"/><path d="M${x - U * .3} ${y + U * .3}Q${x - U * .28} ${y - U * .02} ${x - U * .11} ${y - U * .1}A${U * .2} ${U * .2} 0 1 1 ${x + U * .11} ${y - U * .1}Q${x + U * .28} ${y - U * .02} ${x + U * .3} ${y + U * .3}Z" fill="url(#${g})" stroke="${col}" stroke-width="${U * .04}" stroke-linejoin="round"/><ellipse cx="${x - U * .07}" cy="${y - U * .3}" rx="${U * .06}" ry="${U * .04}" fill="#fff" opacity=".7"/>`;
+  const ludoStrip = (b, A) => {
+    A.strip(Array.from({ length: b.n }, (_, k) => `<div class="pl${A.view.toMove === k ? ' turn' : ''}"><span class="dot" style="background:${LC[b.slots[k]]}"></span><span class="who"><span class="nm">${esc(A.name(k))}</span></span><span class="lbadge" title="家の駒"><i class="hm" style="--c:${LC[b.slots[k]]}"></i>${b.pos[k].filter((p) => p < 0).length}</span><span class="lbadge" title="ゴールした駒"><i class="gl"></i>${b.pos[k].filter((p) => p === 56).length}</span></div>`).join(''));
+  };
+  const ludoDie = (b, A) => {
+    // 次の人の番になっても、直前に出た目をそのまま(濃い色で)出しておく。まだ誰も振っていない時だけ薄い 5
+    const ld = prev.ludoDie && prev.ludoDie.h === A.handle ? prev.ludoDie : { h: A.handle, v: 0 };
+    if (b.die > 0) ld.v = b.die;
+    // 続きから・読み込み直しでも、直前に出た目を出す(QA B2-LUDO-01: 薄い 5 に戻った)。目は盤の記録に残らないので、記録ごとに覚えておく
+    const rec = typeof lastRecord === 'string' && !A.isOnline ? lastRecord : '';
+    try {
+      if (rec && ld.v > 0) localStorage.setItem('asobi-ldie', JSON.stringify({ r: rec, v: ld.v }));
+      else if (rec && !ld.v) { const sv = JSON.parse(localStorage.getItem('asobi-ldie') || 'null'); if (sv && sv.r === rec) ld.v = sv.v; }
+    } catch (e) {}
+    prev.ludoDie = ld;
+    return ld.v;
+  };
+  window.LUDO = { RING, YARD, BASEP, HOMEC, SAFE, LC, xyOf, strip: ludoStrip, die: ludoDie };   // 立体の盤(t3-ludo.mjs)も使う
   function ludo(b, A) {
     const me = A.mySeat, U = 10, Wd = 15 * U;
-    A.strip(Array.from({ length: b.n }, (_, k) => `<div class="pl${A.view.toMove === k ? ' turn' : ''}"><span class="dot" style="background:${LC[b.slots[k]]}"></span><span class="who"><span class="nm">${esc(A.name(k))}</span></span><span class="lbadge" title="家の駒"><i class="hm" style="--c:${LC[b.slots[k]]}"></i>${b.pos[k].filter((p) => p < 0).length}</span><span class="lbadge" title="ゴールした駒"><i class="gl"></i>${b.pos[k].filter((p) => p === 56).length}</span></div>`).join(''));
+    ludoStrip(b, A);
     const legal = new Set(A.view.human ? A.view.legal : []), C = ([x, y]) => [x * U + U / 2, y * U + U / 2];
     const used = new Set(b.slots);
     let s = `<svg viewBox="-4 -4 ${Wd + 8} ${Wd + 8}" role="img" aria-label="ルドーの盤"><defs>${DEFS}<clipPath id="ludoClip"><rect x="0" y="0" width="${Wd}" height="${Wd}" rx="6"/></clipPath></defs><rect x="-4" y="-4" width="${Wd + 8}" height="${Wd + 8}" rx="10" fill="#6a4429"/><g clip-path="url(#ludoClip)">`;
@@ -517,16 +534,7 @@
     pcs += badges;
     // サイコロ(真ん中)。振れる時はクリックで振る
     const canRoll = legal.has(0), rolledNow = o && b.die > 0 && (o.die !== b.die || o.last !== b.last) && b.last === 0;
-    // 次の人の番になっても、直前に出た目をそのまま(濃い色で)出しておく。まだ誰も振っていない時だけ薄い 5
-    const ld = prev.ludoDie && prev.ludoDie.h === A.handle ? prev.ludoDie : { h: A.handle, v: 0 };
-    if (b.die > 0) ld.v = b.die;
-    // 続きから・読み込み直しでも、直前に出た目を出す(QA B2-LUDO-01: 薄い 5 に戻った)。目は盤の記録に残らないので、記録ごとに覚えておく
-    const rec = typeof lastRecord === 'string' && !A.isOnline ? lastRecord : '';
-    try {
-      if (rec && ld.v > 0) localStorage.setItem('asobi-ldie', JSON.stringify({ r: rec, v: ld.v }));
-      else if (rec && !ld.v) { const sv = JSON.parse(localStorage.getItem('asobi-ldie') || 'null'); if (sv && sv.r === rec) ld.v = sv.v; }
-    } catch (e) {}
-    prev.ludoDie = ld;
+    const ld = { v: ludoDie(b, A) };
     const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die || ld.v, { cls: 'ldie' })}</g>`;
     A.board(s + pcs + die + '</svg>', (e) => { if (e.roll != null && canRoll) return A.play(0); if (e.t != null && legal.has(+e.t)) A.play(+e.t); });
     A.acts([{ label: 'サイコロを振る', move: 0, enabled: canRoll }]);

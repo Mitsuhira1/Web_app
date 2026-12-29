@@ -155,7 +155,7 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .play-screen.mp .boardwrap .t3view{inset:0}
 /* 縦持ち: 取った駒を盤の上下に並べるので、その分だけ欄を縦に伸ばす */
 .play-screen.mp-v .stage[data-t3="chess"] .boardwrap,.play-screen.mp-v .stage[data-t3="checkers"] .boardwrap,.play-screen.mp-v .stage[data-t3="morris"] .boardwrap{--ar:1.42}
-.play-screen.mp-v .stage[data-t3="reversi"] .boardwrap{--ar:1.16}
+.play-screen.mp-v .stage[data-t3="reversi"] .boardwrap,.play-screen.mp-v .stage[data-t3="ludo"] .boardwrap{--ar:1.16}
 .play-screen.mp-v .stage[data-t3^="go"] .boardwrap{--ar:1.24}
 /* 拡大している間は、盤が見出しや下の字の所まで来るので、字の後ろに机の色を敷く */
 .mp-v .stage.t3on.t3zoom .mp-top{background:var(--t3bg)}
