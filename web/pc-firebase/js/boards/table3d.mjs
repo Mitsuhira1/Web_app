@@ -203,9 +203,9 @@ export class Table {
   add(m) { this.root.add(m); return m; }
   /** 駒の下の、触れている所の濃い影 */
   blob(r, o = .5) { const m = new THREE.Mesh(ringSquare(), new THREE.MeshBasicMaterial({ map: blobTex, color: '#1d1208', transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); m.scale.set(Array.isArray(r) ? r[0] : r, 1, Array.isArray(r) ? r[1] : r); m.renderOrder = 2; m.userData.op = o; m.raycast = () => {}; return m; }
-  /** 駒を 1 つ作る。g: 立体、key: 種類、cell: 押した時の名前、foot: 影の大きさ */
-  piece(g, key, { foot = .9, floor = 0, blobOp = .5 } = {}) {
-    const p = { id: this.nid++, g, key, slot: null, cell: null, segs: [], floor, shadow: foot ? this.blob(foot, blobOp) : null }; g.userData.piece = p; this.applyEnv(g); this.root.add(g); if (p.shadow) this.root.add(p.shadow); this.pieces.set(p.id, p); return p;
+  /** 駒を 1 つ作る。g: 立体、key: 種類、cell: 押した時の名前、foot: 影の大きさ、into: 入れ物(盤と一緒に回す時) */
+  piece(g, key, { foot = .9, floor = 0, blobOp = .5, into = this.root } = {}) {
+    const p = { id: this.nid++, g, key, slot: null, cell: null, segs: [], floor, shadow: foot ? this.blob(foot, blobOp) : null }; g.userData.piece = p; this.applyEnv(g); into.add(g); if (p.shadow) into.add(p.shadow); this.pieces.set(p.id, p); return p;
   }
   drop(p) { p.g.removeFromParent(); if (p.shadow) { p.shadow.removeFromParent(); p.shadow.material.dispose(); } this.pieces.delete(p.id); p.gone = true; }
   put(p, pose) { p.segs = []; this.pose(p, pose); p.home = pose; }
