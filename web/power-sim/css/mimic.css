@@ -28,7 +28,7 @@
 .mm .mm-d{position:absolute;display:inline-flex;align-items:center;justify-content:flex-end;background:#0b0e0b;color:#dce8c8;font-family:"SF Mono","Consolas","Menlo",monospace;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.25;height:22px;min-height:0;padding:1px 6px;box-sizing:border-box;margin:0;white-space:nowrap;text-align:right}
 .mm .mm-d .unit{display:inline;flex:none;width:auto;min-width:0;text-align:left;font-size:9px;margin-left:3px}
 /* 運転のランプ(赤=運転、緑=停止。回り上がり・惰性で回り下がる間は行き先の色が点滅) */
-.mm .mm-lp{position:absolute;display:flex;gap:7px}
+.mm .mm-lp{position:absolute;display:flex;gap:5px;padding-left:1px}
 .mm .mm-lp i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
 .mm .mm-lp .r{background:#5b3632}.mm .mm-lp .g{background:#33493a}
 .mm .mm-lp.on .r{background:#ff5236}.mm .mm-lp:not(.on) .g{background:#54ec72}
@@ -38,7 +38,7 @@
 @keyframes mmLpG{0%{background:#54ec72}50%{background:#33493a}}
 /* 単色パイロットランプ(火炎・着火・ヒータ・クラッチ等。固定色で点灯/消灯のみ) */
 .mm .mm-pt{position:absolute;display:block}
-.mm .mm-pt i{display:block;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
+.mm .mm-pt i{display:block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
 .mm .mm-pt.pt-a i{background:#5c4b2b}.mm .mm-pt.pt-a.on i{background:#ffaa26}
 .mm .mm-pt.pt-r i{background:#5b3632}.mm .mm-pt.pt-r.on i{background:#ff5236}
 .mm .mm-pt.pt-g i{background:#33493a}.mm .mm-pt.pt-g.on i{background:#54ec72}

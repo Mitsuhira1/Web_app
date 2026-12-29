@@ -128,7 +128,7 @@
         + '<circle r="4.8" fill="' + m.INK + '"/><circle r="1.5" fill="' + m.BG + '"/></g>');
       tag(SER[i], 748, y - 42, "eq ca");
       m.lamp("pt" + i, 784, y - 34);
-      m.pilot("isol" + i, 818, y - 34, "a"); note("孤立", 830, y - 35);
+      m.pilot("isol" + i, 815, y - 34, "a"); note("孤立", 829, y - 35);
 
       // 各条流量・GV開度
       dig("q" + i, "m³/s", 568, y + 18, 92, 4);
