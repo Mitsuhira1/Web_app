@@ -14,6 +14,8 @@
   "candu6.htp-trip.json",
   "gthtr300.precool-fan-loss.json",
   "vver1200.boron-dilution.json",
-  "vver1200.gcn-trip.json"
+  "vver1200.gcn-trip.json",
+  "common.load-follow.json",
+  "hydro.upper-level-sensor.json"
  ]
 }

@@ -15,6 +15,7 @@
     "title": { "$ref": "#/$defs/text" },
     "brief": { "$ref": "#/$defs/text" },
     "debrief": { "$ref": "#/$defs/text" },
+    "sources": { "type": "array", "items": { "type": "string" }, "description": "もとにした実際の事故・故障・運転の資料" },
     "requires": { "type": "array", "items": { "type": "string", "pattern": "^(fault:|signal:|env:|demand$|model:)" } },
     "initial": {
       "type": "object", "required": ["ic"],
