@@ -230,7 +230,6 @@ table.rec{width:100%;border-collapse:collapse}
 .toast{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));max-width:300px;background:var(--select);color:var(--on-select);padding:10px 14px;border-radius:12px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.3);z-index:20;text-align:left}
 .toast small{display:block;font-weight:500;opacity:.75;font-size:12px}
 
-
 /* ---- 直し: 改行 ---- */
 body{line-break:strict;word-break:auto-phrase}
 .row{flex-wrap:wrap;padding:4px 0}
@@ -843,21 +842,9 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .mjres h4{margin:12px 0 2px}
 .mjres p{margin:2px 0 6px}
 
-/* 人生すごろく */
-.lifewrap{position:relative;width:100%;height:100cqh}
-.lifemap{position:absolute;inset:0;overflow:auto;border-radius:16px;border:1.2cqmin solid #6a4429;box-shadow:var(--sh-board);background:#BFE3A1}
-.lifemap svg{display:block}
-.lsq{font:700 11px/1.3 var(--font);text-align:center;overflow:hidden;max-height:100%}
 .roulette{position:absolute;right:16px;top:16px;width:92px;height:92px;border-radius:50%;background:conic-gradient(#e2574c 0 12.5%,#f2a541 0 25%,#f4d35e 0 37.5%,#7cc576 0 50%,#3fa7b5 0 62.5%,#4a7fd0 0 75%,#7a4cc2 0 87.5%,#c24c9a 0);border:4px solid #4A3220;display:grid;place-items:center;box-shadow:var(--sh-piece)}
 .roulette span{width:52px;height:52px;border-radius:50%;background:#fff;border:3px solid #4A3220;display:grid;place-items:center;font-weight:900;font-size:24px;color:#C9281C}
 .roulette small{position:absolute;bottom:-22px;font-weight:700;color:var(--ink);font-size:12px;white-space:nowrap}
-.lifelog{position:absolute;left:16px;top:16px;max-width:46%;background:rgba(255,253,245,.94);border:2px solid #4A3220;border-radius:12px;padding:6px 10px;font-weight:700;font-size:13px}
-.lifecard{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,92%);max-height:62%;overflow:auto;background:#FFF6E2;border:4px solid #4A3220;border-radius:14px;padding:12px 14px;color:#2a2118;box-shadow:0 12px 30px rgba(0,0,0,.35)}
-.lifecard small{color:#8A2B12;font-weight:900}
-.lifecard p{margin:6px 0;font-weight:900;line-height:1.6;white-space:pre-wrap}
-.lchoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px}
-.lchoices .btn{height:auto;min-height:42px;padding:6px 10px;white-space:normal}
-.lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
 /* 札の絵 */
 .cd.svgc,.cd.trump{padding:0;background:none;border:0;min-width:0;min-height:0;box-shadow:none}
 .cd.svgc svg{width:clamp(48px,7cqh,82px);height:auto;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
@@ -1136,7 +1123,6 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .ysheet tr.bonus th,.ysheet tr.bonus td{background:rgba(0,0,0,.07);font-size:clamp(10.5px,1.75cqh,14px);font-weight:700;color:rgba(43,33,24,.75);border-bottom:1px solid rgba(43,33,24,.12)}
 .ysheet tr.bonus td.bon{color:#2F8A55;font-weight:900}
 .ysheet tr.total th,.ysheet tr.total td{border-top:2px solid rgba(43,33,24,.28);border-bottom:0;font-size:clamp(12.5px,2.35cqh,20px);font-weight:900;color:#2B2118}
-.lsq{font:700 12.5px/1.32 var(--font);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;height:auto;max-height:100%}
 /* 麻雀: 卓を大きく、手牌は卓のすぐ下 */
 .mjwrap{gap:.6cqh}
 .mjt.big{--w:clamp(18px,min(5.2cqw,9cqh),70px)} /* 最小を 34px→18px: 狭い画面・150% で手牌が側板へはみ出していた(QA 2026-12-04) */
@@ -1242,7 +1228,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 .wheel.can{cursor:pointer}
 .wheel.can:hover{transform:scale(1.03)}
 .wheel small{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#FFD94F;color:#3A2A00;font-weight:900;font-size:12px;border-radius:99px;padding:2px 10px;white-space:nowrap}
-.lifecard{left:calc(50% - 60px)}
 .unodemo{position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#34805b,#184530)}
 .unodemo .ud{position:absolute;width:62px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .unodemo .ud svg{width:100%;display:block}
@@ -1253,7 +1238,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 @keyframes udplay{0%,10%{transform:none}14%,30%{transform:translateY(-10px)}55%,90%{transform:translate(4px,calc(-46% - 34px)) rotate(4deg)}100%{transform:translate(4px,calc(-46% - 34px)) rotate(4deg);opacity:0}}
 .unodemo .udtag{position:absolute;right:16%;top:22%;background:#2F6FD0;color:#fff;font-weight:900;font-size:13px;border-radius:99px;padding:3px 12px;animation:udtag 3.5s infinite}
 @keyframes udtag{0%,12%{opacity:0}18%,90%{opacity:1}100%{opacity:0}}
-.lifecard{left:16px;transform:none;width:min(520px,calc(100% - min(26cqh,190px) - 60px))}
 
 /* ---------- 2026-11-15 ---------- */
 .btn.waiting{pointer-events:none}
@@ -1318,68 +1302,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 .btn.listbtn{box-shadow:0 4px 0 #A55A14,0 6px 10px rgba(0,0,0,.3);transition:transform .08s}
 .btn.listbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #A55A14}
 .yroll.waiting{pointer-events:none}
-/* ---------- 人生すごろく(作り直し) ---------- */
-.lifewrap2{position:relative;width:100%;height:100cqh}
-.lview{position:absolute;inset:0;overflow:hidden;border-radius:16px;border:1.2cqmin solid #6a4429;box-shadow:var(--sh-board);background:#9AD67C;cursor:grab;touch-action:none}
-.lview.drag{cursor:grabbing}
-.linner{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-.linner svg{display:block}
-.ltile{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;font-family:var(--font);color:#2B1D10;overflow:hidden}
-.ltile.c{align-items:center;text-align:center}
-.ltile .lh{font-size:12px;font-weight:900;line-height:1.2}
-.ltile .lh.big{font-size:24px}
-.ltile .ls{font-size:11px;font-weight:700;line-height:1.3}
-.ltile .lt{font-size:12.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.ltile b{font-weight:900}.ltile b.get{color:#1257B8}.ltile b.lose{color:#C9281C}
-.ltile .lpill{background:#C9281C;color:#fff;font-size:12px;font-weight:900;border-radius:99px;padding:0 10px}
-.ltile .lstop{color:#C9281C;font-size:19px;font-weight:900;line-height:1.1}
-.ltile .ljob{font-size:17px;font-weight:900;line-height:1.1}
-.ltile .lsal{background:#17663A;color:#fff;font-size:11px;font-weight:900;border-radius:99px;padding:0 8px}
 /* なめらかさは見た目で変わらない細かさの段(1 秒に約 20 回)にして、毎フレーム絵全体を描き直さない(2026-12-28 軽量化) */
-.lpawn .halo{animation:lhalo 1.2s step-end infinite;transform-box:fill-box;transform-origin:center}
 @keyframes lhalo{0%{opacity:0.751;transform:scale(0.901)}4.167%{opacity:0.758;transform:scale(0.907)}8.333%{opacity:0.772;transform:scale(0.92)}12.5%{opacity:0.794;transform:scale(0.939)}16.667%{opacity:0.823;transform:scale(0.964)}20.833%{opacity:0.857;transform:scale(0.994)}25%{opacity:0.893;transform:scale(1.026)}29.167%{opacity:0.927;transform:scale(1.056)}33.333%{opacity:0.956;transform:scale(1.081)}37.5%{opacity:0.978;transform:scale(1.1)}41.667%{opacity:0.992;transform:scale(1.113)}45.833%{opacity:0.999;transform:scale(1.119)}50%{opacity:0.999;transform:scale(1.119)}54.167%{opacity:0.992;transform:scale(1.113)}58.333%{opacity:0.978;transform:scale(1.1)}62.5%{opacity:0.956;transform:scale(1.081)}66.667%{opacity:0.927;transform:scale(1.056)}70.833%{opacity:0.893;transform:scale(1.026)}75%{opacity:0.857;transform:scale(0.994)}79.167%{opacity:0.823;transform:scale(0.964)}83.333%{opacity:0.794;transform:scale(0.939)}87.5%{opacity:0.772;transform:scale(0.92)}91.667%{opacity:0.758;transform:scale(0.907)}95.833%{opacity:0.751;transform:scale(0.901)}100%{opacity:0.751;transform:scale(0.901)}}
-.lpawn.turn>path:first-of-type{filter:drop-shadow(0 0 6px #FFD94F)}
 /* 止まったマス・選ぶカード: 盤の真ん中に大きく */
-.lcard,.lstopcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,86%);background:#FFF8DC;border:5px solid #4A3520;border-radius:18px;color:#2B1D10;box-shadow:0 18px 40px rgba(0,0,0,.5);overflow:hidden;z-index:4}
-.lcard-h{font-size:22px;font-weight:900;text-align:center;padding:10px 14px;border-bottom:4px solid #4A3520}
-.lcard p,.lstopcard p{margin:14px 18px;font-size:19px;font-weight:700;line-height:1.7;white-space:pre-wrap}
-.lcard p b,.lstopcard p b{font-weight:900}.lcard b.get,.lstopcard b.get{color:#1257B8}.lcard b.lose,.lstopcard b.lose{color:#C9281C}
-.lcard .lchoices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 16px 16px}
-.lcard .lchoices .btn{min-width:160px;height:48px;font-size:16px}
-.lcard .lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:0 16px 12px}
-.lstopcard{pointer-events:none;animation:lpop .25s cubic-bezier(.3,1.4,.5,1) both}
-.lstopcard.out{animation:lfade .35s both}
-@keyframes lpop{from{transform:translate(-50%,-50%) scale(.7);opacity:0}}
-@keyframes lfade{to{opacity:0;transform:translate(-50%,-50%) scale(.95)}}
-.llog{position:absolute;left:14px;top:14px;max-width:min(52%,520px);display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
-.llog div{background:rgba(255,248,220,.94);border:2px solid #4A3520;border-radius:10px;padding:3px 10px;font-weight:700;font-size:13px;color:#2B1D10;opacity:.8}
-.llog div.new{opacity:1;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,.3)}
-.llog b.get{color:#1257B8}.llog b.lose{color:#C9281C}
 /* 席の一覧: 持ち物を同じ並びで */
-.pl.lpl{align-items:flex-start}
-.pl.lpl .who{flex:1;min-width:0}
-.lchips{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;gap:4px;margin-top:4px}
-.lc{display:inline-flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lc.job{justify-content:flex-start;font-weight:700}
-.lc.warn{border-color:#C8362E;color:#E2553A}
-.lc i{width:12px;height:12px;display:inline-block;flex:none}
-.ic-t{background:#7A3FC4;border-radius:2px;clip-path:polygon(0 15%,100% 15%,100% 40%,88% 50%,100% 60%,100% 85%,0 85%,0 60%,12% 50%,0 40%)}
-.ic-c{background:#E07AB0;border-radius:50%}
-.ic-l{background:#C9A066;border-radius:1px;box-shadow:inset 0 -3px 0 #8E6532}
-.lmoney{font-size:17px!important}
-.lfin{font-style:normal;background:var(--mark);color:#3A2616;border-radius:99px;padding:0 6px;margin-left:6px;font-size:11px}
 /* 右の欄: ルーレット */
 .sidenote.custom{padding:10px;display:flex;flex-direction:column}
-.lside{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
-.lbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.lbtns .btn{height:44px}
-.lwheel{flex:1;min-height:0;display:grid;place-items:center;padding:4px;border-radius:12px}
-.lwheel svg{width:100%;max-height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-.lwheel.can{cursor:pointer}
-.lwheel.can:hover{background:color-mix(in srgb,var(--mark) 10%,transparent)}
-.lwheel{display:flex;align-items:center;justify-content:center;overflow:hidden}
-.lwheel svg{height:100%;width:auto;max-width:100%;max-height:260px}
-.side:has(.lside) .sidenote{min-height:0;overflow:hidden}
 
 /* ---------- 2026-11-15 (2) ---------- */
 .modal{position:fixed;inset:0}
@@ -1404,40 +1332,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 .seatlist .who{min-width:0}.seatlist .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bslot{display:flex;justify-content:flex-end}
 .seatlist .pl .cnt{margin-left:0}
-/* 人生すごろく(2) */
 .ljobline{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:13px;font-weight:900;min-width:0;flex-wrap:wrap}
 .ljobline i{font-style:normal;font-size:11px;font-weight:700;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .ljobline em{font-style:normal;font-size:11px;font-weight:900;background:#17663A;color:#fff;border-radius:99px;padding:0 7px}
-.lchips{grid-template-columns:repeat(3,auto);justify-content:start;gap:5px}
-.lc{gap:4px;padding:1px 7px 1px 5px;font-weight:700}
-.lc b{font-size:14px;font-weight:900;margin-left:1px}
-.lcard .btn:disabled{opacity:1;background:#E9E0C8;color:#8A7D66;border:1px dashed #B9AC8C;text-decoration:line-through}
-.lcard .btn.cpuview{pointer-events:none}
-.lcard .btn.cpuview:not(.gold){background:#FFFDF5;color:#2B1D10;border:2px solid #4A3520}
-.lcard p b.kw,.lstopcard p b.kw{color:#7A3FC4}
-.lcard p b.amt,.lstopcard p b.amt{color:#B3261C;font-size:1.08em}
-.lstopcard{pointer-events:auto}
-.lwho{display:inline-block;color:#fff;font-size:14px;border-radius:99px;padding:1px 10px;margin-right:8px;vertical-align:3px;border:2px solid #fff;text-shadow:0 1px 1px rgba(0,0,0,.4)}
-.ltile b.amt{color:#B3261C}.ltile b.kw{color:#5A2AA8}
-.lchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
-.lc.job{font-weight:900;border-color:#17663A;color:var(--ink);max-width:none}
-.pl.lpl{padding-top:6px;padding-bottom:6px}
-.lcard .btn:not(.gold):not(:disabled){background:#FFFDF5;color:#2B1D10;border:2px solid #4A3520}
-.lcard .btn:not(.gold):not(:disabled):hover{background:#FFF3D0}
-.lwheel svg{max-height:none}
-.lchips{flex-wrap:nowrap;gap:3px}
-.lc{padding:0 5px 0 4px;font-size:11px;gap:2px;flex:none}
-.lc b{font-size:12.5px}
-.lc i{width:10px;height:10px}
-.lc.job{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
-.lpl .dot{margin-top:3px}
-.side:has(.lside) .seats .pl{padding-top:5px;padding-bottom:5px}
-.lside .lbtns .btn{height:38px}
-.ljob2{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:12px;line-height:1.3;flex-wrap:wrap}
-.ljob2 i{font-style:normal;font-size:10.5px;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 3px}
-.ljob2 b{font-weight:900}
-.ljob2 em{font-style:normal;font-size:10.5px;font-weight:900;background:#17663A;color:#fff;border-radius:99px;padding:0 6px}
-.ltile .ljob{white-space:nowrap;letter-spacing:-.02em}
 
 /* ---------- 2026-11-15 (3) ---------- */
 .cutlayer{overflow:hidden;z-index:80}
@@ -1453,19 +1350,6 @@ html.reduce .screen.col{animation:none}
 .pgrid .chs{width:80%;height:90%;display:grid;place-items:center}
 .pgrid .chs svg{width:100%;height:100%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .ustock small.ulabel{text-align:center;line-height:1.35;display:block;border-radius:10px;padding:.3cqh 1.4cqh}
-.lmoney{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
-.lmoney small{font-size:10.5px;font-weight:900;background:#17663A;color:#fff;border-radius:99px;padding:0 6px;margin-top:2px;white-space:nowrap}
-.lstopfoot{display:flex;align-items:center;gap:14px;padding:0 18px 14px}
-.lbar{flex:1;height:6px;border-radius:3px;background:rgba(74,53,32,.18);overflow:hidden}
-.lbar i{display:block;height:100%;background:#C9952B;transform-origin:left center}
-.lok{min-width:88px;height:36px;border-radius:99px;font-size:15px}
-.lpawn.noglow .halo{display:none}
-.lpawn.walking{filter:drop-shadow(0 0 8px #FFD94F)}
-.llegend{display:flex;flex-direction:column;gap:10px}
-.llegend>div{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:12px}
-.llegend .lc{justify-self:start;font-size:14px;padding:2px 8px}.llegend .lc b{font-size:16px}
-.llegend p{margin:0!important;font-size:14px!important;line-height:1.6!important}
-.lmoney.ex{font-weight:900;font-size:16px}
 .pgrid .chs{width:100%;height:100%}.ptabs button.chs svg{width:30px;height:38px}
 
 /* ---------- 2026-11-15 (4) ---------- */
@@ -1491,9 +1375,6 @@ html.reduce .screen.col{animation:none}
 /* ドラッグできる札(捨て札・組札・列)は、指で動かした時にブラウザのスクロールにしない(付けないとスマホでドラッグが取り消される) */
 .drag-enabled .sol [data-src],.drag-enabled .speed [data-card],.drag-enabled .hand2 [data-card],.drag-enabled .hand2 [data-k]{touch-action:none;cursor:grab;-webkit-user-select:none;-webkit-touch-callout:none}
 .sol .waste > .pcard+.pcard{margin-inline-start:calc(var(--w)*-.60)}
-.lview:active{cursor:grabbing}
-.lmoney.ex{align-items:flex-start}
-.lwheel.off{cursor:default}
 
 /* ---------- 2026-11-15 (5) ---------- */
 .main.enter{animation:enterSetup .5s cubic-bezier(.2,.8,.3,1) both}
@@ -1511,11 +1392,6 @@ html.reduce .main.enter{animation:none}
 .pguide p{justify-self:stretch;width:auto;margin:0!important;font-size:15px!important;line-height:1.8!important}
 .pguide{grid-template-columns:250px minmax(0,1fr)}
 .pgrid .chs{width:88%;height:96%}
-.linner{transform-origin:0 0;will-change:auto}
-.lsqcard{pointer-events:auto;z-index:5}
-.ltile{word-break:auto-phrase;line-break:strict;overflow-wrap:anywhere}
-.ltile .lt{display:block;-webkit-line-clamp:unset;line-height:1.3;overflow:visible}
-.ltile b{white-space:nowrap}
 /* 駒の一覧: 駒はマスの中に収める(下が切れない) */
 .pgrid span{position:relative}
 .pgrid .chs{position:absolute;inset:5% 10%;width:auto!important;height:auto!important;display:block}
@@ -1524,7 +1400,6 @@ html.reduce .main.enter{animation:none}
 .pot .chips.big{position:static;padding:.5cqh 2cqh .5cqh 1cqh;min-width:0;gap:1cqh}
 .pot .chips.big i{position:static;transform:none}
 .pot .chips.big{padding:.5cqh 1.5cqh}
-.ltile .lstop{white-space:nowrap}
 
 /* ---------- 2026-11-15 (8) ---------- */
 /* 確認の窓はカットインより前(いちばん手前) */
@@ -1553,8 +1428,6 @@ html.reduce .setpanel.enter{animation:none}
 /* 花札: 相手の手札(裏)も、ほかの札と同じ縦横比(40:66)。メニューの .mini(正方形)を打ち消す */
 .hbacks .pc.hback.mini{width:var(--cw);height:auto;aspect-ratio:40/66;border-radius:calc(var(--cw)*.08);display:block}
 /* マスの説明: ゆめ券のあるマス */
-.lsqticket{display:flex;align-items:center;gap:10px;margin:-4px 18px 6px;padding:8px 12px;border-radius:10px;background:#EFE6FF;color:#4A2390;font-weight:800;font-size:15px}
-.lbadge-t{flex:none;padding:2px 8px;border-radius:5px;background:#7A3FC4;color:#fff;font-size:12.5px;font-weight:900;transform:rotate(-4deg)}
 
 /* ---------- 2026-11-15 (9) ---------- */
 /* チャットの入力欄: 四角い枠は出さず、点滅する縦棒だけ */
@@ -1794,7 +1667,6 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .side{width:auto;border-left:0;border-top:1px solid var(--line);padding:10px max(12px,env(safe-area-inset-right,0px)) 16px max(12px,env(safe-area-inset-left,0px));gap:10px}
   .side #strip:not(.seatlist){display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px}
   .side .chat{min-height:200px;max-height:320px}
-  .lside .lwheel svg{max-height:170px}
   .rbox{min-width:0;width:min(440px,calc(100vw - 24px));padding:18px 16px}
   .rbox h3{font-size:22px}
   .rbtns .btn{min-width:0;flex:1 1 130px}
@@ -1808,7 +1680,6 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .boardwrap.k-mancala{max-width:700px;aspect-ratio:1.85}
   .boardwrap.k-hare{max-width:680px;aspect-ratio:1.72}
   .boardwrap.k-backgammon{max-width:680px;aspect-ratio:1.4}
-  .boardwrap.k-life{max-width:none;aspect-ratio:auto;height:clamp(360px,calc(60 * var(--dvh,1dvh)),520px);container-type:size}
 
   /* 将棋・五々将棋: 縦積み + 横並び駒台 */
   .boardwrap.k-shogi{max-width:520px;aspect-ratio:auto;height:auto;container-type:inline-size}
@@ -1918,7 +1789,6 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
 
   .pguide{grid-template-columns:1fr;grid-template-areas:"tabs" "grid" "text"}
   .pguide .pgrid{margin:0 auto}
-  .llegend>div{grid-template-columns:1fr;gap:4px}
   .rkings{flex-wrap:wrap;justify-content:center;gap:12px}
   .rcards{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
   .record-list .rec th,.record-list .rec td{padding:8px 4px;font-size:11.5px;white-space:nowrap}
@@ -1932,19 +1802,9 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .pl .nt{white-space:normal}
   .lbadge{font-size:12px;padding:1px 6px 1px 3px}
   .lbadge i{width:11px;height:11px}
-  .lchips{flex-wrap:wrap;gap:2px}
-  .lc{padding:0 4px 0 3px;font-size:10.5px;gap:2px}
-  .lc b{font-size:11.5px}
-  .lc i{width:9px;height:9px}
   .glist{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
   .offl{grid-template-columns:1fr}
   .online-ops .btn{white-space:normal;line-height:1.2;padding:4px 8px}
-
-  .lcard,.lstopcard{width:92%;max-height:86%;overflow-y:auto}
-  .lcard-h{font-size:17px;padding:8px 12px}
-  .lcard p,.lstopcard p{margin:10px 12px;font-size:15px;line-height:1.55}
-  .lcard .lchoices .btn{min-width:110px;height:40px;font-size:14px}
-  .llog{max-width:calc(100% - 120px);left:8px;top:8px}
 
   .bgstrip{padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));gap:4px 6px}
   .bgstrip .bgname{order:1;width:auto;flex:1 1 80px;margin:0 4px;font-size:12px}
@@ -1959,7 +1819,6 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .boardwrap{max-width:min(100%,calc(82 * var(--dvh,1dvh)))}
   .boardwrap.k-shogi{max-width:min(100%,calc(82 * var(--dvh,1dvh)))}
   .boardwrap.k-cards{max-width:680px;height:clamp(300px,calc(82 * var(--dvh,1dvh)),410px)}
-  .boardwrap.k-life{max-width:none;height:clamp(260px,calc(76 * var(--dvh,1dvh)),380px)}
   .boardwrap.k-solitaire{max-width:640px;height:clamp(320px,calc(82 * var(--dvh,1dvh)),440px)}
   .detail{max-height:calc(92 * var(--dvh,1dvh))}
 }
@@ -2160,8 +2019,6 @@ html.reduce .rail-filter .seg button.filter-pop,html.reduce .main.filter-enter .
   .boardwrap.k-mahjong .mjhand{justify-content:flex-start;overflow-x:auto;padding:14px 6px 6px;-webkit-overflow-scrolling:touch}
   .boardwrap.k-mahjong .mjt.big{--w:clamp(28px,5.8cqw,48px)}
 
-  .boardwrap.k-life .wheel{width:min(22cqw,128px);right:12px;bottom:12px}
-  .boardwrap.k-life .lifecard{width:min(460px,calc(100% - min(22cqw,128px) - 40px))}
 }
 
 /* ---- 公開ルーム更新アイコン回転・スマホ浮き出しチャット・スマホ対局省スペース (2026-11-17) ---- */
@@ -2204,20 +2061,6 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
   .play-screen .side .pl .nm{font-size:12.5px;line-height:1.2}
   .play-screen .side .pl .nt{font-size:10.5px;line-height:1.15}
   .play-screen .side .pl .num{font-size:17px}
-  .play-screen .side .pl.lpl{padding:3px 6px;gap:5px;min-height:0}
-  .play-screen .side .pl.lpl .nm{font-size:11.5px}
-  .play-screen .side .pl.lpl .ljob2{font-size:10.5px;line-height:1.15;margin-top:1px}
-  .play-screen .side .pl.lpl .ljob2 i{padding:0 4px;font-size:9.5px}
-  .play-screen .side .pl.lpl .lchips{gap:2px;margin-top:2px;flex-wrap:nowrap}
-  .play-screen .side .pl.lpl .lc{font-size:9.5px;padding:0 3px 0 2px}
-  .play-screen .side .pl.lpl .lc b{font-size:10.5px}
-  .play-screen .side .pl.lpl .lmoney{font-size:13.5px}
-  .play-screen .side .pl.lpl .lmoney small{font-size:9.5px}
-  .play-screen .side .lside{flex-direction:row;align-items:center;gap:8px}
-  .play-screen .side .lside .lbtns{flex:1;min-width:0;grid-template-columns:1fr;gap:5px}
-  .play-screen .side .lside .lbtns .btn{height:34px;font-size:12.5px}
-  .play-screen .side .lside .lwheel{flex:none;width:72px;height:72px;padding:2px}
-  .play-screen .side .lside .lwheel svg{width:68px;height:68px;max-height:68px}
   .play-screen .side .seatlist{gap:3px;padding-left:18px}
   .play-screen .side .seatlist .pl{padding:3px 6px;min-height:28px}
 }
@@ -2286,7 +2129,6 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
   .play-screen .boardwrap.k-mancala>.plate{width:min(100cqw,calc(100cqh * 1.9))}
   .play-screen .boardwrap.k-hare>.plate{width:min(100cqw,calc(100cqh * 1.75))}
   .play-screen .boardwrap.k-backgammon>.plate{width:min(100cqw,calc(100cqh * 1.42))}
-  .play-screen .boardwrap.k-life .lifewrap2{width:100%;height:100%}
 
   /* 将棋・五々将棋 */
   .play-screen .boardwrap.k-shogi .shwrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;height:100%;width:100%;gap:5px;align-items:center;justify-items:center}
@@ -2692,7 +2534,6 @@ body:has(#bgs:not([hidden])) .chatpop{bottom:calc(120px + env(safe-area-inset-bo
   mask-image:linear-gradient(to bottom,transparent,#000 8%,#000 98%,transparent); }
 .poet-icon { display:grid; place-items:center; width:100%; height:100%; padding:6%; background:#35684b; }
 .poet-icon .poet-card { max-width:58%; }
-
 
 .mine-duel { position:relative; padding-bottom:12px; }
 .setup-availability { min-inline-size:0; padding:0; margin:0; border:0; }
@@ -3772,7 +3613,6 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 /* 被りの直し(2026-12-28) */
 /* 小さい札は、隅の小さいマークが真ん中のマークと重なるので、数字だけにする */
 .pc.mini:not(.joker):not(.svgc) .ix{height:1.02em;overflow:hidden;font-size:calc(var(--cw)*.5)}.pc.mini:not(.joker):not(.svgc)>b{font-size:calc(var(--cw)*.56)}
-.lifewrap2:has(#lstop:not([hidden])) #lcard{visibility:hidden}
 @media (min-width:921px) and (max-width:1180px){.play-screen .side .status{white-space:normal;line-height:1.35;font-size:14px;min-height:54px;height:auto;word-break:auto-phrase}}
 @media (min-width:921px){.play-screen.mpg-holdem #acts,.play-screen #acts:has(>.btn:nth-child(6)){gap:7px}.play-screen #acts:has(>.btn:nth-child(6)) .btn{min-width:122px;padding-inline:10px}.play-screen #acts:has(>.btn:nth-child(7)) .btn{min-width:106px;padding-inline:8px}}
 @media (max-width:480px){.pkres.five li{grid-template-columns:minmax(0,4.4em) auto 1fr;gap:6px;padding:4px 6px}.pkres.five .pkr{gap:3px}.pkres.five .pc.mini{--cw:31px}.pkres.five li>i{white-space:nowrap;font-size:13px;text-align:right}}

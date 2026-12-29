@@ -1,3 +1,4 @@
+import { LIFE_SPEC } from './games/life.mjs';
 import { WAR_SPEC } from './games/war.mjs';
 import { TAKOYAKI_SPEC } from './games/takoyaki.mjs';
 import { BUTANOSHIPPO_SPEC } from './games/butanoshippo.mjs';
@@ -22,6 +23,7 @@ import { BATTLESHIP_SPEC } from './games/battleship.mjs';
 import { CHINCHIRO_SPEC } from './games/chinchiro.mjs';
 
 export const EXTRA_GAME_SPECS = [
+  LIFE_SPEC,
   WAR_SPEC,
   TAKOYAKI_SPEC,
   BUTANOSHIPPO_SPEC,

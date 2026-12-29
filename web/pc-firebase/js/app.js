@@ -33,8 +33,8 @@ const whenIdle = (fn, ms) => setTimeout(() => (window.requestIdleCallback ? requ
 let ruleStepsLoad = null;
 const loadRuleSteps = () => ruleStepsLoad || (ruleStepsLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rules-steps.js'; s.onload = () => ok(); s.onerror = () => { ruleStepsLoad = null; s.remove(); ok(); }; document.head.appendChild(s); }));
 let online = false;
-// 通信対戦の対局は画面と同じスレッド(mainCore)にあるので、対局の番号を使う関数はここに入れる(人生すごろくの盤の地図 lifeBoardJson が無く、通信対戦で盤が出なかった 2026-12-02)
-const ONLINE_FNS = new Set(['viewJson', 'matchRecord', 'isConcurrent', 'cpuSeats', 'cpuChooseSeat', 'lifeBoardJson']);
+// 通信対戦の対局は画面と同じスレッド(mainCore)にあるので、対局の番号を使う関数はここに入れる(1 つ入れ忘れて、通信対戦だけ盤が出なかったことがある 2026-12-02)
+const ONLINE_FNS = new Set(['viewJson', 'matchRecord', 'isConcurrent', 'cpuSeats', 'cpuChooseSeat']);
 const call = async (fn, ...args) => (online && ONLINE_FNS.has(fn) ? mainCore[fn](...args) : callW(fn, ...args));
 const sfx = (() => { try { return createSfx(call); } catch (e) { return { init: async () => {}, play() {}, enabled: true }; } })();
 
@@ -414,7 +414,10 @@ async function resume(s) {
   passResume = mode === 'pass';
   try { const sv = JSON.parse(localStorage.getItem('asobi-sel') || 'null'); selRestore = sv && sv.id === s.id ? sv : null; } catch (e) { selRestore = null; }
   h = await callW('restoreMatch', s.rec);
-  if (h < 0) return toast({ w: 'お知らせ', t: '続きを読み込めませんでした' });
+  if (h < 0) { // 規則を作り直したゲーム(人生すごろくなど)の前の記録は、もう続けられない。一覧に残すと何度押しても開けないので、外す
+    store.set('saved', store.get('saved', []).filter((x) => x.id !== s.id)); if (S.screen === 'menu') render();
+    return toast({ w: 'お知らせ', t: 'ゲームの規則が新しくなったので、前の続きは開けません' });
+  }
   const v0 = JSON.parse(await call('viewJson', h, 0));
   mySeat = lastSeat = v0.mine >= 0 ? v0.mine : 0;
   enterPlay(true);
@@ -1792,7 +1795,7 @@ function aimSteps(mv) {
       if (mv < 2000) return [q(`[data-roulette-spot="${mv - 1000}"]`)];
       return [q(`[data-roulette-action="${mv}"]`)];
     }
-    case 'life': return mv === 0 || (mv > 200 && mv < 211) ? [q('[data-spin]')] : [q(`[data-lm="${mv}"]`)];
+    case 'life': return [q(mv === 0 ? '[data-spin]' : mv === 3 ? '[data-repay]' : `[data-lm="${mv}"]`)].filter(Boolean);
     default: return [];
   }
 }

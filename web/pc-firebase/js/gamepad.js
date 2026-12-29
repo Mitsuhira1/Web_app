@@ -339,7 +339,7 @@
      カーソルを出すゲーム(セル・位置指定型): 将棋/5五将棋/リバーシ/コネクトフォー/五目/
      ヘックス/マンカラ/モリス/チェッカー/チェス/ドット&ボックス/ウサギと猟犬/
      チャイニーズチェッカー/ルドー/バックギャモン/碁/麻雀(牌を指して切る)/
-     人生すごろく(進路のマスを選ぶ)/スライドパズル(タイルを指す)/マインスイーパー(マス指定)/
+     人生すごろく(ルーレット・マス・選ぶ札)/スライドパズル(タイルを指す)/マインスイーパー(マス指定)/
      バトルシップ/コリドール/ブロクス/ガイスター/クアルト/ペグソリティア/
      ルーレット(ベット位置を指定)。根拠の詳細は gametest2/FINDINGS2.md の一覧表。
      出さないゲーム: 落ちもの(パクリス/ぶにょぶにょ。スティックは方向操作化済み)、
@@ -676,8 +676,8 @@
     const rx = gp.axes && gp.axes.length > 2 ? gp.axes[2] : 0;
     const ry = gp.axes && gp.axes.length > 3 ? gp.axes[3] : 0;
     if (!padcfgOpen && (Math.abs(rx) > 0.25 || Math.abs(ry) > 0.25)) {
-      const box = (curFocus && curFocus.closest('.main, .setupbody, .mbody, .lifemap, #boardwrap, .log')) ||
-        document.querySelector('.mbody, .setupbody, .main, .lifemap');
+      const box = (curFocus && curFocus.closest('.main, .setupbody, .mbody, #boardwrap, .log')) ||
+        document.querySelector('.mbody, .setupbody, .main');
       if (box) box.scrollBy(Math.abs(rx) > 0.25 ? rx * 14 : 0, Math.abs(ry) > 0.25 ? ry * 14 : 0);
     }
 

@@ -247,7 +247,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-v .mp-opps.n3 .pl.mp-pl .num{font-size:16px}
 .mp-v .mp-opps.n3 .pl.mp-pl .mp-cnt{font-size:15px;gap:4px}
 .mp-v .mp-opps:is(.n3,.n5) .pl.mp-pl:has(.num) .mp-av:not(.mp-dot),.mp-v.mpg-takoyaki .mp-opps.n3 .mp-av{display:none}
-.mp-v .mp-opps.n5 .pl.mp-pl .num{font-size:15px}.mp .mp-opps .pl.mp-pl:has(.num):not(.lpl) .nt{white-space:nowrap}
+.mp-v .mp-opps.n5 .pl.mp-pl .num{font-size:15px}.mp .mp-opps .pl.mp-pl:has(.num) .nt{white-space:nowrap}
 .mpg-memory .pl.mp-pl .nt{display:none}
 
 /* ---- 札の卓(js/boards/table.js)。縦: 上から 相手の札・卓・自分の札・手札 */
@@ -552,22 +552,12 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp-h.mpg-solitaire .felt-table.sol{position:absolute;inset:0;width:auto;height:auto;max-width:none;border:0;border-radius:0;background:none;box-shadow:none;padding:8px 64px 4px;gap:8px}
 .play-screen.mp-h.mpg-solitaire .felt-table.sol::before{display:none}
 .mp-h.mpt-felt.mpg-solitaire .mp-pl{left:8px;right:auto;bottom:8px}
-/* 人生すごろく */
-.mp .pl.mp-pl.lpl{height:auto;min-height:0;padding:6px 8px;align-items:flex-start;flex-wrap:wrap;gap:2px 7px}
-.lpl .who{display:grid}.mp .lpl .lm{font-size:14.5px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
-.mp .lpl .lj{font-size:12px;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lpl .lj i{font-style:normal;margin-left:8px}
-.lpl .lch{display:flex;gap:9px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}.lpl .lch span{display:inline-flex;align-items:center;gap:3px}.lpl .lch u{text-decoration:none;font-weight:400;color:var(--sub)}
-.lpl .lch i{width:12px;height:12px;flex:none}.lpl .lch .warn{color:#c2402f}
-.mp-opps .lpl .lch{flex:1 0 100%}.mp-opps .lpl :is(.lch u,.lj i){display:none}
-.mp-opps .lpl .mp-dot{width:20px;height:20px}
-.mp-opps:is(.n4,.n5) .lpl .lj{display:none}
-.mp-h .mp-opps:is(.n4,.n5) .lpl .who{display:flex;gap:8px;align-items:baseline;white-space:nowrap}.mp-h.mpt-col .mp-opps:is(.n4,.n5) .pl.mp-pl.lpl{min-height:0;padding:4px 8px}.mp-h.mpg-life .mp-opps:is(.n4,.n5){gap:4px;padding-top:56px}
-.mp-me .pl.mp-pl.lpl{align-items:center}.mp-me .lpl .who{grid-template-columns:auto auto;gap:0 12px;align-items:baseline;justify-content:start}.mp-me .lpl .lj{grid-column:1/-1}
-.mp-me .lpl .lm{font-size:17px}.mp-me .lpl .lch{flex-direction:column;gap:1px}
-.mp-h .mp-me .lpl .who{grid-template-columns:minmax(0,1fr)}.mp-h .mp-me .lpl .lch{flex:1 0 100%;flex-direction:row;gap:7px}
-.lspin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,82cqw,88cqh);z-index:5;pointer-events:none}.lspin svg{position:relative;display:block;width:100%;height:auto}.lspin::before{content:"";position:absolute;inset:7% 4% 3.5%;border-radius:50%;box-shadow:0 8px 20px #0007}
-.mp :is(.lcard,.lstopcard){width:min(560px,92%);border-width:3px;border-radius:15px}
-.mp .lcard-h{font-size:17px;padding:8px 12px;border-bottom-width:3px}.mp :is(.lcard,.lstopcard) p{margin:10px 14px;font-size:15.5px;line-height:1.6}
+/* 人生すごろく: 席の札は 車・名前・所持金(相手)、自分だけ職業と持ち物も出す */
+.mp .pl.mp-pl.lf-pl>.mp-dot{display:none}.mp .pl.mp-pl.lf-pl{gap:6px;padding:0 8px;align-items:center}
+.mp-opps .pl.mp-pl.lf-pl{display:grid;grid-template-columns:38px minmax(0,1fr);align-content:center;gap:0 5px;height:46px;padding:0 6px 0 4px}.mp-opps .lf-pl .lf-av{width:38px;grid-row:1/3}.mp-opps .lf-pl .who{display:block;line-height:1.25;align-self:end}.mp-opps .lf-pl .nm{font-size:12.5px;gap:4px;white-space:nowrap;overflow:hidden}.mp-opps .lf-pl .lf-r{margin:0;justify-items:start;align-self:start}.mp-opps .lf-pl .lf-m{font-size:14px;letter-spacing:-.02em}.mp-v .mp-opps:is(.n3,.n4,.n5) .lf-m.long{font-size:11.5px;letter-spacing:-.05em}.mp-opps .lf-pl :is(.lf-job,.lf-ch){display:none}.mp-opps .lf-pl .lf-fin{font-size:10.5px;padding:0 4px}
+.mp-v .mp-opps:is(.n1,.n2) .pl.mp-pl.lf-pl{height:58px;grid-template-columns:44px minmax(0,1fr)}.mp-v .mp-opps:is(.n1,.n2) .lf-av{width:44px}.mp-opps:is(.n1,.n2) .lf-pl .lf-ch{display:flex;gap:5px;font-size:11px;height:16px}.mp-opps:is(.n1,.n2) .lf-ch .lfi{width:15px;height:15px}.mp-v .mp-opps.n1 .pl.mp-pl.lf-pl{height:50px;display:flex;padding:0 10px}.mp-v .mp-opps.n1 .lf-r{margin-left:auto;justify-items:end}.mp-v .mp-opps.n1 .lf-job{display:flex}
+.mp-h .mp-opps .pl.mp-pl.lf-pl{min-height:0;height:52px}.mp-h.mpg-life .mp-opps:is(.n4,.n5){gap:4px;padding-top:56px}.mp-h .mp-opps:is(.n1,.n2) .pl.mp-pl.lf-pl{height:66px}.mp-h.mpt-col .mp-opps:is(.n4,.n5) .pl.mp-pl.lf-pl{height:48px}
+.mp-h .mp-me .pl.mp-pl.lf-pl{display:grid;grid-template-columns:46px minmax(0,1fr);height:auto;gap:1px 6px;padding:6px 8px}.mp-h .mp-me .lf-av{width:46px}.mp-h .mp-me .lf-r{grid-column:1/-1;margin:0;justify-items:start}.mp-h .mp-me .lf-ch{gap:5px;font-size:11px}.mp-h .mp-me .lf-ch .lfi{width:15px;height:15px}.mp-h .mp-me .lf-job em{display:none}
 
 /* ================================================================
  * 札・駒の卓(js/boards/twelve.js の mobBoards)。戦争・たこやき・ぶたのしっぽ・ババ抜き・ジンラミー・ハゲタカ・ごいた・ラミィキューブ */
@@ -881,7 +871,7 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 .mp-v .unoc .ulabel{white-space:nowrap}
 @media (max-height:600px) and (orientation:portrait){.play-screen.mp-v .boardwrap.k-cards .unoc{gap:46px}}
 @media (max-width:700px) and (orientation:landscape){
-.mp-h.mpg-life{--sw:150px}.mp-h.mpg-life .mp-me .lpl .lch{gap:6px}
+.mp-h.mpg-life{--sw:150px}
 .mp-h.mpt-felt:has(.tw.pk) .mp-opps:is(.n4,.n5) .mp-pl:is(.l,.r){top:96px}.mp-h .tw.pk:has(.ms-tl) .tseat:is(.ms-l,.ms-r){top:142px!important}
 .mp-h.mpg-holdem .tw .pot small{display:none}
 .mp-h.mpt-col.mpg-chinchiro .mp-me .pl.mp-pl{padding:5px 6px;gap:1px 5px}.mp-h.mpt-col.mpg-chinchiro .mp-me .mp-av{width:20px;height:20px}.mp-h.mpt-col.mpg-chinchiro .mp-me .nt{white-space:nowrap;letter-spacing:-.04em}
@@ -889,7 +879,6 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 .mp-h .mp-takob.n4{--ow:26px}.mp-h .mp-takob{grid-template-columns:136px auto minmax(0,1fr);padding-inline:8px;--hw:min(46px,13cqh)}.mp-h .mp-takob>.mp-tako{justify-self:start}.mp-h .mp-takom{gap:10px;padding-right:0}
 .play-screen.mp-h.mpg-takoyaki .mp-dock #acts .btn{padding:0 8px;font-size:13.5px}
 }
-.mp-v .mp-opps.n3 .lpl .lj{margin-left:-27px;letter-spacing:-.06em}
 .mp .bjd small{font-size:13px}
 .mp-h.mpt-col.mpg-quarto{--sw:clamp(112px,15.6vw,146px)}
 @media (max-width:700px) and (orientation:landscape){.mp-h.mpt-col.mpg-geister .mp-pl .mp-av{display:none}.mp-h.mpt-col.mpg-geister{--sw:122px}}
