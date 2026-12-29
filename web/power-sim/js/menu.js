@@ -245,7 +245,7 @@
       cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ',
       cfgTrouble: 'トラブル', trbOff: 'なし', trbRand: 'ランダム', trbScen: 'シナリオ',
       cfgDiff: '難易度', diff1: '見習い', diff2: '運転員', diff3: '当直長', diff4: '審査',
-      cfgScen: 'シナリオ', scnCommon: '全号機共通', scnPlant: 'この号機のみ',
+      cfgScen: 'シナリオ', scnCommon: '全号機共通', scnPlant: 'この号機のみ', scnPick: 'シナリオを選択...',
       trbScenNote: '※ シナリオは定格運転の状態から始まる',
       trbScenNotePlant: '※ シナリオは定格運転の状態から始まる',
       
@@ -286,7 +286,7 @@
       cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER',
       cfgTrouble: 'TROUBLE', trbOff: 'OFF', trbRand: 'RANDOM', trbScen: 'SCENARIO',
       cfgDiff: 'LEVEL', diff1: 'TRAINEE', diff2: 'OPERATOR', diff3: 'CHIEF', diff4: 'EXAM',
-      cfgScen: 'SCENARIO', scnCommon: 'ALL UNITS', scnPlant: 'THIS UNIT ONLY',
+      cfgScen: 'SCENARIO', scnCommon: 'ALL UNITS', scnPlant: 'THIS UNIT ONLY', scnPick: 'Select scenario...',
       trbScenNote: 'Scenarios start from rated operation.',
       trbScenNotePlant: 'Scenarios start from rated operation.',
       
@@ -820,17 +820,21 @@
               '<button type="button" class="btn' + (trb === 'random' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'random' ? 'true' : 'false') + '" data-trouble="random" data-fkey="trouble:random"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbRand) + '</button>' +
               '<button type="button" class="btn' + (trb === 'scenario' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'scenario' ? 'true' : 'false') + '" data-trouble="scenario" data-fkey="trouble:scenario"' + (p.features.trouble && p.features.scenario !== false ? '' : ' disabled') + '>' + esc(t.trbScen) + '</button>' +
             '</div></div>' +
-            // シナリオの名前(全号機共通 / この号機のみ)。トラブルが「シナリオ」の時だけ選べる(行はいつもある)
+            // シナリオの名前(全号機共通 / この号機のみ)。トラブルが「なし」「ランダム」の時も選べ、決定するとトラブルが「シナリオ」に切り替わる
             '<div class="cfg-r"><label class="cfg-k" for="cfgScen">' + esc(t.cfgScen) + '</label><div class="cfg-g cfg-gs">' +
               (function () {
-                var list = scensFor(p), cur = trb === 'scenario' ? pickedScen(p) : null;
+                var list = scensFor(p), canScen = !!(p.features.trouble && p.features.scenario !== false && list.length);
+                var cur = trb === 'scenario' ? pickedScen(p) : null;
                 var grp = function (lab, arr) {
                   return arr.length ? '<optgroup label="' + esc(lab) + '">' + arr.map(function (d) {
                     return '<option value="' + esc(d.id) + '"' + (cur && cur.id === d.id ? ' selected' : '') + '>' + esc(scenTitle(d)) + '</option>';
                   }).join('') + '</optgroup>' : '';
                 };
-                return '<select class="cfg-sel" id="cfgScen" data-fkey="scen"' + (trb === 'scenario' && list.length ? '' : ' disabled') + '>' +
-                  (trb === 'scenario' ? grp(t.scnCommon, list.filter(isCommon)) + grp(t.scnPlant, list.filter(function (d) { return !isCommon(d); })) : '<option></option>') +
+                return '<select class="cfg-sel' + (trb !== 'scenario' && canScen ? ' cfg-sel-idle' : '') + '" id="cfgScen" data-fkey="scen"' + (canScen ? '' : ' disabled') + '>' +
+                  (canScen
+                    ? (trb !== 'scenario' ? '<option value="" selected>' + esc(t.scnPick) + '</option>' : '') +
+                      grp(t.scnCommon, list.filter(isCommon)) + grp(t.scnPlant, list.filter(function (d) { return !isCommon(d); }))
+                    : '<option></option>') +
                   '</select>';
               })() +
             '</div></div>' +
@@ -863,6 +867,8 @@
     });
     var scSel = $('#cfgScen');
     if (scSel) scSel.addEventListener('change', function () {
+      if (!scSel.value) return;
+      if (p.features.trouble && p.features.scenario !== false) state.rbmkTrouble = 'scenario';
       state.scen[p.id] = scSel.value; persistMenuSession(); render('scen'); schedulePreload();
     });
     st.querySelectorAll('tr[data-ic]').forEach(function (r) {

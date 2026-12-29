@@ -38,7 +38,7 @@ OUT += /\/(pwr|bwr|steam|gtcc|hydro|bn800|candu6|vver1200|gthtr300)\//.test(loca
     if (!b && !sel) return;
     var t = b || sel; hook();
     if (!t.closest("#simStage,#app,#panel,#board,#views") || t.closest(OUT) || (b && (b.disabled || b.classList.contains("nogo") || b.getAttribute("aria-disabled") === "true" || b.matches("[data-ic],.icbtn,.tab,.setbtn,.langbtn,.rec-data-btn")))) return;
-    if (b && (FREE.test(b.textContent.replace(/\s+/g, " ").trim()) || b.matches(".pg,.mtpick *,.lcd *,#trend9 *,.pensel *,#rewNext,#btnRewind,#saveOpenBtn,#almReset,[data-bact^=\"slot-save\"]"))) return;
+    if (b && (FREE.test(b.textContent.replace(/\s+/g, " ").trim()) || b.matches(".pg,.mtpick *,.lcd *,#trend9 *,.pensel *,#rewNext,#btnRewind,#saveOpenBtn,#almReset,[data-bact^=\"slot-save\"],.azguard .azwell>button,#sds2Btn,#upzBtn,#rssBtn"))) return;
     if (guest()) return;
     var root = document.querySelector("#views") || document.body, c = cur = { t: t, b: [], s: digest(sims()), l: look(root), at: performance.now() };
     c.end = function () {

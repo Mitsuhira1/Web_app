@@ -431,7 +431,7 @@ function render(){
   // button states
   // 押しても効かない時(インターロック): 見た目は変えない(実物のボタンは薄くならない)。押せば沈んで音もするが、何も起きない
   $$('.azResetBtn,#azResetBtnC').forEach(function(b){setNogo(b,!(s.azActive&&s.powerFrac<0.02&&!s.damaged))});
-  $$('.azBtnB,.azBtnE,#azBtnC').forEach(function(b){setNogo(b,s.azActive||s.damaged)});
+  // AZ-5(緊急停止)はスクラム作動中でも重ねて押せる(nogo にしない)
   $$('.tgResetBtn,#tgResetBtn').forEach(function(b){setNogo(b,!s.turbineTripped)});
   // MCP ポンプ: 運転中ポンプへの起動・停止中ポンプへの停止は nogo(押せば音と注意ビープ、操作はしない)
   $$('[data-pump]').forEach(function(b){setNogo(b,pumps[+b.dataset.pump]===(b.dataset.pumact==='on'?1:0))});

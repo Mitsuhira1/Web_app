@@ -88,11 +88,12 @@ function draw(t){
   }else{var n=ld||4,mi=px/n/5>=3.2?5:(px/n/2>=3.2?2:1);
     var nl=ns&&ld?[].map.call(ns.children,function(e){return e.textContent}):null,cw=nl?Math.max.apply(null,nl.map(function(s){return s.length})):0,sk=nl&&px/n<cw*4.9+3?2:1;   // 2・3号機: 数字は帯の中に(狭い時は 1 つおき)
     for(var i=0;i<=n;i++){maj.push(i/n*100);if(nl)lab.push(i%sk?null:nl[i]);if(i<n)for(var k=1;k<mi;k++)minr.push([(i+k/mi)/n*100,mi%2===0&&k===mi/2])}}
-  if(led){   // LED の素子の区切り: 目盛の刻みを等分した所に置き、棒と目盛の線をそろえる(2026-12-28)
+  if(led){   // LED の素子の区切り: 目盛の刻みを等分した所に置き、棒と目盛の線をそろえる(2026-12-28)。右端に切れ端が出ないよう整数個で割る
     var X=maj.concat(minr.map(function(a){return a[0]})).sort(function(a,b){return a-b}),gp=100;
     for(var z=1;z<X.length;z++)if(X[z]-X[z-1]>.01)gp=Math.min(gp,X[z]-X[z-1]);
-    var sgp=gp/Math.max(1,Math.round(gp/100*px/3.1)); t._seg=sgp/100*px;
-    for(var g0=0;g0<=100+1e-6;g0+=sgp)svg.appendChild(el('line',{'class':'sg',x1:g0+'%',x2:g0+'%',y1:11.6,y2:17.2,'stroke-width':'1'}));
+    var sgp=gp/Math.max(1,Math.round(gp/100*px/3.1));
+    var nSeg=Math.max(1,Math.round(100/sgp)); sgp=100/nSeg; t._sgp=sgp; t._seg=sgp/100*px;
+    for(var gi=0;gi<=nSeg;gi++){var g0=(gi*100/nSeg)+'%';svg.appendChild(el('line',{'class':'sg',x1:g0,x2:g0,y1:11.6,y2:17.2,'stroke-width':'1'}));}
   }
   svg.appendChild(el('line',{x1:'0%',x2:'100%',y1:B,y2:B,'stroke-width':'.7'}));
   maj.forEach(function(x,i){
@@ -102,6 +103,7 @@ function draw(t){
       svg.appendChild(tx)}
   });
   minr.forEach(function(a){svg.appendChild(el('line',{x1:a[0]+'%',x2:a[0]+'%',y1:B-(led?(a[1]?1.9:1.3):(a[1]?2.8:1.8)),y2:B,'stroke-width':'.55'}))});
+  if(led&&window.PPNeedle&&PPNeedle.snap)PPNeedle.snap(t);
 }
 var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){draw(e.target)})}):null;
 function scan(root){

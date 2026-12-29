@@ -36,11 +36,14 @@ function read(el,vis,w){
   if(live.indexOf(el)<0)live.push(el);
   if(!raf)raf=requestAnimationFrame(tick);
 }
+function pxOff(s){var m=/calc\([^)]*%\s*([+-])\s*([\d.]+)px\)/.exec(s||"");return m?(m[1]==="-"?-1:1)*parseFloat(m[2]):0}
+function isLed(el){return !!(window.PPMCR&&el.parentElement&&el.parentElement.classList.contains("em"))}
 function show(el,w){
   var st=el._pn; if(w==null)w=widthOf(el.parentElement);
-  if(st.led==null)st.led=!!el.closest(".mcr .em");
-  var px=st.x/100*w; if(st.led&&w>0){var sg=el.parentElement._seg||3;px=Math.min(w,Math.round(px/sg)*sg)}   // 2〜10号機の LED の棒: 素子(3px)1 個ずつ点く
-  var off=Math.round((px-st.t/100*w)*10)/10, s=off?off+"px 0":"";
+  var led=st.led=isLed(el), x=st.x;
+  if(led&&w>0){var sgp=el.parentElement._sgp||(300/w);x=Math.min(100,Math.max(0,Math.round(x/sgp)*sgp))}   // 2〜10号機の LED の棒: 素子 1 個ずつ点く
+  var adj=led?pxOff(el.style.left):0;
+  var off=Math.round(((x-st.t)/100*w-adj)*100)/100, s=off?off+"px 0":"";
   if(el.style.translate!==s)el.style.translate=s;
 }
 function tick(t){
