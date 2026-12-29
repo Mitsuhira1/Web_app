@@ -172,7 +172,9 @@
       if (cmd !== m.cmd) { m.cmd = cmd; say(d, cmd, own); }
       if (d.kind === 's') continue;
       var s = speed(own, d, m), eff = s >= THR;
-      frac(r[0], r[1], cmd ? (s < 0.996 ? s : 1) : (s > 0.004 ? s : 0));
+      // 低圧の小さい電動機の油圧・流量は、立ち上がりと定格への落ち着きをなだらかにする(前は一定の速さで上がり、定格で急に止まっていた。2026-12-30)
+      var y = d.kind === 'm' && !mot(own, d.mb || d.k) ? s * s * (3 - 2 * s) : s;
+      frac(r[0], r[1], cmd ? (s < 0.996 ? y : 1) : (s > 0.004 ? y : 0));
       if (eff !== cmd) (T = T || []).push(mask(r, eff, raw, d));
     }
     return T;

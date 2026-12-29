@@ -9,7 +9,7 @@ for (const u of ["pwr", "bwr", "steam", "gtcc", "hydro", "bn800", "candu6", "vve
   for (let i = 0; i < 20; i++) s.step(0.5, 1); s.step(0, 1); s.step(0.5, 0); for (let i = 0; i < 200; i++) s.step(0.5, 1);
   const b = bad(s); ok(!b.length, u + " 0 秒の計算の後も NaN なし " + b.slice(0, 6).join(" "));
 }
-{ const s = require("../js/plants/engine-gthtr300.js").createSimulator("rated"); for (let i = 0; i < 20; i++) s.step(0.05, 1);
+{ const s = require("../js/plants/engine-gthtr300.js").createSimulator("rated"); s.syncOn = true; for (let i = 0; i < 20; i++) s.step(0.05, 1);
   for (let k = 0; k < 20; k++) { s.breaker(k % 2 === 1); s.step(0, 1); if (k % 3 === 0) s.step(0.017, 1); } for (let i = 0; i < 2400; i++) s.step(0.5, 1);
   const b = bad(s); ok(!b.length && s.brk && !s.scram, "gthtr300 遮断器 10 往復の後 NaN なし、並列のまま " + (s.n * 100).toFixed(0) + " % " + s.elec.toFixed(0) + " MW " + b.slice(0, 4)); }
 console.log(ng ? ng + " 件 NG" : "全部 ok"); process.exit(ng ? 1 : 0);

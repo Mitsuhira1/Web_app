@@ -580,9 +580,9 @@
         <div class="pttl"><span class="mp">復水器・蒸気エゼクタ SJAE</span><span class="tagplate">55-01</span></div>
         <div class="strip"><span class="nm"><span class="tno">55-02</span>復水器真空</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:65%"></div><div class="mk" data-bm="vac"></div></div><span class="dig val"><span data-bv="vac">96.2</span><span class="unit">kPa</span></span></div>
         <div class="pps-cells winb">
-          <div><span class="lab">循環水 1</span><button data-bact="cw-start-1" data-lens="gn" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-lens="rd" data-bo="cw1Off">停止</button><span class="dig"><span data-bv="cw1f">56</span><span class="unit">km³/h</span></span></div>
-          <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">56</span><span class="unit">km³/h</span></span></div>
-          <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0</span><span class="unit">km³/h</span></span></div>
+          <div><span class="lab">循環水 1</span><button data-bact="cw-start-1" data-lens="gn" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-lens="rd" data-bo="cw1Off">停止</button><span class="dig"><span data-bv="cw1f">15.6</span><span class="unit">m³/s</span></span></div>
+          <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">15.6</span><span class="unit">m³/s</span></span></div>
+          <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0.0</span><span class="unit">m³/s</span></span></div>
           <div><span class="lab">SJAE-A</span><button data-bact="sjae-start-1" data-lens="gn" data-bo="sj1On">起動</button><button data-bact="sjae-stop-1" data-lens="rd" data-bo="sj1Off">停止</button></div>
           <div><span class="lab">SJAE-B</span><button data-bact="sjae-start-2" data-lens="gn" data-bo="sj2On">起動</button><button data-bact="sjae-stop-2" data-lens="rd" data-bo="sj2Off">停止</button></div>
           <div><span class="lab">真空破壊</span><button data-bact="vb-open" data-lens="am" data-bo="vbO">開</button><button data-bact="vb-close" data-bo="vbC">閉</button></div>
@@ -651,6 +651,7 @@
             <div><span class="lab">EDG-A (I)</span><button data-bact="edg-start-1" data-lens="gn" data-bo="edg1On">起動</button><button data-bact="edg-stop-1" data-lens="rd" data-bo="edg1Off">停止</button><span class="dig"><span data-bv="edg1rpm">0</span><span class="unit">rpm</span></span></div>
             <div><span class="lab">EDG-B (II)</span><button data-bact="edg-start-2" data-lens="gn" data-bo="edg2On">起動</button><button data-bact="edg-stop-2" data-lens="rd" data-bo="edg2Off">停止</button><span class="dig"><span data-bv="edg2rpm">0</span><span class="unit">rpm</span></span></div>
             <div><span class="lab">EDG-H (III)</span><button data-bact="edg-start-3" data-lens="gn" data-bo="edg3On">起動</button><button data-bact="edg-stop-3" data-lens="rd" data-bo="edg3Off">停止</button><span class="dig"><span data-bv="edg3rpm">0</span><span class="unit">rpm</span></span></div>
+            <div><span class="lab">EDG-A 速度</span><span class="brow b2"><button data-bact="edg-sp-dn-1">下げ</button><button data-bact="edg-sp-up-1">上げ</button></span></div><div><span class="lab">EDG-B 速度</span><span class="brow b2"><button data-bact="edg-sp-dn-2">下げ</button><button data-bact="edg-sp-up-2">上げ</button></span></div><div><span class="lab">EDG-H 速度</span><span class="brow b2"><button data-bact="edg-sp-dn-3">下げ</button><button data-bact="edg-sp-up-3">上げ</button></span></div>
           </div>
           <div class="pps-cells" style="justify-content:space-evenly">
             <div data-train="loop"><span class="lab">外部電源</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="loopOk">受電</span><span class="ind sq" data-lens="rd" data-bo="loopLost">停電</span></span></div>
@@ -771,7 +772,7 @@
 <script src="../js/difficulty.js"></script><script src="../js/train-ctl.js"></script>
 <script src="../js/azcover.js"></script>
 <script src="../js/nuke-inst.js"></script>
-<script src="../js/bop-common.js"></script>
+<script src="../js/bop-common.js"></script><script src="../js/savewin.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-bwr.js"></script>
@@ -896,6 +897,7 @@ function initSim(icId) {
 
 function refresh() {
   if (!sim || !bop) return;
+  { const d = sim.rodTarget - sim.rodX; $("rodInBtn").classList.toggle("on", d > 1e-6); $("rodOutBtn").classList.toggle("on", d < -1e-6); }   // 「挿入」「引抜」の灯: 棒がその向きに動いている間だけ点く(2026-12-30)
   const bs = bop.getState(), st = bs.core, wAvg = 1 - st.rodInsertion;
   const per = (bs.kin && isFinite(bs.kin.periodS) && Math.abs(bs.kin.periodS) < 1000) ? bs.kin.periodS : Infinity;
   setText("simClock", fmtClock(st.t));

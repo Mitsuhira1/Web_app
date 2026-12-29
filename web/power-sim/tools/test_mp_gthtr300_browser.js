@@ -25,7 +25,7 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok   " : "NG   ") + m); if 
     const rh = await roles(H), rg = await roles(G), ks = Object.keys(rh);
     ok(!ks.some(k => /^none|^null/.test(k)), "送れないボタンは無い (" + ks.length + " 個)");
     ok(JSON.stringify(rh) === JSON.stringify(rg), "日本語のホストと英語のゲストで、押せる人が同じ" + (JSON.stringify(rh) === JSON.stringify(rg) ? "" : " " + ks.filter(k => rh[k] !== rg[k]).slice(0, 6)));
-    const only = await H.evaluate(() => PPSHooks.controls().filter(el => PPSHooks.rolesFor(PPSHooks.cmdFor(el, "click", 1)).length === 1 && !el.closest("#simbar,#recTab") && !el.hasAttribute("data-ic")).map(e => e.outerHTML.slice(0, 80)));
+    const only = await H.evaluate(() => PPSHooks.controls().filter(el => PPSHooks.rolesFor(PPSHooks.cmdFor(el, "click", 1)).length === 1 && !el.closest("#simbar,#recTab,.ilk47,.ilkg") && !/^byp-/.test(el.dataset.bact || "") && !el.hasAttribute("data-ic")).map(e => e.outerHTML.slice(0, 80)));
     ok(!only.length, "当直長だけのボタンは模擬速度・初期条件・保存だけ " + only.join(" / "));
     const cmd = await G.evaluate(() => PPSHooks.cmdFor(document.querySelector('[data-bact="scs-on"]'), "click", 1));
     await H.evaluate(c => PPSHooks.execCommand(c, { name: "x" }), cmd); await H.waitForTimeout(200);

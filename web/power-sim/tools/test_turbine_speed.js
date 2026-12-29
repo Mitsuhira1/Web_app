@@ -13,7 +13,7 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok " : "NG ") + m); if (!c)
   const E = require("../js/plants/engine-bn800.js"), low = () => { const s = E.createSimulator("rated"); s.tgTrip("x"); for (let i = 0; i < 400; i++) s.step(5, 1); s.tgReset(); s.setTV(0); return s; };
   let s = low(), mx = 0; s.setSpeedTarget(1000); for (let i = 0; i < 200; i++) s.step(1, 1); ok(Math.abs(s.rpm - 1000) < 5, "4号機 保持回転数 1000 で保つ");
   s.setSpeedTarget(3000); for (let i = 0; i < 300; i++) { s.step(1, 1); mx = Math.max(mx, s.rpm); } ok(Math.abs(s.rpm - 3000) < 5 && mx < 3015, "4号機 3000 rpm で保つ (最高 " + mx.toFixed(0) + ")");
-  s.breaker(true); ok(s.brk, "4号機 並列できる"); ok(s.setSpeedTarget(1000) === false, "4号機 並列中は保持回転数を受け付けない");
+  s.syncOn = true; s.breaker(true); ok(s.brk, "4号機 並列できる"); ok(s.setSpeedTarget(1000) === false, "4号機 並列中は保持回転数を受け付けない");
   s = low(); s.setTV(0.05); mx = 0; for (let i = 0; i < 3000 && !s.tgTripped; i++) { s.step(0.2, 1); mx = Math.max(mx, s.rpm); } ok(s.tgTripped && mx >= 3300 && mx < 3400, "4号機 弁を手動で 5 % 開けたままだと 3,300 rpm で過速度トリップ");
   s = E.createSimulator("rated"); s.step(10, 1); s.breaker(false); mx = 0; for (let i = 0; i < 600; i++) { s.step(0.5, 1); mx = Math.max(mx, s.rpm); } ok(!s.tgTripped && mx > 3030 && mx < 3300 && Math.abs(s.rpm - 3000) < 5, "4号機 定格から遮断器を開いても 3000 rpm へ戻る (最高 " + mx.toFixed(0) + ")");
 }

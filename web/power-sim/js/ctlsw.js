@@ -80,8 +80,8 @@
     opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
     var n = btns.length, span = opt.span || (n === 2 ? 90 : n === 3 ? 110 : n === 4 ? 150 : 180);
     var ang = function (i) { return -span / 2 + span * i / (n - 1); };
-    var labels = opt.labels || btns.map(src);
-    var host = el("div", "pps-sel n" + n + (opt.grip ? " grip" : "") + (opt.cls ? " " + opt.cls : ""));
+    var labels = opt.labels || btns.map(src), spr = opt.spring || null;   // spring: 制御棒の挿入・保持・引抜(手を離すとばねで真ん中の保持へ戻る。下の「ばねで戻る」)
+    var host = el("div", "pps-sel n" + n + (opt.grip ? " grip" : "") + (spr ? " spring" : "") + (opt.cls ? " " + opt.cls : ""));
     if (opt.w) host.style.width = opt.w + "px";
     host.__names = labels;
     var id = "sk" + (uid++);
@@ -98,7 +98,7 @@
     var hits = labels.map(function (t, i) {
       var hb = el("button", "pps-hit pl"); hb.type = "button";
       hb.appendChild(el("span", "", t));
-      hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
+      if (!spr) hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
       host.appendChild(hb); return hb;
     });
     var CY = opt.grip ? 47 : 42, RING = opt.grip ? 26 : 24;   // 取っ手は、上の名前が銘板に付かないように 5px 下げる(2026-12-29)
@@ -171,6 +171,7 @@
     var swTitle = opt.label || (btns[0] && btns[0].parentElement && btns[0].parentElement.previousElementSibling && btns[0].parentElement.previousElementSibling.textContent ? btns[0].parentElement.previousElementSibling.textContent.trim() : labels.join("/"));
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
     kl.setAttribute("aria-label", swTitle + " 左へ"); kr.setAttribute("aria-label", swTitle + " 右へ");
+    if (!spr) {
     kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } turn(-1); });
     kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } turn(1); });
     // つまみをつかんで左右にドラッグしても回る(1 目 = 44px)。実物の切替スイッチと同じく、ドラッグ中も
@@ -204,6 +205,7 @@
         if (wasMoved) { k.__skip = true; if (ni !== pos && !shut(btns[ni])) press(ni, true); else { animTo(ang(pos), false); if (bad) deny(); } }   // 目盛へはドラッグ中に入って鳴っている
       }); });
     });
+    }
     host.appendChild(kl); host.appendChild(kr);
     var pos = -1;
     // つまみの動き(2026-12-12 ユーザーの指示): 手で回している間はふつうの速さ、止まる目盛に近づくと目盛の力で勝手に加速して入り、
@@ -253,9 +255,55 @@
       }, WAIT);
     }
     function litAt() { for (var i = 0; i < n; i++) if (lit(btns[i])) return i; return -1; }
-    function sync() { if (pend) { if (litAt() !== pend.i) return; var pi = pend.i; pend = null; show(pi, true); return; } for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
+    function sync() { if (spr) { if (pos < 0) show(1); return; } if (pend) { if (litAt() !== pend.i) return; var pi = pend.i; pend = null; show(pi, true); return; } for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
     function go(i) { if (i === pos) return; if (shut(btns[i])) { deny(); return; } press(i, false); }   // 使えない位置(鎖錠)へは回らない
     function turn(d) { for (var i = pos + d; i >= 0 && i < n; i += d) if (!shut(btns[i])) { go(i); return; } if (pos + d >= 0 && pos + d < n) deny(); }   // 使えない位置は飛ばす。端では動かない。回せる位置が無ければ注意音
+
+    // ---------- ばねで戻る(制御棒の挿入・保持・引抜。2026-12-30 ユーザーの指示「制御棒をひねりスイッチに」) ----------
+    // 左右を押す(名前を押す・キーを押す)と、その側へ回って接点が入り、押している間はそこに留まる。手を離すとばねで真ん中の「保持」へ戻り、棒は止まる。
+    // 元のボタン(隠してある)には、押した・離したを、ボタンを押し続けた時と同じ形で伝える(spr.mode "ptr")。3号機 BWR は 1 回 = 1 ノッチなので、回した時に 1 回押す("click")。
+    // 押せない時(スクラム中・引抜阻止など)は回らず、注意音。マルチの参加者の操作は、ホストの盤でこの部品を押した形で届く(js/mp-plant.js)
+    if (spr) (function () {
+      var sp = null, keyAt = -1e9, MIN = 320;
+      function tgt(s) { return (spr.fwd && spr.fwd[s < 0 ? 0 : 1]) || btns[s < 0 ? 0 : n - 1]; }
+      function pev(t, type) { t.dispatchEvent(new PointerEvent(type, { bubbles: type !== "pointerleave", cancelable: true, composed: true, view: window, pointerId: 9, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerdown" ? 1 : 0 })); }
+      function back() { pos = 1; animTo(ang(1), true); }
+      function start(s) {
+        if (sp) return;
+        var i = s < 0 ? 0 : n - 1, t = tgt(s);
+        if (shut(btns[i]) || shut(t)) { deny(); return; }
+        var t0 = performance.now(), me = sp = { t: t, t0: t0 };
+        pos = i; animTo(ang(i), true);
+        if (spr.mode === "click") t.click(); else pev(t, "pointerdown");
+        setTimeout(function () { if (sp === me && denyAt >= t0) { sp = null; if (spr.mode !== "click") pev(t, "pointercancel"); back(); } }, WAIT);
+      }
+      function stop() {
+        var me = sp; if (!me || me.rel) return; me.rel = true;
+        setTimeout(function () { if (sp !== me) return; sp = null; if (spr.mode !== "click") pev(me.t, "pointerup"); back(); }, Math.max(0, me.t0 + MIN - performance.now()));   // ちょんと押しても、接点が入って戻るまでは回っている
+      }
+      var side = function (e) { var h = e.target.closest && e.target.closest(".pps-hit"); if (!h || h.parentNode !== host) return 0; if (h === kl) return -1; if (h === kr) return 1; var k = hits.indexOf(h); return k === 0 ? -1 : k === n - 1 ? 1 : 0; };
+      host.addEventListener("pointerdown", function (e) { if (e.button > 0) return; var s = side(e); if (!s) return; e.preventDefault(); if (e.isTrusted) try { e.target.closest(".pps-hit").setPointerCapture(e.pointerId); } catch (x) {} start(s); });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { host.addEventListener(ev, function () { stop(); }); });
+      host.addEventListener("pointerleave", function (e) { if (!e.isTrusted) stop(); }, true);   // 参加者が押したまま外へ出た時(ホストの盤で起こした物)
+      window.addEventListener("blur", function () { stop(); });
+      function guestHere() { return !!(window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()); }
+      // キーボード: 左右の所で Enter・Space(押している間)、どこでも ← →
+      host.addEventListener("keydown", function (e) {
+        if (e.repeat || guestHere()) return;
+        var s = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : (e.key === "Enter" || e.key === " ") ? side(e) : 0;
+        if (!s) return; e.preventDefault(); keyAt = performance.now(); start(s);
+      });
+      host.addEventListener("keyup", function (e) { if (/^(ArrowLeft|ArrowRight|Enter| )$/.test(e.key)) { keyAt = performance.now(); stop(); } });
+      // キーで押した時の click(detail 0)。参加者の画面のキー操作は、この click だけがホストへ届くので、ちょんと回して戻す
+      host.addEventListener("click", function (e) { if (e.detail || performance.now() - keyAt < 1000) return; var s = side(e); if (s) { start(s); stop(); } });
+      // 「挿入」「引抜」の灯(前は押ボタンが点いていた。棒がその向きに動いている間だけ点く)。板の下の左右の隅、その位置の名前の側に置く
+      if (spr.lamps !== false) {
+        var lp = ["rin", "rout"].map(function (c) { var l = el("i", "lp " + c); host.appendChild(l); return l; });
+        var lsync = function () { [btns[0], btns[n - 1]].forEach(function (b, k) { var on = lit(b) || !!b.querySelector(".lamp.on,.lamp.r,.lamp.lit"); if (lp[k].classList.contains("on") !== on) lp[k].classList.toggle("on", on); }); };
+        watch([btns[0], btns[n - 1]], lsync); [btns[0], btns[n - 1]].forEach(function (b) { var l = b.querySelector(".lamp"); if (l) watch([l], lsync); });
+        lsync();
+      }
+    })();
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
     sync(); watch(btns, sync); relayout();

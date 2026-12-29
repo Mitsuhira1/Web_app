@@ -79,7 +79,29 @@
   function lampOn(s) { var e = document.querySelector(s); return !!e && e.className.split(/\s+/).some(function (c) { return c && c !== "lamp"; }); }
   // 正方形の押ボタンの字: 元の日本語に空白がある名前(「パージ 開始」など)は、空白の所でだけ折り返す(単語の途中で折れない)。空白の無い名前は今までどおり
   [].forEach.call(document.querySelectorAll("button"), function (b) { if (/\S \S/.test(PPCtl.src(b))) b.setAttribute("data-kw", ""); });
+  // 制御棒の挿入・保持・引抜: 取っ手つきの切替スイッチ。手を離すとばねで真ん中の「保持」へ戻り、棒は止まる(2026-12-30 ユーザーの指示「すべての号機で制御棒をひねりスイッチに」)。
+  // [挿入, 保持(無い号機は null), 引抜, 部品の決まり]。元のボタンは隠して残す(マルチ・試験・手順から今までどおり押せる)
+  var ROD = {
+    rbmk: [[A("rod-in"), A("rod-hold"), A("rod-out")]],
+    pwr: [["#rodIn", null, "#rodOut"], ['[data-bact="rod-step-in"]', null, '[data-bact="rod-step-out"]', { fwd: ["#rodIn", "#rodOut"], lamps: false }]],   // 炉心のタブの手動操作も、主操作盤と同じ棒を動かす
+    bwr: [["#rodInBtn", "#rodHoldBtn", "#rodOutBtn", { mode: "click" }]],   // 1 回回す = 1 ノッチ(2026-12-08 の決まり)
+    bn800: [["#ksIn", null, "#ksOut"], ["#rsIn", null, "#rsOut"]],
+    candu6: [['[data-a="mcaIn"]', null, '[data-a="mcaOut"]'], ['[data-bact="mca-in"]', null, '[data-bact="mca-out"]'], ['[data-bact="adj-in"]', null, '[data-bact="adj-out"]']],
+    vver1200: [['[data-a="g10In"]', null, '[data-a="g10Out"]'], ['[data-bact="g10-in"]', null, '[data-bact="g10-out"]'], ['[data-bact="seq-in"]', null, '[data-bact="seq-out"]']],
+    gthtr300: [['[data-a="riIn"]', null, '[data-a="riOut"]'], ['[data-a="roIn"]', null, '[data-a="roOut"]']]
+  };
+  (ROD[PLANT] || []).forEach(function (g) {
+    var a = q(g[0]), z = q(g[2]), hd = g[1] ? q(g[1]) : [], o = g[3] || {};
+    for (var i = 0; i < Math.min(a.length, z.length); i++) {
+      var h = hd[i];
+      if (!h) { h = document.createElement("button"); h.type = "button"; h.textContent = "保持"; h.setAttribute("data-rod-hold", ""); a[i].parentNode.insertBefore(h, a[i]); }   // 真ん中の位置(押しても何もしない)
+      PPCtl.sel([a[i], h, z[i]], { grip: true, spring: { mode: o.mode || "ptr", fwd: o.fwd && o.fwd.map(function (s) { return document.querySelector(s); }), lamps: o.lamps } });
+    }
+  });
   var C = CFG[PLANT]; if (!C) return;
+  // 4〜7号機: 65-01 の使用/除外・計数時間・同期検定(js/ops47.js)は、1号機と同じ切替スイッチ
+  if (window.PPOps47) { var B = function (k) { return '[data-bact="' + k + '"]'; };
+    C.sel = (C.sel || []).concat(PPOps47.keys().map(function (k) { return [B("byp-" + k + "-off"), B("byp-" + k + "-on")]; }), [[B("ctime-1"), B("ctime-10"), B("ctime-100")], [B("sync-off"), B("sync-on")]]); }
   // 計数音(js/instr-sound.js。原子力の号機だけ): 聞くチャンネルと分周
   if (document.querySelector("[data-cntch]")) C.sel = (C.sel || []).concat([
     { b: [].map.call(document.querySelectorAll("[data-cntch]"), function (e) { return '[data-cntch="' + e.dataset.cntch + '"]'; }), step: true },

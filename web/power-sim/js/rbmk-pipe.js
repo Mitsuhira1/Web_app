@@ -585,7 +585,7 @@
     var e = bs.eccs, eg = e.vMode === "open" ? (e.vPos < 1 ? 1 : null) : e.vMode === "close" ? (e.vPos > 0 ? 0 : null) : null;
     V.einj = { pos: e.vPos, go: eg };
 
-    var gen = Math.max(0, s.thermalFrac * F), dump = Math.max(0, (bs.dumpFrac || 0) * F);
+    var gen = s.drumPressureMPa <= 0.102 && s.coolantTempC < 99 ? 0 : Math.max(0, s.thermalFrac * F), dump = Math.max(0, (bs.dumpFrac || 0) * F);
     var toTurb = ((bs.msivP == null ? ui.msivOpen : bs.msivP > 0.02) && !s.turbineTripped) ? Math.max(0, gen - dump) * cl((s.turbineValve || 0) * 1.6, 0, 1) : 0;
     dialVal.stm = fl(gen, 0.004, "stm"); dialVal.tf = fl(toTurb, 0.005, "tf"); dialVal.dumpf = fl(dump, 0.01, "dmp");
     D.stm = f0(cl(dialVal.stm, 0, 9999)); D.tf = f0(cl(dialVal.tf, 0, 9999)); D.dumpf = f0(cl(dialVal.dumpf, 0, 9999)); Mm.dumpf = cl(dialVal.dumpf / 4000, 0, 1);

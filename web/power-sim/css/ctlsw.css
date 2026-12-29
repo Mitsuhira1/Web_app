@@ -133,3 +133,8 @@ button.pps-hit.gb2.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 .prl4:is(#_,*){max-width:300px}
 .ind.sq.ds:is(#_,*){letter-spacing:-.9px;padding:0 1.9px 0 1px !important}/* 詰めた字間は最後の字の後ろにも付くので、その分だけ右を空けて真ん中にする */
 .pps-cells:is(#_,*):is(#_,*)>.g6>.grow:is(#_,*){display:grid !important;grid-template-columns:repeat(3,max-content)}
+
+/* 制御棒の切替スイッチ(ばねで保持へ戻る。js/ctlsw.js の spring)の「挿入」「引抜」の灯: 板の下の左右の隅。棒がその向きに動いている間だけ点く(2026-12-30) */
+.pps-sel.spring .lp{position:absolute;bottom:5px;width:11px;height:11px;border-radius:50%;background:#3b3728;box-shadow:0 0 0 1.5px #111,0 0 0 2.5px #8d8f8a;pointer-events:none}
+.pps-sel.spring .lp.rin{left:7px}.pps-sel.spring .lp.rout{right:7px}
+.pps-sel.spring .lp.on{background:#fff0bf}

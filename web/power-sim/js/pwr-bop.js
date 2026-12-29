@@ -59,6 +59,20 @@
     cp: 1800, ccw: 1800, edg: 3000, demin: 1800, sgbd: 1800, gen: 6000
   };
 
+  // 非常用ディーゼルの回転と速度設定(js/bop-common.js の edgStep と同じ式。このファイルは単独でも動かすので写しを持つ)
+  function edgStep(g, dt, rated, up, down, isl, loadIsl, loadPar) {
+    if (g.run) {
+      var sp = g.sp || 0, tgt = rated * (1 + (g.brk && !isl ? 0 : sp)), d = tgt - g.rpm;
+      g.rpm = Math.max(0, g.rpm + Math.max(-down * dt, Math.min(up * dt, d * (1 - Math.exp(-dt / 0.8)))));
+      g.brk = g.brk ? g.rpm > rated * 0.9 : g.rpm >= rated * 0.978;
+      g.loadPct = g.brk ? relax(g.loadPct, isl ? loadIsl : clamp(loadPar + sp / 0.04 * 100, 0, 110), dt, 1.5) : 0;
+    } else { g.rpm = Math.max(0, g.rpm - down * dt); g.brk = false; g.loadPct = Math.max(0, g.loadPct - 20 * dt); }
+  }
+  function edgAct(name, list) {
+    var m = /^edg-sp-(up|dn)(?:-(\d))?$/.exec(name), g = m && list[m[2] ? +m[2] - 1 : 0]; if (!g) return null;
+    g.sp = Math.round(clamp((g.sp || 0) + (m[1] === 'up' ? 0.005 : -0.005), -0.05, 0.05) * 1000) / 1000; return true;
+  }
+
   // インターロック集約・除外盤 (65-01, 12項目: true = 除外, false = 使用)
   var BYP_DEF = [
     { k: 'atrip',   ja: '自動 原子炉トリップ', sub: '圧力・出力・SG 異常',  en: 'AUTO RX TRIP',     subEn: 'P·N·SG ABNORMAL' },
@@ -646,14 +660,8 @@
     this.safe.ccwTempC = clamp(relax(this.safe.ccwTempC, ccwTgt, h, swRun > 0 ? 40 : 120), 18, 90);
     // EDG 昇速 (起動後 10 秒で定格 900 rpm・遮断器投入)
     this.safe.edg.forEach(function (g, idx) {
-      if (g.run && !(idx === 0 && this.broken.edg)) {
-        g.rpm = Math.min(900, g.rpm + 90 * h);
-        g.brk = g.rpm >= 880;
-        g.loadPct = g.brk ? relax(g.loadPct, this.safe.loopLost ? 62 : 12, h, 1.5) : 0;   // 補機が順に入って負荷が増える
-      } else {
-        g.rpm = Math.max(0, g.rpm - 60 * h);
-        g.brk = false; g.loadPct = Math.max(0, g.loadPct - 20 * h);
-      }
+      if (idx === 0 && this.broken.edg) { var k0 = g.run; g.run = false; edgStep(g, h, 900, 90, 60, false, 0, 0); g.run = k0; }
+      else edgStep(g, h, 900, 90, 60, this.safe.loopLost, 62, 12);   // 補機が順に入って負荷が増える
     }, this);
 
     // ---- 9) CVCS 詳細・RCP シール注入水・シール破損物理 ----
@@ -1367,6 +1375,7 @@
     if (name === 'acc-close') { sf.accIsoOpen = false; this._xvGo('accV', 0); return true; }
     if ((m = /^ccw-(start|stop)-(1|2)$/.exec(name))) { sf.ccw[+m[2] - 1].run = m[1] === 'start'; return true; }
     if ((m = /^sw-(start|stop)-(1|2)$/.exec(name))) { sf.sw[+m[2] - 1].run = m[1] === 'start'; return true; }
+    if (/^edg-sp-/.test(name)) return edgAct(name, sf.edg);
     if ((m = /^edg-(start|stop)-(1|2)$/.exec(name))) { sf.edg[+m[2] - 1].run = m[1] === 'start'; return true; }
     if ((m = /^(si|rhr|cvs)-(start|stop)$/.exec(name))) {
       var ok = m[2] === 'start' ? sim.startSafety(m[1]) : sim.stopSafety(m[1]);

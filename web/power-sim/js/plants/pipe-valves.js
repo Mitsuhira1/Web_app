@@ -197,6 +197,7 @@
       for (id in g) if (g[id].broken || g[id].cavWarn || g[id].deadWarn || g[id].rev) w = true;
       if (this._fill && this._fill.bind) w = true;
       a.PUMP_GUARD = w;
+      var b = this.bopA; if (b) { a.CP_STOP = b.cp; a.HW_LO = b.hw; a.DA_LO = b.da; }   // 復水系(号機の *-tabs.js が毎回入れる)
     };
 
     function lab(id) { return (spec[id] && spec[id].label) || id; }

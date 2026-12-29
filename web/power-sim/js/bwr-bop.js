@@ -392,9 +392,11 @@
       }
     }
     var irmFs = IRM_FULL_PCT[clamp(nis.irmRange - 1, 0, 9)];
+    // 運転モード「運転」では、IRM の検出器も炉心の下まで引き抜いてある(出力は APRM で見る)
+    nis.irmPos = go(nis.irmPos, nis.mode === 'run' ? 0 : 1, 60, 60, dt);
     var irmHi = false, irmHiHi = false;
     nis.irm.forEach(function (c) {
-      c.pctScale = clamp(pct * c.gain / irmFs * 100, 0, 125);
+      c.pctScale = clamp(pct * c.gain / irmFs * 100 * Math.pow(10, -5 * (1 - nis.irmPos)), 0, 125);
       if (c.pctScale >= 85) irmHi = true;
       if (c.pctScale >= 96) irmHiHi = true;
     });
@@ -588,14 +590,7 @@
     // 非常用ディーゼル EDG-A / EDG-B / EDG-H (HPCS専用)
     sf.edg.forEach(function (e, idx) {
       if (broken.edg && idx === 0) { e.run = false; }
-      if (e.run) {
-        e.rpm = clamp(e.rpm + dt * 115, 0, 900);
-        e.brk = e.rpm >= 880;
-        e.loadPct = e.brk ? relax(e.loadPct, sf.loopLost ? (idx === 2 ? (st.hpcsOn ? 78 : 15) : 64) : 12, dt, 1.5) : 0;   // 補機が順に入って負荷が増える
-      } else {
-        e.rpm = Math.max(0, e.rpm - dt * 140);
-        e.brk = false; e.loadPct = Math.max(0, e.loadPct - 20 * dt);
-      }
+      C.edgStep(e, dt, 900, 115, 140, sf.loopLost, idx === 2 ? (st.hpcsOn ? 78 : 15) : 64, 12);   // 補機が順に入って負荷が増える
     });
 
     // RHR 5モード運転
@@ -865,6 +860,7 @@
     if (name === 'pcv-vent-close') { pcv.ventOpen = false; return true; }
     if ((m = /^rcw-(start|stop)-(1|2)$/.exec(name))) { sf.rcw[+m[2] - 1].run = m[1] === 'start'; return true; }
     if ((m = /^rsw-(start|stop)-(1|2)$/.exec(name))) { sf.rsw[+m[2] - 1].run = m[1] === 'start'; return true; }
+    if (/^edg-sp-/.test(name)) return C.edgAct(name, sf.edg);
     if ((m = /^edg-(start|stop)-(1|2|3)$/.exec(name))) { sf.edg[+m[2] - 1].run = m[1] === 'start'; return true; }
     if (name === 'sgts-start') { this.sgts.run = true; return true; }
     if (name === 'sgts-stop') { this.sgts.run = false; return true; }

@@ -586,9 +586,9 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
         <div class="pttl"><span class="mp">復水器・循環水・真空ポンプ</span><span class="tagplate">55-01</span></div>
         <div class="strip"><span class="nm"><span class="tno">55-02</span>復水器真空</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:65%"></div><div class="mk" data-bm="vac"></div></div><span class="dig val"><span data-bv="vac">96.2</span><span class="unit">kPa</span></span></div>
         <div class="pps-cells winb">
-          <div><span class="lab">循環水 1</span><button data-bact="cw-start-1" data-lens="gn" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-lens="rd" data-bo="cw1Off">停止</button><span class="dig"><span data-bv="cw1f">34</span><span class="unit">km³/h</span></span></div>
-          <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">34</span><span class="unit">km³/h</span></span></div>
-          <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0</span><span class="unit">km³/h</span></span></div>
+          <div><span class="lab">循環水 1</span><button data-bact="cw-start-1" data-lens="gn" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-lens="rd" data-bo="cw1Off">停止</button><span class="dig"><span data-bv="cw1f">9.4</span><span class="unit">m³/s</span></span></div>
+          <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">9.4</span><span class="unit">m³/s</span></span></div>
+          <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0.0</span><span class="unit">m³/s</span></span></div>
           <div><span class="lab">真空ポンプ</span><button data-bact="vp-start" data-lens="gn" data-bo="vpOn">起動</button><button data-bact="vp-stop" data-lens="rd" data-bo="vpOff">停止</button></div>
           <div><span class="lab">真空破壊</span><button data-bact="vb-open" data-lens="am" data-bo="vbO">開</button><button data-bact="vb-close" data-bo="vbC">閉</button></div>
         </div>
@@ -791,7 +791,7 @@ body.ppstd .stwin>.stw{width:40px;height:40px !important;padding:0 3px !importan
 <script src="../js/manwin.js"></script>
 <script src="../js/difficulty.js"></script><script src="../js/train-ctl.js"></script>
 <script src="../js/azcover.js"></script>
-<script src="../js/bop-common.js"></script>
+<script src="../js/bop-common.js"></script><script src="../js/savewin.js"></script>
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/pipe-valves.js"></script>
 <script src="../js/plants/engine-steam.js"></script>
@@ -873,7 +873,7 @@ const ALM = [
   { id: "rtH", t: "再熱温度 高", lv: () => (st.burning && st.reheatSteamTempC > 552) ? "warn" : "" },
   { id: "furnH", t: "炉内圧 高", lv: () => (bs && (bs.coal.furnaceDraftPa > 180 || bs.coal.furnaceDraftPa < -220)) ? "trip" : ((bs && (bs.coal.furnaceDraftPa > 60 || bs.coal.furnaceDraftPa < -140)) ? "warn" : "") },
   { id: "flame", t: "火炎 消失", lv: () => mftLatched ? "trip" : "" },
-  { id: "fwL", t: "給水流量 低", lv: () => (sim.feedTripped || (st.burning && st.steamFlowKgS > 110 && st.feedFlowKgS < st.steamFlowKgS * 0.75)) ? "warn" : "" },
+  { id: "fwL", t: "給水流量 低", lv: () => (sim.feedTripped || (st.steamFlowKgS > 30 && st.feedFlowKgS < st.steamFlowKgS * 0.75)) ? "warn" : "" },
   { id: "shmH", t: "過熱器管温 高", lv: () => st.shMetalTempC > 600 ? "warn" : "" },
   { id: "vibH", t: "タービン振動 高", lv: () => (bs && bs.tb.vib > 7.1) ? "trip" : ((bs && bs.tb.vib > 4.5) ? "warn" : "") },
   { id: "vacL", t: "復水器真空 低", lv: () => hasAlarm("COND_VAC_LOW") ? "warn" : "" },
@@ -1074,7 +1074,7 @@ PPSMA.add({ id: "lpbsp", kind: "sp", name: "低圧バイパス", tag: "53-12", l
   dn: () => bop && bop.act("lpb-dn"), up: () => bop && bop.act("lpb-up"), after: () => render() });
 
 on("bRoll", () => callEng(() => sim.commandRollTurbine()));
-on("bSync", () => { const q = bop.act("sync-auto"); if (typeof q === "string" && window.SteamPreviewUI) SteamPreviewUI.showNotice(q); render(); });
+on("bSync", () => { const q = sim.syncOn === false && !sim.synchronized && !bop._bypFlag("sync") ? "同期検定器が切" : bop.act("sync-auto"); if (typeof q === "string" && window.SteamPreviewUI) SteamPreviewUI.showNotice(q); render(); });
 on("bUnsync", () => { sim.commandOpenBreaker(); render(); });
 on("bCmd", () => { if (!sim.getState().synchronized) return; sim.setLoadDemandMW(nextCmdTarget(sim.loadDemandMW)); render(); });
 on("bGovA", () => { sim.setGovernorAuto(!st.govAuto); render(); });

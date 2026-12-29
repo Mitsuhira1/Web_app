@@ -40,7 +40,7 @@ if (part.includes('c')) {
   s = mk(); s.injectFault({ type: 'amb.hot', value: 14 }); g = run(s, 600); ok(g.alarms.AMB_HI && g.tCompIn > 40, '120 外気温度 高', g.tCompIn.toFixed(1) + ' ℃');
   s = mk(); s.injectFault({ type: 'grid.sag', value: 0.55 }); g = run(s, 1200); ok(g.alarms.STEP_OUT && !g.brk && !g.scram && !g.tgTripped, '120 系統電圧の低下で同期外れ。原子炉・ガスタービンは止まらない', f0(g.tCoreOut) + ' ℃'); s.breaker(true); ok(!s.brk, '120 電圧が低い間は並列できない');
   // 122
-  s.clearAllFaults(); s.breaker(true); g = run(s, 60); ok(g.brk && g.loadSet === 275 && !g.alarms.STEP_OUT, '122 並列しても負荷設定が残る', g.loadSet);
+  s.clearAllFaults(); s.syncOn = true; s.breaker(true); g = run(s, 60); ok(g.brk && g.loadSet === 275 && !g.alarms.STEP_OUT, '122 並列しても負荷設定が残る', g.loadSet);
   s = mk(); s.rssTrip(); run(s, 120); s.resetScram(); ok(s.scram, '122 RSS が落ちている間はスクラム復帰できない'); s.rssReset(); run(s, 7300); s.resetScram(); ok(!s.scram && !s.rssTripped && s.rss === 0, '122 RSS を復旧できる');
   // 121
   s = mk('cold'); run(s, 10); ok(s.getState().rhoPcm.total < -7000, '121 冷態の停止余裕', f0(s.getState().rhoPcm.total) + ' pcm'); s.resetScram(); s.rodMove(1, -1); g = run(s, 700); ok(g.rodOut < 0.01 && g.rhoPcm.total < -500, '121 反射体側を抜き切っても未臨界', f0(g.rhoPcm.total) + ' pcm');

@@ -350,7 +350,7 @@
       L.forEach(function (c) {
         var F = used.filter(function (q) { return q.c === c; }), R = 0;
         if (!F.length || F.some(function (q) { return !q.h || !q.e.__m; })) return;
-        F.forEach(function (q) { q.e.__m.forEach(function (m, i) { if ((m.u === '*' || m.u < 0) && !m.e.matches(HEAD) && !m.e.matches(GR)) R = c.u;   // 幅いっぱいの表は、幅を切ると右が欠ける
+        F.forEach(function (q) { q.e.__m.forEach(function (m, i) { if ((m.u === '*' || m.u < 0) && !m.e.matches(HEAD)) R = !m.e.matches(GR) ? c.u : m.e.matches('.fixrep') || m.e.querySelector('.logrows') ? Math.max(R, Math.min(c.u, 16)) : R;   // 幅いっぱいの表は、幅を切ると右が欠ける。現場報告の用紙は 16 升まで
           if (m.u !== '*' && !(m.u < 0) && !m.e.matches(HEAD)) R = Math.max(R, q.e.__b.pos[i][0] + m.w); }); });
         R = Math.max(R, 8); if (R < c.u) { cut[c.j] = R; any = 1; }
       });

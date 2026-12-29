@@ -308,20 +308,17 @@
 
   // ---- 保存・読込スロット (5枠, localStorage) ----
   var SAVE_KEY = 'pps_pwr_slot_';
-  function refreshSaveSlots() {
-    var box = $('#saveSlots'); if (!box) return;
-    box.innerHTML = '';
-    for (var i = 0; i < 5; i++) {
-      var raw = null;
-      try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
-      var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
-      var div = document.createElement('div');
-      div.className = 'saveslot';
-      div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
-        + '<div class="sbtns"><button class="nosq" data-save="' + i + '">保存</button><button class="nosq" data-load="' + i + '"' + (raw ? '' : ' disabled') + '>読込</button></div>';
-      box.appendChild(div);
-    }
+  // 保存・読込の窓(js/savewin.js)へ渡す、この号機の保存と読込
+  function setupSave() {
+    var B = function () { return global.__pwrBop; }, now = function () { var st = B().getState(); return { t: st.t, mw: st.core.electricMW }; };
+    PPSaveWin.setup({ plant: 'pwr', key: function (i) { return SAVE_KEY + i; }, now: now,
+      make: function () { var n = now(); return { meta: fmtClock(n.t) + ' ' + Math.round(n.mw) + 'MW', data: B().serialize() }; },
+      load: function (o) {
+        if (!PPBopCommon.checkSave(o.data, B().serialize()) || !B().restore(o.data)) return false;
+        hist = []; afdTrail = []; lastHistT = -99; lastAfdT = -99;
+        if (global.__pwrRenderNow) global.__pwrRenderNow();
+        return true;
+      } });
   }
 
   // ---- 初期構築 (全号機共通 現場報告 + 12連インターロック切替 + サブタブ PPCtl 部品化) ----
@@ -434,39 +431,12 @@
     }
 
     // 6. 保存・読込モーダル (#simbar ボタン) & 巻き戻し
-    refreshSaveSlots();
-    var sm = $('#saveModal'), sb = $('#saveOpenBtn'), sc = $('#saveCloseBtn');
-    if (sb && sm) sb.addEventListener('click', function () { refreshSaveSlots(); sm.classList.add('act'); });
-    if (sc && sm) sc.addEventListener('click', function () { sm.classList.remove('act'); });
-    if (sm) sm.addEventListener('click', function (e) { if (e.target === sm) sm.classList.remove('act'); });
+    setupSave();
 
     // 7. グローバル click デリゲート
     document.addEventListener('click', function (e) {
       var bop = global.__pwrBop;
       if (!bop) return;
-      var sv = e.target.closest && e.target.closest('[data-save]');
-      if (sv) {
-        var slot = +sv.dataset.save;
-        var st = bop.getState();
-        var payload = { meta: fmtClock(st.t) + ' ' + Math.round(st.core.electricMW) + 'MW', data: bop.serialize() };
-        try { localStorage.setItem(SAVE_KEY + slot, JSON.stringify(payload)); } catch (err) {}
-        refreshSaveSlots(); showNotice('枠 ' + (slot + 1) + ' へ保存しました'); return;
-      }
-      var ld = e.target.closest && e.target.closest('[data-load]');
-      if (ld) {
-        var lslot = +ld.dataset.load, raw = null;
-        try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
-        if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
-        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
-        if (bop.restore(obj.data)) {
-          hist = []; afdTrail = []; lastHistT = -99; lastAfdT = -99;
-          if (sm) sm.classList.remove('act');
-          showNotice('枠 ' + (lslot + 1) + ' を読込完了');
-          if (global.__pwrRenderNow) global.__pwrRenderNow();
-        }
-        return;
-      }
       var ru = e.target.closest && e.target.closest('[data-repeq]');
       if (ru) {
         selEq = ru.dataset.repeq; selRep = -1;
@@ -565,7 +535,7 @@
       lastHistT = st.t;
       hist.push({
         t: st.t,
-        th: st.thermalFrac * 100,
+        th: st.coreHeatFrac * 100,
         mw: st.electricMW,
         rcsP: st.primaryPressureMPa,
         tAvg: st.tAvgC,
@@ -680,13 +650,13 @@
       // タービン・復水器
       lubeP: fmt(0.15 * fr('lube', tb.lube), 2), ehcP: fmt(11.0 * fr('ehc', tb.ehc), 1),
       auxP: fmt(1.20 * fr('auxst', tb.auxSt), 2), glP: fmt(0.03 * fr('gland', tb.gland) * fr('auxst', tb.auxSt), 2),
-      tgRpm: fmt(tb.rpm, 0),
+      tgRpm: fmt(tb.rpm, tb.rpm < 100 ? 1 : 0),
       msrT: fmt(tb.msrTempC, 0), moist: fmt(tb.moisturePct, 1),
       tbRpm: fmt(tb.rpm, 0), tbRef: fmt(tb.rpmRef, 0),
       vib: fmt(tb.vib, 1), dexp: sgn(tb.dexp, 1), brgT: fmt(tb.bearingT, 0), metT: fmt(tb.metalT, 0),
       gridHz: fmt(bs.gridHz || 60, 2), h2P: fmt(tb.h2PressMPa, 2),
       vac: fmt(cd.vac, 1),
-      cw1f: fmt(58 * fr('cw1', cd.cw[0].run), 0), cw2f: fmt(58 * fr('cw2', cd.cw[1].run), 0), cw3f: fmt(58 * fr('cw3', cd.cw[2].run), 0),
+      cw1f: fmt(58 / 3.6 * fr('cw1', cd.cw[0].run), 1), cw2f: fmt(58 / 3.6 * fr('cw2', cd.cw[1].run), 1), cw3f: fmt(58 / 3.6 * fr('cw3', cd.cw[2].run), 1),
       dumpF: fmt((st.steamDumpFrac || 0) * 6812, 0),
       dumpPos: fmt((st.steamDumpFrac || 0) * 100, 0),
       dumpSet: fmt(bs.dump.pSetMPa, 2),

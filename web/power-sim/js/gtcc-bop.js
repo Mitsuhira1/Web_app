@@ -414,14 +414,7 @@
     tb.genHz = sim.speedFrac * GRID_HZ; tb.genKv = tb.avrOn ? clamp(sim.speedFrac * 22, 0, 24.2) : 0;   // 発電機は GT の側の軸
 
     // ブラックスタート EDG
-    if (aux.edg.run) {
-      aux.edg.rpm = clamp(aux.edg.rpm + dt * 150, 0, 1500);
-      aux.edg.brk = aux.edg.rpm >= 1470;
-      aux.edg.loadPct = aux.edg.brk ? relax(aux.edg.loadPct, aux.loopLost ? 65 : 10, dt, 1.5) : 0;
-    } else {
-      aux.edg.rpm = Math.max(0, aux.edg.rpm - dt * 180);
-      aux.edg.brk = false; aux.edg.loadPct = Math.max(0, aux.edg.loadPct - 20 * dt);
-    }
+    C.edgStep(aux.edg, dt, 1500, 150, 180, aux.loopLost, 65, 10);
     sim.acLost = !!(aux.loopLost && !aux.edg.brk);
 
     // 総合効率補正 (FGH・圧縮機汚れ・SSS未結合)
@@ -533,6 +526,7 @@
 
     // 補機冷却・非常用ブラックスタート DG・LOOP
     if ((m = /^ccw-(start|stop)-(1|2)$/.exec(name))) { aux.ccw[+m[2] - 1].run = m[1] === 'start'; return true; }
+    if (/^edg-sp-/.test(name)) return C.edgAct(name, [aux.edg]);
     if (name === 'edg-start') { aux.edg.run = true; return true; }
     if (name === 'edg-stop') { aux.edg.run = false; return true; }
     if (name === 'loop-lost') {

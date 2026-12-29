@@ -170,6 +170,8 @@
     if (C.R.test(h)) return "R";
     if (C.T.test(h)) return "T";
     if (/インターロック|異常試験|偶発故障/.test(h)) return "C";
+    if (/物理起動/.test(h)) return "R";
+    if (/主蒸気・БРУ-К/.test(h)) return "T";
     // 欄をまとめた画面(css/pack.css)では、欄に付けた元の画面の印(v-<元の画面>)で決める。印が無い欄は今の画面
     var pn = el.closest(".panel"), pv = pn && /(?:^|\s)v-([a-z]+)/.exec(pn.className), v = el.closest("[id^=view-]"), vg = pv ? C.views[pv[1]] : v && C.views[v.id.slice(5)];
     if (vg) return vg;

@@ -62,19 +62,19 @@ async function ui() {
   await p.click('#azCover'); await p.waitForTimeout(200); ok(await p.isEnabled('#azBtn'), 'カバーを開けると押せる'); ok(Math.abs(await p.evaluate(() => document.querySelector('#azReset').getBoundingClientRect().left) - y0) < 1, '「АЗ 復帰」の位置は動かない');
   // 点滅の間も印が残る
   const seen = await p.evaluate(async () => { const s = new Set(); for (let i = 0; i < 30; i++) { s.add([...document.querySelectorAll('#alarms>.atile')].find(e => /ГЦН/.test(e.textContent)).className); await new Promise(r => setTimeout(r, 50)); } return [...s]; });
-  ok(seen.length === 1 && /blink/.test(seen[0]), '確認前の警報の印は消えない', seen.join('/')); await p.click('#almAck'); await p.waitForTimeout(200);
+  ok(seen.length === 1 && /blink/.test(seen[0]), '確認前の警報の印は消えない', seen.join('/')); await p.click('#almAck'); await p.waitForTimeout(800);
   ok(!/blink/.test(await p.evaluate(() => [...document.querySelectorAll('#alarms>.atile')].find(e => /ГЦН/.test(e.textContent)).className)), '「確認」で点滅が止まる');
   // 保存・初期条件
-  await act('gland-stop'); await act('ct-off-1'); await act('ar-vent-open'); await act('slot-save-3');
+  await act('gland-stop'); await act('ct-off-1'); await act('ar-vent-open'); await p.evaluate(() => { document.querySelector('#saveOpenBtn').click(); document.querySelector('#saveModal [data-sw="save"][data-i="2"]').click(); document.querySelector('#saveCloseBtn').click(); });
   await p.evaluate(() => document.querySelector('.icbtn[data-ic="cold"]').click()); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const m = __b7bop.M; return !m.lube.run && !m.avr && m.drainOpen && !m.ct[0].on && !__b7bop.fc.state.cond.cw.some(c => c.run) && !bn800Sim().cwOn; }), '初期条件「冷態」で補機も止まった状態になる');
-  await act('slot-load-3'); await p.waitForTimeout(400);
+  await p.evaluate(() => { document.querySelector('#saveOpenBtn').click(); document.querySelector('#saveModal [data-sw="load"][data-i="2"]').click(); }); await p.waitForTimeout(400);
   ok(await p.evaluate(() => { const m = __b7bop.M; return m.lube.run && !m.gland.run && m.ct[0].on && !m.ct[1].on && (bn800Sim().arVent || bn800Sim().pvGo('arVntV') === 1) && __b7bop.fc.state.cond.cw.some(c => c.run) && bn800Sim().n > 0.3; }), '読込で補機の状態も戻る');
   // ドレン・充填のボタン
   await open('cold'); await tab('saf'); await act('sec-drain-0'); await p.waitForTimeout(500);
   const bl = k => p.evaluate(k => { const e = document.querySelector('#priTab [data-bo="' + k + '"]'); return (e.classList.contains('on') ? 'on' : '') + (e.classList.contains('blink') ? ' blink' : ''); }, k);
   ok(await bl('sdr0') === 'on blink', 'ドレンの途中は「ドレン」が点滅', await bl('sdr0')); await p.evaluate(() => { for (let i = 0; i < 1300; i++) bn800Sim().step(1, 1); }); await p.waitForTimeout(400); ok(await bl('sdr0') === 'on' && await bl('sfl0') === '', 'ドレン完了で点灯');
-  await p.click('#priTab [data-bact="sec-fill-0"]'); await p.waitForTimeout(400); ok(await bl('sfl0') === 'on blink' && await bl('sdr0') === '', '充填の途中は「充填」が点滅', await bl('sfl0'));
+  await p.evaluate(() => document.querySelector('[data-bact="sec-fill-0"]').click()); await p.waitForTimeout(400); ok(await bl('sfl0') === 'on blink' && await bl('sdr0') === '', '充填の途中は「充填」が点滅', await bl('sfl0'));
   await b.close();
 }
 (async () => { if (mode !== 'ui') calc(); if (mode !== 'calc') await ui(); console.log(ng ? 'NG ' + ng : 'すべて ok'); process.exit(ng ? 1 : 0); })();

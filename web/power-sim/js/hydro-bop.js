@@ -331,14 +331,7 @@
     }
 
     // ブラックスタート EDG
-    if (aux.edg.run) {
-      aux.edg.rpm = clamp(aux.edg.rpm + dt * 150, 0, 1200);
-      aux.edg.brk = aux.edg.rpm >= 1170;
-      aux.edg.loadPct = aux.edg.brk ? relax(aux.edg.loadPct, gr.loopLost ? 55 : 10, dt, 1.5) : 0;
-    } else {
-      aux.edg.rpm = Math.max(0, aux.edg.rpm - dt * 180);
-      aux.edg.brk = false; aux.edg.loadPct = Math.max(0, aux.edg.loadPct - 20 * dt);
-    }
+    C.edgStep(aux.edg, dt, 1200, 150, 180, gr.loopLost, 55, 10);
 
     // 5. 6台ユニット個別熱・軸受・DFIM 可変速計算
     var brgTrip = false;
@@ -565,6 +558,7 @@
     if (name === 'sump-auto') { aux.sump.auto = true; return true; }
     if (name === 'sump-man') { aux.sump.auto = false; return true; }
     if ((m = /^sump-(start|stop)-(1|2)$/.exec(name))) { aux.sump.auto = false; return this._auxCmd('sump', +m[2] - 1, m[1] === 'start'); }
+    if (/^edg-sp-/.test(name)) return C.edgAct(name, [aux.edg]);
     if (name === 'edg-start') { aux.edg.run = true; return true; }
     if (name === 'edg-stop') { aux.edg.run = false; return true; }
 

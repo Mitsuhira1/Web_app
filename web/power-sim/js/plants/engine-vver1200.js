@@ -104,7 +104,7 @@
 
   function Simulator(ic) {
     var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold', rated = ic.id === 'rated';
-    this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {}; this.byp = {}; BYP_DEF.forEach(function (d) { this.byp[d[0]] = false; }, this); this.syncOn = false; this.bypDp = 0; this.excPu = 0; this.su = { ref: 0, ct: 1, cps: 0, g: 0, mu: 0, x: [], y: [] };
     HP.init(this, [0.4, 0.75], ic.id === 'rated');   // 保持する出力は推定
     this.n = n0; this.period = 1e9; this.logRate = 0;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
@@ -183,11 +183,34 @@
   };
   Simulator.prototype._event = function (code, msg) { this.events.push({ t: this.t, code: code, msg: msg }); if (this.events.length > 200) this.events.shift(); };
 
+  /* インターロック(65-01): 使用/除外。除外すると保護が止めなくなり、結果は物理どおりに出る(1号機と同じ考え方。2026-12-30) */
+  var BYP_DEF = [
+    ['atrip', '自動 АЗ', '出力・圧力・水位 異常'],
+    ['pz', '出力 自動低下', 'ПЗ-1・УПЗ'],
+    ['rodblk', '制御棒 引抜阻止', 'ПЗ-2・群の重なり'],
+    ['gcn', 'ГЦН 起動阻止', '1次圧 低・出力運転中'],
+    ['rhr', '余熱除去 投入阻止', '1次圧・温度 高'],
+    ['msdp', 'БЗОК 開 阻止', '前後差圧 大'],
+    ['fp', '給水ポンプ 保護', '脱気器水位 低'],
+    ['cp', '復水ポンプ 保護', 'ホットウェル水位 低'],
+    ['vactrip', '真空 低 トリップ', '復水器真空 低'],
+    ['tgreset', 'TG 復帰 阻止', '真空・油圧・SG 水位'],
+    ['sync', '同期 投入 阻止', '回転数 不一致'],
+    ['lube', '潤滑油 保護', '油圧 低']
+  ];
+  Simulator.prototype.bypass65 = function (k, on) {
+    if (!BYP_DEF.some(function (d) { return d[0] === k; }) || !!this.byp[k] === !!on) return;
+    this.byp[k] = !!on; this._event('BYP', 'インターロック ' + BYP_DEF.filter(function (d) { return d[0] === k; })[0][1] + (on ? ' 除外' : ' 使用'));
+  };
+  Simulator.prototype.bypSetMove = function (d) { this.bypDp = Math.round(clamp(this.bypDp + d, -1.5, 0.4) * 100) / 100; };
+  // 回転数が合わないまま遮断器を入れた時: 大きな電流と回転力の衝撃で発電機の保護が働き、遮断器が開いてタービンも止まる
+  Simulator.prototype._badSync = function () { this._event('BRK', '遮断器 投入'); this._event('BRK', '非同期投入: 発電機保護 動作、遮断器 開放'); this.brk = false; this.tgTrip('発電機 保護'); };
+
   // ---------------------------------------------------------- 操作
   Simulator.prototype.rodMove = function (g, dir) {             // g: 0..11, dir: +1 引抜 / -1 挿入 / 0 停止
     if (this.scram) { this._event('ROD_BLOCK', 'АЗ 中は制御棒を動かせない'); return; }
-    if (dir > 0 && this.pz2) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
-    if (dir > 0 && g > 0 && g !== 9 && this.rod[g === 10 ? 8 : g - 1] < 0.5) { this._event('ROD_BLOCK', '第 ' + (g + 1) + ' 群: 前の群が 50% 未満 (重なり運転)'); return; }
+    if (dir > 0 && this.pz2 && !this.byp.rodblk) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
+    if (dir > 0 && !this.byp.rodblk && g > 0 && g !== 9 && this.rod[g === 10 ? 8 : g - 1] < 0.5) { this._event('ROD_BLOCK', '第 ' + (g + 1) + ' 群: 前の群が 50% 未満 (重なり運転)'); return; }
     this.armOn = this.armOn && g !== 9 ? this.armOn : false;
     if (dir) this._rodAt = [g, this.rod[g], dir];
     this.rodTarget[g] = dir > 0 ? 1 : (dir < 0 ? 0 : this.rod[g]);
@@ -201,7 +224,7 @@
   Simulator.prototype.rodSeq = function (dir) {                 // 第 10 群以外を順に引抜 (起動手順)。0 で今の位置に止める
     if (!dir) { this._seq = 0; for (var k = 0; k < 12; k++) if (k !== 9 && !this.scram) this.rodTarget[k] = this.rod[k]; return; }
     if (this.scram) { this._event('ROD_BLOCK', 'АЗ 中は制御棒を動かせない'); return; }
-    if (dir > 0 && this.pz2) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
+    if (dir > 0 && this.pz2 && !this.byp.rodblk) { this._event('ROD_BLOCK', 'ПЗ-2: 引抜阻止'); return; }
     this._seq = dir;
   };
   Simulator.prototype.setArm = function (on) { if (on && (this.scram || !this.rod.every(function (x, k) { return k === 9 || x > 0.99; }))) { this._event('ARM_BLOCK', 'АРМ は第 10 群以外の全群 引抜後'); return; } if (this.armOn && !on && !this.scram) this.rodTarget[9] = this.rod[9]; this.armOn = !!on; this._armI = 0; this._event('ARM', 'АРМ ' + (on ? '入 (' + this.armMode + ')' : '切')); };
@@ -226,7 +249,7 @@
     this.scram = false; this.azReason = null; this.trips = []; this.pz1 = false; this._event('AZ_RESET', 'АЗ 復帰');
   };
   Simulator.prototype.doUPZ = function (why) {                  // УПЗ: 第 7 群を落として一気に約 50% へ (推定)
-    if (this.upz || this.scram) return; this.upz = true; this.upzDrop = true; this.rodTarget[6] = 0;   // 第 7 群が自重で落ちる
+    if (this.upz || this.scram || (this.byp.pz && why !== '手動')) return; this.upz = true; this.upzDrop = true; this.rodTarget[6] = 0;   // 第 7 群が自重で落ちる
     this.powerSet = Math.min(this.powerSet, 0.5); this.powerTarget = Math.min(this.powerTarget, 0.5); if (this.armMode === 'T') this.armMode = 'N';
     this._event('UPZ', 'УПЗ 作動: 第 7 群 落下 (' + why + ')');
   };
@@ -234,18 +257,18 @@
   Simulator.prototype.pumpStart = function (i) {
     if (this.pumpOn[i]) return;
     if (this.gcnBroken && this.gcnBroken[i]) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 破損のため起動不可'); return; }
-    if (this.p1 < 3.0) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 起動阻止 (1 次圧 低)'); return; }
-    if (this.n > 0.05) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 出力運転中は起動できない'); return; }
+    if (!this.byp.gcn && this.p1 < 3.0) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 起動阻止 (1 次圧 低)'); return; }
+    if (!this.byp.gcn && this.n > 0.05) { this._event('PUMP_BLOCK', 'ГЦН-' + (i + 1) + ' 出力運転中は起動できない'); return; }
     this.pumpOn[i] = true; this._event('PUMP_ON', 'ГЦН-' + (i + 1) + ' 起動');
   };
   Simulator.prototype.pumpStop = function (i) {
     if (!this.pumpOn[i]) return; this.pumpOn[i] = false; this._event('PUMP_OFF', 'ГЦН-' + (i + 1) + ' 停止');
     if (this.scram) return;
-    if (this.pumpOn.filter(Boolean).length < 3 && (this.n > 0.75 || (this._gcnT != null && this.t - this._gcnT < 70))) { this._azWhy7(); return; }   // 75% 超からの 2 台停止 (70 秒以内) は АЗ (推定)
+    if (this.pumpOn.filter(Boolean).length < 3 && (this.n > 0.75 || (this._gcnT != null && this.t - this._gcnT < 70))) { if (!this.byp.atrip) this._azWhy7(); return; }   // 75% 超からの 2 台停止 (70 秒以内) は АЗ (推定)
     if (this.n > 0.75) { this._gcnT = this.t; this.doUPZ('ГЦН 停止'); }
   };
   Simulator.prototype._azWhy7 = function () { this.tripAZ('ГЦН 2 台以上停止'); this.trips = [7]; };
-  Simulator.prototype.setRhr = function (on) { if (on && this.p1 > 2.5) { this._event('RHR_BLOCK', '1 次圧 2.5 MPa 以上では余熱除去系を入れられない (推定)'); return; } this.rhrOn = !!on; };
+  Simulator.prototype.setRhr = function (on) { if (on && this.p1 > 2.5 && !this.byp.rhr) { this._event('RHR_BLOCK', '1 次圧 2.5 MPa 以上では余熱除去系を入れられない (推定)'); return; } this.rhrOn = !!on; };
   Simulator.prototype.setPzrAuto = function (on) { this.pzrAuto = !!on; };
   Simulator.prototype.setPzrHeater = function (v) { this.pzrAuto = false; this.pzrHeater = clamp(v, 0, 1); };
   Simulator.prototype.setPzrSpray = function (v) { this.pzrAuto = false; this.pzrSpray = clamp(v, 0, 1); };
@@ -263,18 +286,19 @@
   } });
   Simulator.prototype.feedPump = function (i, on) {
     if (!(i >= 0 && i < 3) || on && this.fwpBroken && this.fwpBroken[i]) return;
-    if (on && this.aux && this.aux.daLevel < 0.5) { this._event('FW_BLOCK', '給水ポンプ 起動阻止 (脱気器 水位 低)'); return; }
+    if (on && !this.byp.fp && this.aux && this.aux.daLevel < 0.5) { this._event('FW_BLOCK', '給水ポンプ 起動阻止 (脱気器 水位 低)'); return; }
     this.fwOn[i] = !!on;
   };
   Simulator.prototype.setFeedPumps = function (k) {
     var avail = 3 - (this.fwpBroken ? this.fwpBroken.filter(Boolean).length : 0);
     k = clamp(k | 0, 0, avail);
-    if (k > this.feedPumps && this.aux && this.aux.daLevel < 0.5) { this._event('FW_BLOCK', '給水ポンプ 起動阻止 (脱気器 水位 低)'); return; }
+    if (k > this.feedPumps && !this.byp.fp && this.aux && this.aux.daLevel < 0.5) { this._event('FW_BLOCK', '給水ポンプ 起動阻止 (脱気器 水位 低)'); return; }
     this.feedPumps = k;
   };
   Simulator.prototype.setAuxFeed = function (on) { this.auxFeed = !!on; };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
   Simulator.prototype.setFeedValve = function (i, v) { this.feedAuto = false; this.feedValve[i] = clamp(v, 0, 1); };
+  Simulator.prototype._bySet = function () { return DEF.steamP + (this.brk ? 0.3 : 0.1) + this.bypDp; };   // БРУ-К の圧力設定。bypDp = 運転員が動かした分
   Simulator.prototype.setBruKAuto = function (on) { this.bruKAuto = !!on; };
   Simulator.prototype.setBruK = function (v) { this.bruKAuto = false; this.bruK = clamp(v, 0, 1); };
   Simulator.prototype.setBruAAuto = function (on) { this.bruAAuto = !!on; };
@@ -290,22 +314,22 @@
   // 循環水の吐出弁の開き: 運転中のポンプの弁だけで見る。止まっているポンプの弁が閉じていても、通水は減らない (cwRun は復水器の盤が書く)
   Simulator.prototype._cwOpen = function () { var o = 0, r = 0; for (var k = 0; k < 4; k++) if (!this.cwRun || this.cwRun[k]) { r++; o += this.pvF('cwD' + (k + 1)); } return r ? o / r : 0; };
   Simulator.prototype.tgTrip = function (why) {
-    if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.brk = false;
+    if (this.tgTripped) return; this.tgTripped = true; this.gvTarget = 0; this.revT = 0; if (this.elec < 1) this.brk = false;
     this._event('TG_TRIP', 'タービントリップ' + (why ? ' (' + why + ')' : ''));
     if (this.bruKAuto && this.vacuum > 75) this.bruKQ = 0.5;   // 急開 (約 1 秒)
     if (!this.scram && this.n > 0.5) this.doUPZ('タービントリップ');
     if (this.armMode === 'T') this.armMode = 'N';
   };
-  Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (this.vacuum < 85) { this._event('TG_RESET_BLOCK', '真空 85 kPa 未満'); return; }
+  Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (!this.byp.tgreset) { if (this.vacuum < 85) { this._event('TG_RESET_BLOCK', '真空 85 kPa 未満'); return; }
     if (this.aux && !this.aux.oilOk) { this._event('TG_RESET_BLOCK', '潤滑油圧 低'); return; } if (this.aux && !this.aux.ehcOk) { this._event('TG_RESET_BLOCK', '制御油圧 低'); return; }
-    if (this.sgLevel.some(function (x) { return x > 0.7; })) { this._event('TG_RESET_BLOCK', 'SG 水位 高'); return; }
+    if (this.sgLevel.some(function (x) { return x > 0.7; })) { this._event('TG_RESET_BLOCK', 'SG 水位 高'); return; } }
     this.tgTripped = false; this.gvTarget = 0; this.speedTarget = 0; this.rpmRef = this.rpm; this._event('TG_RESET', 'タービン復帰'); };
   Simulator.prototype.setSpeedTarget = function (rpm) { if (this.tgTripped || this.brk) return; this.speedTarget = clamp(rpm, 0, DEF.rpmRated); };
   Simulator.prototype.setAccel = function (r) { this.accel = clamp(r, 0.5, 15); };
   Simulator.prototype.breaker = function (on) {
     var R = DEF.rpmRated;
-    if (on) { if (this.brk) return; if (this.tgTripped || Math.abs(this.rpm - R) > 15) { this._event('BRK_BLOCK', '同期条件 外れ (' + R + ' ±15 rpm)'); return; } this.brk = true; this.gvTarget = Math.max(this.gvTarget, 0.05); if (this.aux && !this.aux.avrOk) { this.brk = false; this._event('BRK_BLOCK', '励磁が入っていない'); return; } this.loadSet = Math.max(this.elec, 60); this.loadRef = this.loadSet; this._event('BRK', '遮断器 投入 (初負荷 5%)'); }
-    else { this.brk = false; this._event('BRK', '遮断器 開放'); if (this.armMode === 'T') this.armMode = 'N'; }
+    if (on) { if (this.brk) return; if (!this.syncOn && !this.byp.sync) { this._event('BRK_BLOCK', '同期検定器が切'); return; } if (!this.tgTripped && this.byp.sync && Math.abs(this.rpm - R) > 15) { this._badSync(); return; } if (this.tgTripped || Math.abs(this.rpm - R) > 15) { this._event('BRK_BLOCK', '同期条件 外れ (' + R + ' ±15 rpm)'); return; } this.brk = true; this.gvTarget = Math.max(this.gvTarget, 0.05); if (this.aux && !this.aux.avrOk) { this.brk = false; this._event('BRK_BLOCK', '励磁が入っていない'); return; } this.loadSet = Math.max(this.elec, 60); this.loadRef = this.loadSet; this._event('BRK', '遮断器 投入 (初負荷 5%)'); }
+    else { if (this.brk) { this.rpmRef = this.speedTarget = R; this._se = 0; this.gvTarget = 0.013; if (this.bruKAuto && this.vacuum > 75) this.bruKQ = 0.5; if (!this.scram && this.n > 0.5) this.doUPZ('負荷遮断'); } this.brk = false; this._event('BRK', '遮断器 開放'); if (this.armMode === 'T') this.armMode = 'N'; }
   };
   Simulator.prototype.setLoad = function (mw) { this.loadSet = clamp(mw, 0, 1200); };
   Simulator.prototype.setLoadRate = function (r) { this.loadRate = clamp(r, 0.2, 20); };
@@ -343,12 +367,12 @@
       this._armD = dr; this.rodTarget[9] = clamp(this.rod[9] + dr * 0.05, 0.05, 1);
     } else this._armD = 0;
     // ПЗ-1 (出力を下げる: 第 10 群挿入) / ПЗ-2 (引抜阻止)  (推定)
-    this.pz1 = !this.scram && (this.n > 1.04 || this.p1 > 17.2 || (this.pumpOn.filter(Boolean).length < 4 && this.n > 0.67) || Math.max.apply(null, this.sgP) > 7.6);
+    this.pz1 = !this.scram && !this.byp.pz && (this.n > 1.04 || this.p1 > 17.2 || (this.pumpOn.filter(Boolean).length < 4 && this.n > 0.67) || Math.max.apply(null, this.sgP) > 7.6);
     this._pz2T = this.n > 1.02 ? (this._pz2T || 0) + h : 0;   // 出力の揺れで点かないよう 5 秒続いた時だけ (推定)
     this._pz2L = this._pz2T > 5 || (this._pz2L && this.n > 1.01);   // 一度働いたら 101% を下回るまで続ける
     this.pz2 = !this.scram && (this.pz1 || this._pz2L || this.n > 1.035 || (this.logRate > 5 && this.n < 0.1));
     if (this.pz1) { this.rodTarget[9] = Math.min(this.rodTarget[9], Math.max(0, this.rod[9] - 0.05)); for (i = 0; i < 12; i++) if (this.rodTarget[i] > this.rod[i]) this.rodTarget[i] = this.rod[i]; }
-    if (this.pz2) for (i = 0; i < 12; i++) if (this.rodTarget[i] > this.rod[i]) this.rodTarget[i] = this.rod[i];
+    if (this.pz2 && !this.byp.rodblk) for (i = 0; i < 12; i++) if (this.rodTarget[i] > this.rod[i]) this.rodTarget[i] = this.rod[i];
     for (i = 0; i < 12; i++) {
       if (this.scram) { this.rod[i] = Math.max(0, this.rod[i] - h / 3.5); continue; }   // 落下 約 3.5 s (推定)
       if (i === 6 && this.upzDrop) { this.rod[6] = Math.max(0, this.rod[6] - h / 3.5); if (this.rod[6] === 0) this.upzDrop = false; continue; }
@@ -534,7 +558,7 @@
     this.feedFlow = this._ff[0] + this._ff[1] + this._ff[2] + this._ff[3];
     var msOpen = this.pvF ? (this.pvF('bzok1') + this.pvF('bzok2') + this.pvF('bzok3') + this.pvF('bzok4')) / 4 : (this.msiv.filter(Boolean).length / 4);
     var gvFlow = this.gv * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msOpen;
-    if (this.bruKAuto) { var over = this.vacuum > 75 ? this.steamP - (this.brk ? d.steamP + 0.3 : d.steamP + 0.1) : -2;
+    if (this.bruKAuto) { var over = this.vacuum > 75 ? this.steamP - this._bySet() : -2;
       this.bruK = clamp(this.bruK + over * 0.5 * h, 0, 1); }
     if (this.bruKQ > 0) { this.bruK = Math.max(this.bruK, Math.min(this.bruKQ, this.bruK + 0.5 * h)); if (this.bruK >= this.bruKQ || !this.bruKAuto) this.bruKQ = 0; }
     var bruKFlow = this.bruK * 0.6 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * clamp((this.vacuum - 68) / 4, 0, 1) * msOpen;
@@ -578,6 +602,8 @@
     // --- タービン発電機
     this.gv += clamp(this.gvTarget - this.gv, -0.4 * h, 0.03 * h);
     var Pmech = gvFlow * 1206 / d.steamFlowRated * clamp(1 - 0.008 * (94 - this.vacuum), 0.5, 1), R = d.rpmRated;
+    // タービントリップ: 主蒸気止め弁は 0.25 秒で閉じ、遮断器は蒸気が切れて逆電力になってから開く (2 秒: 推定。4号機と同じ。2026-12-30)
+    if (this.tgTripped) { this.gv = Math.max(0, this.gv - 4 * h); if (this.brk) { this.revT = Pmech < 5 ? (this.revT || 0) + h : 0; if (this.revT > 2) { this.brk = false; this.revT = 0; this._event('BRK', '逆電力: 遮断器 開放'); } } }
     if (this.brk) {
       this.rpm = R; this.elec = Math.max(0, Pmech);
       if (!this.tgTripped) {
@@ -590,12 +616,13 @@
       }
     } else {
       this.elec = 0;
-      var loss = 30 * Math.pow(this.rpm / R, 2) + (this.rpm > 1 ? 1 : 0);
-      this.rpm = clamp(this.rpm + (Pmech - loss) * 1.6 * h - (Pmech < 0.5 && this.rpm > 0 ? 0.8 * h : 0), 0, 3500);
+      // 慣性定数 約 5 秒 (全負荷で 300 rpm/s)、風損と軸受で 3000 rpm から止まるまで約 25 分 (4号機と同じ形: 推定)。前は慣性が小さすぎ、負荷遮断で 3500 rpm まで上がり、5 分で止まっていた (2026-12-30)
+      this.rpm = clamp(this.rpm + (Pmech * 0.25 - (this.rpm > 0 ? this.rpm * 0.001 + 1 : 0)) * h, 0, 3500);
       if (!this.tgTripped) {
         this.rpmRef += clamp(this.speedTarget - this.rpmRef, -this.accel * h, this.accel * h);
         var se = this.rpmRef - this.rpm;
-        this.gvTarget = clamp(this.gvTarget + se * 0.00002 * h + (se - (this._se || 0)) * 0.0005, 0, 0.12); this._se = se;
+        this.gvTarget = clamp(this.gvTarget + se * 0.00008 * h + (se - (this._se || 0)) * 0.003, 0, 0.12); this._se = se;
+        if (this.rpm > this.rpmRef + 15) this.gv = Math.max(this.gvTarget, this.gv - 4 * h);   // 負荷遮断の時の急閉 (4号機と同じ。2026-12-30)
       }
     }
     if (this.rpm > R * 1.11 && !this.tgTripped) this.tgTrip('過速度');
@@ -609,15 +636,15 @@
     }
     this.vacuum = clamp(this.vacuum + (vT - this.vacuum) * Math.min(1, h / (vbOpen ? 120 : (vT < this.vacuum && ax && ax.airKPa > 20 ? 15 : 60))), 0, 98);
     if (ax) {
-      if (ax.daLevel < 0.3 && this.feedPumps > 0) { this.feedPumps = 0; this._event('FW_TRIP', '給水ポンプ 停止 (脱気器 水位 低)'); }
-      if (!ax.oilOk && this.rpm > 300 && !this.tgTripped) this.tgTrip('潤滑油圧 低');
+      if (ax.daLevel < 0.3 && this.feedPumps > 0 && !this.byp.fp) { this.feedPumps = 0; this._event('FW_TRIP', '給水ポンプ 停止 (脱気器 水位 低)'); }
+      if (!ax.oilOk && this.rpm > 300 && !this.tgTripped && !this.byp.lube) this.tgTrip('潤滑油圧 低');
       if (!ax.ehcOk && !this.tgTripped) this.tgTrip('制御油圧 低');
     }
     for (i = 0; i < 4; i++) if (this.sgLevel[i] > 0.7) {
       if (!this.tgTripped) this.tgTrip('SG 水位 高');
       if (this.feedAuto) this.feedValve[i] = Math.max(0, this.feedValve[i] - 0.1 * h);
     }
-    if (this.vacuum < 70 && !this.tgTripped) this.tgTrip('真空 低');
+    if (this.vacuum < 70 && !this.tgTripped && !this.byp.vactrip) this.tgTrip('真空 低');
     this._protect(h);
   };
 
@@ -662,7 +689,7 @@
     if (this.steamP > 5.5) this.spArm = true; else if (this.scram && this.steamP < 4.9) this.spArm = false;
     if (this.scram) return;
     var c = this._azCause();
-    if (c) { this.tripAZ(c.why); this.trips = c.keys; }
+    if (c && !this.byp.atrip) { this.tripAZ(c.why); this.trips = c.keys; }
     if (!this.upz && this.n > 0.75 && this.feedPumps < 2 && this.brk) this.doUPZ('給水ポンプ 停止');
   };
 
@@ -705,14 +732,14 @@
       return (this.pvPos('bzok1') + this.pvPos('bzok2') + this.pvPos('bzok3') + this.pvPos('bzok4')) < 0.1 ? Math.max(0, pUp - 0.1) : 0;
     };
     var vvRhrLock = function (open) {
-      if (open && (this.p1 > 3.0 || this.tOut > 180)) {
+      if (open && !this.byp.rhr && (this.p1 > 3.0 || this.tOut > 180)) {
         return 'RHR 隔離弁: 過圧保護阻止 (1次圧 ' + this.p1.toFixed(2) + ' MPa / ' + this.tOut.toFixed(0) + '℃ > 3.00 MPa・180℃)';
       }
       return null;
     };
     var vvBzokLock = function (open) {
       var pUp = this.sgP ? Math.max.apply(null, this.sgP) : this.steamP;
-      if (open && pUp > 1.0 && vvMsDp.call(this) > 0.5) {
+      if (open && !this.byp.msdp && pUp > 1.0 && vvMsDp.call(this) > 0.5) {
         return 'БЗОК: 前後差圧過大 (' + vvMsDp.call(this).toFixed(2) + ' MPa > 0.50 MPa) — 暖管バイパス弁で均圧要';
       }
       return null;
@@ -767,6 +794,6 @@
     Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
   });
 
-  var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL, GROUP_WORTH: GROUP_WORTH };
+  var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, BYP_DEF: BYP_DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL, GROUP_WORTH: GROUP_WORTH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimVVER1200 = api;
 })(typeof window !== 'undefined' ? window : this);

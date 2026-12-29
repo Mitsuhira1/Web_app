@@ -38,14 +38,15 @@
     ['LZC_HI', 'ゾーン水位 高'], ['LZC_LO', 'ゾーン水位 低'], ['XE_OVR', '調整棒 引抜中'], ['SETBACK', 'セットバック'],
     ['STEPBACK', 'ステップバック'], ['TG_TRIP', 'TG トリップ'], ['SDS1', 'SDS1 作動'], ['SDS2', 'SDS2 作動'],
     ['VAC_LO', '復水器真空 低'],
-    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['SDC_OVERPRESS', 'SDC 過圧'], ['HTP_DAMAGE', '1次ポンプ 破損'], ['FWP_DAMAGE', '給水ポンプ 破損']
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['CP_STOP', '復水ポンプ 停止'], ['HW_LO', 'ホットウェル 水位低'], ['DA_LO', '脱気器 水位低'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['SDC_OVERPRESS', 'SDC 過圧'], ['HTP_DAMAGE', '1次ポンプ 破損'], ['FWP_DAMAGE', '給水ポンプ 破損']
   ];
   var HEAVY = { ROP: 1, LOGRATE: 1, SDS1: 1, SDS2: 1, HT_P_LO: 1, STEPBACK: 1, LRV: 1, HTP_DAMAGE: 1, FWP_DAMAGE: 1 };
   var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
   ALARMS.forEach(function (a) { var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d; });
   ALARMS.forEach(function (a) { if (a[1] === 'ステップバック') almEls[a[0]].style.setProperty('letter-spacing', '-1px', 'important'); });
   while ($('alarms').children.length % 7) { var z = document.createElement('div'); z.className = 'atile'; $('alarms').appendChild(z); }   // 空きの窓で段をそろえる
-  $('almAck').onclick = function () { lat.ack(); };
+  $('almAck').onclick = function () { lat.ack(); window.buzzerSilenced = true; };
+  $('buzOff').onclick = function () { window.buzzerSilenced = true; };
   $('almTest').onclick = function () { testUntil = Date.now() + 3000; };
 
   // ---------------- ポンプ
@@ -112,7 +113,7 @@
   // ---------------- 設定・模擬速度
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {
-    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; lat.reset(); document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; lat.reset(); window.buzzerSilenced = false; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.rateBtn'), function (b) {
     b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
@@ -177,6 +178,7 @@
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = lat.step(k, g.alarms[k] ? 1 : 0, icId !== 'rated' && g.t < 2) || test; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (lat.blink(k) && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
+    if (lat.fresh()) window.buzzerSilenced = false; $('buzOff').classList.toggle('on', !!window.buzzerSilenced);
     g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
     $('bModeN').classList.toggle('on', g.mode === 'normal'); $('bModeA').classList.toggle('on', g.mode !== 'normal');
     $('bRrsA').classList.toggle('on', g.rrsAuto); $('bRrsM').classList.toggle('on', !g.rrsAuto);
@@ -234,6 +236,8 @@
   PPSMA.add({ id: 'c8cd', name: 'CSDV', tag: '42-11', auto: true, stroke: 15, ramp: 30,
     get: function (s) { return s.csdv; }, set: function (s, v) { s.setCsdv(v); },
     isAuto: function (s) { return s.csdvAuto; }, setAuto: function (s, on) { if (on) s.setCsdvAuto(true); else s.setCsdv(s.csdv); } });
+  PPSMA.add({ id: 'c8bp', kind: 'sp', name: '圧力設定', tag: '42-13', lo: 2, hi: 6, labels: [2, 4, 6], unit: 'MPa', dec: 2, cells: 4,
+    sp: function (s) { return s._bySet(); }, pv: function (s) { return s.steamP; }, dn: function (s) { s.bypSetMove(-0.02); }, up: function (s) { s.bypSetMove(0.02); } });
   PPSMA.add({ id: 'c8as', name: 'ASDV', tag: '42-12', stroke: 15, ramp: 30,
     get: function (s) { return s.asdv; }, set: function (s, v) { s.setAsdv(v); } });
   PPSMA.add({ id: 'c8ld', kind: 'sp', name: '負荷設定', tag: '51-21', lo: 0, hi: 800, labels: [0, 400, 800], unit: 'MW', dec: 0, cells: 4,

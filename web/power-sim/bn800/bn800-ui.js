@@ -85,7 +85,7 @@
     ['SV', '安全弁 吹出'], ['TG_TRIP', 'TG トリップ'], ['VAC_LO', '真空 低'], ['FEED_LO', '給水 不足'],
     ['NA_FREEZE', 'Na凍結 注意'], ['PAZ', '浮遊棒 落下'], ['AZ', 'АЗ 作動'], ['AP', 'АП 出力降下'],
     ['NA_FIRE', 'Na 火災'], ['NA_LEAK2', '2次Na 漏えい'],
-    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['FWP_DAMAGE', '給水ポンプ 破損']
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['CP_STOP', '復水ポンプ 停止'], ['HW_LO', 'ホットウェル 水位低'], ['DA_LO', '脱気器 水位低'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['FWP_DAMAGE', '給水ポンプ 破損']
   ];
   var HEAVY = { N_HIHI: 1, PERIOD_HIHI: 1, T_OUT_HIHI: 1, SG_H2_HIHI: 1, AZ: 1, PAZ: 1, NA_LVL_LO: 1, NA_FIRE: 1, NA_LEAK2: 1, FWP_DAMAGE: 1 };
   var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
@@ -93,7 +93,8 @@
     var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d;
   });
   while ($('alarms').children.length % 7) { var z = document.createElement('div'); z.className = 'atile'; $('alarms').appendChild(z); }   // 空きの窓で段をそろえる
-  $('almAck').onclick = function () { lat.ack(); };
+  $('almAck').onclick = function () { lat.ack(); window.buzzerSilenced = true; };
+  $('buzOff').onclick = function () { window.buzzerSilenced = true; };
   $('almTest').onclick = function () { testUntil = Date.now() + 3000; };
 
   // ---------------- ポンプ
@@ -168,7 +169,7 @@
   // ---------------- 設定 (初期条件)・模擬速度
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {
-    b.onclick = function () { icId = b.dataset.ic; sim = B.createSimulator(icId); hist = []; simT = 0; lat.reset(); document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+    b.onclick = function () { icId = b.dataset.ic; sim = B.createSimulator(icId); hist = []; simT = 0; lat.reset(); window.buzzerSilenced = false; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.rateBtn'), function (b) {
     b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
@@ -220,11 +221,11 @@
   // ---------------- 表示更新
   function render() {
     var g = sim.getState();
-    PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.powerFrac * 2100)); PPPut.T($('hLoad'), fmt(sim.loadSet));
+    PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.thermalMW)); PPPut.T($('hLoad'), fmt(sim.loadSet));
     var tt = Math.floor(simT); PPPut.T($('hClock'), [tt / 3600 | 0, (tt / 60 | 0) % 60, tt % 60].map(function (x) { return ('0' + x).slice(-2); }).join(':'));
     PPPut.T($('tabStat'), '一次 ' + fmt(g.tIn) + '/' + fmt(g.tOut) + ' ℃  主蒸気 ' + fmt(g.steamP, 2) + ' MPa');
     PPPut.T($('wPow'), fmt(g.powerFrac * 100, 1));
-    PPPut.T($('wPer'), g.period > 0 && g.period < 9999 ? fmt(g.period, 0) : '∞');
+    PPPut.T($('wPer'), g.period > 0 && g.period < 999 ? fmt(g.period, 0) : '∞');
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 0)); PPPut.T($('wLvl'), fmt(g.naLevelMm, 0));
     PPPut.T($('wDop'), fmt(g.rhoPcm.doppler, 0)); PPPut.T($('wNaR'), fmt(g.rhoPcm.na, 0)); PPPut.T($('wExp'), fmt(g.rhoPcm.axial + g.rhoPcm.radial, 0));
     PPPut.S($('barKS'), 'left', PPPut.P((g.ks * 100))); PPPut.T($('barKSV'), Math.round(g.ks * 100)); PPPut.S($('barRS'), 'left', PPPut.P((g.rs * 100))); PPPut.T($('barRSV'), Math.round(g.rs * 100)); PPPut.S($('barAZ'), 'left', PPPut.P((g.az * 100))); PPPut.T($('barAZV'), Math.round(g.az * 100)); PPPut.S($('barPAZ'), 'left', PPPut.P((g.paz * 100))); PPPut.T($('barPAZV'), Math.round(g.paz * 100));
@@ -236,6 +237,7 @@
       var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (lat.blink(k) && !test ? ' blink' : '') : '');   // 点滅は CSS (panel-std.css)。印は消さない (最初の警報・手順書を開く仕組みが読む)
       if (e.className !== ac) e.className = ac;
     }
+    if (lat.fresh()) window.buzzerSilenced = false; $('buzOff').classList.toggle('on', !!window.buzzerSilenced);
     g.pumpOn.forEach(function (o, i) { pumpBtns(p1[i].b, o, g.pumpRpm[i] - (!o && sim.ponyOn[i] ? 250 : 0), sim.pumpRpmSet[i]); PPPut.T(p1[i].val, fmt(g.pumpRpm[i])); });
     g.pump2On.forEach(function (o, i) { pumpBtns(p2[i].b, o, g.pump2Rpm[i], sim.pump2RpmSet[i]); PPPut.T(p2[i].val, fmt(g.pump2Rpm[i])); });
     for (var fi = 0; fi < 3; fi++) { $('fwpOn' + fi).classList.toggle('on', g.fwOn[fi]); $('fwpOff' + fi).classList.toggle('on', !g.fwOn[fi]); } $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn); $('fwAuto').classList.toggle('on', sim.feedAuto); $('fwMan').classList.toggle('on', !sim.feedAuto);
@@ -327,7 +329,7 @@
     PPPut.T($('nSr'), g.powerFrac < 1e-4 ? Math.round(g.powerFrac * 1e9).toLocaleString() : '---');
     PPPut.T($('nIr'), g.powerFrac < 0.1 && g.powerFrac > 1e-7 ? (g.powerFrac * 100).toExponential(1) : '---');
     PPPut.T($('nPr'), g.powerFrac > 0.01 ? (g.powerFrac * 100).toFixed(1) : '---');
-    PPPut.T($('nPer'), g.period > 0 && g.period < 9999 ? g.period.toFixed(0) : '∞');
+    PPPut.T($('nPer'), g.period > 0 && g.period < 999 ? g.period.toFixed(0) : '∞');
     PPPut.T($('nDec'), ((g.decayFrac || 0) * 2100).toFixed(1)); PPPut.T($('nTh'), (g.thermalMW || g.powerFrac * 2100).toFixed(0));
     rows.forEach(function (r, i) { PPPut.T(cells[i], r[1](g)); });
     drawLog(g); drawRho(g);
@@ -500,7 +502,7 @@
   $('priCols').appendChild(pp); var pv = pp.querySelectorAll('.dwin span');
 
   var PROT = [['出力 高高', '110 %', function (g) { return (g.powerFrac * 100).toFixed(1) + ' %'; }, function (g) { return g.powerFrac > 1.07; }],
-    ['周期 短', '10 s', function (g) { return g.period > 0 && g.period < 9999 ? g.period.toFixed(0) + ' s' : '∞'; }, function (g) { return g.period > 0 && g.period < 20; }],
+    ['周期 短', '10 s', function (g) { return g.period > 0 && g.period < 999 ? g.period.toFixed(0) + ' s' : '∞'; }, function (g) { return g.period > 0 && g.period < 20; }],
     ['炉出口 Na 高高', '575 ℃', function (g) { return g.tOut.toFixed(0) + ' ℃'; }, function (g) { return g.tOut > 560; }],
     ['出力/流量 比 高', '流量 < 出力の 60%', function (g) { return (g.flowFrac * 100).toFixed(0) + ' %'; }, function (g) { return g.powerFrac > 0.05 && g.flowFrac < 0.7 * Math.max(g.powerFrac, 0.4); }],
     ['ГЦН-1 2 台停止 (50% 以上)', '運転 < 2 台', function (g) { return g.pumpOn.filter(Boolean).length + ' 台'; }, function (g) { return g.pumpOn.filter(Boolean).length < 3; }],
@@ -553,6 +555,8 @@
   PPSMA.add({ id: 'b7bk', name: 'БРУ-К', tag: '55-13', auto: true, stroke: 10, ramp: 20,
     get: function (s) { return s.bypass; }, set: function (s, v) { s.bypass = Math.max(0, Math.min(1, v)); },
     isAuto: function (s) { return s.bypassAuto; }, setAuto: function (s, on) { s.setBypassAuto(on); } });
+  PPSMA.add({ id: 'b7bp', kind: 'sp', name: '圧力設定', tag: '55-15', lo: 0, hi: 16, labels: [0, 8, 16], unit: 'MPa', dec: 2, cells: 4,
+    sp: function (s) { return s._bySet(); }, pv: function (s) { return s.steamP; }, dn: function (s) { s.bypSetMove(-0.05); }, up: function (s) { s.bypSetMove(0.05); } });
   PPSMA.add({ id: 'b7ld', kind: 'sp', name: '負荷設定', tag: '51-21', lo: 0, hi: 900, labels: [0, 450, 900], unit: 'MW', dec: 0, cells: 4,
     sp: function (s) { return s.loadSet; }, pv: function (s) { return s.getState().elecMW; },
     dn: function (s) { s.setLoad(s.loadSet - 10); }, up: function (s) { s.setLoad(s.loadSet + 10); } });

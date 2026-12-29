@@ -97,10 +97,12 @@ html.pps-setwin #simbar .sb-center{display:none !important}
  * 保存・読込モーダル(1号機 #saveModal)を設定・マニュアルと同じ Win7 ウィンドウにする。
  * 機能と DOM は js/app.js のまま。見た目とドラッグ(js/win7win.js)だけを足す。 */
 #saveModal{background:rgba(12,16,20,.28)}
+#saveModal:has(#saveSlots){position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:200}
+#saveModal:has(#saveSlots).act{display:flex}
+#saveModal .sbox.w7m #saveSlots table{table-layout:auto}
 #saveModal .w7m.w7m{position:relative;width:640px;max-width:94%;max-height:94%}
 #saveModal .w7m-cl{padding:10px 12px}
 /* 2・3・8〜10号機の保存の枠(5 つ)。中身は白い紙に並べ、ボタンは Windows の物 */
-#saveModal .sbox.w7m .savelist,#saveModal .sbox.w7m #saveSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0}
 #saveModal .sbox.w7m .saveslot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px;background:#fff;border:1px solid #a7b8c8}
 #saveModal .sbox.w7m .saveslot .sn{font-size:12px;font-weight:400;color:#1e395b}
 #saveModal .sbox.w7m .saveslot .st{font:12px/1.35 "Segoe UI","Meiryo UI","Noto Sans CJK JP",sans-serif;color:#444;white-space:normal;text-align:center}
@@ -113,12 +115,12 @@ html.pps-setwin #simbar .sb-center{display:none !important}
 #saveModal table.alm{width:100%;border-collapse:collapse;background:#fff;border:1px solid #7d8ea1;font-size:12px;color:#111}
 #saveModal table.alm th{background:linear-gradient(180deg,#fff,#eef1f4);color:#1e395b;font-weight:400;text-align:left;border-bottom:1px solid #cfd6de;padding:3px 6px}
 #saveModal table.alm td{border-top:1px solid #e3e8ee;padding:3px 6px;color:#111}
-#saveModal .box .alm button,#saveModal .box .brow button,#saveModal .sbox.w7m .saveslot button{font:inherit;font-size:12px;height:23px;padding:0 10px;color:#000;cursor:pointer;
+#saveModal :is(.box,.sbox) .alm button,#saveModal :is(.box,.sbox) .brow button,#saveModal .sbox.w7m .saveslot button{font:inherit;font-size:12px;height:23px;padding:0 10px;color:#000;cursor:pointer;
   border:1px solid #707070;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
   background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
-#saveModal .box .alm button:hover,#saveModal .box .brow button:hover,#saveModal .sbox.w7m .saveslot button:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
-#saveModal .box .alm button:disabled{opacity:.5;cursor:default}
-#saveModal .box .alm button:disabled:hover{border-color:#707070;background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
+#saveModal :is(.box,.sbox) .alm button:hover,#saveModal :is(.box,.sbox) .brow button:hover,#saveModal .sbox.w7m .saveslot button:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd 0,#d9f0fc 50%,#bee6fd 50%,#a7d9f5 100%)}
+#saveModal :is(.box,.sbox) .alm button:disabled{opacity:.5;cursor:default}
+#saveModal :is(.box,.sbox) .alm button:disabled:hover{border-color:#707070;background:linear-gradient(180deg,#f2f2f2 0,#ebebeb 50%,#dddddd 50%,#cfcfcf 100%)}
 
 /* =====================================================================
  * マルチプレイ(js/multiplayer.js の .mp-box)を同じ Win7 ウィンドウにする。

@@ -289,6 +289,7 @@
     unlock();
     var b = e.target.closest && e.target.closest('button');
     if (b && (b.id === 'menuBtn' || b.closest('#sysBar'))) return;   // 系統盤の画面の切り替え(全体監視・配管操作・区画)は盤の部品ではないので鳴らさない
+    if (b && b.hasAttribute('data-ctl-hidden') && !e.isTrusted) return;   // 部品(js/ctlsw.js)が隠した元のボタンへ伝えた押す操作。音は部品が鳴らす
     // 切替スイッチ・ピストル形は、押した時でなく、つまみが止まる所へ入った時に js/ctlsw.js が鳴らす(PPSSound.sw。2026-12-12 ユーザーの指示)
     if (e.target.closest && e.target.closest('.pps-sel,.pps-pistol')) return;
     // 系統盤の弁・ポンプの四角(.vt)は js/rbmk-pipe.js の tap() が「ピッ」を鳴らすので、ここでは鳴らさない(二重に鳴らないように)
