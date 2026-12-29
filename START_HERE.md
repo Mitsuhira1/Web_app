@@ -56,7 +56,7 @@
 **ゲームと、描き方のファイル**
 | ファイル(`js/`) | ゲーム |
 |---|---|
-| `boards/board-art.js`・`css/board3d.css`(絵は `assets/board/`、作る道具は `tools/build_board_art.cjs`) | 立体の盤・駒の置き場所の計算と見た目(将棋・チェス・碁・コネクトフォーなど 13 ゲーム) |
+| `boards/board-art.js`・`css/board3d.css`(絵は `assets/board/`、作る道具は `tools/build_board_art.cjs`) | 前もって描いた盤・駒の絵の置き場所の計算と見た目(コネクトフォー・ヘックス・ウサギと猟犬など。将棋・チェス・碁などでは、立体の盤が使えない時の盤と、スマホの将棋の持ち駒) |
 | `boards/basic.js` | 将棋・5五将棋・リバーシ・コネクトフォー |
 | `boards/fix.js` | ヘックス・ドット&ボックス・ウサギと猟犬・ヒット&ブロー・ヨット |
 | `boards/fix2.js` | 五目ならべ・碁・ナインメンズモリス・チェッカー・チェス・チャイニーズチェッカー・バックギャモン・ルドー |
@@ -64,7 +64,8 @@
 | `boards/extra.js` / `boards/life.js` | 麻雀・スピード・ソリティア / 人生すごろく |
 | `boards/twelve.js`(規則は `core/games/<id>.mjs`) | 戦争・たこ焼き・ぶたのしっぽ・ババ抜き・ハーツ・ジンラミー・ハゲタカ・ごいた・クアルト・ガイスター・ラミィキューブ・ペグ・ソリティア |
 | `boards/mancala.mjs`・`boards/mancala-motion.mjs` | マンカラの木製盤・ガラス石・石配り。画像は `assets/mancala/` |
-| `boards/quarto-ui.js`・`boards/quarto-scene.mjs` | クアルトの操作と3D描画。承認済み見本は `docs/mockups/quarto/20261203-3d/` |
+| `boards/table3d.mjs`(描く道具・カメラ・動き・影)・`boards/t3-ui.js`(つなぎ)・`boards/t3-parts.mjs`(畳・碁笥・石・サイコロなど)・`boards/t3-shogi.mjs`・`t3-chess.mjs`(チェッカーも)・`t3-stones.mjs`(リバーシ・碁・五目・モリス)・`t3-backgammon.mjs`・`t3-quarto.mjs`。素材は `assets/table3d/`、作る道具は `tools/table3d/` | **立体の盤 10 種**(5五将棋は将棋と同じ)(three.js。画面でその場で描く)。WebGL が使えない時・`?no3d` を付けた時は、下の表の平らな盤で描く。盤を直す時は両方を見る |
+| `boards/fly.js`(`FLY`) | 駒・札を取る/集める/飛ばす動きの共通部品(平らな盤・カード) |
 | `boards/nine.js`(規則は `core/games/<id>.mjs`、状態・カーソル・音は twelve.js 経由で委譲) | コヨーテ・スカル・ライアーズダイス・インカの黄金・6ニムト・ブロックス・コリドール・バトルシップ・チンチロリン |
 | `boards/roulette.js`(＋ `roulette-motion.mjs`・`core/games/roulette.mjs`) | ルーレット |
 | `slide.js` / `bunyo.js` / `pakuris.js` / `mines.js`・`mine-versus.js`・`mine-noguess.js` / `poet-cards.js` / `wolf.js` | スライドパズル / ぶにょぶにょ / パクリス / マインスイーパー / 坊主めくり / 人狼 |

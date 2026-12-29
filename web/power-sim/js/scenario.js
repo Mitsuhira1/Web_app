@@ -138,11 +138,15 @@
       o['hrsg.hpPressMPa'] = T('hpSteamPressureMPa'); o['cond.pressKPa'] = T('condPressureKPa'); o['env.ambientC'] = s.ambTempC; o['turb.rpm'] = T('speedRpm');
       o['gen.mw'] = T('grossMW'); o['gen.netMW'] = T('netMW'); o['grid.demandMW'] = s.loadDemandMW;
     }),
-    hydro: gen({ demand: function (sim, mw) { sim.setPowerDemandMW(mw); } }, function (s, T, o) {
+    hydro: gen({ demand: function (sim, mw) { sim.setPowerDemandMW(mw); },
+                 // シナリオの初めの上池の水位(揚水の終わり近くから始める訓練用。上池と下池の水の合計は変えない)
+                 env: { upperLevelPct: function (sim, v) { var P = sim.constructor && sim.constructor.PLANT || (global.PowerPlantSimHydro && global.PowerPlantSimHydro.PLANT);
+                   var tot = sim.upperVolumeM3 + sim.lowerVolumeM3, u = (P && P.usableVolumeM3 || tot) * v / 100; sim.upperVolumeM3 = u; sim.lowerVolumeM3 = Math.max(0, tot - u); } } }, function (s, T, o) {
       o['hyd.upperLevelPct'] = T('upperLevelFrac') * 100; o['ind.hyd.upperLevelPct'] = s.upperLevelFrac * 100; o['hyd.lowerLevelPct'] = s.lowerLevelFrac * 100;
       o['hyd.netHeadM'] = T('netHeadM'); o['hyd.surgeHeadM'] = s.surgeHeadM; o['hyd.surgePeakM'] = s.surgePeakM; o['hyd.guideVane'] = T('guideVane');
       o['hyd.unitsOnline'] = s.unitsOnline; o['hyd.cavitationMargin'] = s.cavitation ? s.cavitation.margin : NaN;
       o['turb.rpm'] = T('speedRpm'); o['ind.turb.rpm'] = s.speedRpm; o['gen.mw'] = T('netMW'); o['hyd.mode'] = s.mode;
+      o['hyd.pumping'] = s.mode === 'pump' && !s.isolated; o['hyd.damBreach'] = !!s.damBreach; o['hyd.overtop'] = !!(s.spillM3 > 0 || s.damBreach);
     })
     ,
     // 4〜7 号機 (単独のエンジン。故障は faults.js の共通の仕組み)
@@ -319,9 +323,13 @@
       if (a.clear && self.faults[a.clear] != null) { ad.clear(sim, self.faults[a.clear]); delete self.faults[a.clear]; }
       if (a.env) Object.keys(a.env).forEach(function (k) { ad.env[k](sim, a.env[k]); });
       if (a.demand) {
-        var cur = self._val('grid.demandMW');
-        if (a.demand.rampMWmin && isFinite(cur)) self.demandRamp = { from: cur, to: a.demand.mw, rate: a.demand.rampMWmin / 60, t0: self.t };
-        else ad.demand(sim, a.demand.mw);
+        // frac は始めた時の出力(定格)に対する割合、rampPctMin はその割合の 1 分あたりの変化
+        var cur = self._val('grid.demandMW'), mw = a.demand.frac != null ? self.mw0 * a.demand.frac : a.demand.mw;
+        var rate = a.demand.rampPctMin ? self.mw0 * a.demand.rampPctMin / 100 : a.demand.rampMWmin;
+        if (isFinite(mw)) {
+          if (rate && isFinite(cur)) self.demandRamp = { from: cur, to: mw, rate: rate / 60, t0: self.t };
+          else ad.demand(sim, mw);
+        }
       }
       if (a.say) self._emit({ type: 'say', role: a.say.role || 'RO', text: a.say.text, voice: voiceId({ role: a.say.role || 'RO', text: a.say.text, voice: a.say.voice }), expect: a.say.expect || null });
       if (a.annunciate) self._emit({ type: 'annunciate', id: a.annunciate, on: a.on !== false });
@@ -349,6 +357,9 @@
     });
     // 信号
     this.sig = this.ad.signals(this.sim, this.extra());
+    // 始めた時の出力(定格の状態から始めるシナリオでは定格)に対する今の出力。号機によらず割合で書けるように
+    if (this.mw0 == null && num(this.sig['gen.mw']) > 0) this.mw0 = num(this.sig['gen.mw']);
+    if (this.mw0) this.sig['gen.frac'] = num(this.sig['gen.mw']) / this.mw0;
     Object.keys(this.watch).forEach(function (n) {
       var h = self.hist[n] || (self.hist[n] = []); h.push({ t: self.t, v: self._val(n) });
       while (h.length > 2 && self.t - h[0].t > 130) h.shift();

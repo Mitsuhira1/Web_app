@@ -788,7 +788,7 @@ function statusText() {
   switch (b.kind) {
     case 'roulette': return b.canRebuy ? 'チップを補充できます' : 'チップを選んで、賭け枠に置いてください';
     case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : b.captured ? b.captured+'個横取り。'+turnText() : turnText();
-    case 'morris': return b.removing ? '取る相手のコマを選んでください' : b.inHand[b.turn] > 0 ? `空いている点に置いてください(あと${b.inHand[b.turn]}個)` : '動かすコマを選び、行き先を選んでください';
+    case 'morris': return b.removing ? '取る相手のコマを選んでください' : b.inHand[b.turn] > 0 ? `コマを置いてください(あと${b.inHand[b.turn]}個)` : '動かすコマを選び、行き先を選んでください';
     case 'hex': return b.turn === 0 ? '赤の番: 上と下をつなぎます' : '青の番: 左と右をつなぎます';
     case 'backgammon': return b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
     case 'ludo': return b.die ? `${b.die}が出ました。動かす駒を選んでください` : 'サイコロを振ってください';
@@ -854,7 +854,7 @@ function api() {
       const wrap = $('#boardwrap'); if (!wrap) return;
       if (passGateOn()) { wrap.innerHTML = ''; const ac = $('#acts'); if (ac) ac.innerHTML = ''; return; } // 交代の幕の間は盤を作らない(次の人の秘密を残さない)
       if (dragHold) { const f = dragHold; dragHold = null; f(); }
-      wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) ? ' rot180' : '');
+      wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) && !(window.T3D && view.board && T3D.on(view.board.kind)) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html;
       if (MOBUI.on()) MOBUI.place();
@@ -1015,7 +1015,7 @@ function drawPlay(force) {
   }
   const omBtn = $('.side [data-oomembers]');
   if (omBtn && ost && ost.members) omBtn.textContent = `メンバー (${ost.members.length})`;
-  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .mp-lay[data-ready], #boardwrap .rq-layout, #boardwrap .quarto-live, #boardwrap .mancala-live')?.dataset.ready;
+  const manualReady = $('#boardwrap .twelve-scene, #boardwrap .mp-lay[data-ready], #boardwrap .rq-layout, #boardwrap .mancala-live')?.dataset.ready;
   if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); if (!infoHold) MOBUI.dock(); return; }
   drawnView = view;
   // 同じ手の描き直しなら待たせたまま、新しい手なら前の手の分を出してから覚える
@@ -2024,7 +2024,7 @@ function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; co
 function render() {
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
-  if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'quarto')) window.QuartoBoard3D?.leave();
+  if (S.screen !== 'play') window.T3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {
     window.RENDER.roulette?.leave?.();
     animUntil = 0;
@@ -2041,6 +2041,7 @@ function render() {
   if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = S.theme;
   const screens = { first, menu, setup, play, settings, records, room, slideSetup:slideGame.setupHtml, slidePlay:slideGame.playHtml, bunyoSetup:bunyoGame.setupHtml, bunyoPlay:bunyoGame.playHtml, pakurisSetup:pakurisGame.setupHtml, pakurisPlay:pakurisGame.playHtml, mineSetup:minesGame.setupHtml, minePlay:minesGame.playHtml, wolfSetup:wolfGame.setupHtml, wolfPlay:wolfGame.playHtml, poetSetup:poetCards.setupHtml, munageSetup:munageGame.setupHtml, extraPlay:boardMatch.playHtml };
   if (S.screen === 'setup' && !gInfo(S.setup.id)) S.screen = 'menu';
+  if (S.screen === 'setup' && window.T3D) { const k = S.setup.id === 'gogo' ? 'shogi' : S.setup.id; setTimeout(() => S.screen === 'setup' && T3D.warm(k), 250); } // 立体の盤は、始める前の画面で読んでおく(始めた時に待たない)
   const fa = document.activeElement, fKey = fa && fa !== document.body && app.contains(fa) ? Object.entries(fa.dataset).slice(0, 2).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : '';
   // 上に重ねた窓(アイコン選びなど)の中を押した時は、描き直した後もその窓の中を選ぶ(QA PC-KEY-12 再発: 後ろの設定の同じボタンへ移った)
   const faTop = fa && fa.closest && fa.closest('.modal:not(#sheetwrap)') ? 1 : 0;

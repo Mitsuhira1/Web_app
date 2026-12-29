@@ -133,7 +133,7 @@
   sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p2N">3</span><span class="unit">台</span></span></span>') + '<div class="pps-cells winb c3">';
   for (i = 0; i < 3; i++) sg += cell('ГЦН-2-' + (i + 1), 'p2-start-' + i, '起動', 'p2on' + i, 'p2-stop-' + i, '停止', 'p2off' + i, 'p2rpm' + i, 'rpm', 1);
   sg += '</div><div class="marow3" style="margin-top:4px"><div class="ma" data-ma="b7s2_0"></div><div class="ma" data-ma="b7s2_1"></div><div class="ma" data-ma="b7s2_2"></div></div></div>';
-  sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
+  sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3" data-cells="3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
   [['sH', '℃', 'IHX 出口'], ['sC', '℃', 'SG 出口'], ['qL', 'MW', 'IHX 伝熱'], ['qS', 'MW', 'SG 伝熱'], ['sw', '%', 'SG 水保有量'], ['h2', 'ppm', 'SG 水素計']].forEach(function (r) {
     sg += '<span class="lab">' + r[2] + '</span>';
     for (var j = 0; j < 3; j++) sg += '<span class="dig"><span data-bv="' + r[0] + j + '">0</span><span class="unit">' + r[1] + '</span></span>';
@@ -146,7 +146,7 @@
   sg += cell('2 次 予熱', 'heat-sec-on', '入', 'hsOn', 'heat-sec-off', '切', 'hsOff') + '</div></div>';
   sg += '<div class="panel fix">' + ttl('脱気器', '36-01') + strip('36-02', '水位', 'daL', 0, 3.2, 'm', rzL(16) + rzH(90)) + strip('36-03', '圧力', 'daP', 0, 1, 'MPa', rzL(20)) + strip('36-04', '水位調整弁', 'daLv', 0, 100, '%') + '</div>';
   sg += '<div class="panel grow">' + ttl('主給水', '37-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="fpN">3</span><span class="unit">台</span></span></span>') +
-    '<div class="pps-cells winb">' + cell('給水ポンプ', 'fp-up', '起動', 'fpUpO', 'fp-dn', '停止', 'fpDnO', 'fwT', 't/h', 1) + cell('給水制御', 'fw-auto', '自動', 'fwA', 'fw-man', '手動', 'fwM') + '</div>' +
+    '<div class="pps-cells winb">' + [1, 2, 3].map(function (k) { return cell('給水ポンプ ' + k, 'fwp-on-' + k, '起動', 'fwp1' + k, 'fwp-off-' + k, '停止', 'fwp0' + k, null, null, 1); }).join('') + '</div>' +
     strip('37-05', '給水 流量', 'fwF', 0, 3600, 't/h') + strip('37-06', '給水調節弁', 'fwV', 0, 100, '%') + strip('37-02', '給水 温度', 'fwTemp', 0, 300, '℃') + strip('37-03', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('37-04', '主蒸気 温度', 'stT', 0, 550, '℃', rzH(93)) +
     '<div class="sgiso-wrap"><div class="ma" data-ma="b7fw"></div><div class="pps-cells winb">';
   for (i = 0; i < 3; i++) sg += cell('SG-' + (i + 1) + ' 隔離', 'sg-iso-' + i, '隔離', 'sgiso' + i, 'sg-noop-' + i, '通常', 'sgok' + i);   // 給水・蒸気の隔離。左の列に置くと一番下のドレンのボタンが画面の外に出る
@@ -310,8 +310,7 @@
     if (a === 'heat-pri-on') { M.heat.pri = true; return true; } if (a === 'heat-pri-off') { M.heat.pri = false; return true; }
     if (a === 'heat-sec-on') { M.heat.sec = true; return true; } if (a === 'heat-sec-off') { M.heat.sec = false; return true; }
     if ((m = /^ar-(sup|vent)-(open|close)$/.exec(a))) return sim.valveCmd(m[1] === 'sup' ? 'arSupV' : 'arVntV', m[2] === 'open') || true;
-    if (a === 'fp-up') { sim.feedPumps(sim.feedOn + 1); return true; } if (a === 'fp-dn') { sim.feedPumps(sim.feedOn - 1); return true; }
-    if (a === 'fw-auto') { sim.setFeedAuto(true); return true; } if (a === 'fw-man') { sim.setFeedAuto(false); return true; }
+    if ((m = /^fwp-(on|off)-(\d)$/.exec(a))) { sim.feedPump(+m[2] - 1, m[1] === 'on'); return true; }
     if (a === 'by-auto') { sim.setBypassAuto(true); return true; } if (a === 'by-man') { sim.setBypassAuto(false); return true; }
     if (a === 'lube-start') { M.lube.run = true; return true; } if (a === 'lube-stop') { if (g.rpm > 10 || M.tgRpm > 0.5) return '回転中は止められない'; M.lube.run = false; return true; }
     if (a === 'ehc-start') { M.ehc.run = true; return true; } if (a === 'ehc-stop') { M.ehc.run = false; return true; }
@@ -333,7 +332,7 @@
     var s = S();
     if (op === 'save') {
       var o = {}; Object.keys(s).forEach(function (k) { var v = s[k]; if (typeof v !== 'function' && k !== 'ic') o[k] = v; });
-      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', ic: s.ic && s.ic.id, st: o, aux: { M: M, fc: fc.serialize() } }));
+      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', ic: s.ic && s.ic.id, drv: window.PPDrive ? PPDrive.pack() : '', st: o, aux: { M: M, fc: fc.serialize() } }));
     } else {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
       if (!d && localStorage.getItem(SLOTKEY + n) == null) return;
@@ -341,8 +340,9 @@
         [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
         return;
       }
-      Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
+      PPBopCommon.dropLate(s, d.st); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); fc.restore(d.aux.fc); }   // 補機 (この盤の状態)。前の版の保存には入っていない
+      if (s._mb) delete s._mb; if (window.PPDrive) PPDrive.restore(d.drv);   // 前の運転の途中のポンプ・弁・電動機を残さない
       hist.length = 0;
     }
     slotInfo();
@@ -427,7 +427,7 @@
     };
     for (var j = 0; j < 3; j++) {
       V['p1rpm' + j] = fmt(g.pumpRpm[j]); V['p2rpm' + j] = fmt(g.pump2Rpm[j]);
-      V['sH' + j] = fmt(g.secHot[j]); V['sC' + j] = fmt(g.secCold[j]); V['qL' + j] = fmt(g.qLoop[j]); V['h2' + j] = fmt(g.h2Sg[j], 2); V['qS' + j] = fmt(g.qSgLoop[j]);
+      V['sH' + j] = fmt(g.secHot[j]); V['sC' + j] = fmt(g.secCold[j]); V['qL' + j] = fmt(g.qLoop[j]); V['h2' + j] = fmt(g.h2Sg[j], g.h2Sg[j] < 9.995 ? 2 : 1); V['qS' + j] = fmt(g.qSgLoop[j]);
       var r1 = g.pumpRpm[j] / 970, r2 = g.pump2Rpm[j] / 1000;
       V['m1A' + j] = fmt(g.pumpOn[j] ? 120 + 380 * r1 * r1 * r1 : 0); V['m1B' + j] = fmt(30 + 25 * r1);
       V['m2A' + j] = fmt(g.pump2On[j] ? 90 + 260 * r2 * r2 * r2 : 0); V['m2B' + j] = fmt(30 + 22 * r2); V['m2D' + j] = fmt(M.drain.sec[j] + 84 * (g.loop2Drain ? g.loop2Drain[j] : 0)); V['sw' + j] = fmt(g.sgWater[j] * 100);
@@ -455,7 +455,7 @@
     if (sim.arSup) { sim.arSup = false; sim.pv.arSupV.p = 1; } if (sim.arVent) { sim.arVent = false; sim.pv.arVntV.p = 1; }
     var arO = sim.pvPos('arSupV') > 0.5, arV = sim.pvPos('arVntV') > 0.5;
     var O = {
-      fpUpO: g.feedOn > 0, fpDnO: g.feedOn === 0, fwA: sim.feedAuto, fwM: !sim.feedAuto, byA: !!sim.bypassAuto, byM: !sim.bypassAuto,
+      fwp11: g.fwOn[0], fwp01: !g.fwOn[0], fwp12: g.fwOn[1], fwp02: !g.fwOn[1], fwp13: g.fwOn[2], fwp03: !g.fwOn[2], fwA: sim.feedAuto, fwM: !sim.feedAuto, byA: !!sim.bypassAuto, byM: !sim.bypassAuto,
       hpOn: M.heat.pri, hpOff: !M.heat.pri, hsOn: M.heat.sec, hsOff: !M.heat.sec, arsO: arO, arsC: !arO, arvO: arV, arvC: !arV,
       lubeOn: M.lube.run, lubeOff: !M.lube.run, ehcOn: M.ehc.run, ehcOff: !M.ehc.run, drnO: M.drainOpen, drnC: !M.drainOpen, auxO: M.auxSt, auxC: !M.auxSt,
       glOn: M.gland.run, glOff: !M.gland.run, tgOn: M.tgear, tgOff: !M.tgear, h1000: g.speedTarget === 1000, h2000: g.speedTarget === 2000, h3000: g.speedTarget === 3000,
@@ -486,7 +486,7 @@
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); if (k in BL) el.classList.toggle('blink', !!BL[k]); });
     if (vis('tbTab') && window.PPDial) {
       PPDial.set('b7dHz', g.brk ? 50 : g.rpm / 60); PPDial.set('b7dKv', M.avr && g.rpm > 2800 ? 24 : 0); PPDial.set('b7dMW', g.elecMW);
-      var nd = $('b7syncN'); if (nd) nd.setAttribute('transform', 'rotate(' + (g.brk ? 0 : M.phase).toFixed(1) + ' 50 50)');
+      PPDial.sync('b7syncN', g.brk ? 0 : M.phase, g.brk ? 0 : g.rpm / 3000 * 50 - 50, g.t);
     }
     if (window.B7TurbMimic) B7TurbMimic.update(g); if (window.B7NaMimic) B7NaMimic.update(g);
     if (vis('recTab')) {

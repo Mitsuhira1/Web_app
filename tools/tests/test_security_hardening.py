@@ -29,7 +29,7 @@ MOCK_NET = (ROOT / "tools" / "tests" / "firebase-memory-net.js").read_text(encod
 
 
 def find_browser_executable():
-    for path in ("/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"):
+    for path in (os.environ.get("CHROMIUM", ""), "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"):
         if os.path.exists(path):
             return path
     return shutil.which("google-chrome") or shutil.which("chromium")
@@ -133,9 +133,9 @@ def test_csp_and_games(browser):
             page.wait_for_selector("#boardwrap canvas, #boardwrap svg", timeout=5000)
             page.wait_for_timeout(400)
         elif gid == "quarto":
-            # Allow dynamic import of quarto-scene.mjs + three.module.js under strict CSP
+            # 立体の盤(t3-ui.js から table3d.mjs + three.module.js を読む)が、厳しい CSP の下でも動くこと
             page.wait_for_timeout(900)
-            quarto_ok = page.evaluate("() => !!document.querySelector('#boardwrap canvas, #boardwrap svg, #boardwrap .q3d')")
+            quarto_ok = page.evaluate("() => !!document.querySelector('#boardwrap .t3view, #boardwrap svg')")
             assert quarto_ok, "Quarto board did not render under strict CSP"
         else:
             page.wait_for_timeout(250)
@@ -254,7 +254,7 @@ def test_multiplayer_xss_wire_kick_wolf(browser):
     host.evaluate("() => { mainCore.onlineBackToLobby(); scheduleHostSync(); }")
     host.wait_for_timeout(300)
     host.evaluate("() => { S.setup = { id: 'shogi', online: true }; startGame(); }")
-    host.wait_for_selector(".sboard", timeout=10000)
+    host.wait_for_selector(".stage.t3on, .sboard", timeout=10000)
     host.wait_for_timeout(300)
 
     shogi_check = host.evaluate("""() => ({

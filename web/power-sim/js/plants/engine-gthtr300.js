@@ -128,7 +128,13 @@
     if (dir < 0 && this.rodWithdrawBlock) { this._event('ROD_BLOCK', '引抜阻止中'); return; }
     var gs = g === 'both' ? [0, 1] : [g];
     this.rodAuto = false;
-    for (var i = 0; i < gs.length; i++) this.rodTarget[gs[i]] = dir < 0 ? 0 : (dir > 0 ? 1 : (gs[i] ? this.rodOut : this.rodIn));
+    for (var i = 0; i < gs.length; i++) { var k = gs[i], x = k ? this.rodOut : this.rodIn; if (dir) this._rodAt = [k, x, dir]; this.rodTarget[k] = dir < 0 ? 0 : (dir > 0 ? 1 : x); }
+  };
+  // 手を離した時: 短く押しただけでも、駆動の 1 段(0.5 %。推定)は動く
+  Simulator.prototype.rodStop = function (g) {
+    if (this.scram || this.rodAuto) return;
+    var x = g ? this.rodOut : this.rodIn, a = this._rodAt; if (!a || a[0] !== g) { this.rodTarget[g] = x; return; }
+    this.rodTarget[g] = a[2] > 0 ? Math.min(1, Math.max(x, a[1] + 0.005)) : Math.max(0, Math.min(x, a[1] - 0.005)); this._rodAt = null;
   };
   Simulator.prototype.setRodAuto = function (on) { if (on && (this.scram || this.n < 0.05)) { this._event('ROD_BLOCK', '自動は出力 5% 以上'); return; } if (on && !this.rodAuto) { this.nDem = clamp(this._pT(), 0.02, 1); this.nDemI = clamp(this._pT() - this._nFF(), -0.1, 0.1); } this.rodAuto = !!on; this._event('ROD_AUTO', '制御棒 ' + (on ? '自動 (出口温度)' : '手動')); };
   Simulator.prototype.setTOutSet = function (t) { this.tOutSet = clamp(t, 400, 860); };
@@ -161,9 +167,25 @@
   Simulator.prototype._fanBad = function (i) { return !!this._fsum && i >= 4 - this._fsum('fan.loss'); };
   Simulator.prototype.setFan = function (i, on) { if (on && this._fanBad(i)) { this._event('FAN_BLOCK', '送風機 ' + (i + 1) + ' 起動できない'); return; } this.fanOn[i] = !!on; };
   Simulator.prototype.setFans = function (k) {
-    if (!this.fanOn) this.fanOn = [false, false, false, false]; k = clamp(k | 0, 0, 4); var i;
+    if (!this.fanOn) this.fanOn = [false, false, false, false]; this.fanReq = null; k = clamp(k | 0, 0, 4); var i;
     for (i = 0; i < 4 && this.precoolFans < k; i++) if (!this.fanOn[i] && !this._fanBad(i)) this.fanOn[i] = true;
     for (i = 3; i >= 0 && this.precoolFans > k; i--) this.fanOn[i] = false;
+  };
+  // 起動の順番待ち (fanReq): 起動電流が重ならないよう、前の台が回り上がってから次の 1 台を入れる。主操作盤の「起動」は 4 台をこの順で起動する
+  Simulator.prototype.fanStart = function (i) {
+    if (!(i >= 0 && i < 4) || this.fanOn[i]) return;
+    if (this._fanBad(i)) { this._event('FAN_BLOCK', '送風機 ' + (i + 1) + ' 起動できない'); return; }
+    if (!this.fanReq) this.fanReq = [false, false, false, false]; this.fanReq[i] = true;
+  };
+  Simulator.prototype.fanStop = function (i) { if (!(i >= 0 && i < 4)) return; if (this.fanReq) this.fanReq[i] = false; this.fanOn[i] = false; };
+  Simulator.prototype.fansStart = function () { for (var i = 0; i < 4; i++) if (!this._fanBad(i)) this.fanStart(i); };
+  Simulator.prototype.fansStop = function () { for (var i = 0; i < 4; i++) this.fanStop(i); };
+  Simulator.prototype._fanSeq = function () {
+    var i, q = this.fanReq; if (!q) return;
+    for (i = 0; i < 4; i++) if (q[i] && (this.fanOn[i] || this._fanBad(i))) q[i] = false;
+    if (q.indexOf(true) < 0) { this.fanReq = null; return; }
+    var L = this.fanLast; if (L && this.t - L[1] < 60 && this.t >= L[1] && RF(this.fanOn, L[0]) < 0.95) return;   // step の中では、回り上がりの途中の台は「停止」に見える(js/drive.js)ので、最後に入れた台の回転で見る
+    i = q.indexOf(true); q[i] = false; this.fanOn[i] = true; this.fanLast = [i, this.t];
   };
   Simulator.prototype.setScs = function (on) { if (on && this.brk) { this._event('SCS_BLOCK', '発電中は停止時冷却系を入れない'); return; } this.scs = !!on; this._event('SCS', '停止時冷却系 ' + (on ? '起動' : '停止')); };
   Simulator.prototype.setSfc = function (on) {
@@ -313,6 +335,7 @@
     // 前置冷却器 (乾式空冷): 送風機台数 × 各入口ダンパ fanD1..4 × (1 - 0.5*pcByp)
     var qPc = mdot * CP * (tPcIn - this.tCompIn) / 1e3;
     if (this._fsum && this._fsum('fan.loss') > 0) for (i = 0; i < 4; i++) if (this.fanOn[i] && this._fanBad(i)) { this.fanOn[i] = false; this._event('FAN_TRIP', '送風機 ' + (i + 1) + ' 停止'); }
+    this._fanSeq();
     this.tAmb = 20 + (this._fsum ? this._fsum('amb.hot') : 0);         // 外気温度 (amb.hot = 上がった分)
     var effFans = 0;
     for (i = 0; i < 4; i++) effFans += RF(this.fanOn, i) * (this.pvF ? this.pvF('fanD' + (i + 1)) : 1);
@@ -438,7 +461,7 @@
       tFuel: this.tFuel, tGraph: this.tGraph, tCoreIn: this.tCoreIn, tCoreOut: this.tCoreOut, flow: this.flow, flowCore: this.flowCore || 0, p: this.p,
       inv: this.inv, invTarget: this.invTarget, invAuto: this.invAuto, tank: this.tank, bypass: this.byF == null ? this.bypass : this.byF, bypassAuto: this.bypassAuto,
       invRate: this.invRate || 0, airFrac: this.airFrac || 0, qOx: this.qOx || 0, cOxKg: this.cOx || 0, o2Left: this.o2Left == null ? 8000 : this.o2Left, depressT: this.depT || 0,
-      tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans, fanOn: this.fanOn.slice(), tAmb: this.tAmb, gridV: this._gridV(), tRecOut: this.tRecOut != null ? this.tRecOut : this.tCompIn, tRecHp: this.tRecF != null ? this.tRecF : this.tCoreIn, flowMain: Math.max(0, this.flow - (this.scsFlow || 0)),
+      tTurbOut: this.tTurbOut || 0, tCompOut: this.tCompOut || 0, tCompIn: this.tCompIn, tRecHotIn: this.tRecHotIn || 0, qPrecool: this.qPrecool || 0, precoolFans: this.precoolFans, fanOn: this.fanOn.slice(), fanWait: this.fanReq ? this.fanReq.slice() : [false, false, false, false], tAmb: this.tAmb, gridV: this._gridV(), tRecOut: this.tRecOut != null ? this.tRecOut : this.tCompIn, tRecHp: this.tRecF != null ? this.tRecF : this.tCoreIn, flowMain: Math.max(0, this.flow - (this.scsFlow || 0)),
       wT: this.wT, wC: this.wC, netW: this.netW || 0, scs: this.scs, scsFlow: this.scsFlow || 0, qScs: this.qScs || 0, rssLift: !!this.rssLift, trips: (this.scram ? this.tripLatch || [] : this.trips || []).slice(0, 8), vcs: this.vcs, vcsMW: this.qVcs || 0,
       rpm: this.rpm, sfc: this.sfc, brk: this.brk, tgTripped: this.tgTripped, loadSet: this.loadSet, loadRef: this.loadRef, loadRate: this.loadRate,
       pv: this.pvSnap ? this.pvSnap() : {},

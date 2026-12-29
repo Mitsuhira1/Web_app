@@ -6,7 +6,7 @@
 "use strict";
 const { chromium } = require("playwright");
 const BASE = "http://localhost:8400/power-sim/";
-const PAGES = { rbmk: "rbmk.html", pwr: "pwr/index.html", bwr: "bwr/index.html", steam: "steam/index.html", gtcc: "gtcc/index.html", hydro: "hydro/index.html" };
+const PAGES = { rbmk: "rbmk.html", pwr: "pwr/index.html", bwr: "bwr/index.html", steam: "steam/index.html", gtcc: "gtcc/index.html", hydro: "hydro/index.html", bn800: "bn800/index.html", candu6: "candu6/index.html", vver1200: "vver1200/index.html", gthtr300: "gthtr300/index.html" };
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PAGES);
 let fails = 0;
 function ok(c, m) { console.log((c ? "ok " : "NG ") + m); if (!c) fails++; }

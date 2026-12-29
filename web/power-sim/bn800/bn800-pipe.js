@@ -277,7 +277,7 @@
         V["sgSt" + (k + 1)] = v("sgSt" + (k + 1)); V["sgFw" + (k + 1)] = v("sgFw" + (k + 1));
         V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1));
         V["cwD" + (k + 1)] = v("cwD" + (k + 1)); V["cpD" + (k + 1)] = v("cpD" + (k + 1));
-        S["fp" + k] = { on: k < (st.feedOn || 0) };
+        S["fp" + k] = { on: !!(st.fwOn && st.fwOn[k]) };
         D["sw" + k] = f0(cl((st.sgWater[k] || 0) * 100, 0, 180));
         S["cw" + k] = { on: fc && fc.cond && fc.cond.cw[k] ? !!fc.cond.cw[k].run : (!!sim.cwOn && sim.pvPos("cwD" + (k + 1)) > 0.05) };
         S["cp" + k] = { on: fc && fc.cp && fc.cp[k] ? !!fc.cp[k].run : (st.feedOn > 0 && sim.pvPos("cpD" + (k + 1)) > 0.05) };

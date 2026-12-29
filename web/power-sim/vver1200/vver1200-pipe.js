@@ -274,7 +274,7 @@
       for (k = 0; k < 3; k++) {
         V["fwpS" + (k + 1)] = v("fwpS" + (k + 1)); V["fwpD" + (k + 1)] = v("fwpD" + (k + 1));
         V["cpD" + (k + 1)] = v("cpD" + (k + 1));
-        S["fp" + k] = { on: k < (st.feedPumps || 0) };
+        S["fp" + k] = { on: !!(st.fwOn && st.fwOn[k]) };
         S["cp" + k] = { on: fc && fc.cp && fc.cp[k] ? !!fc.cp[k].run : ((st.feedPumps || 0) > 0 && sim.pvPos("cpD" + (k + 1)) > 0.05) };
       }
 

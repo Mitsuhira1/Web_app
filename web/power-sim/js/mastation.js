@@ -18,6 +18,7 @@
  *   PPSMA.sim(function(){ return sim; });  PPSMA.opt({ dig:"win num" })(数字の窓の class。号機の 7 セグ・枠が付く class)
  *   PPSMA.add({ id:"fw", name:"給水弁", tag:"FCV-37", auto:true, stroke:15, ramp:40,
  *     get:function(s){…0〜1}, set:function(s,v){…}, isAuto:function(s){…}, setAuto:function(s,on){…}, blocked:function(s){…},
+ *     act:function(s){…0〜1}(棒に出す実際の値。動かす物(get)が目標で、実際の値が遅れて追う時に付ける。7号機の在庫量),
  *     tripClose:0.5(トリップで全閉する秒), grp:"T"(マルチプレイで操作できる役割),
  *     stroke は数か関数(s→秒)、demand(s→0〜1)は自動の時に橙の三角で出す制御の出力(無ければ開度) });
  *   設定器: PPSMA.add({ id:"pset", kind:"sp", name:"出力設定", tag:"33-01", lo:0, hi:120, labels:[0,60,120], unit:"%", dec:1, cells:4,
@@ -272,7 +273,7 @@
       var spv = +d.sp(s) || 0, pv = d.pv ? +d.pv(s) : NaN;
       pos = isFinite(pv) ? frac(d, pv) : 0; cmd = clamp(frac(d, spv), -2, 102); txt = fmtv(d, spv);
     } else {
-      pos = clamp(d.get(s), 0, 1) * 100; auto = !!(d.auto && d.isAuto(s));
+      pos = clamp((d.act || d.get)(s), 0, 1) * 100; auto = !!(d.auto && d.isAuto(s));
       if (d.acts) cmd = (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) * 100;
       else cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : st(s, d).cmd) * 100;
       txt = String(Math.round(pos));
@@ -321,7 +322,7 @@
         var spv = +d.sp(s) || 0, pv = d.pv ? +d.pv(s) : NaN;
         pos = isFinite(pv) ? frac(d, pv) : 0; cmd = clamp(frac(d, spv), -2, 102); txt = fmtv(d, spv);
       } else {
-        pos = clamp(d.get(s), 0, 1) * 100; auto = !!(d.auto && d.isAuto(s));
+        pos = clamp((d.act || d.get)(s), 0, 1) * 100; auto = !!(d.auto && d.isAuto(s));
         if (d.acts) cmd = (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) * 100;
         else cmd = (auto || (d.blocked && d.blocked(s)) ? (d.demand ? clamp(d.demand(s), 0, 1) : pos / 100) : st(s, d).cmd) * 100;
         txt = String(Math.round(pos));

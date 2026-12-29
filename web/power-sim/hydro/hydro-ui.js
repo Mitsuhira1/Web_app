@@ -278,23 +278,13 @@
     // 1. 6台ポンプ水車 個別制御行 (#unitCtlBody)
     var ub = $('#unitCtlBody');
     if (ub && B && B.UNIT_SPECS) {
-      ub.innerHTML = B.UNIT_SPECS.map(function (sp) {
-        var k = sp.id;
-        return '<tr>'
-          + '<td class="uid">' + k + '号<span class="ubadge' + (sp.adjustable ? ' var' : '') + '">' + (sp.adjustable ? 'DFIM' : '定速') + '</span></td>'
-          + '<td><span class="bg"><span class="ind vl" data-lens="rd" data-bo="u' + k + '_bypO">開</span>'
-          + '<span class="ind vl" data-lens="gn" data-bo="u' + k + '_bypC">閉</span></span></td>'
-          + '<td><span class="bg"><span class="ind vl" data-lens="rd" data-bo="u' + k + '_ivO">開</span>'
-          + '<span class="ind vl" data-lens="gn" data-bo="u' + k + '_ivC">閉</span></span></td>'
-          + '<td><span class="bg"><button class="nosq" data-bact="unit-' + k + '-air-on" data-bo="u' + k + '_airO">入</button>'
-          + '<button class="nosq" data-bact="unit-' + k + '-air-off" data-bo="u' + k + '_airC">切</button></span></td>'
-          + '<td><span class="bg"><button class="nosq" data-bact="unit-' + k + '-gen" data-bo="u' + k + '_gen">発</button>'
-          + '<button class="nosq" data-bact="unit-' + k + '-pump" data-bo="u' + k + '_pmp">揚</button>'
-          + '<button class="nosq" data-bact="unit-' + k + '-condenser" data-bo="u' + k + '_cnd">調</button>'
-          + '<button class="nosq" data-bact="unit-' + k + '-stop" data-bo="u' + k + '_stp">停</button></span></td>'
-          + '<td class="numv" data-bv="u' + k + '_st">停止</td>'
-          + '</tr>';
-      }).join('');
+      // 1 台 1 列。運転モードは、ピストル形の取っ手の切替スイッチ(2026-12-29 ユーザーの指示)
+      var row = function (nm, f, c) { return '<tr' + (c ? ' class="' + c + '"' : '') + '><th>' + nm + '</th>' + B.UNIT_SPECS.map(function (sp) { return f(sp.id, sp); }).join('') + '</tr>'; };
+      var vl = function (id) { return function (k) { return '<td><span class="bg"><span class="ind vl" data-lens="rd" data-bo="u' + k + '_' + id + 'O">開</span><span class="ind vl" data-lens="gn" data-bo="u' + k + '_' + id + 'C">閉</span></span></td>'; }; };
+      ub.innerHTML = row('号機', function (k, sp) { return '<td class="uid">' + k + '号<span class="ubadge' + (sp.adjustable ? ' var' : '') + '">' + (sp.adjustable ? 'DFIM' : '定速') + '</span></td>'; })
+        + row('均圧BYP', vl('byp')) + row('入口弁IV', vl('iv'))
+        + row('押下給気', function (k) { return '<td><span class="bg"><button class="nosq" data-bact="unit-' + k + '-air-on" data-bo="u' + k + '_airO">入</button><button class="nosq" data-bact="unit-' + k + '-air-off" data-bo="u' + k + '_airC">切</button></span></td>'; })
+        + row('運転モード', function (k) { return '<td><span class="brow">' + [['gen', 'gen', '発'], ['stop', 'stp', '停'], ['condenser', 'cnd', '調'], ['pump', 'pmp', '揚']].map(function (m) { return '<button class="nosq" data-bact="unit-' + k + '-' + m[0] + '" data-bo="u' + k + '_' + m[1] + '">' + m[2] + '</button>'; }).join('') + '</span></td>'; }, 'md');
     }
 
     // 2. インターロック盤 (65-01: 10連ロータリー切替 5×2)
@@ -369,11 +359,11 @@
       var sels = [
         [A('inflow-2'), A('inflow-5'), A('inflow-25')],
         [A('spill-auto'), A('spill-man')],
-        [A('start-sfc'), A('start-b2b')],
+        { b: [A('start-sfc'), A('start-b2b')], grip: true },
         [A('sump-auto'), A('sump-man')],
-        [A('afc-on'), A('afc-off')],
         [A('tariff-peak'), A('tariff-mid'), A('tariff-offpeak')]
       ];
+      if (B && B.UNIT_SPECS) B.UNIT_SPECS.forEach(function (sp) { var u = 'unit-' + sp.id + '-'; sels.push({ b: [A(u + 'gen'), A(u + 'stop'), A(u + 'condenser'), A(u + 'pump')], grip: true, label: sp.id + '号 運転モード' }); });
       if (B && B.BYP_DEF) {
         B.BYP_DEF.forEach(function (d) { sels.push([A('byp-' + d.k + '-off'), A('byp-' + d.k + '-on')]); });
       }
@@ -637,9 +627,8 @@
       sump2On: aux.sump.pumps[1].run, sump2Off: !aux.sump.pumps[1].run,
       edgOn: aux.edg.run, edgOff: !aux.edg.run, edgBrk: aux.edg.brk,
       l1C: gr.line1Closed, l1O: !gr.line1Closed, l2C: gr.line2Closed, l2O: !gr.line2Closed,
-      afcOn: gr.afcOn, afcOff: !gr.afcOn,
       loopOk: !gr.loopLost, loopLost: gr.loopLost,
-      syncOn: !!st.synchronized,
+      syncOn: !!st.synchronized, emer: st.tripCause === '全機 緊急停止',
       tPeak: gr.tariff === 'peak', tMid: gr.tariff === 'mid', tOff: gr.tariff === 'offpeak',
       malOn: bs.malfunctions, malOff: !bs.malfunctions
     };
@@ -686,16 +675,10 @@
     if (PPBoard4.seen('view-units')) {
       var utb = $('#unitSpecBody');
       if (utb) {
-        PPPut.H(utb, us.map(function (u) {
-          return '<tr><td>' + u.id + '号</td><td class="numv">' + u.ratedMW + '</td>'
-            + '<td class="ctr">' + (modeMap[u.mode] || u.mode) + '</td>'
-            + '<td class="ctr">' + (u.phaseRev === 'pump' ? '揚水' : '発電') + '</td>'
-            + '<td class="ctr">' + (u.ivOpen ? '開' : '閉') + '</td>'
-            + '<td class="numv">' + fmt(u.thrustBrgC, 0) + '</td>'
-            + '<td class="numv">' + fmt(u.guideBrgC, 0) + '</td>'
-            + '<td class="numv">' + fmt(u.sealWaterLpm, 0) + '</td>'
-            + '<td class="ctr">' + (u.brakeOn ? '作' : '解') + '</td></tr>';
-        }).join(''));
+        PPPut.tbl(utb, ['', 'numv', 'ctr', 'ctr', 'ctr', 'numv', 'numv', 'numv', 'ctr'], us.map(function (u) {
+          return [u.id + '号', String(u.ratedMW), modeMap[u.mode] || u.mode, u.phaseRev === 'pump' ? '揚水' : '発電', u.ivOpen ? '開' : '閉',
+            [u.thrustBrgC, 0], [u.guideBrgC, 0], [u.sealWaterLpm, 0], u.brakeOn ? '作' : '解'];
+        }));
       }
     }
 
@@ -705,8 +688,7 @@
         PPDial.set('dHydKv', busKv);
         PPDial.set('dHydMW', Math.abs(pw));
       }
-      var nd = $('#syncNeedle');
-      if (nd) nd.setAttribute('transform', 'rotate(' + (st.syncPhaseDeg || 0).toFixed(1) + ' 50 50)');
+      if (global.PPDial) PPDial.sync('syncNeedle', st.syncPhaseDeg || 0, st.synchronized ? 0 : (st.speedRpm / 360 - 1) * 60, st.t);
     }
 
     if (PPBoard4.seen('view-aux')) {

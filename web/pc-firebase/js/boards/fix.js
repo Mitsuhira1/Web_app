@@ -101,9 +101,9 @@
     });
     // 駒をドラッグしても動かせる(QA 第2ラウンド: 設定が「両方」でもドラッグでは動かなかった)
     if (A.view.human && typeof svgPieceDrag === 'function') svgPieceDrag(document.querySelector('#boardwrap svg[aria-label="ウサギと猟犬の盤"]'), { movable, piece: (i) => document.querySelector(`#boardwrap .hpiece[data-hp="${i}"]`), tryMove: (f, t) => { if (!legal.includes(f * 11 + t)) return false; A.sel = null; A.play(f * 11 + t); return true; } });
-    requestAnimationFrame(() => document.querySelectorAll('.hpiece[data-dx]').forEach((e) => e.animate([{ transform: `translate(${e.dataset.dx}px,${e.dataset.dy}px)` }, { transform: 'none' }], { duration: 340 * A.speed, easing: 'cubic-bezier(.22,.9,.3,1)' })));
+document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [+e.dataset.dx, +e.dataset.dy], [0, 0], A, { ms: 430, h: 34, grow: .16, bounce: .07 }) - 10)); // 持ち上げて置く
     // 動きの待ちは、駒が動いた時だけ(前は選んだだけでも 0.36 秒待ちになり、すぐ行き先を押すと手が捨てられた)
-    if (old && b.last !== old.last) { A.anim(360); A.land(330); }
+    if (old && b.last !== old.last) A.anim(470);
   }
 
   // ---------------------------------------------------------------- ヒット＆ブロー(数字の札・履歴・数字のボタン)

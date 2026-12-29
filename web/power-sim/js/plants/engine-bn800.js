@@ -212,9 +212,16 @@
     if (this.azActive) { this._event('ROD_BLOCK', 'АЗ 作動中は КС を引き抜けない'); return; }
     if (target < this.ks && this.n > 1.05) { this._event('ROD_BLOCK', '引抜阻止 (出力 105%)'); return; }
     if (target < this.ks && this.period > 0 && this.period < 20) { this._event('ROD_BLOCK', '引抜阻止 (周期 < 20 s)'); return; }
-    this.ksTarget = clamp(target, 0, 1);
+    this.ksTarget = clamp(target, 0, 1); this._ksAt = [this.ks, target > this.ks ? 1 : -1];
   };
-  Simulator.prototype.commandRS = function (target) { if (this.azActive) return; this.rsAuto = false; this.rsTarget = clamp(target, 0, 1); };
+  // 手を離した時: 今の位置で止める。短く押しただけでも 0.2 %(推定)は動く
+  Simulator.prototype.stopKS = function () {
+    if (this.azActive || this.setback) return;
+    var a = this._ksAt; this._ksAt = null;
+    this.ksTarget = !a ? this.ks : a[1] > 0 ? Math.min(1, Math.max(this.ks, a[0] + 0.002)) : Math.max(0, Math.min(this.ks, a[0] - 0.002));
+  };
+  Simulator.prototype.commandRS = function (target) { if (this.azActive) return; this.rsAuto = false; this.rsTarget = clamp(target, 0, 1); this._rsAt = [this.rs, target > this.rs ? 1 : -1]; };
+  Simulator.prototype.stopRS = function () { var a = this._rsAt; this._rsAt = null; if (!a || this.azActive || this.rsAuto) return; this.rsTarget = a[1] > 0 ? Math.min(1, Math.max(this.rs, a[0] + 0.002)) : Math.max(0, Math.min(this.rs, a[0] - 0.002)); };
   // АРМ の下限 17 %。自動の目標はこれより下がらない (余った蒸気は БРУ-К へ)。КС の挿入などで 16 % を切ると手動に切り替わる
   // (下限があることは出力領域の自動調整器の作り。17 % と、ばたつき防止の 1 % は推定)
   var ARM_MIN = 0.17, ARM_OUT = 0.16;
@@ -286,10 +293,23 @@
     this._ap([0.3, 0.3, 0.55][this.pump2On.filter(Boolean).length] || 0.3, 'ГЦН-2-' + (i + 1) + ' 停止');
   };
   Simulator.prototype.pump2Speed = function (i, rpm) { this.pump2RpmSet[i] = clamp(rpm, 0.3 * DEF.pump2RpmRated, DEF.pump2RpmRated); };
+  // 主給水ポンプ 3 台。fwOn = 台ごとの指令、feedOn = 運転台数 (読み書きすると、足す時は番号の小さい方から・減らす時は大きい方から)
+  Object.defineProperty(Simulator.prototype, 'feedOn', { configurable: true, get: function () { return this.fwOn ? this.fwOn.filter(Boolean).length : 0; }, set: function (k) {
+    if (!this.fwOn) this.fwOn = [false, false, false]; var i, B = this.fwpBroken || [];
+    for (i = 0; i < 3 && this.feedOn < k; i++) if (!this.fwOn[i] && !B[i]) this.fwOn[i] = true;
+    for (i = 2; i >= 0 && this.feedOn > k; i--) this.fwOn[i] = false;
+  } });
+  Simulator.prototype.feedPump = function (i, on) {
+    if (!(i >= 0 && i < 3) || !!on === this.fwOn[i] || on && this.fwpBroken && this.fwpBroken[i]) return;
+    this.fwOn[i] = !!on; if (!on) this._fwLess();
+  };
   Simulator.prototype.feedPumps = function (k) {
     var avail = 3 - (this.fwpBroken ? this.fwpBroken.filter(Boolean).length : 0);
-    k = clamp(k | 0, 0, avail); var less = k < this.feedOn; this.feedOn = k;
-    if (less && k < 2 && this.n > (k ? 0.55 : 0.05)) this._ap(k ? 0.5 : 0.3, '給水ポンプ 停止', 0.02);   // 1 台で送れるのは 55 % まで
+    k = clamp(k | 0, 0, avail); var less = k < this.feedOn; this.feedOn = k; if (less) this._fwLess();
+  };
+  Simulator.prototype._fwLess = function () {
+    var k = this.feedOn;
+    if ( k < 2 && this.n > (k ? 0.55 : 0.05)) this._ap(k ? 0.5 : 0.3, '給水ポンプ 停止', 0.02);   // 1 台で送れるのは 55 % まで
   };
   Simulator.prototype.setFeedValve = function (v) { this.feedAuto = false; this.feedValve = clamp(v, 0, 1); };
   Simulator.prototype.setFeedAuto = function (on) { this.feedAuto = !!on; };
@@ -419,6 +439,7 @@
     for (var k = 0; k < m; k++) y = solveKineticsBE(y, rho, hh, this.source / LAMBDA_PROMPT * 1e-3);
     var nOld = this.n; this.n = Math.max(0, y[0]); this.C = y.slice(1);
     if (this.n > 1e-9 && nOld > 1e-9) { var dl = Math.log(this.n / nOld) / h; this.period = Math.abs(dl) > 1e-6 ? 1 / dl : 1e9; } else this.period = 1e9;
+    var _ip = Math.abs(this.period) < 1e8 ? 1 / this.period : 0; this.ipM = (this.ipM || 0) + (_ip - (this.ipM || 0)) * (1 - Math.exp(-h / 2));   // 周期計・対数率計は時定数 2 秒のろ波を通して見せる(1 コマごとの差をそのまま出すと 0.38 ↔ 0.00 と往復する)。保護は this.period を見る
     // 崩壊熱
     var dec = 0; for (i = 0; i < 5; i++) { var g = DECAY_GROUPS[i]; this.decay[i] += (g.frac * this.n - this.decay[i]) * g.lambda * h; dec += this.decay[i]; }
     this.decayFrac = dec;
@@ -470,7 +491,7 @@
     if (!this.fwpBroken) this.fwpBroken = [false, false, false];
     var fwpEffN = 0;
     for (i = 0; i < 3; i++) {
-      var fRun = i < this.feedOn && !this.fwpBroken[i];
+      var fRun = this.fwOn[i] && !this.fwpBroken[i];
       if (PPV && PPV.stepPumpGuard) {
         (function (self, idx, run) {
           PPV.stepPumpGuard(self, 'fwp' + (idx + 1), h, {
@@ -478,13 +499,13 @@
             disch: self.pvPos ? self.pvPos('fwpD' + (idx + 1)) : 1,
             minFlow: self.pvPos ? self.pvPos('mfv') : 0, cavSec: 18, deadSec: 90,
             name: '主給水ポンプ ПЭН-' + (idx + 1),
-            onBreak: function () { self.fwpBroken[idx] = true; self.feedOn = Math.max(0, self.feedOn - 1); }
+            onBreak: function () { self.fwpBroken[idx] = true; self.fwOn[idx] = false; }
           });
         })(this, i, fRun);
       }
-      // 台ごとの回転 (数えて i 番目の台の割合)。送れる量はこれに合わせる。破損した台も惰性で止まる
+      // 台ごとの回転。送れる量はこれに合わせる。破損した台も惰性で止まる
       if (!this.fwF) this.fwF = [null, null, null];
-      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : clamp(RF(this, 'feedOn') - i, 0, 1), 1, 12, h);
+      this.fwF[i] = go(this.fwF[i], this.fwpBroken[i] ? 0 : RF(this.fwOn, i), 1, 12, h);
       if (this.fwF[i] > 0) fwpEffN += this.fwF[i] * (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
     if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
@@ -542,9 +563,11 @@
         main: this.pvPos ? this.pvPos('msv') : 1, name: '主蒸気管'
       });
     }
-    // 安全弁: 16.0 MPa で開き 15.2 MPa で閉じる。容量は定格の蒸気量の 110 %
+    // 安全弁 (ばね式): 16.0 MPa で吹き始め、圧力に応じた開きで吹き、15.2 MPa で閉じる。容量は定格の蒸気量の 110 %。
+    // 前は全開か全閉だけで、15〜16 MPa を 1 秒ごとに往復していた (2026-12-29)
     if (this.steamP > 16.0) this._safetyValve = true; else if (this.steamP < 15.2) this._safetyValve = false;
-    if (this._safetyValve) this.steamP = Math.max(15.0, this.steamP - 1.1 * d.steamFlowRated * this.steamP / 16 / 120 * h);
+    var svT = this._safetyValve ? clamp((this.steamP - 15.2) / 0.8, 0, 1) : 0; this.svLift = (this.svLift || 0) + clamp(svT - (this.svLift || 0), -1.5 * h, 1.5 * h);
+    if (this.svLift > 0) this.steamP = Math.max(Math.min(this.steamP, 15.0), this.steamP - 1.1 * d.steamFlowRated * this.svLift * this.steamP / 16 / 120 * h);
     // --- タービン発電機
     var tvGain = 0.35 * 1.0375 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF * (1 - clamp((490 - this.steamT) * 0.0008, 0, 0.3)), rpmLoss = this.rpm > 0 ? this.rpm * 0.001 + 1 : 0;   // 弁 全開の加速・風損と軸受の減速 [rpm/s]
     if (!this.brk && !this.tgTripped && this.gov) {
@@ -651,13 +674,13 @@
     var self = this;
     return {
       t: this.t, powerFrac: this.n, thermalMW: this.thermalMW || 0, elecMW: this.elec, decayFrac: this.decayFrac || 0,
-      period: this.period, rhoPcm: { rod: this.rho.rod / PCM, doppler: this.rho.doppler / PCM, na: this.rho.na / PCM, axial: this.rho.axial / PCM, radial: this.rho.radial / PCM, total: this.rho.total / PCM },
+      period: Math.abs(this.ipM || 0) > 1e-4 ? 1 / this.ipM : 1e9, rhoPcm: { rod: this.rho.rod / PCM, doppler: this.rho.doppler / PCM, na: this.rho.na / PCM, axial: this.rho.axial / PCM, radial: this.rho.radial / PCM, total: this.rho.total / PCM },
       ks: this.ks, rs: this.rs, az: this.az, paz: this.paz, rsAuto: this.rsAuto, azActive: this.azActive,
       flowFrac: this.flowFrac || 0, pumpRpm: this.pumpRpm.slice(), pumpOn: this.pumpOn.slice(), pump2Rpm: this.pump2Rpm.slice(), pump2On: this.pump2On.slice(),
       tIn: this.tCold, tOut: this.tHot, tCoreOut: this.tCoreNaOut || this.tHot, tFuel: this.tFuel,
       secHot: this.secHot.slice(), secCold: this.secCold.slice(), qLoop: (this.qLoop || [0, 0, 0]).slice(), qSgLoop: (this.qSgLoop || [0, 0, 0]).slice(),
       naLevelMm: this.naLevel, coverGasMPa: this.coverGas,
-      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedT: this.feedT(), feedOn: this.feedOn, feedValve: this.feedValve,
+      steamP: this.steamP, steamT: this.steamT, steamFlow: this.steamFlow, feedFlow: this.feedFlow, feedT: this.feedT(), feedOn: this.feedOn, fwOn: this.fwOn.slice(), feedValve: this.feedValve,
       sgWater: this.sgWater.slice(), h2Sg: this.h2Sg.slice(), sgIsolated: this.sgIsolated.slice(),
       tv: this.tv, rpm: this.rpm, speedTarget: this.speedTarget, accel: this.accel, brk: this.brk, tgTripped: this.tgTripped, vacuum: this.vacuum, bypass: this.bypass,
       ahx: this.ahx.slice(), ahxDamper: this.ahxDamper.slice(),

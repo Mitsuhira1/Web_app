@@ -761,6 +761,28 @@ function isEnLang() { var l = (document.documentElement.getAttribute("data-plang
 function L(ja, en) { return isEnLang() ? en : ja; }
 var PLANT_NAME_EN = { rbmk: "UNIT 1 RBMK-1000", pwr: "UNIT 2 PWR 412", bwr: "UNIT 3 BWR-5", bn800: "UNIT 4 BN-800", candu6: "UNIT 5 CANDU 6", vver1200: "UNIT 6 VVER-1200", gthtr300: "UNIT 7 GTHTR300", steam: "UNIT 8 STEAM", gtcc: "UNIT 9 GTCC", hydro: "UNIT 10 PUMPED HYDRO" };
 function plantLabel(p) { return isEnLang() ? (PLANT_NAME_EN[p] || p) : (PLANT_NAME[p] || p); }
+/* 号機ごとの初期条件 [id, 番号, 日本語, 英語]。メニュー(js/menu.js の PLANTS)と同じ物(試験 tools/test_mp_ic_browser.js が、ずれを見つける) */
+var ICS = {
+  rbmk: [["rated", "IC-01", "定格運転中", "Rated Power"], ["low_power_test", "IC-02", "低出力・Xe蓄積", "Low Power / Xe"], ["hot_standby", "IC-03", "高温待機 (停止後 約2日)", "Hot Standby (2 days after shutdown)"], ["cold_shutdown", "IC-04", "冷態停止 (起動前)", "Cold Shutdown"]],
+  pwr: [["rated", "IC-01", "定格運転中", "Rated Power"], ["hot_zero_power", "IC-02", "高温零出力", "Hot Zero Power"], ["cold_shutdown", "IC-03", "低温停止 (起動前)", "Cold Shutdown"]],
+  bwr: [["rated", "IC-01", "定格運転中", "Rated Power"], ["low_power", "IC-02", "低出力 (25%)", "Low Power 25%"], ["hot_zero", "IC-03", "高温ゼロ出力", "Hot Zero Power"], ["cold_shutdown", "IC-04", "冷態停止 (起動前)", "Cold Shutdown"]],
+  steam: [["rated", "IC-01", "定格運転中", "Rated Load"], ["load80", "IC-02", "80%負荷運転中", "80% Load"], ["cold", "IC-03", "冷態停止", "Cold Standby"]],
+  gtcc: [["rated", "IC-01", "定格運転中", "Rated Load"], ["load70", "IC-02", "70%負荷運転中", "70% Load"], ["load50", "IC-03", "50%負荷運転中", "50% Load"], ["cold", "IC-04", "停止中 (起動前)", "Stopped"]],
+  hydro: [["rated", "IC-01", "定格発電中", "Rated Gen"], ["load50", "IC-02", "50%発電中", "50% Gen"], ["pumping", "IC-03", "定格揚水中", "Rated Pump"], ["standby", "IC-04", "待機 (両池中位)", "Standby"]],
+  bn800: [["rated", "IC-01", "定格運転中", "Rated Power"], ["hotStandby", "IC-02", "高温待機 (零出力)", "Hot Standby"], ["cold", "IC-03", "停止 (Na 250 ℃ 保温)", "Shutdown (Na 250 ℃)"]],
+  candu6: [["rated", "IC-01", "定格運転中 (Xe 平衡)", "Rated Power"], ["hotStandby", "IC-02", "高温待機 (零出力)", "Hot Standby"], ["cold", "IC-03", "停止 (GSS)", "Shutdown (GSS)"]],
+  vver1200: [["rated", "IC-01", "定格運転中 (Xe 平衡)", "Rated Power"], ["hotZero", "IC-02", "高温零出力 (未臨界)", "Hot Zero Power"], ["cold", "IC-03", "冷態停止", "Cold Shutdown"]],
+  gthtr300: [["rated", "IC-01", "定格運転中", "Rated Power"], ["hotStandby", "IC-02", "高温待機 (未臨界)", "Hot Standby"], ["cold", "IC-03", "冷態停止", "Cold Shutdown"]]
+};
+function icOk(p, id) { return (ICS[p] || []).some(function (x) { return x[0] === id; }); }
+/* 今この画面が動かしている初期条件(1号機は ui.currentIc、ほかは state.icId) */
+function icNow() { try { var s = hooks().getSnapshot(); return (s.state && s.state.icId) || (s.ui && s.ui.currentIc) || null; } catch (e) { return null; } }
+/* 部屋の初期条件: 部屋に書いてある物 → この画面(メニューなら、選んである行)の物 → 定格 */
+function icOf(p) {
+  var r = MP.roomState && MP.roomState.ic; if (icOk(p, r)) return r;
+  var c = MENU ? (window.PPSMenuIc && window.PPSMenuIc(p)) : p === myPlant() ? icNow() : null;
+  return icOk(p, c) ? c : "rated";
+}
 function hooks() { return window.PPSHooks || null; }
 // 2・3・8〜10号機(js/mp-plant.js)は盤のボタンをそのまま送る。1号機(app.js)は data-act などの決まった操作を送る
 function plantHooks() { var h = hooks(); return h && h.control ? h : null; }
@@ -947,9 +969,6 @@ function buildUI() {
   $("#mpPlantSel").innerHTML = Object.keys(PLANT_NAME).map(function (k) { return '<option value="' + k + '">' + esc(PLANT_NAME[k]) + "</option>"; }).join("");
   var app = MENU ? null : boardEl();
   if (app) { if (getComputedStyle(app).position === "static") app.style.position = "relative"; var cl = document.createElement("div"); cl.id = "mpCursors"; app.appendChild(cl); }
-  // 初期条件の選び方は号機ごと(2・3・8〜10号機は画面の初期条件のボタンから)
-  var ph = hooks();
-  if (ph && ph.icList) { var icl = ph.icList(); if (icl.length) $("#mpIc").innerHTML = icl.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + "</option>"; }).join(""); }
   var info = $("#mpEntryInfo"); if (info) info.textContent = MENU ? "" : (PLANT_NAME[myPlant()] || "");
   // header button(1号機は歯車の左、2・3・8〜10号機は「設定」の左)
   var gear = MENU ? null : ($("#gearBtn") || ($("#setBtn") && ($("#setBtn").closest(".setwrap") || $("#setBtn"))));
@@ -990,6 +1009,7 @@ async function enterRoomCommon() {
   MP.transport.updatePlayer({ pg: myPage(), offline: null, offlineAt: null }).catch(function () {});
   MP.transport.watch({
     onPlayers: function (v) {
+      if (window.PPRodHold && MP.players && Object.keys(MP.players).some(function (u) { return u !== MP.uid && !MP.players[u].offline && (!(v || {})[u] || v[u].offline); })) PPRodHold.drop();   // 押したまま抜けた人の分を離す
       MP.players = v || {};
       var me = MP.players[MP.uid];
       if (me) {
@@ -1086,11 +1106,11 @@ async function connectWith(opt) {
 async function createRoomWith(opt) {
   await connectWith(opt);
   MP.isHost = true; MP.role = "chief"; MP.hostUid = MP.uid; MP.fresh = true;
-  try { var icNow = plantHooks() && plantHooks().getSnapshot().state.icId; if (icNow) MP.ic = icNow; } catch (eI) {}
   var me = { uid: MP.uid, name: MP.name, slot: 0, role: "chief", color: SLOT_COLORS[0], joinedAt: Date.now(), pg: myPage() };
   if (myIcon()) me.icon = myIcon();
   MP.players = {}; MP.players[MP.uid] = me;
   var plant = PLANT_NAME[opt.plant] ? opt.plant : (MENU ? "rbmk" : myPlant());
+  MP.ic = icOf(plant);
   MP.code = await MP.transport.createRoom({
     isPublic: !!opt.pub,
     state: { phase: "lobby", ic: MP.ic, hostOffline: false, plant: plant },
@@ -1290,8 +1310,7 @@ function startRun() {
   if (!PLANT_NAME[plant]) plant = roomPlant();
   var st = { phase: "playing", plant: plant, run: Date.now(), rec: null, recH: null };
   if (MP.roomPhase === "playing") st.man = { r: Date.now() };   // 運転を始め直した時は、チェックをまっさらに
-  if (!MENU && plant === myPlant()) { MP.ic = $("#mpIc").value; st.ic = MP.ic; }
-  else st.ic = null;
+  var icv = $("#mpIc").value; MP.ic = st.ic = icOk(plant, icv) && $("#mpIc")._p === plant ? icv : icOf(plant);   // メニューから始めた時も、選んだ初期条件で始める(2026-12-28。前は null を送り、いつも定格になった)
   MP.transport.updateRoomState(st).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
 }
 
@@ -1306,7 +1325,7 @@ function startSession() {
     // 同じ運転の続き(ホストが画面を開き直した)なら、部屋に書いておいた状態から。新しい運転なら選んだ初期条件から
     var rs = MP.roomState || {}, restored = false;
     if (rs.save && rs.saveRun && rs.saveRun === rs.run && h.loadState) { try { h.loadState(JSON.parse(rs.save)); restored = true; } catch (e) { console.error("[MP] 続きを読めなかった:", e); } }
-    if (!restored && rs.ic) { try { if (h.getSnapshot().state.icId !== rs.ic) h.execCommand({ kind: "ic", ic: rs.ic }, { name: MP.name }); } catch (e) {} }
+    if (!restored && rs.ic) { try { if (icNow() !== rs.ic) h.execCommand({ kind: "ic", ic: rs.ic }, { name: MP.name }); } catch (e) {} }
     hostRun();
     oplog("システム", (restored ? "運転再開" : "運転開始") + "（ホスト: " + MP.name + "）");
   } else {
@@ -1715,9 +1734,13 @@ function renderLobby() {
     if (document.activeElement !== ps && ps.value !== plant) ps.value = plant; ps.hidden = !MP.isHost || playing;
   }
   if (pt) { pt.textContent = plantLabel(plant); pt.hidden = MP.isHost && !playing; }
-  // 初期条件は、その号機の画面で選ぶ(メニューでは号機の初期条件の一覧が無いので、号機の画面の初期条件のボタンで替える)
-  var icw = $("#mpIcWrap"); if (icw) icw.hidden = MENU || !here || playing;
-  var ic = $("#mpIc"); if (ic) { if (document.activeElement !== ic && ic.value !== MP.ic) ic.value = MP.ic; ic.disabled = !MP.isHost; }
+  // 初期条件: 部屋の号機の物を並べる(メニューでも、ほかの号機の画面でも同じ)。ホストが選び、ほかの人は表示だけ
+  var icw = $("#mpIcWrap"); if (icw) icw.hidden = playing;
+  var ic = $("#mpIc"); if (ic) {
+    var key = plant + isEnLang(); MP.ic = icOf(plant);
+    if (ic._k !== key) { ic._k = key; ic._p = plant; ic.innerHTML = (ICS[plant] || []).map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1] + " " + L(x[2], x[3])) + "</option>"; }).join(""); ic.value = MP.ic; }
+    if (document.activeElement !== ic && ic.value !== MP.ic) ic.value = MP.ic; ic.disabled = !MP.isHost;
+  }
   var start = $("#mpStart"); if (start) { start.hidden = playing || !MP.isHost; start.disabled = false; }   // 押せない人には出さない
   var gob = $("#mpGoBoard"); if (gob) gob.hidden = !playing;
   var note = $("#mpLobbyNote");
@@ -2083,6 +2106,8 @@ function setupPlantIntercept(ph) {
     spStop(); if (el.disabled || !spSend(el, "tap")) return;
     rep = setTimeout(function again() { if (!MP.active || MP.isHost || !spSend(el, "click", 1)) { rep = 0; return; } rep = setTimeout(again, 100); }, 450);
   }
+  function lostDown() { if (!down || MP.isHost || !MP.active || !MP.transport) return; var c = ph.cmdFor(down, "pc", 0); down = null; if (c) { c.uid = MP.uid; MP.transport.pushAction(c); } }   // 押したまま別の窓へ移った時も、離したことにする
+  addEventListener("blur", lostDown);
   addEventListener("blur", spStop); document.addEventListener("visibilitychange", function () { if (document.hidden) spStop(); });
   var MAP = { pointerdown: "pd", pointerup: "pu", pointercancel: "pc", pointerleave: "pl", click: "click" };
   function on(type, e) {
@@ -2178,7 +2203,7 @@ function bindRoomUI() {
   $("#mpToMenu").addEventListener("click", function () { go(menuUrl()); });
   $("#mpPlantSel").addEventListener("change", function () {
     if (!MP.isHost || !MP.transport || MP.roomPhase === "playing") return;
-    MP.transport.updateRoomState({ plant: $("#mpPlantSel").value, ic: null }).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
+    var np = $("#mpPlantSel").value; if (MP.roomState) MP.roomState.ic = null; MP.transport.updateRoomState({ plant: np, ic: icOf(np) }).catch(function (e) { setErr("#mpLobbyErr", String(e && e.message || e)); });
   });
   $("#mpIc").addEventListener("change", function () { MP.ic = $("#mpIc").value; if (MP.isHost && MP.transport) MP.transport.updateRoomState({ ic: MP.ic }); });
   $("#mpLeaveLobby").addEventListener("click", doLeave);

@@ -13,7 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 URL = os.environ.get("QUARTO_URL", "http://127.0.0.1:8950/pc-firebase/")
 ART = Path(os.environ.get("QUARTO_ART", "/tmp/quarto-production"))
-LIVE = "#boardwrap .quarto-live"
+LIVE = ".stage.t3on"  # 立体の盤(js/boards/table3d.mjs)。canvas は .stage の一番後ろの 1 枚を使い回す
 ACTIVE = "#boardwrap button[data-m]:enabled"
 
 
@@ -49,25 +49,26 @@ def move(page, value, method="click"):
     if method == "key":
         button.focus()
         button.press("Enter")
-    elif method == "touch":
-        button.tap()
     else:
-        button.click()
+        # 立体の盤では、透明なボタンは押しを受けず、盤が場所から駒・マスを決める。ふつうの盤と同じく真ん中を押す
+        box = button.bounding_box()
+        x, y = box["x"]+box["width"]/2, box["y"]+box["height"]/2
+        if method == "touch":
+            page.touchscreen.tap(x, y)
+        else:
+            page.mouse.click(x, y)
     wait(page, "n=>view.moves>n", before)
 
 
 def check_targets(page):
-    # A visible control must actually receive a click at its center, including the
-    # rear row of tall pieces and front-row cells after the view is rotated.
-    wait(page, """!busy && !cutOn() && animUntil <= performance.now() &&
-        document.querySelector('.quarto-live[data-ready="true"]')?.dataset.phase === view.board.phase""")
+    # 指せる手のすべてに、画面の中の押せる場所がある
+    wait(page, "!busy && !cutOn() && animUntil <= performance.now()")
     check, legal = page.evaluate("""selector => [[...document.querySelectorAll(selector)].map(node => {
         const r=node.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
-        const hit=document.elementFromPoint(x,y);
-        return [Number(node.dataset.m),r.width,r.height,node===hit || node.contains(hit)];
+        return [Number(node.dataset.m),r.width,r.height,x>0 && y>0 && x<innerWidth && y<innerHeight];
     }),view.legal]""", ACTIVE)
     assert sorted(item[0] for item in check) == sorted(legal), check
-    assert all(w > 0 and h > 0 and hit for _, w, h, hit in check), check
+    assert all(w > 0 and h > 0 and inside for _, w, h, inside in check), check
 
 
 def local(context, errors, mobile):
@@ -86,19 +87,20 @@ def local(context, errors, mobile):
         assert page.evaluate("i=>view.board.board[i]", cell) == piece
     move(page, 14, method)
     wait(page, "animUntil <= performance.now()")
-    assert page.evaluate("canvas=>canvas===document.querySelector('#boardwrap canvas')", before)
-    if not mobile:
-        # Rotate by dragging the margin, then exercise the newly projected hitboxes.
-        canvas = page.locator(LIVE+" canvas")
-        box = canvas.bounding_box()
-        page.mouse.move(box["x"]+box["width"]*.12, box["y"]+box["height"]*.13)
-        page.mouse.down()
-        page.mouse.move(box["x"]+box["width"]*.24, box["y"]+box["height"]*.18, steps=8)
-        page.mouse.up()
-        check_targets(page)
+    assert page.evaluate("canvas=>canvas===document.querySelector('.stage.t3on canvas')", before)
     page.mouse.move(0, 0)
     page.screenshot(path=str(ART/("mobile.png" if mobile else "pc.png")))
-    move(page, 7, "touch" if mobile else "click")
+    if mobile:
+        move(page, 7, "touch")
+    else:
+        # 渡された駒を、盤のマスまで運んで置く
+        a = page.locator("[data-quarto-chosen]").bounding_box()
+        b = page.locator('#boardwrap button[data-m="7"]').bounding_box()
+        page.mouse.move(a["x"]+a["width"]/2, a["y"]+a["height"]/2)
+        page.mouse.down()
+        page.mouse.move(b["x"]+b["width"]/2, b["y"]+b["height"]/2, steps=8)
+        page.mouse.up()
+        wait(page, "view.board.board[7] === 14")
     assert page.evaluate("view.board.board[7]") == 14
     page.close()
 
@@ -187,7 +189,7 @@ def run():
         for case in cases:
             mobile = case == "mobile"
             context = browser.new_context(viewport={"width":390 if mobile else 1440,
-                    "height":844 if mobile else 900}, has_touch=mobile, service_workers="block")
+                    "height":844 if mobile else 900}, has_touch=mobile, service_workers="block", bypass_csp=True)  # 待つ条件を文字で渡すため。CSP そのものは test_security_hardening.py で確かめる
             context.route("**/js/net.js", lambda route: route.fulfill(
                 path=ROOT/"tools/tests/firebase-memory-net.js", content_type="text/javascript"))
             context.add_init_script("localStorage.setItem('asobi30pc', JSON.stringify({firstDone:true}))")

@@ -39,8 +39,6 @@ const act = (x, i, letters) => {
   const [t, exp] = Array.isArray(x) ? x : [x];
   return `<span class="a">${letters ? LET[i] + (EN ? ".&ensp;" : ".　") : ""}${t}${exp ? `<span class="x">― ${exp}</span>` : ""}</span>`;
 };
-// 名前だけの行(「分離器圧力 ― 6.9〜7.1 MPa」)は、することが分からない → 「〇〇を確かめる。」にする(2026-12-27 ユーザーの指摘「5c も記述不足」)
-const chk = t => !t || (EN ? /[.!?:)]\s*$/.test(t) && /[.!?:]\s*\)?$/.test(t) : /。/.test(t)) ? t : EN ? "Check: " + t : t + (/時$/.test(t) ? "。" : (/[A-Za-z0-9]$/.test(t) ? " " : "") + "を確かめる。");
 function procGroups(b) {
   const g = []; let pre = [], no = b.o.from || 0;
   const col = b.o.check ? 3 : 3;
@@ -50,7 +48,7 @@ function procGroups(b) {
     const rows = [];
     r.acts.forEach((a, i) => {
       const cls = i === r.acts.length - 1 ? ' class="e"' : "";
-      const L = act([chk(a[0]), a[1]], i, true), R = b.o.check ? '<i class="ck"></i>' : act(a[2], i, true);
+      const L = act(a, i, true), R = b.o.check ? '<i class="ck"></i>' : act(a[2], i, true);
       rows.push(`<tr${cls}><td></td><td>${L}</td><td>${R}</td></tr>`);
     });
     g.push({ no, title: r.s, pre, head: `<tr class="s" id="@@${no}"><td class="n">${no}</td><td>${r.s}</td><td></td></tr>`, cont: `<tr class="s"><td class="n">${no}</td><td>${r.s}${W.cont}</td><td></td></tr>`, rows });

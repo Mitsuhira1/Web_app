@@ -28,36 +28,35 @@
    * ids: ボタンごとの例外。X=トリップ(操作員なら誰でも) C=当直長だけ */
   var CFG = {
     pwr: { ns: "PowerPlantSimPWR", ic: "currentIc", init: "resetSim",
-      vars: ["timeScale", "rcpOn", "feedAuto", "coverOpen", "acked", "buzzerSilenced"],
+      vars: ["timeScale", "rcpOn", "feedAuto", "coverOpen", "buzzerSilenced"],
       local: ["almTest", "lampBtn"],
       R: /一次冷却材|制御棒|化学体積|加圧器|安全系/, T: /給水|タービン/, A: /警報|操作キー/,
       ids: { tripBtn: "X", tripCover: "X", tripReset: "R" },
       views: { nis: "R", core: "R", safe: "R", feed: "T", turb: "T" },
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } },
     bwr: { ns: "PowerPlantSimBWR", ic: "currentIc", init: "initSim",
-      vars: ["rate", "coverOpen", "ack", "buzzerSilenced", "rcStarting", "rcWasOn", "savedRecircCmd", "manualFeedValve"],
+      vars: ["rate", "coverOpen", "buzzerSilenced", "rcStarting", "rcWasOn", "savedRecircCmd", "manualFeedValve"],
       local: ["lampTestBtn"],
       R: /再循環|制御棒|非常系/, T: /給水|タービン/, A: /警報/,
       ids: { scramBtnA: "X", scramBtnB: "X", scramCover: "X", scramResetBtn: "R" },
       views: { nis: "R", core: "R", safe: "R", feed: "T", turb: "T" },
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } },
     steam: { ns: "PowerPlantSimSteam", ic: "currentIcId", init: "initSim",
-      vars: ["timeScale", "mftLatched", "buzzerSilenced",
-        { n: "unacked", get: "return Array.from(unacked)", set: "if(!Array.isArray(v))return;unacked.clear();v.forEach(function(x){if(typeof x==='string')unacked.add(x)})" }],
+      vars: ["timeScale", "mftLatched", "buzzerSilenced"],
       local: ["bLamp"],
       R: /起動|燃焼/, T: /給水|タービン/, A: /警報/,
       ids: { bAck: "A", bBuzz: "A", tripbtn: "X", bReset: "R" },
       views: { coal: "R", boil: "R", aqcs: "R", feed: "T", turb: "T" },
       roles: { reactor: ["ボイラ操作員", "ボイラ"], turbine: ["タービン操作員", "タービン"] } },
     gtcc: { ns: "PowerPlantSimGTCC", ic: "currentIc", init: "initSim",
-      vars: ["rate", "acked", "buzzerSilenced", "autoStartPending"],
+      vars: ["rate", "buzzerSilenced", "autoStartPending"],
       local: ["btnAlmTest", "btnLight"],
       R: /吸気|GT操作/, T: /HRSG|ST・発電機/, A: /警報/, X: /GTトリップ/,
       ids: { tripBtn: "X", btnReset: "R", btnBuzzer: "A" },
       views: { air: "R", comb: "R", safe: "R", hrsg: "T", turb: "T" },
       roles: { reactor: ["GT操作員", "GT"], turbine: ["ST・HRSG操作員", "ST"] } },
     hydro: { ns: "PowerPlantSimHydro", ic: "currentIcId", init: "initSim",
-      vars: ["ui.speed", "ui.gvRatePct", "ui.almAck", "ui.buzzerSilenced"],
+      vars: ["ui.speed", "ui.gvRatePct", "ui.buzzerSilenced"],
       local: ["almTest", "lampBtn"],
       R: /ポンプ水車|GV速度|GV 開閉時間/, T: /負荷配分|指令/, A: /警報/,
       ids: { rejBtn: "X" },
@@ -65,8 +64,8 @@
       roles: { reactor: ["水車操作員", "水車"], turbine: ["系統操作員", "系統"] } },
     // 7号機は画面の変数が関数の中にあるので、gthtr300-ui.js の window.gthtrMp から出し入れする
     gthtr300: { ns: "PowerPlantSimGTHTR", sim: "gthtrMp.sim()", ic: "gthtrMp.ic()", init: "gthtrMp.init",
-      vars: ["rate", "acked", "azOpen"].map(function (k) { return { n: k, get: "return gthtrMp.get('" + k + "')", set: "gthtrMp.set('" + k + "',v)" }; }),
-      local: ["almTest"],
+      vars: ["rate", "azOpen"].map(function (k) { return { n: k, get: "return gthtrMp.get('" + k + "')", set: "gthtrMp.set('" + k + "',v)" }; }),
+      local: ["almTest"], late: ["setback", "stepOut", "rssLift"],
       R: /起動 保持点|炉心|制御棒|RSS|炉出口温度|スクラム|停止時冷却|炉容器冷却|崩壊熱|前置冷却器/, T: /インベントリ|バイパス|ヘリウム 1 次系|ガスタービン|起動・負荷|発電機|圧縮機/, A: /警報/,
       ids: { azBtn: "X", azCover: "X", rssBtn: "X" },
       views: {},
@@ -74,12 +73,12 @@
   };
   // 4〜6号機も同じ形(<号機>-ui.js の window.<号機>Mp)。2 人目は 2 次系とタービン。
   // 最後の列: 運転の途中で初めてできる計算の名前(読み込んだ直後のゲストにはまだ無いので、ここに書いた物だけ足して入れる)
-  [["bn800", "BN800", /起動 保持点|制御棒|1 次|崩壊熱除去|カバーガス|АЗ/, /2 次|ГЦН-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0"]],
+  [["bn800", "BN800", /起動 保持点|制御棒|1 次|崩壊熱除去|カバーガス|АЗ/, /2 次|ГЦН-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0", "setback", "apRef", "apRate", "azReason"]],
    ["candu6", "CANDU6", /起動 保持点|RRS|1 次ポンプ|加圧器|停止時冷却|調整棒|MCA|減速材|SDS/, /給水|蒸気|タービン|ホットウェル|昇速|発電機|復水/, ["lzcManual", "purifyOn", "_gssIn", "_gssTo", "_adjBusy", "daP"]],
-   ["vver1200", "VVER1200", /起動 保持点|АРМ|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|АЗ|УПЗ|蓄圧注入/, /給水|蒸気|БЗОК|БРУ|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
+   ["vver1200", "VVER1200", /起動 保持点|АРМ|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|АЗ|УПЗ|蓄圧注入/, /給水|蒸気|БЗОК|БРУ|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "upzDrop", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
     var v = p[0] + "Mp";
     CFG[p[0]] = { ns: "PowerPlantSim" + p[1], sim: v + ".sim()", ic: v + ".ic()", init: v + ".init",
-      vars: ["rate", "acked", "azOpen"].map(function (k) { return { n: k, get: "return " + v + ".get('" + k + "')", set: v + ".set('" + k + "',v)" }; }),
+      vars: ["rate", "azOpen"].map(function (k) { return { n: k, get: "return " + v + ".get('" + k + "')", set: v + ".set('" + k + "',v)" }; }),
       local: ["almTest"], R: p[2], T: p[3], A: /警報/, ids: { azBtn: "X", azCover: "X" }, views: {}, late: p[4],
       roles: { reactor: ["原子炉操作員", "原子炉"], turbine: ["タービン操作員", "タービン"] } };
   });
@@ -237,6 +236,8 @@
   function applySim(sim, json) {
     var o; try { o = JSON.parse(json); } catch (e) { return; }
     if (!o || typeof o !== "object") return;
+    if (guest) (C.late || []).forEach(function (k) { if (k in sim && !(k in o)) sim[k] = null; });   // ホストが読み込んで消えた途中の項目
+    else if (window.PPBopCommon && PPBopCommon.dropLate) PPBopCommon.dropLate(sim, o);
     Object.keys(o).forEach(function (k) {
       if (C.late && C.late.indexOf(k) >= 0 && !(k in sim)) sim[k] = null;
       if (BAD_KEY[k] || !Object.prototype.hasOwnProperty.call(sim, k)) return;
@@ -282,6 +283,7 @@
     var sim = safeCall(getSim) || {};
     var vars = {};
     VARS.forEach(function (v) { var x = safeCall(v.get); if (x !== undefined) vars[v.n] = x; });
+    if (window.PPPut && !guest) vars._un = safeCall(PPPut.packUn);   // 確認していない警報窓(js/put.js)
     if (window.PPDrive && !guest) { vars._drv = safeCall(PPDrive.pack); vars._fr = safeCall(PPDrive.packF); }   // 電動機・弁の動き始めと途中(js/drive.js)
     return {
       state: { t: typeof sim.t === "number" ? sim.t : 0, icId: safeCall(getIc) },
@@ -302,7 +304,9 @@
       if (cur !== undefined && !sameKind(cur, x)) return;
       safeCall(v.set, x);
     });
+    if (guest && window.PPPut && vars && vars._un) { PPPut.remoteUn(true); PPPut.loadUn(vars._un); }
     if (guest && window.PPDrive && vars && typeof vars._drv === "string") { PPDrive.remote(vars._drv, (snap.state && snap.state.t) || 0); PPDrive.remoteF(vars._fr); }
+    if (!guest && window.PPDrive) { if (sim && sim._mb) delete sim._mb; PPDrive.restore(vars && vars._drv); }   // 前の運転の途中のポンプ・弁・電動機を残さない
     applyCls(snap.cls);
     ackedBy = snap.ackedBy && typeof snap.ackedBy === "object" ? snap.ackedBy : {};
   }
@@ -386,7 +390,7 @@
     getSnapshot: getSnapshot,
     applySnapshot: applySnapshot,
     execCommand: execCommand,
-    setGuestMode: function (on) { guest = !!on; if (window.PPDrive) PPDrive.remote(null); wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
+    setGuestMode: function (on) { guest = !!on; if (window.PPPut) PPPut.remoteUn(false); if (window.PPDrive) PPDrive.remote(null); wrapBop(); document.documentElement.classList.toggle("mp-guest", guest); },
     isGuest: function () { return guest; },
     saveState: getSnapshot, loadState: applySnapshot,   // ホストが替わった時・開き直した時の続き(ゲストは全体の写しを持つので、ホストになってもそのまま続く)
     noteAck: function () {}, noteAckAll: function () {},

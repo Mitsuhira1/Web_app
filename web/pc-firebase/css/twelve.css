@@ -209,7 +209,6 @@
 .t63-pick{display:block;border-radius:8px}
 .t63-rowbtn .t63-pick{box-shadow:0 0 0 3px #F3EAD6}
 .t63-rowbtn:hover .t63-pick{box-shadow:0 0 0 5px #F3EAD6;background:#F3EAD62E}
-.t63-ask{font-size:max(17px,var(--f12,17px));font-weight:700;color:#33281F;background:#F3EAD6;padding:9px 16px 10px;border-radius:4px;box-shadow:0 0 0 1.5px #33281F,0 2px 5px #0006}
 .nine-scene .t63-lossat{z-index:8}
 .t63-loss{font:400 27px/1 "Bevan",serif;color:#A93F2C;background:#F3EAD6;padding:5px 9px 6px;border-radius:3px;box-shadow:0 0 0 1.5px #A93F2C,0 2px 3px #0005}
 .t63-log{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;gap:7px 10px;align-items:baseline;font-size:14px}
@@ -405,7 +404,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .cc3-nm{display:flex;align-items:center;gap:6px;line-height:1.15}
 .cc3-nmt{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
 .cc3-chips{font-size:12px;color:#6B5322;white-space:nowrap}
-.cc3-chips b{display:inline-block;min-width:36px;text-align:left;font-variant-numeric:tabular-nums;font-size:13.5px;color:#3A2A18}
+.cc3-chips b{font-variant-numeric:tabular-nums;font-size:13.5px;color:#3A2A18}
 .cc3-res{grid-column:1/3;height:24px;overflow:hidden}
 .cc3-res .cc-res-lab{color:#7A4A12;font-weight:800}
 .cc3-res .cc-res-lab.pinzoro,.cc3-res .cc-res-lab.arashi{color:#C21847}
@@ -443,28 +442,37 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-plate .sub{font:500 14px/1 var(--font);letter-spacing:0}
 .bs-coord{font-family:"Barlow Condensed",sans-serif;font-weight:600;fill:#34485A}
 .bs-cell{cursor:pointer}
-.bs-cell:hover{fill:#F4EBD3;fill-opacity:.4}
 .bs-roster{position:absolute;display:flex;align-items:flex-end;gap:14px}
 .bs-rship{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .bs-rship span{font-size:12.5px;font-weight:500;color:var(--bi);line-height:1}
 .bs-rship.sunk span,.bs-mylist>span.sunk:not(.bs-ftag){color:var(--br)}
 .bs-mylist{position:absolute;display:grid;grid-template-columns:62px auto;row-gap:9px;column-gap:10px;align-items:center}
-.bs-mylist.mob{grid-template-columns:52px auto;row-gap:12px}
+.bs-mylist.mob{grid-template-columns:62px auto;row-gap:13px}
 .bs-mylist>span:not(.bs-ftag){font-size:14px;font-weight:500;color:var(--bi)}
 .bs-shipicon{display:block}
 .bs-fx{position:absolute;inset:0;pointer-events:none;z-index:5}
-.bs-dock{position:absolute;display:flex;flex-direction:column;gap:0}
-.bs-dock.mob{flex-direction:row;flex-wrap:wrap;gap:4px 10px}
-.bs-dockrow{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;padding:0 14px;border:2px solid transparent;border-bottom:1px solid #34485A40;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.bs-dock.mob .bs-dockrow{height:50px;flex:1 1 210px}
-.bs-dockrow .nm{font-size:15px;font-weight:700;color:var(--bi);white-space:nowrap}
-.bs-dockrow.sel{border:2px solid var(--bi);background:#F4EBD3}
-.bs-dockrow.placed{cursor:default}
-.bs-dockrow.placed .bs-shipicon{opacity:.3}
-.bs-dockrow.placed .nm{opacity:.6}
-.bs-dragghost{position:absolute;z-index:30;pointer-events:none}
-.bs-hints{position:absolute;display:flex;flex-direction:column;gap:10px;font-size:14px;font-weight:500;color:var(--bi)}
-.bs-hints div{display:flex;align-items:center;gap:10px}
+.bs-fleet{position:absolute}
+.bs-ship{position:absolute;touch-action:none;cursor:grab;z-index:2}
+.bs-ship svg{display:block;transition:scale .14s,translate .14s;pointer-events:none}
+.bs-ship::before{content:"";position:absolute;inset:16% 3%;border-radius:40px;background:#0f2a3a;opacity:0;transition:opacity .14s,translate .14s}
+.bs-ship.up{z-index:6;cursor:grabbing}
+.bs-ship.up svg{scale:1.07;translate:0 -5px}
+.bs-ship.up::before{opacity:.3;translate:7px 11px}
+.bs-ship.pick{outline:3px solid #B23A2E;border-radius:6px}
+.bs-fleet.lock .bs-ship{cursor:default}
+.bs-land{display:none;position:absolute;border-radius:4px;background:#F4EBD3;opacity:.62;box-shadow:0 0 0 2px #34485A;pointer-events:none}
+.bs-land.back{background:none;box-shadow:0 0 0 2px #B23A2E}
+.bs-tools{position:absolute;left:716px;top:64px;width:148px;height:460px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.bs-tools .btn{width:100%;height:54px;font-size:18px}
+.bs-how{position:absolute;left:44px;top:78px;width:150px;display:flex;flex-direction:column;gap:14px;font-size:15px;font-weight:500;color:var(--bi)}
+.bs-how div{display:flex;align-items:center;gap:9px}
+.bs-how b{font-weight:700;min-width:62px}
+.bs-how.mob{left:52px;top:694px;width:480px;flex-direction:row;gap:36px;font-size:21px}
+.bs-how.mob b{min-width:0}
+.bs-aimbox{position:absolute;pointer-events:none;z-index:4}.bs-aimsvg{display:block;overflow:visible}
+.bs-coord.on{fill:#fff}
+.k-battleship .bs-svg[data-id="e"]{touch-action:none}
+.bs-wait.at{position:absolute;translate:-50% -50%;z-index:7;white-space:nowrap}
 .bs-wait{font-size:16px;font-weight:700;color:var(--bi);background:#F4EBD3;box-shadow:0 0 0 1.5px var(--bi);padding:8px 16px;border-radius:3px}
 /* 側板(共通部品の中身だけ) */
 .bs-pips{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:6px}
@@ -502,6 +510,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .ld3-bubble::before{content:"";position:absolute;width:14px;height:14px;background:inherit;transform:rotate(45deg)}
 .ld3-bubble.l::before{left:-6px;top:calc(50% - 7px)}
 .ld3-bubble.r::before{right:-6px;top:calc(50% - 7px)}
+.ld3-bubble.t{transform:translateX(-50%)}.ld3-bubble.t::before{left:calc(50% - 7px + var(--ax,0px));top:-6px}
 .ld3-bubble.b::before{left:40px;bottom:-6px}
 .ld3-tray{position:absolute;height:112px;border-radius:20px;background:radial-gradient(80% 90% at 50% 30%,#6a4630 0%,#533421 70%,#452a1a 100%);box-shadow:inset 0 0 0 2px #2a170c,inset 0 5px 14px #0008,0 2px 0 #ffffff12}
 .ld3-tray::after{content:"";position:absolute;inset:7px;border-radius:15px;border:1.5px dashed #e7c98d55}
@@ -547,24 +556,12 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .ld3-sdie{display:inline-flex;line-height:0}
 .ld3-count.mob{flex-wrap:wrap;justify-content:center;width:480px;row-gap:6px}
 /* バトルシップ: OK の後はドックを薄くし、その上に「相手を待っています」 */
-.bs-dock.done .bs-dockrow{opacity:.55;cursor:default}
-.bs-dockwait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 /* バトルシップ: 艦隊の一覧に「敵(赤)」「自分(青)」の札。どちらの一覧か、色と言葉で分かるように */
 .bs-ftag{display:inline-flex;align-items:baseline;gap:7px;align-self:center;font-size:14px;font-weight:700;line-height:1;white-space:nowrap}
 .bs-ftag b{font-family:"Barlow Condensed",var(--font);font-size:22px;font-weight:700}
 .bs-ftag.foe{color:var(--bi)}
 .bs-ftag.mine{color:var(--bi);grid-column:1/-1;justify-self:start;margin-bottom:2px}
 
-/* The canvas and its accessible, projected targets share boardwrap coordinates. */
-.quarto-live,.quarto-surface,.quarto-controls{position:absolute;inset:0}
-.quarto-live{overflow:hidden;isolation:isolate}
-.quarto-surface canvas{display:block;width:100%;height:100%;touch-action:none}
-.quarto-controls{pointer-events:none}
-.quarto-hit,.quarto-chosen{position:absolute;transform:translate(-50%,-50%)}
-.quarto-hit{appearance:none;margin:0;padding:0;min-width:0;min-height:0;border:0;background:transparent;border-radius:42%;box-shadow:none;color:inherit;touch-action:manipulation}
-.quarto-hit:enabled{pointer-events:auto;cursor:pointer}
-.quarto-hit:disabled,.quarto-chosen{pointer-events:none}
-.quarto-hit:focus-visible,.quarto-hit.gp-focus{outline:2px solid var(--mark,#efb34b);outline-offset:2px;box-shadow:0 0 0 1px #3a261a}
 /* ごいた: 伏せた駒(自分の物は表で見えるが、伏せていると分かるよう薄く)。手駒の台は 8 枚分の幅で固定し、出すたびに縮まないように(2026-12-05) */
 :is(.twelve-scene,.mp-scene) .goita-play.hid .goita-piece,.goires-pc.hid .goita-piece{opacity:.55}
 :is(.twelve-scene,.mp-scene) .goita-play.hid small,.goires-pc.hid small{color:#7a6a8a}
@@ -572,3 +569,13 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 :is(.twelve-scene,.mp-scene) .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
 html.reduce .cy-reveal{animation:none!important;opacity:1}
 .pig-took{opacity:.75}
+/* バトルシップ: 盤の下のボタンは使わない(PC)ので、その欄を消して盤を真ん中に */
+.play-screen:not(.mp):has(#boardwrap.k-battleship) .acts:empty{display:none}
+/* 取った駒の置き場(ペグ・ガイスター) */
+.peg-tray{display:grid;grid-template-columns:repeat(4,32px);grid-auto-rows:44px;align-content:start;justify-content:center;width:158px;height:384px;padding:16px 0;box-sizing:border-box;border-radius:14px;background:linear-gradient(112deg,#fff0cf66,#efcf9688 58%,#dab47777),var(--grain),#e3bf87;box-shadow:inset 0 3px 7px #5b3d1c88,inset 0 0 0 6px #d9b176,0 3px #b58a53,0 7px #91643c,3px 13px 10px #3c271c4a}
+.peg-tray.low{grid-template-columns:repeat(11,40px);grid-auto-rows:38px;width:490px;height:142px;padding:18px 0 0}
+.peg-lay{position:relative;width:24px;height:23px;place-self:end center}
+.ghost-tray{display:grid;grid-template-columns:repeat(2,58px);grid-auto-rows:62px;align-content:start;justify-content:center;width:142px;height:268px;padding:10px 0;box-sizing:border-box;border-radius:12px;border:7px solid #684d3b;outline:2px solid #443528;background:url("../assets/tex/noise@2x.webp") 0 0/160px 160px,#a89a7e;box-shadow:inset 0 0 10px #473b2399,var(--sh-board)}
+.ghost-tray.low{grid-template-columns:repeat(8,54px);width:482px;height:70px;padding:0;align-content:center;grid-auto-rows:54px}
+.ghost-tray span{display:grid;place-items:center;position:relative}.ghost-tray svg{width:46px;height:49px;overflow:visible}
+.hfield{min-height:calc(var(--cw)*3.3 + 1cqh);align-content:start}.hgap{display:block;width:var(--cw);aspect-ratio:40/66}

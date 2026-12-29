@@ -63,21 +63,34 @@
   var denyAt = -1e9, WAIT = 25;
   window.addEventListener("pps-deny", function () { denyAt = performance.now(); });
   function shut(b) { return b.disabled || b.classList.contains("nogo") || b.getAttribute("aria-disabled") === "true"; }
+  // ピストル形の取っ手(富士電機 SE-2258/2259 の形: 頭が丸く、軸の所が太くて平らな面があり、先へ細くなる)。運転のしかたを切り替えるスイッチに使う(2026-12-29 ユーザーの指示)。
+  // 頭の白い三角が、選んだ位置を差す(遮断器の開閉器と同じ)
+  function GRIP(id) {
+    return '<defs><linearGradient id="' + id + 'g" x1="0" x2="1"><stop offset="0" stop-color="#020202"/><stop offset=".2" stop-color="#1b1c1b"/><stop offset=".36" stop-color="#6a6c69"/><stop offset=".46" stop-color="#2a2b2a"/><stop offset=".8" stop-color="#0d0d0d"/><stop offset="1" stop-color="#000"/></linearGradient>'
+      + '<linearGradient id="' + id + 'p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5c59"/><stop offset="1" stop-color="#2c2d2b"/></linearGradient>'
+      + '<radialGradient id="' + id + 'c" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#f4f4f1"/><stop offset=".55" stop-color="#a9aba7"/><stop offset="1" stop-color="#55574f"/></radialGradient></defs>'
+      + '<circle r="13.5" fill="url(#' + id + 'c)" stroke="#111" stroke-width=".7"/>'
+      + '<g transform="scale(1.12)"><g class="sk-h"><path d="M2 -12 C7 -12 9.6 -8 9.6 -2 C9.6 9 6.6 18 4.4 25.5 C3.6 28.6 -0.2 28.6 -1 25.5 C-3.6 18 -6.4 9 -6.4 -2 C-6.4 -8 -3 -12 2 -12 Z" transform="translate(.4 2.6)" fill="rgba(0,0,0,.38)"/>'
+      + '<path d="M0 -14.5 C5.4 -14.5 8.2 -10.5 8.2 -4.5 C8.2 7 5.2 17 2.9 25 C2.1 28 -2.1 28 -2.9 25 C-5.2 17 -8.2 7 -8.2 -4.5 C-8.2 -10.5 -5.4 -14.5 0 -14.5 Z" fill="url(#' + id + 'g)" stroke="#000" stroke-width=".7"/>'
+      + '<path d="M-5 -5 H5 L4.6 4.5 H-4.6 Z" fill="url(#' + id + 'p)" stroke="rgba(0,0,0,.55)" stroke-width=".4"/>'
+      + '<path d="M-2.4 7 C-2.2 13 -1.4 19 -.8 23" fill="none" stroke="rgba(255,255,255,.34)" stroke-width="1" stroke-linecap="round"/>'
+      + '<path d="M0 -14 L-3.6 -6.4 H3.6 Z" fill="#fffdf4"/></g></g>';
+  }
   function sel(btns, opt) {
     opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
     var n = btns.length, span = opt.span || (n === 2 ? 90 : n === 3 ? 110 : n === 4 ? 150 : 180);
     var ang = function (i) { return -span / 2 + span * i / (n - 1); };
     var labels = opt.labels || btns.map(src);
-    var host = el("div", "pps-sel n" + n + (opt.cls ? " " + opt.cls : ""));
+    var host = el("div", "pps-sel n" + n + (opt.grip ? " grip" : "") + (opt.cls ? " " + opt.cls : ""));
     if (opt.w) host.style.width = opt.w + "px";
     host.__names = labels;
     var id = "sk" + (uid++);
-    var svg = '<svg class="sk" viewBox="-20 -20 40 40" width="36" height="36" aria-hidden="true"><defs>'
+    var svg = '<svg class="sk" viewBox="' + "-20 -20 40 40" + '" width="36" height="36" aria-hidden="true"><defs>'
       + '<radialGradient id="' + id + 'b" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#55584f"/><stop offset="1" stop-color="#111210"/></radialGradient>'
       + '<linearGradient id="' + id + 'h" x1="0" x2="1"><stop offset="0" stop-color="#17181a"/><stop offset=".45" stop-color="#52554f"/><stop offset="1" stop-color="#121311"/></linearGradient></defs>'
       + '<circle r="14" fill="url(#' + id + 'b)" stroke="#000" stroke-width=".8"/>'
-      + '<g class="sk-h"><rect x="-4.6" y="-17.5" width="9.2" height="35" rx="3" fill="url(#' + id + 'h)" stroke="#000" stroke-width=".8"/><path d="M0 -15.5 V-6" stroke="#f2f0e6" stroke-width="1.9"/></g>'
-      + labels.map(function (t, i) { var a = (ang(i) - 90) * Math.PI / 180; return '<path d="M' + (17.5 * Math.cos(a)).toFixed(2) + " " + (17.5 * Math.sin(a)).toFixed(2) + " L" + (20 * Math.cos(a)).toFixed(2) + " " + (20 * Math.sin(a)).toFixed(2) + '" stroke="#111" stroke-width="1.5"/>'; }).join("")
+      + (opt.grip ? GRIP(id) : '<g class="sk-h"><rect x="-4.6" y="-17.5" width="9.2" height="35" rx="3" fill="url(#' + id + 'h)" stroke="#000" stroke-width=".8"/><path d="M0 -15.5 V-6" stroke="#f2f0e6" stroke-width="1.9"/></g>')
+      + labels.map(function (t, i) { var a = (ang(i) - 90) * Math.PI / 180; return '<path d="M' + ((opt.grip ? 18 : 17.5) * Math.cos(a)).toFixed(2) + " " + ((opt.grip ? 18 : 17.5) * Math.sin(a)).toFixed(2) + " L" + ((opt.grip ? 24 : 20) * Math.cos(a)).toFixed(2) + " " + ((opt.grip ? 24 : 20) * Math.sin(a)).toFixed(2) + '" stroke="#111" stroke-width="1.5"/>'; }).join("")
       + "</svg>";
     host.innerHTML = svg;
     var knob = host.querySelector(".sk-h");
@@ -88,14 +101,18 @@
       hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
       host.appendChild(hb); return hb;
     });
-    var CY = 42, RING = 24;
+    var CY = 42, RING = opt.grip ? 26 : 24;
     function layout(seen) {
       if (seen !== true && !host.offsetWidth) return;
       // 名前の大きさと幅が前と同じなら、置き場所も同じ
-      if (hits[0].__wh) { var key = hits.map(function (hb) { return hb.__wh.join(); }).join() + "|" + (host.__w || 0); if (host.__lk === key) return; host.__lk = key; }
+      if (hits[0].__wh) { var key = hits.map(function (hb) { return hb.__wh.join(); }).join() + "|" + (host.__w || 0) + "|" + (opt.grip ? host.offsetWidth : 0); if (host.__lk === key) return; host.__lk = key; }
       if (n === 2) {   // 2 位置は名前をつまみの左右の肩に並べる(目盛の外へ放射状に置くと、つまみの両脇が空いて幅を取る。2026-12-24)
         var w2 = Math.max.apply(null, hits.map(function (hb) { return hb.__wh ? hb.__wh[0] : hb.offsetWidth; }));
-        hits.forEach(function (hb, i) { hb.style.left = "calc(50% " + (i ? "+ " : "- ") + (w2 / 2 + 1) + "px)"; hb.style.top = "11px"; });
+        if (opt.grip) {   // 長い取っ手は、名前を目盛の線の先(左右)へ離して置く(どちらを差しているか分かるように。2026-12-29 ユーザーの指摘)
+          var dx = Math.min(host.offsetWidth / 2 - w2 / 2 - 2, 17 + w2 / 2);
+          hits.forEach(function (hb, i) { hb.style.left = "calc(50% " + (i ? "+ " : "- ") + dx + "px)"; hb.style.top = "15px"; }); return;
+        }
+        hits.forEach(function (hb, i) { var e2 = (hb.firstChild.offsetWidth || 0) / 2 + 3; hb.style.left = "clamp(" + e2 + "px, calc(50% " + (i ? "+ " : "- ") + (w2 / 2 + 1) + "px), calc(100% - " + e2 + "px))"; hb.style.top = "11px"; });
         return;
       }
       // 左右で対になる名前は同じ半径に置く(左右の名前の高さと振れをそろえる。2026-12-16「横のラベルもきれいに並べる」)
@@ -120,7 +137,8 @@
         // 置き場所は日英露の一番広い字で決める(言葉を変えても名前の中心が動かない。2026-12-12「切り替えで微動」)
         var a = ang(i) * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
         var d = dd[i], bx = box(i)[0];
-        hb.style.left = "calc(50% + " + bx.toFixed(1) + "px)"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
+        var e2 = (hb.firstChild.offsetWidth || 0) / 2 + 4;   // 名前は板の端から 4px 以上離す
+        hb.style.left = "clamp(" + e2 + "px, calc(50% + " + bx.toFixed(1) + "px), calc(100% - " + e2 + "px))"; hb.style.top = (CY + uy * d).toFixed(1) + "px";
       });
     }
     // 盤の幅は日英露の一番広い名前で決める(言葉を変えても欄の中が動かないように)
@@ -317,12 +335,12 @@
     var host = el("div", "pps-pistol" + (opt.cls ? " " + opt.cls : ""));
     var id = "pg" + (uid++);
     // 見た目は 2026-12-12 ユーザーが選んだ見本(壬生電機 K-1 形カムスイッチの写真): 黒い枠にステンレスの銘板を 4 本のねじで留め、持ち手は黒い樹脂の太いしずく形。上の白い三角が向き
-    // 2026-12-12 見本の写真に寄せて作り直し: 角の丸い黒い樹脂の枠・無地のステンレスの板(縦縞はやめた)・板の縁の細い黒線・左の小ねじ。
+    // 2026-12-12 見本の写真に寄せて作り直し: 角の丸い黒い樹脂の枠・無地のステンレスの板(縦縞はやめた)・板の縁の細い黒線(左の小ねじは 2026-12-28 ユーザーの指示「よく分からない◯も消して」で外した)。
     // 持ち手は黒い樹脂の平たい棒で、上の頭が広く面取りしてあり、頭の白い三角が向きを差す。影は SVG のフィルター(feDropShadow)で付ける
     // (svg の中の要素に CSS の filter を付けない: Edge が固まる。CLAUDE.md)。影は回さない(外側の g に付ける)
-    host.innerHTML = '<span class="esc"><b></b><i></i></span>'
+    host.innerHTML = '<span class="esc"><b></b></span>'
       + '<i class="lp g"></i><i class="lp r"></i>'
-      + '<svg class="pk" viewBox="-40 -40 80 80" width="48" height="48" aria-hidden="true"><defs>'
+      + '<svg class="pps-pk" viewBox="-40 -40 80 80" width="48" height="48" aria-hidden="true"><defs>'
       + '<linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#030303"/><stop offset=".18" stop-color="#232422"/><stop offset=".3" stop-color="#5d5f5b"/><stop offset=".4" stop-color="#262725"/><stop offset=".78" stop-color="#0c0c0c"/><stop offset="1" stop-color="#000"/></linearGradient>'
       + '<linearGradient id="' + id + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6d69"/><stop offset="1" stop-color="#2a2b29"/></linearGradient>'
       + '<filter id="' + id + 'f" x="-60%" y="-40%" width="220%" height="180%"><feDropShadow dx="1.6" dy="3.4" stdDeviation="2.2" flood-color="#000" flood-opacity=".6"/></filter></defs>'

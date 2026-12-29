@@ -74,6 +74,8 @@ function flash(m){
   if(m&&bop&&bop._event&&!mpGuest)bop._event(m);
   if(window.RbmkSound)RbmkSound.caution();
 }
+var almLat=PPPut.latch('main');   // 確認するまで残す警報(js/put.js)
+function almAll(){var a=alarmsNow(sim.getState()),on={};a.forEach(function(x){on[x.id]=1});return a.concat(Object.keys(almLat.list()).filter(function(id){return !on[id]}).map(function(id){return {id:id}}))}
 var coverOpen=false, acked={}, buzzerOff=false, almLog=[], lastAlmIds='', almTestUntil=0;
 var recMainC=null, recAuxC=null, recTurbC=null;
 var TREND_SPAN=1200;   // 記録紙の幅(秒)
@@ -372,7 +374,7 @@ function panelLamps(s,bs,als){
   [['open',mvP>=1,msivOpen],['close',mvP<=0,!msivOpen]].forEach(function(q){var b=mc.querySelector('[data-act="msiv-'+q[0]+'"]');if(!b)return;setLit(b,q[1]);if(b.classList.contains('mv')!==(mvG&&q[2]))b.classList.toggle('mv',mvG&&q[2])});
   setLit(document.getElementById('azBtnC'),!!s.azActive);
   azCoverShow();
-  setLit(mc.querySelector('[data-act="ack"]'),als.some(function(a){return !acked[a.id]}));
+  setLit(mc.querySelector('[data-act="ack"]'),almLat.any());
 }
 function render(){
   var s=sim.getState();
@@ -396,20 +398,22 @@ function render(){
   // 停止・待機・低出力の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけで、点滅せず鳴らない。2026-12-23 ユーザーの指示)
   if(s.t<2&&/^(cold|hot|low)/.test(currentIc))als.forEach(function(a){acked[a.id]=1});
   if(ids!==lastAlmIds){
-    var added=false;
-    als.forEach(function(a){if(lastAlmIds.indexOf(a.id)<0&&a.id){added=true;almLog.push({t:s.t,id:a.id,tag:a.tag||a.id,st:'ACT'});if(almLog.length>14)almLog.shift()}});
-    if(added)buzzerOff=false;
+    var was=lastAlmIds.split(',');
+    als.forEach(function(a){if(was.indexOf(a.id)<0&&a.id){almLog.push({t:s.t,id:a.id,tag:a.tag||a.id,st:'ACT'});if(almLog.length>14)almLog.shift()}});
     // 消えた警報は「確認済み」を外す(また出た時は、新しい警報として点滅し、鳴る)
-    lastAlmIds.split(',').forEach(function(id){if(id&&!als.some(function(a){return a.id===id})){delete acked[id];delete mpAckedBy[id]}});
+    lastAlmIds.split(',').forEach(function(id){if(id&&!als.some(function(a){return a.id===id})){almLat.step(id,0);if(acked[id])almLat.ack(id);delete acked[id];delete mpAckedBy[id]}});
     lastAlmIds=ids;
   }
   var testOn=performance.now()<almTestUntil;
-  var tOn={},tNew={};als.forEach(function(a){var k=tileOf(a.id);tOn[k]=1;if(!acked[a.id])tNew[k]=1});
+  als.forEach(function(a){almLat.step(a.id,1,!!acked[a.id]);if(acked[a.id])almLat.ack(a.id)});
+  Object.keys(almLat.list()).forEach(function(id){if(acked[id]&&!als.some(function(a){return a.id===id})){almLat.ack(id);delete acked[id]}});   // 元へ戻った後に確認した物
+  if(almLat.fresh())buzzerOff=false;
+  var tOn={},tNew={};als.forEach(function(a){tOn[tileOf(a.id)]=1});Object.keys(almLat.list()).forEach(function(id){var k=tileOf(id);tOn[k]=1;tNew[k]=1});
   $$('.tile').forEach(function(t){var k=t.dataset.tile;PPPut.C(t,'tile'+((tOn[k]||testOn)?' act':'')+(tNew[k]&&!testOn?' unack':''))});
   $$('[data-act="buzzer"]').forEach(function(b){b.classList.toggle('on',buzzerOff);b.setAttribute('aria-pressed',buzzerOff?'true':'false')});
   $$('[data-act="alm-test"]').forEach(function(b){b.classList.toggle('on',testOn);b.setAttribute('aria-pressed',testOn?'true':'false')});
   panelLamps(s,bs,als);
-  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,turb:seen('turb'),buzzer:!buzzerOff,unack:als.filter(function(a){return !acked[a.id]}).length,unackIds:als.filter(function(a){return !acked[a.id]}).map(function(a){return a.id}),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
+  if(window.RbmkSound)RbmkSound.update(s,bs,{view:view,turb:seen('turb'),buzzer:!buzzerOff,unackIds:Object.keys(almLat.list()),msiv:msivOpen,fire:!!(bs&&bs.broken&&bs.broken.fire)});
   // 警報履歴の状態: 発生中は未確認=ACT / 確認済み=ACK、消えた警報は RTN(復帰)で確定する(ACKしても ACT のまま残さない)
   var curAlm={}; als.forEach(function(a){curAlm[a.id]=1});
   almLog.forEach(function(l){if(l.st!=='RTN'){if(curAlm[l.id])l.st=acked[l.id]?'ACK':'ACT';else if(l.st)l.st='RTN'}});
@@ -510,8 +514,8 @@ function doAct(act,el){
     case 'tv-plus': tvBump(0.05); break;
     case 'tv-minus': tvBump(-0.05); break;
     case 'demand-500': case 'demand-750': case 'demand-1000': demandMW=+act.split('-')[1]; sim.setGridDemandMW(demandMW); break;
-    case 'ack': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
-    case 'ack-all': alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
+    case 'ack': almAll().forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
+    case 'ack-all': almAll().forEach(function(a){acked[a.id]=1}); buzzerOff=true; break;
     case 'alm-test': almTestUntil=performance.now()+3000; if(window.RbmkSound)RbmkSound.test(); break;
     case 'buzzer': buzzerOff=true; break;   // 押すたびに入り切りすると、二人で押した時に鳴り直す。新しい警報が出るまで止める(2026-12-26)
   }
@@ -537,7 +541,7 @@ document.addEventListener('click',function(e){
   var ao=t.closest('[data-ackone]'); if(ao){acked[ao.dataset.ackone]=1;if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ack',id:ao.dataset.ackone});render();return}
   var vb=t.closest('#tabs [data-view]'); if(vb){setView(vb.dataset.view);return}
   var sc=t.closest('[data-scale]'); if(sc){timeScale=parseFloat(sc.dataset.scale);$$('[data-scale]').forEach(function(b){b.classList.toggle('sel',b===sc)});syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'scale',value:timeScale});return}
-  var ic=t.closest('[data-ic]'); if(ic){btClear();currentIc=ic.dataset.ic;msivOpen=(currentIc!=='cold_shutdown');sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
+  var ic=t.closest('[data-ic]'); if(ic){btClear();currentIc=ic.dataset.ic;msivOpen=(currentIc!=='cold_shutdown');sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};almLat.reset();buzzerOff=false;mpAckedBy={};syncUrlState();if(window.PPSOpLog&&!window.__PPS_SUPPRESS_LOG)window.PPSOpLog({kind:'ic',ic:currentIc});render();return}
 });
 // 調節弁の「＋」「－」(「開」「閉」)は、押している間だけ弁が動く(全開 ⇔ 全閉 30 秒・rbmk-bop.js)。
 // 2026-12-07 ユーザーの指示「調節弁は押している間だけ動く」。押した時に cv-<弁>-open/close、離した時に cv-stop を送る(マルチでも同じ操作として届く)
@@ -684,7 +688,7 @@ function loadData(d){
   if(sim.setRodGroup)sim.setRodGroup(rodGroup);
   if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);
   mainTrendOn=defaultMainTrend(currentIc); syncMainTrendPick();
-  seedHist();almLog=[];acked={};buzzerOff=false;mpAckedBy={};if(window.RbmkUI)RbmkUI.reset();
+  seedHist();almLog=[];acked={};almLat.reset();buzzerOff=false;mpAckedBy={};if(window.RbmkUI)RbmkUI.reset();
   mpSyncToggleLabels();syncSettingBtns();syncUrlState();render();
 }
 function slotRead(i){try{return JSON.parse(localStorage.getItem(SAVE_KEY+i)||'null')}catch(e){return null}}
@@ -888,13 +892,13 @@ function mpFake(){
   return mpFakeSim;
 }
 window.PPSHooks={
-  getSnapshot:function(){return {state:sim.getState(),ui:{pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,drv:!mpGuest&&window.PPDrive?PPDrive.pack():'',feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},bop:bop?bop.getState():null,events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
+  getSnapshot:function(){return {state:sim.getState(),ui:{un:almLat.pack(),pumps:pumps.slice(),rodAuto:rodAuto,rodGroup:rodGroup,rodSpeed:rodSpeed,msivOpen:msivOpen,coverOpen:coverOpen,demandMW:demandMW,timeScale:timeScale,drv:!mpGuest&&window.PPDrive?PPDrive.pack():'',feedAuto:!!sim.feedAuto,feedValve:sim.feedValve,azActive:!!sim.azActive,turbineTripped:!!sim.turbineTripped},bop:bop?bop.getState():null,events:(sim.events||[]).slice(-12),almLog:almLog.slice(-14),acked:Object.assign({},acked),ackedBy:JSON.parse(JSON.stringify(mpAckedBy))}},
   applySnapshot:function(snap){
     if(!snap||!snap.state)return;
     var ui=snap.ui||{};
     pumps=(ui.pumps||pumps).slice(); rodAuto=!!ui.rodAuto; rodGroup=ui.rodGroup||'ALL'; rodSpeed=ui.rodSpeed||'med'; msivOpen=ui.msivOpen!==false; coverOpen=!!ui.coverOpen;
     demandMW=ui.demandMW==null?1000:ui.demandMW; if(typeof ui.timeScale==='number')timeScale=ui.timeScale;
-    almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{}); mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
+    almLog=(snap.almLog||[]).slice(); acked=Object.assign({},snap.acked||{});if(mpGuest&&snap.ui&&snap.ui.un){PPPut.remoteUn(true);almLat.load(snap.ui.un)} mpAckedBy=JSON.parse(JSON.stringify(snap.ackedBy||{}));
     if(mpGuest){if(window.PPDrive&&ui.drv)PPDrive.remote(ui.drv,snap.state.t||0);guestBs=snap.bop||null;var f=mpFake(); f._state=snap.state; f.events=(snap.events||[]).slice(); f.feedAuto=!!ui.feedAuto; f.feedValve=(typeof ui.feedValve==='number')?ui.feedValve:1; f.azActive=!!ui.azActive; f.turbineTripped=!!ui.turbineTripped;}
     mpSyncToggleLabels(); render();
   },
@@ -908,26 +912,26 @@ window.PPSHooks={
       if(cmd.kind==='pump'){var pb2=[].slice.call(document.querySelectorAll('[data-pump]')).filter(function(b){return +b.dataset.pump===cmd.idx&&b.dataset.pumact===(cmd.on?'on':'off')});
         if(pb2.length&&pb2.every(function(b){return b.classList.contains('nogo')})){window.__PPS_SUPPRESS_LOG=false;return null}}
       if(cmd.kind==='act'){
-        if(cmd.act==='ack'||cmd.act==='ack-all'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
+        if(cmd.act==='ack'||cmd.act==='ack-all'){almAll().forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
         else{doAct(cmd.act,document.createElement('button'));desc='act';}
       }else if(cmd.kind==='pump'){pumps[cmd.idx]=cmd.on?1:0;syncPumps();desc='pump';}
       else if(cmd.kind==='scale'){timeScale=cmd.value;desc='scale';}
-      else if(cmd.kind==='ic'){btClear();currentIc=cmd.ic;sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=icPumps(cmd.ic);demandMW=icDemand(cmd.ic);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};desc='ic';}
+      else if(cmd.kind==='ic'){btClear();currentIc=cmd.ic;sim=PowerPlantSim.createSimulator('rbmk1000',cmd.ic);pumps=icPumps(cmd.ic);demandMW=icDemand(cmd.ic);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};almLat.reset();mpAckedBy={};desc='ic';}
       else if(cmd.kind==='slider'){sim.commandRods(1-(+cmd.value)/100);rodAuto=false;desc='slider';}
       else if(cmd.kind==='ack'){acked[cmd.id]=1;mpAckedBy[cmd.id]={name:name,t:sim.getState().t};desc='ack';}
-      else if(cmd.kind==='ackall'){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
+      else if(cmd.kind==='ackall'){almAll().forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});desc='ackall';}
       mpSyncToggleLabels(); render();
     }catch(e){}
     window.__PPS_SUPPRESS_LOG=false;
     return desc;
   },
   noteAck:function(id,name){acked[id]=1;mpAckedBy[id]={name:name,t:sim.getState().t};render();},
-  noteAckAll:function(name){alarmsNow(sim.getState()).forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});render();},
+  noteAckAll:function(name){almAll().forEach(function(a){acked[a.id]=1;mpAckedBy[a.id]={name:name,t:sim.getState().t}});render();},
   setGuestMode:function(on){
-    mpGuest=!!on; if(window.PPDrive)PPDrive.remote(null);
+    mpGuest=!!on; PPPut.remoteUn(false); if(window.PPDrive)PPDrive.remote(null);
     setNogo($('#saveBtn'),mpGuest);   // ゲストは保存・読込できない: 押せば音と注意ビープだけ(nogo)
     if(on){sim=mpFake();}
-    else{btClear();currentIc='rated';sim=PowerPlantSim.createSimulator('rbmk1000','rated');pumps=[1,1,1,0,1,1,1,0];syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};mpAckedBy={};render();}
+    else{btClear();sim=PowerPlantSim.createSimulator('rbmk1000',currentIc);pumps=icPumps(currentIc);demandMW=icDemand(currentIc);syncPumps();sim.setGridDemandMW(demandMW);if(sim.setRodGroup)sim.setRodGroup(rodGroup);if(sim.setRodSpeed)sim.setRodSpeed(rodSpeed);newBop();guestBs=null;mainTrendOn=defaultMainTrend(currentIc);syncMainTrendPick();seedHist();almLog=[];acked={};almLat.reset();mpAckedBy={};render();}
   },
   isGuest:function(){return mpGuest},
   // ルームのホストが替わった時・ホストが画面を開き直した時に、運転の続きから始める(js/multiplayer.js。ゲストは盤の値だけを持つので、ホストがこれを部屋に書いておく)

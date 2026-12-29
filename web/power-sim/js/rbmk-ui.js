@@ -319,7 +319,7 @@ function paint(s,bs){
     var run=m[2]==='d'?(bs.eccs&&bs.eccs.d.run):(bs.eccs&&bs.eccs.p[+m[2]-1]===true);
     setNg(el,m[1]==='start'?!!run:!run)});
   var cb=$('#rzmConnect'); if(cb){var a='rzm-connect-'+Math.max(sel,0);if(cb.dataset.act!==a)cb.dataset.act=a}
-  var nd=$('#syncNeedle'); if(nd){var ph=(bs.tb.brk||!bs.tb.syncOn)?0:bs.tb.phase;var nt='rotate('+ph.toFixed(1)+' 50 50)';if(nd._t!==nt){nd._t=nt;nd.setAttribute('transform',nt)}}
+  PPDial.sync('syncNeedle',bs.tb.brk?0:bs.tb.phase,bs.tb.slipHz||0,s.t,!!bs.tb.syncOn||bs.tb.brk);
   // 現場報告: 行は報告の一覧(表示)。「作業依頼」は表の上にいつもあるボタンで、選んだ行(選んでいなければ一番新しい未対応の報告)に効く。
   // 押すとボタンが出てくる・消えることはない(2026-12-06 ユーザーの指示)。相手が無い時は押せない
   var rb=$('#repBody'); if(rb&&repRows){

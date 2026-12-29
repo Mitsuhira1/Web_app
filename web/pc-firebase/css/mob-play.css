@@ -214,7 +214,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp .mp-auto>.boardwrap{flex:0 1 calc((100cqw - 16px)*var(--ar,9));width:100%;display:grid;place-items:center;overflow:visible}
 .mp-opps:empty,.mp-me:empty,.mp-info:empty{display:none}
 .mp-dock>.btn[hidden],.mp-dock #acts .btn[hidden]{display:none!important}
-.k-chess{--ar:.84}.k-checkers{--ar:.84}.k-c4{--ar:.9}.k-reversi,.k-dots,.k-ludo{--ar:1}.k-gomoku,.k-morris,.k-go{--ar:.985}.k-hex{--ar:1.5}.k-hare{--ar:.56}.k-chinese{--ar:.97}.k-backgammon{--ar:1.43}.k-geister{--ar:1.02}.k-pegsolitaire{--ar:1.02}
+.k-chess{--ar:.84}.k-checkers{--ar:.84}.k-c4{--ar:.9}.k-reversi,.k-dots,.k-ludo{--ar:1}.k-gomoku,.k-morris,.k-go{--ar:.985}.k-hex{--ar:1.5}.k-hare{--ar:.56}.k-chinese{--ar:.97}.k-backgammon{--ar:1.43}.k-geister{--ar:1.3}.k-pegsolitaire{--ar:1.28}
 .boardwrap:is(.k-coyote,.k-skull,.k-liarsdice,.k-incangold,.k-take6,.k-blokus,.k-quoridor,.k-battleship,.k-chinchiro){--ar:1.58}
 /* 縦持ちだけ縦長に組み直した盤(js/boards/fix.js の hex・js/boards/fix2.js の backgammon) */
 .play-screen.mp-v .boardwrap.k-hex>.plate{width:min(100cqw,calc(100cqh/1.36))}
@@ -444,7 +444,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-v .ld3-pick.mob{width:490px;padding:12px 8px;row-gap:14px}.mp-v .ld3-pick.mob .faces{gap:4px}.mp-v .ld3-pick.mob .ld3-face{width:70px;height:70px}.mp-v .ld3-pick.mob .ld3-face svg{width:46px;height:46px}
 .mp-v .ld3-pick.mob .ld3-step{width:88px;height:62px;font-size:32px}.mp-v .ld3-pick.mob .qty b{font-size:46px}.mp-v .ld3-pick.mob .qty{gap:16px}
 .mp .bk-head{font-size:var(--f12)}.mp .bk-count small{font-size:var(--f12)}
-.mp .bs-plate{font-size:calc(13px/var(--ns,1))}.mp .bs-ftag{font-size:var(--f12)}.mp-v .bs-roster{translate:0 -9px}.mp .bs-hints{display:none}.mp .bs-ftag b{font-size:calc(14px/var(--ns,1))}
+.mp .bs-plate{font-size:calc(13px/var(--ns,1))}.mp .bs-ftag{font-size:var(--f12)}.mp-v .bs-roster{translate:0 -9px}.mp .bs-ftag b{font-size:calc(14px/var(--ns,1))}
 .mp .cc3-seat{grid-template-rows:38px 26px}.mp .cc3-seat .cc3-chips{display:none}
 .mp .cc3-seat .cc3-nmt{font-size:var(--f12)}.mp .cc3-res .cc-res-lab{font-size:var(--f12)}.mp .cc3-seat .cc3-av{font-size:var(--f12)}.mp .cc2-oya{font-size:var(--f11);width:26px;height:26px}
 .mp-v .cc3-seat.mob{width:164px;height:88px;grid-template-rows:36px 28px}.mp-v .cc3-seat.mob .cc3-nmt{max-width:108px}.mp .cc3-seat .cc2-oya{display:none}/* 親は上の札に出ている */
@@ -910,3 +910,18 @@ body:has(.mp-h) #sheet .mjhand.small .mjt.mid{--w:min(25px,3.2vw)}
 @media (max-height:350px){.mp-h.mpt-col.mpg-hare .nt{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:visible;line-height:1.15}}
 /* 小さい画面の坊主めくり: 何人でも、相手の役の字は持ち札が無い時だけ札の場所に */
 @media (max-height:350px),(max-width:350px){.mpx .poet-place:not(.front) .poet-role{position:absolute;left:50%;bottom:calc(100% + 3px);translate:-50% 0;color:var(--on-felt);font-size:12px}.mpx .poet-place:not(.front):has(.poet-own:not([data-count="0"])) .poet-role{display:none}}
+/* 被りの直し(2026-12-28 ユーザー「被りの修正(画像以外もチェック)」) */
+.play-screen.mp-h .boardwrap.k-cards .comm{--cw:min(62px,24cqh)}
+@media (max-width:720px){.mp-h.mpg-holdem .tw .pot{left:calc(50% - 100px)}}
+.mp-h .mp-gin{--tw:min(92px,calc((100cqh - 138px)/1.42))}.mp-h .mp-gin>div{gap:10px}
+.mp-h .mp-goi:is(.w,.e){grid-template-columns:repeat(8,auto)}
+.play-screen.mp-h .boardwrap.k-cards .hgrp .pc.mini{margin-left:calc(min(9px,6.8cqw/var(--n)) - var(--cw))}.play-screen.mp-h .boardwrap.k-cards .hgrp .pc.mini:first-child{margin-left:0}
+.play-screen.mp-h.mpt-col.mpg-skull .mp-dock[data-acts] #acts .btn{order:2;flex:1 0 100%;height:44px;font-size:15px}.play-screen.mp-h.mpt-col.mpg-skull .mp-dock[data-acts] #acts .btn:is(:nth-child(1),:nth-child(3)):not(.gold){order:1;flex:1 0 40%;font-size:20px}
+.mp-v .cc3-seat.mob{width:156px}.mp-h .cc3-seat{width:200px;height:100px;grid-template-rows:38px 34px}.mp-h .cc3-res,.mp-h .cc3-res .cc-seat-res{height:34px;min-height:34px}
+/* 花札の「何番: 役 何点」は取り札の欄の上に乗るので、場のすぐ下に出す */
+.play-screen.mp-v .boardwrap.k-cards .tw.hanat .pinfo.hinfo{right:auto;left:50%;bottom:25%}
+@media (max-height:382px){.mp-h .mp-gin{--tw:76px}}
+.mp .bs-plate{font-size:calc(12px/var(--ns,1));line-height:1}
+.mp-h .tw.pk .mybet{display:none} /* 横持ちは自分の名札に賭けた額が出ているので、チップは出さない(ボタンの下に入っていた) */
+@media (max-height:700px){.mp-v .tw.pk .mybet{bottom:9px}.mp-v.mpg-holdem .tw.pk .pot small{display:none}}
+@media (max-width:380px){.mp-v .mp-pl:not(.self) .nm:has(.dlr){font-size:12.5px;letter-spacing:-.02em;text-overflow:clip}.mp-v .mp-pl:not(.self):has(.dlr) .num{font-size:14px}}

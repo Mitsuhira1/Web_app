@@ -203,9 +203,9 @@
     var sels = [
       [A('igv-auto'), A('igv-dn'), A('igv-up')],
       [A('bleed-auto'), A('bleed-open'), A('bleed-closed')],
-      [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')],
+      { b: [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')], grip: true },
       [A('scr-auto'), A('scr-man')],
-      [A('sss-auto'), A('sss-engage'), A('sss-disengage')],
+      { b: [A('sss-auto'), A('sss-engage'), A('sss-disengage')], grip: true },
       [A('hold-1000'), A('hold-2100'), A('hold-3000')],
       [A('rate-1'), A('rate-2'), A('rate-3')]
     ];
@@ -404,7 +404,7 @@
       { get: G('hpL'), lo: -300, hi: 300, unit: 'mm', color: '#b8321f' }, { get: G('hpP'), lo: 0, hi: 20, unit: 'MPa', color: '#27407e' }]);
     if (PPBoard4.seen('view-turb')) {
       if (global.PPDial) { PPDial.set('dGenHz', bs.tb.genHz); PPDial.set('dGenKv', bs.tb.genKv); PPDial.set('dGenMW', st.grossMW); }
-      var nd = $('#syncNeedle'); if (nd) nd.setAttribute('transform', 'rotate(' + (bs.tb.brk ? 0 : bs.tb.phase).toFixed(1) + ' 50 50)');
+      PPDial.sync('syncNeedle', bs.tb.brk ? 0 : bs.tb.phase, bs.tb.slipHz || 0, (bs.core || {}).t);
       drawTrend($('#trendTurbC'), [
         { get: G('vac'), lo: 0, hi: 100, unit: 'kPa', color: '#27407e' },
         { get: G('vib'), lo: 0, hi: 10, dec: 1, unit: 'mm/s', color: '#2d7a36' }]);

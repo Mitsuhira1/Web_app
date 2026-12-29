@@ -29,7 +29,7 @@ function make(D, unit) {
     h: t => D.h(T(t)), h3: t => D.h3(T(t)), p: t => D.p(T(t)), L: a => ({ k: "b", html: `<ol class="k">${a.map((x, i) => `<li>(${i + 1})&ensp;${T(x)}</li>`).join("")}</ol>` }),
     tbl: (c, h, r, o) => D.tbl(c, h && h.map(x => has("th:" + x) ? dict["th:" + x] : T(x)), deep(r), o), raw: h => D.raw((/class="t am"/.test(h) || /[>"]01<br>/.test(h)) ? inCtx("win:", () => T(h)) : T(h)), draw: (s, c) => D.draw(inCtx("fig:", () => T(s)), T(c)),
     fig: (s, c) => { const e = s.replace(/\.webp$/, "-en.webp"); return D.fig(fs.existsSync(path.join(__dirname, "../../docs/html/img", e)) ? e : s, T(c)); },
-    S: (t, a) => D.S(T(t), deep(a)), N: t => D.N(T(t)), C: t => D.C(T(t)), proc: D.proc,
+    S: (t, a) => D.S(T(t), a.map(x => require("./say.js").row(x, T))), N: t => D.N(T(t)), C: t => D.C(T(t)), proc: D.proc,
   };
   return { D: E, T, deep, inCtx, missing, all };
 }

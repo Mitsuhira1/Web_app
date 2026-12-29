@@ -16,7 +16,7 @@ npm install
 npm start
 ```
 
-exe を作る時(`dist` に、インストーラーの `PowerSim-Setup-1.1.0.exe` と、入れずに使える `PowerSim-Portable-1.1.0.exe` ができる):
+exe を作る時(`dist` に、インストーラーの `PowerSim-Setup-1.1.1.exe` と、入れずに使える `PowerSim-Portable-1.1.1.exe` ができる):
 
 ```bash
 npm run build

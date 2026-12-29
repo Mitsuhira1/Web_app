@@ -15,7 +15,7 @@ function check() {
       if (e.contains(f) || f.contains(e)) return; const y = R(f);
       if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) out.push('重なり ' + name(e) + '×' + name(f));
     });
-    const o = [...e.querySelectorAll('*')].find(c => { const y = R(c); return y.width && y.height && !c.closest('svg') && getComputedStyle(c).visibility !== 'hidden' && (y.bottom > x.bottom + 2 || y.right > x.right + 2); });
+    const o = [...e.querySelectorAll('*')].find(c => { let y = R(c); if (c.matches('.unit,small') && c.firstChild) { const g = document.createRange(); g.selectNodeContents(c); y = g.getBoundingClientRect(); }   /* 単位は、箱でなく描いてある字で見る */ return y.width && y.height && !c.closest('svg') && getComputedStyle(c).visibility !== 'hidden' && (y.bottom > x.bottom + 2 || y.right > x.right + 2); });
     if (o) out.push('枠の外 ' + name(e) + ' ' + (o.id || o.className || o.tagName));
   });
   if ([...document.querySelectorAll('.lamp[hidden]')].some(e => R(e).width)) out.push('隠した灯が出ている');

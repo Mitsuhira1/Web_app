@@ -136,3 +136,6 @@
 #priTab .b7v .tsmimic{width:100%;max-width:380px;margin:2px auto 5px}   /* 横長の画面で図が大きくなりすぎ、下の欄が盤の外に出ないように */
 #priTab .b7v #b7ms.tsmimic{max-width:none}
 #tbTab .b7v .tsmimic{max-width:440px}   /* 2 次系の模式図は欄の幅いっぱい(欄の下を空けない) */
+/* ループごとの表: 7 セグの数字を、ほかの窓と同じ大きさにする(間をつめて窓を広く。2026-12-28) */
+.b7v .lp3{gap:4px 1.5px}
+.b7v .lp3 [data-bv^="h2"]+.unit{font-size:8px !important}

@@ -47,19 +47,21 @@
   var STATE = /(運転|手動|中|切|スプレイ作動|全出力|隔離|待機)$|仕事|低速|外気|ΔT|除熱過大|送風機\d停止|弁全開|温度効率|遮断器開|停止あり|余裕低|偏差大/;
   // 訳す前の日本語(英語・ロシア語の画面でも、同じ名前かどうかは日本語で比べる)
   function ja(e, body) { var t = '', w = document.createTreeWalker(e, 4), n; while ((n = w.nextNode())) if (!body || !n.parentNode.closest('.tno,.tag,.stag,.tg')) t += (typeof _orig !== 'undefined' && _orig.get(n)) || n.nodeValue; return t; }
-  // ほかの帯に入れた窓: 試験・未確認の点滅・確認を、その帯の窓と同じに動かす
-  var MV = [];
+  // 主操作盤の警報窓の処理が付いていない窓(ほかの帯に入れた窓・タブの盤の帯の窓): 試験・未確認の点滅・音・確認を、主操作盤の窓と同じに動かす
+  // (音は js/sound.js が点滅を見て鳴らす。前は点くだけで、点滅も音も無かった。2026-12-28 ユーザーの指摘「警報窓光ってても無音なことがある」)
+  var MV = [], lat = null, mvT = -1;
   function mvTick() {
-    if (!MV.length) return; var now = Date.now(); if (!mvTick.t0) mvTick.t0 = now;
-    MV.forEach(function (e) {
-      var on = e.classList.contains('on'), test = now < (mvTick.test || 0);
-      if (!on) e.__ack = 0; else if (now - mvTick.t0 < 3000) e.__ack = 1;
-      e.classList.toggle('y', on || test); e.classList.toggle('blink', on && !e.__ack && !test);
+    if (!lat && window.PPPut) lat = PPPut.latch('mv'); if (!MV.length || !lat) return; var now = Date.now(), G = window.PPSSound && PPSSound.simState && PPSSound.simState(), t = G && G.t; if (!mvTick.t0) mvTick.t0 = now;
+    if (t != null) { if (t < mvT - 1) { lat.reset(); mvTick.t0 = now; } mvT = t; }   // 初期条件を選び直した時: 初めから点いている窓は点灯だけ
+    MV.forEach(function (e, i) {
+      var id = e.dataset.bo || 'w' + i, test = now < (mvTick.test || 0), on = lat.step(id, e.classList.contains('on') ? 1 : 0, now - mvTick.t0 < 3000);
+      e.classList.toggle('y', !!on || test); e.classList.toggle('blink', lat.blink(id) && !test);
     });
   }
   document.addEventListener('click', function (ev) {
-    var b = ev.target.closest && ev.target.closest('#almAck,#almTest'); if (!b) return;
-    if (b.id === 'almAck') MV.forEach(function (e) { if (e.classList.contains('on')) e.__ack = 1; }); else mvTick.test = Date.now() + 3000;
+    var b = ev.target.closest && ev.target.closest('#almAck,#almTest,#ackBtn,#bAck,#btnAlmAck,[data-act="ack"],.ackall'); if (!b || !lat) return;
+    if (b.classList.contains('ackall')) { var a = document.getElementById('almAck'); if (a) a.click(); return; }   // タブの盤の「確認」
+    if (b.id !== 'almTest') lat.ack(); else mvTick.test = Date.now() + 3000;
     mvTick();
   }, true);
   setInterval(mvTick, 200);
@@ -73,7 +75,9 @@
       if (!g || g.__top) return; g.__top = 1; g.dataset.fill = '1';
       if (C.topIn && C.topIn[t]) g = (m && t && find(C.topIn[t], T[C.topIn[t]][0]) || g).querySelector('#alarms,#annunGrid,#almGrid,.anng') || g;   // 窓が数枚しかない帯は作らず、ほかの帯に入れる
       P.forEach(function (p) { [].slice.call(p.querySelectorAll('.anng>span')).forEach(function (s) {
-        var n = norm(ja(s)); if (!n || (C.topSkip || []).indexOf(s.dataset.bo) >= 0 || main[n] || seen[n] || STATE.test(n)) { s.remove(); return; } seen[n] = 1; if (C.topIn && C.topIn[t]) { s.classList.add('atile', 'mv'); MV.push(s); } g.appendChild(s); }); });
+        var n = norm(ja(s)); if (!n || (C.topSkip || []).indexOf(s.dataset.bo) >= 0 || main[n] || seen[n] || STATE.test(n)) { s.remove(); return; } seen[n] = 1; if (C.topIn && C.topIn[t]) { s.classList.add('atile'); } s.classList.add('mv'); MV.push(s); g.appendChild(s); }); });
+      // タブの盤の帯にも「確認」を付ける(主操作盤の「確認」と同じ)
+      if (!(C.topIn && C.topIn[t]) && document.getElementById('almAck') && !P[0].querySelector('.almkeys,.annb')) { var k = document.createElement('div'); k.className = 'almkeys'; k.innerHTML = '<button type="button" class="ackall">確認</button>'; g.parentNode.insertBefore(k, g.nextSibling); };
     });
   }
   // 窓の枚数から、段と列を決める。穴(窓の無い升)が一番少ない並べ方
@@ -152,6 +156,13 @@
           var r = fn(M, U, o), ys = {}; o.forEach(function (i) { ys[r.pos[i][1]] = 1; }); r.s = r.h + 10 * Object.keys(ys).length;   // 同じくらい低いなら、上の端がそろう並べ方
           // 余った高さを受け持つ欄では、伸ばす物の下に何も置かない詰め方を選ぶ
           if (grow && n === sec.length - 1 && !o.some(function (i) { return M[i].e.matches(GR) && !under(M, r.pos, i); })) r.s += 1000;
+          // 縦に 1 列に並べる組(data-col)。3 つの切替スイッチを上下にそろえるなど(2026-12-29)
+          var cx = {}; o.forEach(function (i) { var c = M[i].e.getAttribute('data-col'); if (!c) return; if (cx[c] === undefined) cx[c] = r.pos[i][0]; else if (cx[c] !== r.pos[i][0]) r.s += 500; });
+          // 調節計どうし・切替スイッチどうしは、上の端をそろえる(段違いに食い違わせない)
+          ['.ma', '.pps-sel'].forEach(function (q, n) {
+            var A = o.filter(function (i) { return M[i].e.matches(q) || (n && M[i].e.querySelector(q)); });
+            A.forEach(function (i, j) { A.slice(j + 1).forEach(function (k) { var d = Math.abs(r.pos[i][1] - r.pos[k][1]); if (d && d < Math.min(M[i].h, M[k].h)) r.s += n ? 12 : 25; }); });
+          });
           if (!best || r.s < best.s - 1) best = r;
         });
       }
@@ -187,7 +198,9 @@
     var PT0 = document.body.classList.contains('sim-mobile');   // スマホは記録紙を幅いっぱいに
     var M = collect(p), W = p.clientWidth - 2 * PAD + G, u, best = null;
     var Q = [].concat.apply([], M.map(function (m) { return m.e.matches('.pps-sel') ? [m.e] : [].slice.call(m.e.querySelectorAll('.pps-sel')); })), see = Q.map(function (q) { return q.offsetWidth > 0; });
-    Q.forEach(function (q, i) { if (q.__fix && see[i]) q.__fix(true); put(own(q), 'min-width', (q.__w || 92) + 'px'); });
+    // 今の言葉の名前が 4 升に入る切替スイッチは 4 升にする(となりの切替スイッチと同じ大きさにそろう。2026-12-29 ユーザーの指示)
+    function span(q) { return Math.max.apply(null, [].map.call(q.children, function (h) { var m = /50% ([+-]) (-?[\d.]+)px/.exec(h.style.left || ''); return m && h.offsetWidth ? 2 * Math.abs(m[2]) + h.offsetWidth : 0; })); }
+    Q.forEach(function (q, i) { if (q.__fix && see[i]) q.__fix(true); put(own(q), 'min-width', (see[i] && q.__w > 94 && !q.classList.contains('grip') && span(q) <= 101 ? 94 : q.__w || 92) + 'px'); });
     M.forEach(function (m) { m.e.classList.toggle('b4m', true); });
     // 升の数 u の時の、部品ごとの升の数。部品の元の幅(1 升 24.5px)より狭くしない
     function widths(u) { var pt = W / u; M.forEach(function (m) { m.w = m.u === '*' || (m.u < -5 && PT0) ? u : m.u < 0 ? Math.max(1, u - Math.ceil((-m.u * 24.5 - 2) / pt)) : Math.min(u, even(Math.max(1, Math.ceil(((m.u ? m.u * 24.5 : m.nw + G) - 1.5) / pt)))); }); }
@@ -205,16 +218,48 @@
     best = { u: U };   // 部品は広げない。欄の升の数のまま詰める(2026-12-28)
     measure(best.u);
     var b = arrange(M, best.u, 160, grow);
+    // 大きさの違う切替スイッチが残る時は、欄が高くならなければ、大きい方にそろえる
+    var K = M.filter(function (m) { return m.u === 0 && m.e.querySelector('.pps-sel'); }), kw = Math.max.apply(null, K.map(function (m) { return m.w; }));
+    if (!PT0 && K.some(function (m) { return m.w < kw; })) {
+      var w0 = M.map(function (m) { return m.w; }); K.forEach(function (m) { m.w = kw; });
+      var b1 = arrange(M, best.u, 160, grow); if (b1.h <= b.h) b = b1; else M.forEach(function (m, i) { m.w = w0[i]; });
+    }
     var tt = p.querySelector(HEAD), mp = tt && (tt.querySelector('.mp,.t,.nm') || tt.querySelector('.tag:first-child'));   // 題が銘板からはみ出す時は、字を入る大きさまで詰める
     if (mp && mp.clientWidth) { var rg = document.createRange(); rg.selectNodeContents(mp); var tw = rg.getBoundingClientRect().width * mp.offsetWidth / (mp.getBoundingClientRect().width || 1);   // 字の右端が銘板の縁に付かないようにする
       if (tw > mp.clientWidth - 14) { var fs = parseFloat(getComputedStyle(mp).fontSize); own(mp); put(mp, 'font-size', Math.max(9.5, Math.floor(fs * (mp.clientWidth - 16) / tw * 10) / 10) + 'px'); put(mp, 'letter-spacing', '0'); } }
     p.__m = M; b.u = best.u; b.W = W; place(p, M, b);
     return b.h + 2 * PAD;
   }
+  // 押ボタン・灯の組: 1 個を 2 升ちょうどの幅にして左から置く。上下の組・窓・銘板と、左の端も右の端もそろう(前は 40px のまま左右いっぱいに散らしたので、段ごとに列がずれた。2026-12-29 ユーザーの指示)
+  function squares(M, b) {
+    if (document.body.classList.contains('sim-mobile')) return;
+    var A = [];
+    M.forEach(function (m, i) {
+      if (m.e.matches(HEAD) || m.e.matches(NOSQ)) return;
+      var pt = (b.w[i] + G) / m.w - .01, P = new Map();
+      [].forEach.call(m.e.querySelectorAll('button,.ind.sq'), function (e) { if (!e.closest(NOSQ) && (e.__sq || e.offsetWidth >= 36 && e.offsetWidth <= 50) && e.offsetWidth && e.offsetHeight >= 36 && e.offsetHeight <= 44) { var q = e.parentNode; if (!P.has(q)) P.set(q, []); P.get(q).push(e); } });
+      // ボタンの組の中に、もう 1 つ組が入っている時は、1 つの組として並べる
+      P.forEach(function (L, q) { var o = q.parentNode; if (!P.has(o)) return; own(q); put(q, 'display', 'contents'); P.get(o).push.apply(P.get(o), L); P.get(o).sort(function (x, y) { return x.compareDocumentPosition(y) & 4 ? -1 : 1; }); (P.get(o).sub = P.get(o).sub || []).push(q); P.delete(q); });
+      P.forEach(function (L, q) {
+        var n = L.length, K = [].filter.call(q.children, function (c) { return c.offsetWidth && L.indexOf(c) < 0 && !(L.sub && L.sub.indexOf(c) >= 0) && getComputedStyle(c).position !== 'absolute'; });
+        var one = !!L.sub || L[n - 1].offsetTop === L[0].offsetTop, c = one ? n : L.filter(function (e) { return e.offsetTop === L[0].offsetTop; }).length;
+        if (c * 2 > m.w) return;   // 升に入らない組は触らない
+        if (!L.sub && !K.every(function (c) { return c.offsetTop + c.offsetHeight <= L[0].offsetTop + 2 || c.offsetTop >= L[n - 1].offsetTop + L[n - 1].offsetHeight - 2; })) return;   // ボタンの横に別の物がある組は触らない
+        A.push([q, L, K, 2 * pt - G, c, Math.max(c, Math.floor(m.w / 2)), m.w % 2, one && n * 2 < m.w]);
+      });
+    });
+    A.forEach(function (a) {
+      own(a[0]); put(a[0], 'display', 'grid'); put(a[0], 'grid-template-columns', a[7] ? 'minmax(0,1fr) repeat(' + a[4] + ',' + a[3].toFixed(2) + 'px) minmax(0,1fr)' : 'repeat(' + a[5] + ',' + a[3].toFixed(2) + 'px)' + (a[6] ? ' minmax(0,1fr)' : '')); put(a[0], 'column-gap', G + 'px'); put(a[0], 'justify-content', 'start'); put(a[0], 'padding-left', '0'); put(a[0], 'padding-right', '0');
+      a[1].forEach(function (e, i) { own(e); e.__sq = 1; ['width', 'min-width', 'max-width'].forEach(function (k) { put(e, k, a[3].toFixed(2) + 'px'); }); if (a[1].sub) put(e, 'grid-row', 'var(--br,auto)'); put(e, 'margin-left', '0'); put(e, 'margin-right', '0'); put(e, 'grid-column', String(i % a[4] + (a[7] ? 2 : 1))); });
+      a[2].forEach(function (e) { own(e); put(e, 'grid-column', '1/-1'); });
+    });
+  }
+  var NOSQ = '.ma,.pps-guard,.pps-pistol,.pps-sel,table,.anng,.almwrap,.repgrid,.reprow,.pttl,.azt,.tgb';
   function place(p, M, b) {
     p.__b = b; justify(M, b);
     put(p, 'grid-template-columns', 'minmax(0,1fr)');
     M.forEach(function (m, i) { put(m.e, 'justify-self', 'start'); put(m.e, 'margin', '0 0 0 ' + b.x[i] + 'px'); put(m.e, 'width', b.w[i] + 'px'); at(m, b.pos[i][1], m.h); });
+    squares(M, b);
     if (!document.body.classList.contains('sim-mobile')) [].forEach.call(p.querySelectorAll('.azt>.lab:not(.sv),.pps-npl,.b4m>.lab,.b4m .tn>.lab'), function (e) {   // 銘板の字が入り切らない時は、入る大きさまで詰める(1 行)
       if (!e.offsetWidth || e.children.length) return; if (e.closest('.azt')) put(e, 'white-space', 'nowrap');
       if (e.scrollWidth <= e.clientWidth + 1) return; var fs = parseFloat(getComputedStyle(e).fontSize); own(e); put(e, 'letter-spacing', '-.2px'); put(e, 'font-size', Math.max(8, Math.floor(fs * (e.clientWidth - 6) / (e.scrollWidth - 2) * 10) / 10) + 'px'); });
@@ -279,7 +324,7 @@
       F.forEach(function (q) { if (q.h) stretch(q, T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
     });
     // 列が盤の高さに入りきらない時は、欄が次の列へこぼれて右の盤が画面の外へ出る。形の高さを足りない分だけ足して、盤ごと並べ直す(部品が増えた・言語で背が伸びた時)
-    if (READY && !mob && avail > 0 && need > avail + 1 && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h += need - avail; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
+    if (READY && !mob && avail > 0 && need > avail && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h = Math.max(F0.h, F0.__h || 0) + Math.ceil(need - avail) + 1; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
     if (window.PPFill) PPFill.tick(); V.__need = need; redraw(V); keep(V, br); watch();
   }
   function redraw(V) { [].forEach.call(V.querySelectorAll('canvas'), function (c) { if (c._re && c.offsetWidth) c._re(); }); }
@@ -400,7 +445,8 @@
         var w = Math.max(f.n * 24.5 + 9 * col + 8, (f.h + 16 + top) * ratio);
         if (!best || w < best.w) best = { w: w, f: f };
       });
-      F0 = best.f; return { w: Math.round(best.w), h: Math.round(best.w / ratio) };
+      F0 = best.f; F0.__h = best.w / ratio - 16 - top;   // 幅で盤の大きさが決まった時の、実際の高さ(足す時はここから足す)
+      return { w: Math.round(best.w), h: Math.round(best.w / ratio) };
     },
     cur: function () { return cur; },
     fit: function () { again = 0; if (cur) layout(); },

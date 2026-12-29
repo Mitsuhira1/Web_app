@@ -509,8 +509,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
   </div>
    <div class="panel v-core">
    <div class="pttl"><span class="mp">4ループ 個別監視</span><span class="tagplate">25-11</span></div>
-   <table class="looptbl">
-    <thead><tr><th>ループ</th><th>流量 %</th><th>高温側 ℃</th><th>低温側 ℃</th><th>ΔT ℃</th><th>SG水位 %</th></tr></thead>
+   <table class="looptbl" style="table-layout:fixed"><colgroup><col style="width:18%"><col style="width:16%"><col style="width:18%"><col style="width:18%"><col style="width:14%"><col style="width:16%"></colgroup><thead><tr><th>ループ</th><th>流量 %</th><th>高温側 ℃</th><th>低温側 ℃</th><th>ΔT ℃</th><th>SG水位 %</th></tr></thead>
     <tbody id="loopTblBody"></tbody>
    </table>
   </div>
@@ -880,6 +879,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/pwr-bop.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/startok.js"></script>
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/levels.js"></script>
@@ -912,9 +912,9 @@ var bop=new window.PwrBOP.PwrBOP(sim,currentIc);
 window.__pwrBop=bop;
 let timeScale=1;
 let rcpOn=[true,true,true,true], rcpLit=[true,true,true,true];
-let feedAuto=true, coverOpen=false, acked=true, buzzerSilenced=false;
+let feedAuto=true, coverOpen=false, buzzerSilenced=false; const almLat=PPPut.latch('main');
 let activeView="main", isDiagram=false;
-let prevAlarmSig="", testUntil=0;
+let testUntil=0;
 let powHist=[], lastPowT=-9, hist=[], lastHist=-9; (window.PPRecs=window.PPRecs||{}).main=function(){return hist};
 
 /* 所内母線の継電器 (js/motor-bus.js) が RCP を止めた時、盤の運転指令も切にする */
@@ -1017,8 +1017,8 @@ bindToggle("rhrOn",()=>sim.startSafety("rhr"));bindToggle("rhrOff",()=>sim.stopS
 bindToggle("siOn",()=>sim.startSafety("si"));bindToggle("siOff",()=>sim.stopSafety("si"));
 bindToggle("cvsOn",()=>sim.startSafety("cvs"));bindToggle("cvsOff",()=>sim.stopSafety("cvs"));
 bindToggle("tripBtn",()=>{bop._manualScram=true;sim.az5();});
-bindToggle("tripReset",()=>{sim.resetAZ();acked=true;buzzerSilenced=true;});
-bindToggle("almAck",()=>{acked=true;buzzerSilenced=true;});
+bindToggle("tripReset",()=>{sim.resetAZ();});
+bindToggle("almAck",()=>{almLat.ack();buzzerSilenced=true;});
 bindToggle("almTest",()=>{testUntil=performance.now()+3000;});
 bindToggle("buzOff",()=>{buzzerSilenced=true;});
 bindToggle("lampBtn",()=>document.body.classList.toggle("dim"));
@@ -1058,7 +1058,7 @@ function resetSim(icId){
  window.__pwrBop=bop;
  const st=sim.getState();
  rcpOn=[0,1,2,3].map(i=>i<st.pumpsRunning);
- feedAuto=true;coverOpen=false;acked=true;buzzerSilenced=false;prevAlarmSig="";testUntil=0;
+ feedAuto=true;coverOpen=false;almLat.reset();buzzerSilenced=false;testUntil=0;
  powHist=[{t:st.t,n:st.powerFrac}];lastPowT=st.t;
  hist=[{t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
  if(window.PwrPreviewUI)PwrPreviewUI.reset();
@@ -1102,15 +1102,12 @@ function render(bs){
 
  /* alarms */
  const testOn=performance.now()<testUntil;
- const actIds=[];
- bs.alarms.forEach((a,i)=>{if(a.lv>0)actIds.push(i+":"+a.lv);});
- const sig=actIds.join(",");
- if(sig!==prevAlarmSig){const prev=new Set(prevAlarmSig?prevAlarmSig.split(","):[]);if(actIds.some(k=>!prev.has(k))){acked=false;buzzerSilenced=false;}prevAlarmSig=sig;}
  bs.alarms.forEach((a,i)=>{
-  const lv=testOn?1:a.lv;
-  const blk=(!testOn&&a.lv>0&&!acked)?" blink":"";
+  const shown=almLat.step(i,a.lv),lv=testOn?1:shown;
+  const blk=!testOn&&almLat.blink(i)?" blink":"";
   if(almEls[i])PPPut.C(almEls[i],"atile"+(lv===2?" r":lv===1?" y":"")+blk);
  });
+ if(almLat.fresh())buzzerSilenced=false;
  tog($("buzOff"),buzzerSilenced);
  const mode=(st.icId==="cold_shutdown"&&st.thermalFrac<0.01)?"cold":((st.scramActive||st.thermalFrac<0.01)?"hot":"power");
  document.querySelectorAll("#stateLamp [data-mode]").forEach(m=>m.classList.toggle("on",m.dataset.mode===mode));
@@ -1162,7 +1159,7 @@ function render(bs){
  nogo($("tgOn"),!(st.turbineTripped||!bs.tb.rolling)||st.scramActive);
  nogo($("tgOff"),st.turbineTripped);
  nogo($("cbOff"),!bs.tb.brk);nogo($("cbOn"),bs.tb.brk||st.turbineTripped||!bs.tb.rolling);
- if($("tripBtn").disabled===coverOpen)$("tripBtn").disabled=!coverOpen;tripCover.set(coverOpen);
+ tog($("tripBtn"),st.scramActive);if($("tripBtn").disabled===coverOpen)$("tripBtn").disabled=!coverOpen;tripCover.set(coverOpen);
  nogo($("tripReset"),!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3));
 
  if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){lastHist=st.t;hist.push({t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa});if(hist.length>240)hist.shift();drawRec();}

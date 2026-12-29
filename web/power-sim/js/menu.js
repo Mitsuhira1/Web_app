@@ -135,7 +135,7 @@
         { id: 'standby', tag: 'IC-04', ja: '待機 (両池中位)', en: 'Standby', out: '0 MW', stJa: '待機', stEn: 'STBY' }
       ],
       skins: ['c'],
-      features: { diagram: true, trouble: true, scenario: false, multi: true }
+      features: { diagram: true, trouble: true, multi: true }
     },
     {
       unitNo: 4,
@@ -245,8 +245,9 @@
       cfgMode: '運転モード', modeSolo: '単独運転', modeMulti: 'マルチプレイ',
       cfgTrouble: 'トラブル', trbOff: 'なし', trbRand: 'ランダム', trbScen: 'シナリオ',
       cfgDiff: '難易度', diff1: '見習い', diff2: '運転員', diff3: '当直長', diff4: '審査',
-      trbScenNote: '※ 訓練シナリオ: 10分後に主循環ポンプ1台トリップ / 25分後にポンプ性能劣化',
-      trbScenNotePlant: '※ 訓練シナリオ: 号機の画面で設定のウィンドウが開くので、シナリオを選んで始める',
+      cfgScen: 'シナリオ', scnCommon: '全号機共通', scnPlant: 'この号機のみ',
+      trbScenNote: '※ シナリオは定格運転の状態から始まる',
+      trbScenNotePlant: '※ シナリオは定格運転の状態から始まる',
       
       btnGo: 'この条件で運転開始', btnDia: '系統図から開始',
       mpTitle: 'マルチプレイロビー', mpTarget: '対象号機',
@@ -285,8 +286,9 @@
       cfgMode: 'OP MODE', modeSolo: 'SOLO', modeMulti: 'MULTIPLAYER',
       cfgTrouble: 'TROUBLE', trbOff: 'OFF', trbRand: 'RANDOM', trbScen: 'SCENARIO',
       cfgDiff: 'LEVEL', diff1: 'TRAINEE', diff2: 'OPERATOR', diff3: 'CHIEF', diff4: 'EXAM',
-      trbScenNote: 'Scenario: +10 min MCP Trip / +25 min MCP Degradation',
-      trbScenNotePlant: 'Scenario: the Settings window opens on the unit screen. Pick a scenario and start it.',
+      cfgScen: 'SCENARIO', scnCommon: 'ALL UNITS', scnPlant: 'THIS UNIT ONLY',
+      trbScenNote: 'Scenarios start from rated operation.',
+      trbScenNotePlant: 'Scenarios start from rated operation.',
       
       btnGo: 'START SIMULATION', btnDia: 'OPEN DIAGRAM',
       mpTitle: 'MULTIPLAYER LOBBY', mpTarget: 'TARGET UNIT',
@@ -478,6 +480,7 @@
     mode: 'solo',
     rbmkSkin: initRbmkSkin,
     rbmkTrouble: initRbmkTrouble,
+    scen: (savedSess && savedSess.scen && typeof savedSess.scen === 'object') ? savedSess.scen : {},   // 号機ごとに選んだシナリオの id
     diff: initDiff,
     mpErrKey: null,
     mpErrRaw: '',
@@ -489,7 +492,8 @@
       sessionStorage.setItem(SESS_KEY, JSON.stringify({
         plantIc: state.plantIc,
         rbmkSkin: state.rbmkSkin,
-        rbmkTrouble: state.rbmkTrouble
+        rbmkTrouble: state.rbmkTrouble,
+        scen: state.scen
       }));
       localStorage.setItem('pps-diff', String(state.diff));
     } catch (e) {}
@@ -508,6 +512,8 @@
     if (state.rbmkTrouble === 'scenario' && p.features.scenario === false) return 'off';   // シナリオの無い号機
     return state.rbmkTrouble;
   }
+  // マルチプレイの部屋の初期条件の始めの値: その号機で選んである行(js/multiplayer.js)
+  window.PPSMenuIc = function (id) { var p = PLANTS.filter(function (x) { return x.id === id; })[0], i = id === state.plantId ? state.icIdx : (state.plantIc || {})[id]; return p && p.ics[i] ? p.ics[i].id : null; };
   function pName(p) { return state.lang === 'en' ? p.nameEn : p.nameJa; }
   function pTitle(p) {
     return state.lang === 'en'
@@ -522,6 +528,29 @@
     return baseLabel + ' (' + cnt + ')';
   }
   function pSub(p) { return state.lang === 'en' ? p.subEn : p.subJa; }
+
+  /* ---- シナリオの一覧(scenarios/index.json。号機の画面の js/scenwin.js と同じ選び方) ---- */
+  var SCEN = null;
+  function loadScen() {
+    fetch('scenarios/index.json').then(function (r) { return r.json(); }).then(function (idx) {
+      return Promise.all(idx.files.map(function (f) { return fetch('scenarios/' + f).then(function (r) { return r.json(); }).catch(function () { return null; }); }));
+    }).then(function (defs) {
+      SCEN = defs.filter(function (d) { return d && d.plants && d.id; });
+      SCEN.sort(function (a, b) { return (a.difficulty || 0) - (b.difficulty || 0); });
+      if (state.tab === 'plants') render();
+    }).catch(function () { SCEN = []; });
+  }
+  function scensFor(p) {
+    return (SCEN || []).filter(function (d) {
+      return d.plants.indexOf(p.id) >= 0 && (d.status === 'ready' || d.status === 'ready-' + p.id);
+    });
+  }
+  function isCommon(d) { return /^common\./.test(d.id); }
+  function pickedScen(p) {
+    var list = scensFor(p), id = state.scen[p.id];
+    return list.filter(function (d) { return d.id === id; })[0] || list.filter(function (d) { return !isCommon(d); })[0] || list[0] || null;
+  }
+  function scenTitle(d) { var tt = d.title || {}; return (state.lang === 'en' ? tt.en : tt.ja) || tt.ja || tt.en || d.id; }
 
   function buildLaunchURL(startInDiagram) {
     var u = launchURL(startInDiagram);
@@ -548,13 +577,15 @@
     var ic = p.ics[state.icIdx] || p.ics[0];
     var trb = effectiveTrouble(p);
     var qs = new URLSearchParams();
-    qs.set('ic', ic.id);
+    var sc = trb === 'scenario' ? pickedScen(p) : null;
+    qs.set('ic', sc ? ((sc.initial && sc.initial.ic) || 'rated') : ic.id);   // シナリオは定格運転の状態(シナリオに書いた定格の状態)から始める
     qs.set('scale', String(LAUNCH_SCALE));
     if (startInDiagram) qs.set('view', 'diagram');
     if (state.mode === 'multi') qs.set('mp', '1');
     if (trb !== 'off') {
       qs.set('trouble', trb);
     }
+    if (sc) qs.set('scen', sc.id);
     qs.set('diff', String(state.diff));
     return p.url + '?' + qs.toString();
   }
@@ -735,6 +766,8 @@
     var en = state.lang === 'en';
     var skin = effectiveSkin(p);
     var trb = effectiveTrouble(p);
+    var scIc = (function () { var d = trb === 'scenario' ? pickedScen(p) : null; return (d && d.initial && d.initial.ic) || 'rated'; })();
+    if (trb === 'scenario') ic = p.ics.filter(function (x) { return x.id === scIc; })[0] || ic;
     var st = $('#station');
     st.innerHTML =
       '<div class="st-top">' +
@@ -762,9 +795,11 @@
           '<div class="dttl" id="icDeckTitle">' + esc(t.icTitle) + ' <span class="tagplate">IC</span></div>' +
           '<table class="ictbl" aria-labelledby="icDeckTitle"><thead><tr><th>' + esc(t.thNo) + '</th><th>' + esc(t.thCond) + '</th><th>' + esc(t.thCat) + '</th><th class="r">' + esc(t.thOut) + '</th></tr></thead><tbody>' +
             p.ics.map(function (item, idx) {
-              var on = idx === state.icIdx;
-              return '<tr class="ic-row' + (on ? ' on' : '') + '" data-ic="' + idx + '">' +
-                '<td><label class="ic-lbl"><input type="radio" class="ic-radio" name="menuIc" value="' + idx + '" data-fkey="ic:' + idx + '"' + (on ? ' checked' : '') + '><span>' + esc(item.tag) + '</span></label></td>' +
+              // シナリオの時は定格運転から始めるので、定格の行だけ選ばれ、ほかの行は選べない
+              var on = trb === 'scenario' ? item.id === scIc : idx === state.icIdx;
+              var dis = trb === 'scenario' && item.id !== scIc;
+              return '<tr class="ic-row' + (on ? ' on' : '') + (dis ? ' ic-dis' : '') + '" data-ic="' + idx + '"' + (dis ? ' aria-disabled="true"' : '') + '>' +
+                '<td><label class="ic-lbl"><input type="radio" class="ic-radio" name="menuIc" value="' + idx + '" data-fkey="ic:' + idx + '"' + (on ? ' checked' : '') + (dis || trb === 'scenario' ? ' disabled' : '') + '><span>' + esc(item.tag) + '</span></label></td>' +
                 '<td>' + esc(en ? item.en : item.ja) + '</td>' +
                 '<td>' + esc(en ? item.stEn : item.stJa) + '</td>' +
                 '<td class="r">' + esc(item.out) + '</td></tr>';
@@ -784,6 +819,20 @@
               '<button type="button" class="btn' + (trb === 'off' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'off' ? 'true' : 'false') + '" data-trouble="off" data-fkey="trouble:off">' + esc(t.trbOff) + '</button>' +
               '<button type="button" class="btn' + (trb === 'random' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'random' ? 'true' : 'false') + '" data-trouble="random" data-fkey="trouble:random"' + (p.features.trouble ? '' : ' disabled') + '>' + esc(t.trbRand) + '</button>' +
               '<button type="button" class="btn' + (trb === 'scenario' ? ' on' : '') + '" role="radio" aria-checked="' + (trb === 'scenario' ? 'true' : 'false') + '" data-trouble="scenario" data-fkey="trouble:scenario"' + (p.features.trouble && p.features.scenario !== false ? '' : ' disabled') + '>' + esc(t.trbScen) + '</button>' +
+            '</div></div>' +
+            // シナリオの名前(全号機共通 / この号機のみ)。トラブルが「シナリオ」の時だけ選べる(行はいつもある)
+            '<div class="cfg-r"><label class="cfg-k" for="cfgScen">' + esc(t.cfgScen) + '</label><div class="cfg-g cfg-gs">' +
+              (function () {
+                var list = scensFor(p), cur = trb === 'scenario' ? pickedScen(p) : null;
+                var grp = function (lab, arr) {
+                  return arr.length ? '<optgroup label="' + esc(lab) + '">' + arr.map(function (d) {
+                    return '<option value="' + esc(d.id) + '"' + (cur && cur.id === d.id ? ' selected' : '') + '>' + esc(scenTitle(d)) + '</option>';
+                  }).join('') + '</optgroup>' : '';
+                };
+                return '<select class="cfg-sel" id="cfgScen" data-fkey="scen"' + (trb === 'scenario' && list.length ? '' : ' disabled') + '>' +
+                  (trb === 'scenario' ? grp(t.scnCommon, list.filter(isCommon)) + grp(t.scnPlant, list.filter(function (d) { return !isCommon(d); })) : '<option></option>') +
+                  '</select>';
+              })() +
             '</div></div>' +
             // 押しても行やボタンが増えたり消えたりしない(実物の盤と同じ)。使えない時は消灯・押せないにする。
             '<div class="cfg-r"><span class="cfg-k">' + esc(t.cfgDiff) + '</span><div class="cfg-g" role="radiogroup" aria-label="' + esc(t.cfgDiff) + '">' +
@@ -812,8 +861,13 @@
     st.querySelectorAll('.ic-radio').forEach(function (inp) {
       inp.addEventListener('change', function () { pickIc(+inp.value); });
     });
+    var scSel = $('#cfgScen');
+    if (scSel) scSel.addEventListener('change', function () {
+      state.scen[p.id] = scSel.value; persistMenuSession(); render('scen'); schedulePreload();
+    });
     st.querySelectorAll('tr[data-ic]').forEach(function (r) {
       r.addEventListener('click', function (ev) {
+        if (r.classList.contains('ic-dis') || trb === 'scenario') return;
         if (ev.target && ev.target.classList && ev.target.classList.contains('ic-radio')) return;
         pickIc(+r.dataset.ic);
       });
@@ -870,7 +924,7 @@
     var modeStr = state.mode === 'multi' ? t.modeMulti : t.modeSolo;
     var icLabel = en ? ic.en : ic.ja;
     var trbStr = (trb === 'random' ? (' / ' + t.cfgTrouble + ': ' + t.trbRand)
-      : (trb === 'scenario' ? (' / ' + t.cfgTrouble + ': ' + t.trbScen) : '')) + ' / ' + t.cfgDiff + ': ' + t['diff' + state.diff];
+      : (trb === 'scenario' ? (' / ' + t.cfgTrouble + ': ' + t.trbScen + (pickedScen(p) ? ' (' + scenTitle(pickedScen(p)) + ')' : '')) : '')) + ' / ' + t.cfgDiff + ': ' + t['diff' + state.diff];
     $('#footText').textContent = p.tag + ' ' + pTitle(p) + ' / ' + ic.tag + ' ' + icLabel + ' / ' + modeStr + trbStr;
   }
 
@@ -1213,6 +1267,7 @@
     try { var q = new URLSearchParams(location.search); if (q.get('tab') === 'mp' || sessionStorage.getItem('pps-mp-sess')) state.tab = 'mp'; } catch (e) {}
     render();
     syncMpRoom();
+    loadScen();
     // 号機の画面から戻った時(js/play-host.js): 号機の画面で変えた言語・難易度をメニューにも映す
     window.PPSMenu = {
       onReturn: function () {
