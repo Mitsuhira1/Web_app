@@ -204,6 +204,11 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 | チャイニーズチェッカー(chinese) | 公開済み(2026-12-29) | chx-v2-step1〜5(5 本) | `tools/rule_video/chinese.cjs`(局面 `chinese-plan.mjs`) |
 | 碁(go) | 公開済み(2026-12-29) | go-v2-step1〜5(5 本) | `tools/rule_video/go.cjs`(局面 `go-plan.mjs`) |
 | バックギャモン(backgammon) | 公開済み(2026-12-29) | bg-v2-step1〜5(5 本) | `tools/rule_video/backgammon.cjs`(局面 `backgammon-plan.mjs`) |
+| 5五将棋(gogo) | 公開済み(2026-12-29・新3D盤面) | gg-v3-step1〜6(6 本) | `tools/rule_video/gogo.cjs`(局面 `gogo-plan.mjs`) |
+| 五目ならべ(gomoku) | 公開済み(2026-12-29・新3D盤面) | gm-v3-step1〜5(5 本) | `tools/rule_video/gomoku.cjs`(局面 `gomoku-plan.mjs`) |
+| ナインメンズモリス(morris) | 公開済み(2026-12-29・新3D盤面) | mr-v3-step1〜7(7 本) | `tools/rule_video/morris.cjs`(局面 `morris-plan.mjs`) |
+| チェス(chess) | 公開済み(2026-12-29・新3D盤面) | ch-v4-step1〜7(7 本) | `tools/rule_video/chess.cjs`(局面 `chess-plan.mjs`) |
+| チェッカー(checkers) | 公開済み(2026-12-29・新3D盤面) | ck-v3-step1〜6(6 本) | `tools/rule_video/checkers.cjs`(局面 `checkers-plan.mjs`) |
 | ほか | `docs/RULE_VIDEO_STATUS.md`・`docs/UPDATED_GAMES.md` を見る | | |
 
 まだ旧版のままのゲーム(`js/rules-steps.js` の ID): ludo(△)・mahjong

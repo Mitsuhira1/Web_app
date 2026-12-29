@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="ck-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="ck-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -70,9 +70,12 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 斜めに進む", d: "コマは斜め前に1マスずつ進みます。後ろには下がれません。", src: "ck-step1.mp4" },
-    { t: "2. ジャンプで取る", d: "相手のコマの先が空いていれば、飛び越えてそのコマを取れます。取れる時は必ず取るルールです。", src: "ck-step2.mp4" },
-    { t: "3. キングになる", d: "相手の陣地の一番奥まで進むとキングになります。キングは後ろにも動けて、後ろ向きのジャンプもできます。", src: "ck-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "相手のコマをすべて取るか、動けなくしたら勝ちです。手前の黒があなたです。", src: "ck-v3-step1.mp4" },
+    { t: "2. 斜めに進む", d: "コマは、濃い色のマスを斜め前に1マスずつ進みます。後ろへは下がれません。", src: "ck-v3-step2.mp4" },
+    { t: "3. ジャンプで取る", d: "斜め前に相手のコマがあり、その奥が空いていれば飛び越えて取れます。取れる時は必ず取る決まりです。", src: "ck-v3-step3.mp4" },
+    { t: "4. 連続ジャンプ", d: "飛んだ先からさらに相手のコマを飛べる時は、途中で止めずに続けて取ります。", src: "ck-v3-step4.mp4" },
+    { t: "5. キングになる・キングの動き", d: "相手側の一番奥の段まで進むと、コマが2枚重なって「キング」になります。キングは後ろの斜めにも動いたり、飛び越えて取ったりできます。", src: "ck-v3-step5.mp4" },
+    { t: "6. おしまいと勝ち負け", d: "相手のコマをすべて取るか、動けなくしたら勝ちです。最後の1つを飛び越えて勝つ場面です。", src: "ck-v3-step6.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

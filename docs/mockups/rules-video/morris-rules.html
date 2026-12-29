@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="mr-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="mr-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -70,9 +70,13 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. コマを置く", d: "最初は、線の交点に交互にコマを置いていきます。両者とも9個ずつ置きます。", src: "mr-step1.mp4" },
-    { t: "2. ミルで取る", d: "自分のコマを縦か横に3つ並べると「ミル」になり、相手のコマを1つ選んで取れます。", src: "mr-step2.mp4" },
-    { t: "3. コマを動かす", d: "全部置き終わったら、コマを線に沿って隣の点へ滑らせます。ここでもミルを作れば、相手のコマを取れます。", src: "mr-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "線の上に自分のコマを3つ並べるゲームです。3つ並んだ形を「ミル」といい、作るたびに相手のコマを1つ取れます。", src: "mr-v3-step1.mp4" },
+    { t: "2. コマを置く", d: "はじめは、線の上の空いた点にコマを1つずつ交互に置いていきます。手元の9個ずつを置き終わるまで続きます。", src: "mr-v3-step2.mp4" },
+    { t: "3. ミルで取る", d: "自分のコマが3つ並ぶとミルになり、続けて相手のコマを1つ選んで取れます。", src: "mr-v3-step3.mp4" },
+    { t: "4. コマを動かす", d: "置き終わったら、自分のコマを線に沿ってとなりの空いた点へ動かします。動かしてミルができても、相手のコマを取れます。", src: "mr-v3-step4.mp4" },
+    { t: "5. ミルの中は取れない", d: "ミルの中にある相手のコマは取れません。取れるのは、ミルの外にあるコマだけです（すべてミルの中にある時だけは取れます）。", src: "mr-v3-step5.mp4" },
+    { t: "6. 残り3つで飛べる", d: "自分のコマが残り3つになると、線に関係なくどの空いた点へも飛んで動けます。", src: "mr-v3-step6.mp4" },
+    { t: "7. 勝ち方", d: "相手のコマを2つ以下にするか、動けなくしたら勝ちです。", src: "mr-v3-step7.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

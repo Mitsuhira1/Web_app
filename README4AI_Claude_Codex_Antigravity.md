@@ -57,6 +57,18 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第3弾A-1(3D盤面5ゲーム・31本、公開)
+- ユーザーの指示: 優先度1・2の公開後の継続指示(`すすんでよい`・`一旦公開した上で進んで`)を受け、`docs/UPDATED_GAMES.md` の ○ ゲームのうち3D盤面5種(`gogo`・`gomoku`・`morris`・`chess`・`checkers`)を新3D盤面に合わせて簡潔・分かりやすく録り直した。
+- **ルール動画(計31本、すべて 1280×720・実画面録画・`resume()` で指定手数から即時起動・コンタクトシート全本目視確認済み)**:
+  - 5五将棋(`gogo`): `gg-v3-step1..6.mp4`(6本、3D 5×5盤＋`STAND[5]` 駒台囲み・二歩の可視化・敵陣1段の成りシート・王手/詰み3手)。step2 文面「行けるマスが光ります」に更新。台本 `tools/rule_video/gogo.cjs`・局面 `gogo-plan.mjs` / `gogo-steps.json`、見本 `gogo-rules.html`。旧 `gg-v2-step1..6` 削除。
+  - 五目ならべ(`gomoku`): `gm-v3-step1..5.mp4`(5本、旧6本のうち縦/斜め5並びを統合して簡潔化・四止め・斜め5並びの勝ち・6連「長連」で終わらない実演)。台本 `tools/rule_video/gomoku.cjs`・局面 `gomoku-plan.mjs` / `gomoku-steps.json`、見本 `gomoku-rules.html`。旧 `gm-v2-step1..6` 削除。
+  - ナインメンズモリス(`morris`): `mr-v3-step1..7.mp4`(7本、新3D寄せ木盤・手元9個囲み・ミル作成と除去・移動ミル・ミル保護の破線対比・残り3つのジャンプ移動・残り2つ以下で勝利)。台本 `tools/rule_video/morris.cjs`・局面 `morris-plan.mjs` / `morris-steps.json`、見本 `morris-rules.html`。旧 `mr-v2-step1..7` 削除。
+  - チェス(`chess`): `ch-v4-step1..7.mp4`(7本、新3D木盤・チェックとチェックメイトを最終7本目へ並べ替え・キャスリング/アンパッサン/プロモーション選択シート＋CHECK/CHECKMATEカットイン回避)。台本 `tools/rule_video/chess.cjs`・局面 `chess-plan.mjs` / `chess-steps.json`、見本 `chess-rules.html`。旧 `ch-v2-step1..7`・`ch-v3-step7` 削除。
+  - チェッカー(`checkers`): `ck-v3-step1..6.mp4`(6本、旧7本のうちキングになる・キングの動きをstep5に統合し2枚重ねの成りと後ろ向き連続ジャンプを実演・最後の1つを取って勝利)。台本 `tools/rule_video/checkers.cjs`・局面 `checkers-plan.mjs` / `checkers-steps.json`、見本 `checkers-rules.html`。旧 `ck-v2-step1..7` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新、`tools/build_rule_steps.cjs` の `REMADE` に5ゲーム追加、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-6` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全5台本の `node --check`・`T.cap` 欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0、`gogo` の `×` 欠字を事前検出して修正)、ドライラン全31ステップと本番録画全31本のコンタクトシート目視確認、`rules-steps.js` 全61ゲーム348本の動画存在確認(欠け0)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記5ゲームのルール画面・全31本の読込(1280×720)・文面/構成更新・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度3の残り20ゲーム(21項目: 3D盤面残り5種 `hex`・`quarto`・`quoridor`・`hitblow`・`liarsdice` とカード机15種/16項目)。
+
 ### 2026-12-30(JST)/ Claude Code / 発電所シミュレータ: 制御棒をひねりスイッチに・検査報告書の修正(まだ公開していない時点の記録)
 - ユーザーの指示「すべての号機で制御棒をひねりスイッチにする」「これの内容も加えて」(検査報告書)。
   1. **制御棒**(1〜7号機): 挿入|保持|引抜 の取っ手つきスイッチ。手を離すとばねで保持へ戻り、棒は止まる(`js/ctlsw.js` の `opt.spring`、場所は `js/ctl-plants.js` の `ROD`)。3号機は 1 回 = 1 ノッチ。元のボタンは隠して残してある(マルチ・試験から押せる)。

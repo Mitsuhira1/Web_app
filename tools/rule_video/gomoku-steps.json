@@ -1,0 +1,86 @@
+{
+  "id": "gomoku",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|gomoku||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "win": [],
+      "outcome": null
+    },
+    "2": {
+      "rec": "v1|gomoku||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 112
+        },
+        {
+          "seat": 1,
+          "m": 113
+        },
+        {
+          "seat": 0,
+          "m": 97
+        }
+      ],
+      "win": [],
+      "outcome": null
+    },
+    "3": {
+      "rec": "v1|gomoku||H1:あなた,C1:CPU|1|112,125,124,126,97,127,98",
+      "startMoves": 7,
+      "live": [
+        {
+          "seat": 1,
+          "m": 128
+        },
+        {
+          "seat": 0,
+          "m": 129
+        }
+      ],
+      "win": [],
+      "outcome": null
+    },
+    "4": {
+      "rec": "v1|gomoku||H1:あなた,C1:CPU|1|80,83,96,98,112,114,128,141",
+      "startMoves": 8,
+      "live": [
+        {
+          "seat": 0,
+          "m": 144
+        }
+      ],
+      "win": [
+        80,
+        96,
+        112,
+        128,
+        144
+      ],
+      "outcome": {
+        "winner": 0,
+        "reason": ""
+      }
+    },
+    "5": {
+      "rec": "v1|gomoku||H1:あなた,C1:CPU|1|109,80,110,81,111,83,113,95,114,96",
+      "startMoves": 10,
+      "live": [
+        {
+          "seat": 0,
+          "m": 112
+        },
+        {
+          "seat": 1,
+          "m": 97
+        }
+      ],
+      "win": [],
+      "outcome": null
+    }
+  }
+}

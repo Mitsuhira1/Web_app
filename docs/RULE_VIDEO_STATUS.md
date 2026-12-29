@@ -10,21 +10,21 @@
 - 作り終えて公開したら: `[ ]` を `[x]` にし、本数・動画の名前・台本・公開日・作った AI を書く。手引き 10 章の表も直す。
 - 並びはメニューの順(`js/app.js` の `ORDER`)。ID は `js/rules-steps.js` の名前。見本の HTML(`docs/mockups/rules-video/<名前>-rules.html`)が ID と違う物は「見本」に書いた。
 
-最終更新: 2026-12-29(新盤面で公開済み 11: 人生すごろく・バトルシップ v5・チャイニーズチェッカー・碁・バックギャモン・マンカラ v4・ヨット v3・リバーシ v5・将棋 v3・大富豪 v4・神経衰弱 v4、旧版のまま 2: ルドー(△)・麻雀)
+最終更新: 2026-12-29(新盤面で公開済み 16: 人生すごろく・バトルシップ v5・チャイニーズチェッカー・碁・バックギャモン・マンカラ v4・ヨット v3・リバーシ v5・将棋 v3・大富豪 v4・神経衰弱 v4・5五将棋 v3・五目ならべ v3・ナインメンズモリス v3・チェス v4・チェッカー v3、旧版のまま 2: ルドー(△)・麻雀)
 
 > **2026-12-29: 見た目が大きく変わったゲームがある。** 下の [x] は「新しい作り方で作った」という印で、今の盤と同じ見た目とは限らない。録り直しが要るゲームは [`docs/UPDATED_GAMES.md`](UPDATED_GAMES.md) の「ルール動画」の列を見る。
 
 ## 一覧
 - [x] **将棋**(`shogi`) — 7 本 `sh-v3-step1`〜`sh-v3-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-12-29 公開(Antigravity。新3D盤面・駒台対応)
-- [x] **5五将棋**(`gogo`) — 6 本 `gg-v2-step1`〜`gg-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
+- [x] **5五将棋**(`gogo`) — 6 本 `gg-v3-step1`〜`gg-v3-step6` ・台本 `tools/rule_video/gogo.cjs`(局面 `gogo-plan.mjs`) ・2026-12-29 公開(Antigravity。新3D盤面・駒台対応)
 - [x] **リバーシ**(`reversi`) — 6 本 `rv-v5-step1`〜`rv-v5-step6` ・台本 `tools/rule_video/reversi.cjs` ・2026-12-29 公開(Antigravity。新3D盤面対応)
 - [x] **コネクトフォー**(`connect4`) — 7 本 `c4-v2-step1`〜`c4-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **五目ならべ**(`gomoku`) — 6 本 `gm-v2-step1`〜`gm-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
+- [x] **五目ならべ**(`gomoku`) — 5 本 `gm-v3-step1`〜`gm-v3-step5` ・台本 `tools/rule_video/gomoku.cjs`(局面 `gomoku-plan.mjs`) ・2026-12-29 公開(Antigravity。新3D盤面・6本→5本へ整理)
 - [x] **ヘックス**(`hex`) — 5 本 `hx-v2-step1`〜`hx-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **マンカラ**(`mancala`) — 6 本 `mc-v4-step1`〜`mc-v4-step6` ・台本 `tools/rule_video/mancala.cjs` ・2026-12-29 公開(Antigravity。新3D盤面対応)
-- [x] **ナインメンズモリス**(`morris`) — 7 本 `mr-v2-step1`〜`mr-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **チェッカー**(`checkers`) — 7 本 `ck-v2-step1`〜`ck-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
-- [x] **チェス**(`chess`) — 7 本 `ch-v2-step1`〜`ch-v3-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
+- [x] **ナインメンズモリス**(`morris`) — 7 本 `mr-v3-step1`〜`mr-v3-step7` ・台本 `tools/rule_video/morris.cjs`(局面 `morris-plan.mjs`) ・2026-12-29 公開(Antigravity。新3D盤面対応)
+- [x] **チェッカー**(`checkers`) — 6 本 `ck-v3-step1`〜`ck-v3-step6` ・台本 `tools/rule_video/checkers.cjs`(局面 `checkers-plan.mjs`) ・2026-12-29 公開(Antigravity。新3D盤面・7本→6本へ整理)
+- [x] **チェス**(`chess`) — 7 本 `ch-v4-step1`〜`ch-v4-step7` ・台本 `tools/rule_video/chess.cjs`(局面 `chess-plan.mjs`) ・2026-12-29 公開(Antigravity。新3D盤面・チェックメイトを最終7本目へ整理)
 - [x] **ドット＆ボックス**(`dots`) — 5 本 `dt-v2-step1`〜`dt-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ヒット＆ブロー**(`hitblow`) — 5 本 `hb-v2-step1`〜`hb-v2-step5` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **ウサギと猟犬**(`hare`) — 6 本 `hr-v2-step1`〜`hr-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)

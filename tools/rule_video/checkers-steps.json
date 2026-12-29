@@ -1,0 +1,116 @@
+{
+  "id": "checkers",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|checkers||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "outcome": null
+    },
+    "2": {
+      "rec": "v1|checkers||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 2,
+          "path": [
+            42,
+            35
+          ]
+        },
+        {
+          "seat": 1,
+          "m": 4,
+          "path": [
+            21,
+            28
+          ]
+        }
+      ],
+      "outcome": null
+    },
+    "3": {
+      "rec": "v1|checkers||H1:あなた,C1:CPU|1|2,4",
+      "startMoves": 2,
+      "live": [
+        {
+          "seat": 0,
+          "m": 0,
+          "path": [
+            35,
+            21
+          ]
+        }
+      ],
+      "outcome": null
+    },
+    "4": {
+      "rec": "v1|checkers||H1:あなた,C1:CPU|1|6,4,7,0,1,7",
+      "startMoves": 6,
+      "live": [
+        {
+          "seat": 0,
+          "m": 1,
+          "path": [
+            44,
+            26,
+            12
+          ]
+        }
+      ],
+      "outcome": null
+    },
+    "5": {
+      "rec": "v1|checkers||H1:あなた,C1:CPU|1|0,6,0,0,6,0,0,3,6,0,6,3,1,2",
+      "startMoves": 14,
+      "live": [
+        {
+          "seat": 0,
+          "m": 0,
+          "path": [
+            12,
+            5
+          ]
+        },
+        {
+          "seat": 1,
+          "m": 0,
+          "path": [
+            3,
+            12
+          ]
+        },
+        {
+          "seat": 0,
+          "m": 0,
+          "path": [
+            5,
+            19,
+            37
+          ]
+        }
+      ],
+      "outcome": null
+    },
+    "6": {
+      "rec": "v1|checkers||H1:あなた,C1:CPU|1|5,3,0,0,2,0,1,4,0,0,1,0,0,6,1,4,3,8,8,9,0,7,4,4,0,4,0,0,8,3,0,0,0,2,8,0,0,0,0,0,0,0",
+      "startMoves": 42,
+      "live": [
+        {
+          "seat": 0,
+          "m": 0,
+          "path": [
+            46,
+            28
+          ]
+        }
+      ],
+      "outcome": {
+        "winner": 0,
+        "reason": ""
+      }
+    }
+  }
+}

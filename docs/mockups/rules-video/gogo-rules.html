@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="gg-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="gg-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -82,9 +82,12 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 角で相手の角を取る", d: "角を選ぶと行けるマスに点が表示され、相手の角のマスへ動くと取れます。角は斜めにどこまでも動けます。", src: "gg-step1.mp4" },
-    { t: "2. 取った歩は持ち駒になる", d: "取った歩を駒台からタップして、空いたマスに打ちます。取った駒は自分の駒として使えます。", src: "gg-step2.mp4" },
-    { t: "3. 銀で金を取って詰み", d: "銀で金を取ると玉に王手。玉の逃げ場がなければ詰みで勝ちです。", src: "gg-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "5×5の小さな盤で指す将棋です。2人で交互に駒を動かし、相手の玉を詰ませたら（どこへも逃げられなくしたら）勝ちです。", src: "gg-v3-step1.mp4" },
+    { t: "2. 駒の動かし方", d: "駒を選ぶと、行けるマスが光ります。歩と角の動きを例に紹介します。ほかの駒の動きは「駒の一覧」で見られます。", src: "gg-v3-step2.mp4" },
+    { t: "3. 駒を取る", d: "相手の駒があるマスへ動くと、その駒を取れます。取った駒は、自分の「持ち駒」になります。", src: "gg-v3-step3.mp4" },
+    { t: "4. 持ち駒を打つ", d: "持ち駒は、自分の番に空いたマスへ打てます。動かす代わりに打つので、1手を使います。歩は、自分の歩がいる縦の列には打てません（二歩）。", src: "gg-v3-step4.mp4" },
+    { t: "5. 成る", d: "5五将棋では、相手の一番奥の1段だけが「敵陣」です。入ると「成る」ことができ、動きが強くなります。", src: "gg-v3-step5.mp4" },
+    { t: "6. 王手と詰み", d: "次に玉を取れる状態が「王手」です。どこへ逃げても取られる「詰み」にしたら勝ちです。", src: "gg-v3-step6.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');
