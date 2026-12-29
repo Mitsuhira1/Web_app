@@ -253,7 +253,7 @@
   Simulator.prototype.setCharging = function (v) { this.pzrLvlAuto = false; this.charging = clamp(v, 0, 1); };
   Simulator.prototype.setGeIso = function (on) {
     this.geIso = !!on;
-    if (this.pv) for (var k = 1; k <= 4; k++) if (this.pv['ge' + k]) { this.pv['ge' + k].p = on ? 0 : 1; this.pv['ge' + k].t = null; }
+    if (this.pv) for (var k = 1; k <= 4; k++) if (this.pv['ge' + k]) this.valveCmd('ge' + k, !on);   // 電動弁なので 15 秒かけて動く
   };
   // 主給水ポンプ 3 台。fwOn = 台ごとの指令、feedPumps = 運転台数 (読み書きすると、足す時は番号の小さい方から・減らす時は大きい方から)
   Object.defineProperty(Simulator.prototype, 'feedPumps', { configurable: true, get: function () { return this.fwOn ? this.fwOn.filter(Boolean).length : 0; }, set: function (k) {
@@ -395,7 +395,7 @@
         })(this, i);
       }
     }
-    if (nOn === 3) flow = Math.min(flow, 0.78);
+    // 1 台止めた時も、流量は止めたポンプの回り下がりといっしょに 75 % まで減る(前はここで一瞬に 78 % へ切っていた。2026-12-29)
     flow *= 1 - (this._fsum ? this._fsum('pump.degrade') : 0);   // 故障: ГЦН の性能低下
     var rhrF = this.pvF ? this.pvF('rhrIn') * this.pvF('rhrOut') : 1;
     var rhrOpenNow = this.pvPos ? (this.pvPos('rhrIn') > 0.05 || this.pvPos('rhrOut') > 0.05) : false;
@@ -459,7 +459,8 @@
       if (!this._sgtrFull && this.sgLevel[bk] > 1.9) { this._sgtrFull = true; this._event('SG_FULL', 'ПГ-' + (bk + 1) + ' 満水: 主蒸気管に水が入る'); }
     } else this.sgtrP = null;
     this.geInj = 0;
-    if (!this.geIso && this.p1 < 5.9) for (i = 0; i < 4; i++) {
+    if (this.p1 < 5.9) for (i = 0; i < 4; i++) {
+      if (this.geIso && !(this.pv && this.pv['ge' + (i + 1)] && this.pv['ge' + (i + 1)].t != null)) continue;   // 閉まり切るまでは開きの分だけ入る
       var geF = this.pvF ? this.pvF('ge' + (i + 1)) : 1;
       if (this.ge[i] > 0 && geF > 0.05) { var gi = Math.min(this.ge[i], 0.01 * h * geF); this.ge[i] -= gi; inj += gi * 0.6; this.geInj += 0.25 * geF; }
     }

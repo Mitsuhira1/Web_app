@@ -101,7 +101,7 @@
     candu6: fwp().concat([D('cw', 'cwOn', 'm', 12, null, ['cwOn', 'cwOff']), D('sdc', 'sdcOn', 'm', 4, A('sdc', null, OO)),
       D('mssv', 'mssvOpen', 'v', 3, A('ms', null, OC)), D('pur', 'purifyOn', 'v', 8, A('pur', null, OO)), D('poi', 'poisonOn', 'v', 5, A('poi', null, OO)), vbv()]).concat(
       seq(4, function (i) { return rpm('htp' + i, function (s) { return [s.pumpOn[i], s.pumpRpm[i]]; }, 1790, A('htp', i)); })),
-    vver1200: fwp().concat([D('cw', 'cwOn', 'm', 12, null, ['cwOn', 'cwOff']), D('rhr', 'rhrOn', 'm', 5, A('rhr', null, OO)), D('afw', 'auxFeed', 'm', 5, A('aux', null, OO)), vbv()]).concat(
+    vver1200: fwp().concat([D('cw', 'cwOn', 'm', 12, null, ['cwOn', 'cwOff']), D('rhr', 'rhrOn', 'm', 5, A('rhr', null, OO)), D('afw', 'auxFeed', 'm', 5, A('aux', null, OO)), vbv(), pvb('ge1', ['ge-norm', 'ge-iso'])]).concat(
       seq(4, function (i) { return pvb('bzok' + (i + 1), A('ms', i, OC)); }),
       seq(4, function (i) { return rpm('gcn' + i, function (s) { return [s.pumpOn[i], s.pumpRpm[i]]; }, 1000, A('gcn', i)); })),
     // 送風機: wait = 起動の順番待ち(前の台が回り上がるまで点滅して待つ)。主操作盤の「起動」「停止」は 4 台まとめて

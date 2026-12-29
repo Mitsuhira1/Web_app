@@ -563,9 +563,11 @@
         main: this.pvPos ? this.pvPos('msv') : 1, name: '主蒸気管'
       });
     }
-    // 安全弁: 16.0 MPa で開き 15.2 MPa で閉じる。容量は定格の蒸気量の 110 %
+    // 安全弁 (ばね式): 16.0 MPa で吹き始め、圧力に応じた開きで吹き、15.2 MPa で閉じる。容量は定格の蒸気量の 110 %。
+    // 前は全開か全閉だけで、15〜16 MPa を 1 秒ごとに往復していた (2026-12-29)
     if (this.steamP > 16.0) this._safetyValve = true; else if (this.steamP < 15.2) this._safetyValve = false;
-    if (this._safetyValve) this.steamP = Math.max(15.0, this.steamP - 1.1 * d.steamFlowRated * this.steamP / 16 / 120 * h);
+    var svT = this._safetyValve ? clamp((this.steamP - 15.2) / 0.8, 0, 1) : 0; this.svLift = (this.svLift || 0) + clamp(svT - (this.svLift || 0), -1.5 * h, 1.5 * h);
+    if (this.svLift > 0) this.steamP = Math.max(Math.min(this.steamP, 15.0), this.steamP - 1.1 * d.steamFlowRated * this.svLift * this.steamP / 16 / 120 * h);
     // --- タービン発電機
     var tvGain = 0.35 * 1.0375 * d.steamFlowRated * Math.max(this.steamP, 0) / d.steamP * msvF * (1 - clamp((490 - this.steamT) * 0.0008, 0, 0.3)), rpmLoss = this.rpm > 0 ? this.rpm * 0.001 + 1 : 0;   // 弁 全開の加速・風損と軸受の減速 [rpm/s]
     if (!this.brk && !this.tgTripped && this.gov) {
