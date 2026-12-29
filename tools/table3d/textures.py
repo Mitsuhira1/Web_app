@@ -86,30 +86,13 @@ def pine():
         l = np.asarray(Image.open(PINE).convert('L')).astype(float); l = l - gaussian_filter(l, 160, mode='wrap') * .8; _pine = np.clip((l - l.mean()) / l.std(), -2.6, 2.4)
     return _pine
 
-def board(h, w, y0, sy, turns=1, flip=1, shift=0.0, knots=(), wob=1.0):
-    """写真の y0 から h/sy 行を、w 点の幅に turns 回くり返して取り出す(横はつながる)。knots = [(x 0〜1, y 0〜1, 半径 px, 長さ px)]: 木目は節をよけて流れ、中は年輪になる"""
-    y, x = np.mgrid[0:h, 0:w].astype(float); dy = np.zeros((h, w)); core = np.zeros((h, w)); ringt = np.zeros((h, w))
-    dy += (gaussian_filter1d(np.random.default_rng(int(y0) + 7).standard_normal(w), w / 14, mode='wrap') * 240 * wob)[None, :]
-    for kx, ky, r, ln in knots:
-        X = (x - kx * w + w / 2) % w - w / 2; Y = y - ky * h; q = 1.25 * r * np.exp(-(X / ln) ** 2) + 1e-3; dy += (Y * np.abs(Y) / np.sqrt(Y ** 2 + q ** 2) - Y) * np.exp(-(Y / (h * .8)) ** 2)
-        d = np.hypot(X / 1.35, Y) / r; wv = noise(h, w, 5, 9) * .05; core = np.maximum(core, np.clip((1.12 - d - wv) / .22, 0, 1)); ringt = np.where(d < 1.4, .5 + .5 * np.sin((d + wv) * 15 + kx * 9) - (1 - np.clip(d, 0, 1)) * 1.5, ringt)
-    P = pine(); n = P.shape[0]; sx = (x * turns * n / w + shift * n) * flip; v = map_coordinates(P, [y0 + (y + dy) / sy, sx], order=3, mode='grid-wrap')
-    return v, core, ringt
-
 def oak():
-    """卓の板(蜜色の無垢板。木目は横)。板ごとに幅・色味・木目が違い、いくつかに節がある。板の間は面を取った溝"""
-    N = 2048; out = np.zeros((N, N, 3)); hg = np.zeros((N, N)); ws = np.array([1.05, .92, 1.12, .88, 1.0, 1.08, .95]); ed = np.round(np.concatenate([[0], np.cumsum(ws)]) / ws.sum() * N).astype(int)
-    K = {1: [(.22, .62, 17, 46)], 3: [(.71, .36, 13, 38), (.80, .74, 7, 22)], 5: [(.43, .30, 21, 60)], 6: [(.06, .55, 9, 28)]}
-    tone = [.02, -.07, .06, -.02, -.10, .04, .0]; hue = [(1, 1, 1), (1.02, .985, .95), (.985, 1, 1.03), (1.015, .99, .97), (1, .97, .94), (1, 1.005, 1), (.985, .985, .99)]
-    for k in range(7):
-        a, b = ed[k], ed[k + 1]; h = b - a; v, core, rt = board(h, N, [40, 610, 250, 860, 470, 130, 720][k], [1.55, 1.75, 1.45, 1.9, 1.6, 1.5, 1.7][k], 1, 1 if k % 2 else -1, [.1, .55, .3, .8, .02, .67, .42][k], K.get(k, ()))
-        p = pores(N, h, (rng.integers(0, 900), rng.integers(0, 900))).T; t = .44 - v * .118 + p * -.022 + figure(N, h).T * .055 + tone[k]
-        t = t * (1 - core) + (.80 + rt * .10) * core; t += np.clip(core * (1 - core) * 4, 0, 1) * .16
-        c = ramp(t, [(0, '#e6c597'), (.28, '#cda678'), (.52, '#b08558'), (.76, '#875e3a'), (1, '#50331d')]) * np.array(hue[k])
-        i = np.arange(h); e = np.minimum(i, h - 1 - i)[:, None]; lit = np.where(i < h / 2, 1.0, -1.0)[:, None]  # 上の縁は光を受け、下の縁は陰になる
-        c *= (1 - .78 * np.exp(-(e / 1.7) ** 2) - .16 * np.exp(-(e / 9.0) ** 2) + .10 * lit * np.exp(-((e - 5) / 3.0) ** 2))[..., None]
-        out[a:b] = c; hg[a:b] = -np.exp(-(e / 3.2) ** 2) * 7 - np.clip(-v, -1, 2) * .55 * (1 - core) + p * .14 - core * rt * .5
-    save('oak', out, 84); normal('oak-n', gaussian_filter(hg, .7, mode='wrap'), .42, 80)
+    """卓の天板(蜜色の一枚板。木目は横)。板の継ぎ目・溝は入れない(2026-12-29 ユーザー「フローリングだと床に直置きしてるみたい」)。写真の木目を横に 2 倍のばし、上下 2 か所で別の所の木目へなだらかに移る"""
+    N = 2048; y, x = np.mgrid[0:N, 0:N].astype(float); P = pine(); by = gaussian_filter1d(np.random.default_rng(31).standard_normal(N), 150, mode='wrap'); by = by / by.std() * 16
+    A = map_coordinates(P, [y + by[None, :], x / 2], order=3, mode='grid-wrap'); B = map_coordinates(P, [y + 380 - by[None, :], -x / 2 + 300], order=3, mode='grid-wrap')
+    c = gaussian_filter1d(np.random.default_rng(32).standard_normal(N), 170, mode='wrap'); c = c / c.std() * 40; d = np.abs(((y + c[None, :]) / N) % 1 - .5) * 2; m = np.clip((d - .5) / .16 + .5, 0, 1); m = m * m * (3 - 2 * m); v = (A * (1 - m) + B * m) / np.sqrt((1 - m) ** 2 + m ** 2)
+    p = pores(N, N, (120, 480)).T; big = noise(N, N, N / 5, N / 3) * .6 + noise(N, N, N / 14, N / 5) * .4; t = .40 - v * .078 - p * .026 + big * .030
+    c = ramp(t, [(0, '#e6c597'), (.28, '#cda678'), (.52, '#b08558'), (.76, '#875e3a'), (1, '#50331d')]); save('oak', c, 86); normal('oak-n', gaussian_filter(-np.clip(-v, -1, 2) * .40 + p * .16, .7, mode='wrap'), .42, 80)
 
 def grain(h, w, y0, across=1.4, along=2.6, bend=9, seed=0):
     """縦に長く流れる木目(h×w、上下も左右もつながる)。写真 Wood048 を木目の向きに引きのばす。上下は重ねてつなぐ"""

@@ -26,7 +26,7 @@ export function oakTable(sc, y, { s = 1, color = '#ffffff', off = [.13, .31], ro
   const k = 90 / (18 * s), o = { rep: [k, k], off, rot }, m = T.mesh(T.flat(90, 90), T.phy({ map: T.tex('oak', o), normalMap: T.tex('oak-n', { color: false, ...o }), normalScale: new THREE.Vector2(bump, bump), color, roughness: .5, clearcoat: coat, clearcoatRoughness: .34 }), { cast: false }); m.position.y = y; sc.add(m); return m;
 }
 /** 濃い無垢板の卓(くるみ色)。板の作りは明るい卓と同じ */
-export const darkTable = (sc, y, { s = 1, color = '#9a7360', off = [.37, .58] } = {}) => { const q = new THREE.Color(color), k = new THREE.Color('#b08a62'); return oakTable(sc, y, { s, color: q.multiply(k), off, coat: .16, bump: 1.1 }); };
+export const darkTable = (sc, y, { s = 1, color = '#9a7360', off = [.37, .58] } = {}) => { const q = new THREE.Color(color), k = new THREE.Color('#bd9360'); return oakTable(sc, y, { s, color: q.multiply(k), off, coat: .16, bump: 1.1 }); };
 /** 敷き布(縁に金の織り模様)。w = 幅、縦に長い */
 export function runner(sc, y, w, { color = '#8e1523', gold = '#d9a93c', band = .95, len = 70, s = 1 } = {}) {
   const cl = T.std({ map: T.tex('cloth', { rep: [w / (2.2 * s), len / (2.2 * s)] }), normalMap: T.tex('cloth-n', { color: false, rep: [w / (2.2 * s), len / (2.2 * s)] }), color, roughness: .92, envMapIntensity: .35 });
@@ -62,6 +62,14 @@ export function inlay(list, { y = 0, uvs = .5, turn = false } = {}) {
   const pos = [], nor = [], uv = [], idx = []; list.forEach((P, n) => { const a = pos.length / 3, u = T.rnd(n * 3 + 1), v = T.rnd(n * 7 + 2); let A = 0; P.forEach(([x, z], i) => { const [q, w] = P[(i + 1) % P.length]; A += x * w - q * z; pos.push(x, y, z); nor.push(0, 1, 0); const s = x * uvs + u, t = z * uvs + v; uv.push(...(turn ? [t, s] : [s, t])); }); for (let i = 1; i < P.length - 1; i++) idx.push(...(A > 0 ? [a, a + i + 1, a + i] : [a, a + i, a + i + 1])); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
+/** 平らな板 1 枚(へこんだ形も穴もよい)。poly = [[x, z], …]、rot = 木目の向き(ラジアン) */
+export function plate(poly, { y = 0, uvs = .2, rot = 0, off = [0, 0], holes = [] } = {}) {
+  const v2 = (l) => l.map((p) => new THREE.Vector2(p[0], p[1])), tri = THREE.ShapeUtils.triangulateShape(v2(poly), holes.map(v2)), all = poly.concat(...holes), pos = [], nor = [], uv = [], idx = [], c = Math.cos(rot), s = Math.sin(rot);
+  for (const [x, z] of all) { pos.push(x, y, z); nor.push(0, 1, 0); uv.push((x * c + z * s) * uvs + off[0], (z * c - x * s) * uvs + off[1]); } for (const [a, b, d] of tri) { const A = all[a], B = all[b], D = all[d]; idx.push(...((B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]) > 0 ? [a, d, b] : [a, b, d])); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+/** 多角形にそった細い帯(線の象嵌)。r0・r1 = 同じ数の点の 2 つの輪 */
+export const strip = (r0, r1, o) => inlay(r0.map((p, i) => [p, r0[(i + 1) % r0.length], r1[(i + 1) % r1.length], r1[i]]), o);
 /** 八つの角の星(象嵌)。[明るい側, 暗い側] の形 */
 export function star(r, { y = 0, n = 8, at = [0, 0] } = {}) {
   const A = [[], []]; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, L = i % 2 ? r * .7 : r, W = i % 2 ? r * .27 : r * .32, f = (u, v) => [at[0] + Math.sin(a) * u + Math.cos(a) * v, at[1] - Math.cos(a) * u + Math.sin(a) * v]; for (const s of [1, -1]) A[s > 0 ? 0 : 1].push([[i % 2, f(0, 0), f(W * .92, s * W * .383), f(L, 0)]]); }

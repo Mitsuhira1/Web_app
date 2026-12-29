@@ -70,7 +70,7 @@ function skin(m, o, fin) {
       { vec3 rs = -vViewPosition, sx = dFdx(rs), sy = dFdy(rs), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1) * faceDirection, h0 = rb, hx = rgrain(rp + dFdx(rp), rK.y) - .5, hy = rgrain(rp + dFdy(rp), rK.y) - .5; normal = normalize(abs(de) * normal - sign(de) * ((hx - h0) * r1 + (hy - h0) * r2) * .0042); }`);
   }; m.customProgramCacheKey = () => 'paint'; return m;
 }
-const made = (K, d, o) => { const { fin, grain, ...q } = o; return skin(new K(Object.assign(d, q)), o, fin); };
+const made = (K, d, o) => { const { fin, grain, bumpScale, ...q } = o; return skin(new K(Object.assign(d, q)), o, fin); };
 export const std = (o) => made(THREE.MeshStandardMaterial, { roughness: .55, metalness: 0 }, o);
 export const phy = (o) => made(THREE.MeshPhysicalMaterial, { roughness: .4, metalness: 0 }, o);
 
