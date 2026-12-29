@@ -6,6 +6,12 @@
 
 ---
 
+## 2026-12-29 人生すごろくの作り直し・トランプの机・立体の盤を 11 種追加(Claude、pc-firebase)
+- **規則**: 人生すごろくを作り直した(`core/games/life.mjs`・`life-data.mjs`。`extra-games.mjs` に登録。`asobi-pc-core.mjs` の古い人生すごろくは一覧から外し、版の番号を 2 に上げた)。Kotlin 版には無い。前の版とは規則が合わない。
+- 画面: 立体の盤 `js/boards/t3-*.mjs`(マンカラ・人生すごろく・ヨット・ルドー・ライアーズダイス・ヒット＆ブロー・コネクトフォー・ヘックス・チャイニーズチェッカー・ウサギと猟犬・コリドール)、作り直し(クアルト・モリス)、仕上げの陰 `t3-post.mjs`、木の表面 `table3d.mjs` の `skin`、カードの机 `desk.js`・`css/desk.css`・`assets/cards/`・`assets/desk/`。
+- 消した物: `js/boards/life.js`(今は `life.mjs`)。
+- 更新したゲームの一覧: `docs/UPDATED_GAMES.md`。
+
 ## 2026-12-28 立体の盤・取られる動き・被り・バトルシップの操作(Claude、pc-firebase。規則は不変)
 - 画面: 立体の盤 10 種(`js/boards/table3d.mjs`・`t3-*.mjs`・`t3-ui.js`・`assets/table3d/`・`tools/table3d/`)、取られる動きの共通部品 `js/boards/fly.js`、バトルシップの操作(`js/boards/nine.js`)、カードの机の名札を布の中に収める `fitSeats`(`js/boards/table.js`)、将棋の駒の絵 `assets/board/koma-*.webp`。
 - 消した物: `js/boards/quarto-ui.js`・`js/boards/quarto-scene.mjs`(クアルトは `t3-quarto.mjs`)。

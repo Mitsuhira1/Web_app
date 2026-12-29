@@ -4,7 +4,7 @@
 目的は、読む必要のないファイルを読まず、文脈(コンテキスト)を節約すること。ここに書いた範囲だけを読み、足りない時だけ、表の「開くファイル」を 1 つずつ開く。
 `README4AI_Claude_Codex_Antigravity.md` は**全部は読まない**(読み方は 3 章)。
 
-最終更新: 2026-11-20
+最終更新: 2026-12-29
 
 ---
 
@@ -27,6 +27,7 @@
 - `README4AI_Claude_Codex_Antigravity.md` の 5 章の**先頭**に、短く記録を足す(日付 / AI / 何を・なぜ / 触ったファイル / 確かめたこと)。
 - ほかの版(exe・Android・スマホ版)にも入れるべき変更は `docs/PORTING_TODO.md`(他バージョンへの引継ぎメモ)の先頭に足す。
 - 確認してほしい項目は `docs/CHECKLIST_PENDING.md` に足す。
+- ゲームの見た目・動き・操作・規則を変えたら、[`docs/UPDATED_GAMES.md`](docs/UPDATED_GAMES.md) の表も直す(説明書・ルール動画を作る AI が見る)。
 
 ## 4. 読まないもの
 | ファイル | 理由 |
@@ -47,6 +48,7 @@
 | 見た目 | `css/app.css`(3000 行。後ろほど新しい)・追加ゲームは `css/twelve.css` |
 | スマホの対局画面の形(全ゲーム共通。種類は `GAMES` の `board`・`table`・`col`・`felt`、自分のページのゲームは `MOBUI.page`) | `js/mob-play.js`・`css/mob-play.css`(麻雀の役の一覧は `js/mahjong-yaku.js`)。ゲームの足し方は README4AI 5 章 2026-12-22 |
 | みんなで遊ぶ(部屋・同期・チャット・スタンプ・カーソル) | `js/online.js`(2240 行)・`js/net.js`(Firebase) |
+| 説明書・ルール動画を作る(更新したゲームの一覧) | [`docs/UPDATED_GAMES.md`](docs/UPDATED_GAMES.md) を最初に見る |
 | ルール説明 | `js/rules.js`(動画は `assets/rules/<id>.mp4`)。ステップ動画は `js/rules-steps.js`(`tools/build_rule_steps.cjs` で作る)・`assets/rule-steps/`。録り直しは `tools/rule_video/`(README)。**作り方の手引き `docs/RULE_VIDEO_GUIDE_FOR_AI.md`・依頼文 `docs/RULE_VIDEO_PROMPT_FOR_AI.md`・進み具合 `docs/RULE_VIDEO_STATUS.md`** |
 | 絵(アイコン・スタンプ・駒・札) | `js/art.js`(メニューのアイコンは画像 `assets/game-icons/`。絵を変えたら `node tools/build_game_icons.cjs`)。フェルトの地模様・マンカラの木枠は画像 `assets/tex/`(`node tools/build_textures.cjs`)、麻雀の牌は `assets/mj/`(`node tools/build_mahjong_tiles.cjs`) |
 | 効果音 / BGM / ゲームパッド | `js/sfx.js` / `js/bgm.js` / `js/gamepad.js` |
@@ -61,10 +63,13 @@
 | `boards/fix.js` | ヘックス・ドット&ボックス・ウサギと猟犬・ヒット&ブロー・ヨット |
 | `boards/fix2.js` | 五目ならべ・碁・ナインメンズモリス・チェッカー・チェス・チャイニーズチェッカー・バックギャモン・ルドー |
 | `boards/table.js` | 花札・7ならべ・神経衰弱・ポーカー・ホールデム・ブラックジャック・大富豪・Oh, No! |
-| `boards/extra.js` / `boards/life.js` | 麻雀・スピード・ソリティア / 人生すごろく |
+| `boards/extra.js` | 麻雀・スピード・ソリティア |
+| `boards/life.mjs`(進行)・`boards/t3-life.mjs`(立体の盤)・`life-map.mjs`・`life-models.mjs`・`life-art.mjs`・`life-spin.mjs`・`css/life.css`。規則は `core/games/life.mjs`、中身の表は `core/games/life-data.mjs` | 人生すごろく(2026-12-28 に規則から作り直し) |
+| `boards/desk.js`・`css/desk.css`(絵は `assets/cards/`・`assets/desk/`、作る道具は `web/pc-firebase/tools/cards/`) | カードゲームの机・敷物・本物の絵柄の札・配る/出す/集める動き |
 | `boards/twelve.js`(規則は `core/games/<id>.mjs`) | 戦争・たこ焼き・ぶたのしっぽ・ババ抜き・ハーツ・ジンラミー・ハゲタカ・ごいた・クアルト・ガイスター・ラミィキューブ・ペグ・ソリティア |
 | `boards/mancala.mjs`・`boards/mancala-motion.mjs` | マンカラの木製盤・ガラス石・石配り。画像は `assets/mancala/` |
 | `boards/table3d.mjs`(描く道具・カメラ・動き・影)・`boards/t3-ui.js`(つなぎ)・`boards/t3-parts.mjs`(畳・碁笥・石・サイコロなど)・`boards/t3-shogi.mjs`・`t3-chess.mjs`(チェッカーも)・`t3-stones.mjs`(リバーシ・碁・五目・モリス)・`t3-backgammon.mjs`・`t3-quarto.mjs`。素材は `assets/table3d/`、作る道具は `tools/table3d/` | **立体の盤 10 種**(5五将棋は将棋と同じ)(three.js。画面でその場で描く)。WebGL が使えない時・`?no3d` を付けた時は、下の表の平らな盤で描く。盤を直す時は両方を見る |
+| `boards/t3-mancala.mjs`・`t3-yacht.mjs`・`t3-ludo.mjs`・`t3-liars.mjs`・`t3-hit.mjs`・`t3-connect.mjs`・`t3-hex.mjs`・`t3-chinese.mjs`・`t3-hare.mjs`・`t3-quoridor.mjs`、サイコロの転がり `dice-sim.mjs`・`t3-dice.mjs`、仕上げの陰と明かり `t3-post.mjs` | 2026-12-29 に足した**立体の盤 10 種**。木の素材と机の板は `tools/table3d/textures.py`(使い方は中の説明) |
 | `boards/fly.js`(`FLY`) | 駒・札を取る/集める/飛ばす動きの共通部品(平らな盤・カード) |
 | `boards/nine.js`(規則は `core/games/<id>.mjs`、状態・カーソル・音は twelve.js 経由で委譲) | コヨーテ・スカル・ライアーズダイス・インカの黄金・6ニムト・ブロックス・コリドール・バトルシップ・チンチロリン |
 | `boards/roulette.js`(＋ `roulette-motion.mjs`・`core/games/roulette.mjs`) | ルーレット |

@@ -28,12 +28,12 @@ const fallMs = (h) => { const a = Math.sqrt(2 * h / G); return (a + 2 * a * (E1 
 
 const def = {
   name: 'connect', ink: ['#2b1a0e', '#3f2814'], bg: '#d9bf92', light: { at: [-5.5, 11, 9.5], key: 2.2, color: '#fff3df', fill: .62, sky: '#fffaf2', ground: '#b99b74', env: .5, span: 13, soft: 2.8 },
-  need() { T.tex('oak'); T.tex('walnut'); },
+  need() { for (const k of ['oak', 'maple', 'walnut']) T.tex(k); },
   build(sc) {
     { const m = T.mesh(T.flat(110, 210), T.std({ map: T.tex('oak', { rep: [110 / 28.8, 210 / 14.4], off: [.13, .31] }), color: '#f4e6cf', roughness: .5 }), { cast: false }); m.position.z = -75; sc.add(m);
       // 奥へ行くほど板の目を消して、地の色へ(穴から見える板の筋で、円盤が見にくくならないように)
       const zs = [-2.2, -4, -6, -9, -13, -190], al = [0, .3, .62, .88, 1, 1], pos = [], col = [], ix = [], c = new THREE.Color('#d9bf92'); zs.forEach((z, i) => { for (const x of [-70, 70]) { pos.push(x, [.004, .01, .03, .08, .16, 6][i], z); col.push(c.r, c.g, c.b, al[i]); } if (i) { const a = i * 2 - 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); const f = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); f.renderOrder = -1; sc.add(f); } const oak = T.phy({ map: T.tex('oak', { rep: [1, 1] }), color: '#e2b98a', roughness: .46, clearcoat: .22, clearcoatRoughness: .35 }), wal = T.phy({ map: T.tex('walnut', { rep: [1, 1], rot: Math.PI / 2 }), color: '#a6745a', roughness: .42, clearcoat: .28, clearcoatRoughness: .35 });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); const f = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); f.renderOrder = -1; sc.add(f); } const oak = T.phy({ map: T.tex('maple', { rep: [1, 1] }), color: '#c58a55', grain: 1.6, roughness: .46, clearcoat: .22, clearcoatRoughness: .35 }), wal = T.phy({ map: T.tex('walnut', { rep: [1, 1], rot: Math.PI / 2 }), color: '#a6745a', roughness: .42, clearcoat: .28, clearcoatRoughness: .35 });
     const g = plate(), rack = new THREE.Group(); for (const s of [1, -1]) rack.add(T.mesh(g, oak, { at: [0, 0, s * (PZ + PT / 2)] })); sc.add(rack);
     // 左右の柱と足、柱をとめる真ちゅうのねじ
     const post = T.slab(T.rectPts(.5, .74), .09, .2, TOP + .02, .07, { uvs: .2 }), foot = T.slab(T.rectPts(.86, 3.0), .2, 0, .34, .09, { uvs: .2 }), sr = T.lathe([[.085, 0], [.085, .02], [.06, .05], [0, .06]].reverse().reverse(), 20), brass = P.gold();

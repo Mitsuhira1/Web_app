@@ -12,6 +12,8 @@
 
 最終更新: 2026-12-23(新しい作り方で公開中 55 / 全 61、作成済み・未アップ 1(ヨット)、旧版のまま 5: チャイニーズチェッカー・ルドー・バックギャモン・碁・麻雀)
 
+> **2026-12-29: 見た目が大きく変わったゲームがある。** 下の [x] は「新しい作り方で作った」という印で、今の盤と同じ見た目とは限らない。録り直しが要るゲームは [`docs/UPDATED_GAMES.md`](UPDATED_GAMES.md) の「ルール動画」の列を見る。人生すごろくは規則も変わり、`lf-v2-*` は使えない(新しい `lf-v3-step1`〜`lf-v3-step7` は未作成)。
+
 ## 一覧
 - [x] **将棋**(`shogi`) — 7 本 `sh-v2-step1` `sh-v2-step2` `sh-v2-step3` `sh-v2-step4` `sh-v2-step5` `sh-v2-step6` `sh-v2-step7` ・台本 `tools/rule_video/shogi.cjs` ・2026-11-28 公開(Claude)
 - [x] **5五将棋**(`gogo`) — 6 本 `gg-v2-step1`〜`gg-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
@@ -32,7 +34,7 @@
 - [ ] **碁**(`go`) — 旧版 3 本 `go-step1` `go-step2` `go-step3`
 - [ ] **ヨット**(`yacht`) — 作成済み・未アップ 7 本 `ya-v2-step1`〜`ya-v2-step7` ・台本 `tools/rule_video/yacht.cjs`(局面 `yacht-plan.mjs`) ・2026-12-23 作成(Claude)
 - [ ] **麻雀**(`mahjong`) — 旧版 3 本 `mj-step1` `mj-step2` `mj-step3`・見本 `mj-rules.html`
-- [x] **人生すごろく**(`life`) — 9 本 `lf-v2-step1`〜`lf-v2-step9` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
+- [ ] **人生すごろく**(`life`) — 未作成 7 本 `lf-v3-step1`〜`lf-v3-step7`(2026-12-28 に規則から作り直した。前の `lf-v2-*` は使えない)
 - [x] **花札**(`hanafuda`) — 7 本 `hn-v2-step1`〜`hn-v2-step7` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **7ならべ**(`sevens`) — 6 本 `sv-v2-step1`〜`sv-v2-step6` ・公開中(2026-12-23 に `js/rules-steps.js` で確認。台本はリポジトリに無い。今の盤面と合うかは未確認)
 - [x] **神経衰弱**(`memory`) — 6 本 `mm-v3-step1`〜`mm-v3-step6` ・台本 `tools/rule_video/memory.cjs`(局面 `memory-plan.mjs`) ・2026-12-23 作成(Claude) ・2026-12-23 公開
