@@ -39,9 +39,11 @@ def photo(size=1024):
     im = Image.open(PHOTO).convert('RGB').rotate(90, expand=True).resize((size, size), Image.LANCZOS)
     a = np.asarray(im).astype(float) / 255; a /= a.reshape(-1, 3).mean(0); return a, a.mean(-1)
 
+_por = {}
 def pores(h, w, shift=(0, 0), k=1.0):
     """写真から取り出した、導管の細い筋(0 のまわりの明暗)。大きい濃淡は除く"""
-    _, l = photo(1024 if k >= 1 else int(1024 * k)); d = l - gaussian_filter(l, (40, 9), mode='wrap'); d /= d.std()
+    if k not in _por: _, l = photo(1024 if k >= 1 else int(1024 * k)); d = l - gaussian_filter(l, (40, 9), mode='wrap'); _por[k] = d / d.std()
+    d = _por[k]
     d = np.roll(d, shift, (0, 1)); r = (h // d.shape[0] + 1, w // d.shape[1] + 1); return np.tile(d, r)[:h, :w]
 
 def figure(h, w, scale=1.0):
@@ -103,7 +105,7 @@ def oak():
         a, b = ed[k], ed[k + 1]; h = b - a; v, core, rt = board(h, N, [40, 610, 250, 860, 470, 130, 720][k], [1.55, 1.75, 1.45, 1.9, 1.6, 1.5, 1.7][k], 1, 1 if k % 2 else -1, [.1, .55, .3, .8, .02, .67, .42][k], K.get(k, ()))
         p = pores(N, h, (rng.integers(0, 900), rng.integers(0, 900))).T; t = .44 - v * .118 + p * -.022 + figure(N, h).T * .055 + tone[k]
         t = t * (1 - core) + (.80 + rt * .10) * core; t += np.clip(core * (1 - core) * 4, 0, 1) * .16
-        c = ramp(t, [(0, '#f0c78a'), (.28, '#dba866'), (.52, '#c08447'), (.76, '#97602e'), (1, '#5a3417')]) * np.array(hue[k])
+        c = ramp(t, [(0, '#e6c597'), (.28, '#cda678'), (.52, '#b08558'), (.76, '#875e3a'), (1, '#50331d')]) * np.array(hue[k])
         i = np.arange(h); e = np.minimum(i, h - 1 - i)[:, None]; lit = np.where(i < h / 2, 1.0, -1.0)[:, None]  # 上の縁は光を受け、下の縁は陰になる
         c *= (1 - .78 * np.exp(-(e / 1.7) ** 2) - .16 * np.exp(-(e / 9.0) ** 2) + .10 * lit * np.exp(-((e - 5) / 3.0) ** 2))[..., None]
         out[a:b] = c; hg[a:b] = -np.exp(-(e / 3.2) ** 2) * 7 - np.clip(-v, -1, 2) * .55 * (1 - core) + p * .14 - core * rt * .5
@@ -137,8 +139,8 @@ def veneer(kind, S, seed, rot=0):
     q = np.random.default_rng(900 + seed); T = 1.42 if kind == 'cherry' else 1.7
     y0, sh = q.integers(0, 1024), q.random(); y, x = np.mgrid[0:S, 0:S].astype(float); P = pine(); bend = np.interp(np.arange(S), np.linspace(0, S, 6), q.normal(0, 9, 6))
     v = map_coordinates(P, [y0 + (x + gaussian_filter1d(bend, 40)[:, None]) / T, sh * 1024 + y / 2.6], order=3, mode='grid-wrap')
-    d = pores(1024, 1024, (int(q.integers(0, 900)), int(q.integers(0, 900))))[:S, :S]; big = gaussian_filter(q.standard_normal((S, S)), (S / 3, S / 9), mode='wrap'); big /= big.std()
-    if kind == 'cherry': t = .42 - v * .105 - d * .035 + big * .05; c = ramp(t, [(0, '#f0bd85'), (.35, '#d9965c'), (.65, '#bd7341'), (1, '#8a4a28')])
+    d = pores(1024, 1024, (int(q.integers(0, 900)), int(q.integers(0, 900))))[:S, :S]; big = gaussian_filter(q.standard_normal((64, 64)), (64 / 3, 64 / 9), mode='wrap'); big = np.asarray(Image.fromarray((big / big.std()).astype('float32')).resize((S, S), Image.BICUBIC), float)
+    if kind == 'cherry': t = .42 - v * .105 - d * .035 + big * .05; c = ramp(t, [(0, '#e6c096'), (.35, '#cb9a6c'), (.65, '#a8764c'), (1, '#74482c')])
     elif kind == 'maple': t = .32 - v * .06 - d * .022 + big * .04; c = ramp(t, [(0, '#fdeccb'), (.4, '#f1d5a4'), (1, '#c4925c')])
     elif kind == 'ebony': t = .5 - v * .07 - d * .09 + big * .05; c = ramp(t, [(0, '#5a4032'), (.5, '#38251c'), (1, '#1c110c')])
     else: t = .46 - v * .115 - d * .085 + big * .06; c = ramp(t, [(0, '#ae7a52'), (.35, '#865232'), (.65, '#633720'), (1, '#3a1d11')])
@@ -172,6 +174,24 @@ def yosegi():
         y, x = np.mgrid[0:S, 0:S]; d = np.minimum(np.minimum(x, S - 1 - x), np.minimum(y, S - 1 - y)); c = c * (1 - .30 * np.exp(-(d / 10.0) ** 2))[..., None]
         out[r * S:(r + 1) * S, k * S:(k + 1) * S] = c
     save('yosegi', out, 88)
+
+def turned(kind, S, seed, deg):
+    """木目を deg 度まわした S×S の薄板"""
+    v = veneer(kind, S * 2, seed); t = np.deg2rad(deg); y, x = np.mgrid[0:S, 0:S] - S / 2; return np.stack([map_coordinates(v[..., i], [y * np.cos(t) - x * np.sin(t) + S, x * np.cos(t) + y * np.sin(t) + S], order=1, mode='reflect') for i in range(3)], -1)
+
+def hexwood():
+    """ヘックスのマス(4×4 枚、1 枚 512。六角は上がとがった向き、マスの間 = 1 が 512/1.17)。上 2 段 = 楓に黒い線、下 2 段 = 桜の 6 枚はぎに楓の線"""
+    S = 512; U = 1.17 / S; y, x = (np.mgrid[0:S, 0:S] + .5 - S / 2) * U; out = np.zeros((S * 4, S * 4, 3)); d = np.max([np.abs(x), np.abs(x * .5 + y * .8660254), np.abs(x * .5 - y * .8660254)], 0)  # 辺までの距離(0.5 が辺)
+    band = lambda a, b: (np.clip((d - a) / U + .5, 0, 1) * np.clip((b - d) / U + .5, 0, 1))[..., None]; sec = np.floor((np.arctan2(x, -y) + np.pi / 6) / (np.pi / 3)).astype(int) % 6; fr = np.abs(((np.arctan2(x, -y) + np.pi / 6) / (np.pi / 3)) % 1 - .5) * 2; r = np.hypot(x, y) / U
+    for i in range(16):
+        a, b = divmod(i, 4)
+        if a < 2: c = turned('maple', S, i, (0, 60, 120)[i % 3] + 30); m = c.reshape(-1, 3).mean(0); c = (c / m) ** 1.9 * m * np.array([.965, .90, .82]) * [1, .95, .985, .92, 1.02, .97, .94, 1][i]; rim = turned('maple', S, 30 + i, (60, 120, 0)[i % 3] + 30) * np.array([.93, .84, .71]); c = c * (1 - band(.405, 9)) + rim * band(.405, 9); e = turned('ebony', S, 60 + i, 0); c = c * (1 - band(.396, .408)) + e * band(.396, .408)
+        else:
+            c = np.zeros((S, S, 3))
+            for k in range(6): c = np.where((sec == k)[..., None], turned('cherry', S, i * 7 + k, 60 * k + 0) * (1.07 if k % 2 else .86), c)
+            c = c * (1 - .30 * np.exp(-((1 - fr) * r * .52 / 1.2) ** 2))[..., None]; rim = turned('walnut', S, 90 + i, 30) * 1.12; c = c * (1 - band(.418, 9)) + rim * band(.418, 9); li = turned('maple', S, 60 + i, 0); c = c * (1 - band(.402, .418)) + li * band(.402, .418)
+        out[a * S:(a + 1) * S, b * S:(b + 1) * S] = c * (1 - .35 * np.exp(-((.5 - np.minimum(d, .5)) / .014) ** 2))[..., None]
+    save('hexwood', out, 88)
 
 def quarto():
     """クアルトの盤の面(寄せ木)。くぼみ 16 個のまわりは、くるみの輪。そのあいだに残る星形は、桜の明暗 2 色のはぎ合わせ。盤の内のり 4.52(マスの間 1.12)"""
@@ -275,7 +295,7 @@ def koma():
     a = np.asarray(sheet, float) / 255; dist = distance_transform_edt(a > .5); dome = np.sqrt(np.clip(dist / 11, 0, 1)); dome = gaussian_filter(dome, 1.0)
     save('koma', np.stack([a, dome, a * 0], -1), 94)
 
-ALL = dict(kaya=kaya, tsuge=tsuge, oak=oak, walnut=walnut, rosewood=rosewood, maple=maple, yosegi=yosegi, quarto=quarto, endgrain=endgrain, tatami=tatami, felt=felt, cloth=cloth, leather=leather, slate=slate, ornament=ornament, koma=koma)
+ALL = dict(kaya=kaya, tsuge=tsuge, oak=oak, walnut=walnut, rosewood=rosewood, maple=maple, yosegi=yosegi, hexwood=hexwood, quarto=quarto, endgrain=endgrain, tatami=tatami, felt=felt, cloth=cloth, leather=leather, slate=slate, ornament=ornament, koma=koma)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in (sys.argv[1:] or ALL): ALL[n]()

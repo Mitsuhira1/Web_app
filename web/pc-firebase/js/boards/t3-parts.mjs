@@ -42,7 +42,7 @@ export function tatami(sc, y, { s = 1, hx = null } = {}) {
 }
 // ---- 大理石: 立体の中に筋が通っている材質
 export function marble(base, vein, { rough = .26, k = 1, s = 3.2, thin = .9, coat = .5 } = {}) {
-  const m = T.phy({ color: '#ffffff', roughness: rough, clearcoat: coat, clearcoatRoughness: .12 }), u = { mA: { value: new THREE.Color(base) }, mB: { value: new THREE.Color(vein) }, mK: { value: new THREE.Vector3(s, thin, k) } };
+  const m = T.phy({ fin: false, color: '#ffffff', roughness: rough, clearcoat: coat, clearcoatRoughness: .12 }), u = { mA: { value: new THREE.Color(base) }, mB: { value: new THREE.Color(vein) }, mK: { value: new THREE.Vector3(s, thin, k) } };
   m.onBeforeCompile = (h) => {
     Object.assign(h.uniforms, u); h.vertexShader = 'varying vec3 mP;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nmP = position + vec3(modelMatrix[3].x > 0. ? 1.7 : 0., 0., 3.1);').replace('mP = position + vec3(modelMatrix[3].x > 0. ? 1.7 : 0., 0., 3.1)', 'mP = position');
     h.fragmentShader = `uniform vec3 mA, mB, mK; varying vec3 mP;
@@ -54,9 +54,9 @@ export function marble(base, vein, { rough = .26, k = 1, s = 3.2, thin = .9, coa
 }
 export const gold = () => T.std({ color: '#d8a53a', metalness: .92, roughness: .26, envMapIntensity: 2.2 });
 export const brass = (o) => T.std(Object.assign({ color: '#c99a48', metalness: 1, roughness: .27, envMapIntensity: 2.4 }, o));
-/** 漆・染め木: 木目が透ける色の塗り */
+/** 染め木: 木目が透ける色の塗り。grain = 木目の濃さ */
 const stain = (c) => { const q = new THREE.Color(c); q.r /= .83; q.g /= .60; q.b /= .32; return q; }; // 素材(楓)の黄みを打ち消して、言われた色に見せる
-export const dyed = (color, o) => T.phy(Object.assign({ map: T.tex('maple', { rep: [1.4, 1.4] }), color: stain(color), roughness: .34, clearcoat: .9, clearcoatRoughness: .1 }, o));
+export const dyed = (color, o) => T.phy(Object.assign({ map: T.tex('maple', { rep: [1.4, 1.4] }), color: stain(color), grain: 3.2, roughness: .5, clearcoat: .35, clearcoatRoughness: .4 }, o));
 /** 上を向いた平らな多角形をまとめた形(象嵌)。list = [[x, z], …] の並び。uvs = 木目の細かさ、turn = 木目を横に */
 export function inlay(list, { y = 0, uvs = .5, turn = false } = {}) {
   const pos = [], nor = [], uv = [], idx = []; list.forEach((P, n) => { const a = pos.length / 3, u = T.rnd(n * 3 + 1), v = T.rnd(n * 7 + 2); let A = 0; P.forEach(([x, z], i) => { const [q, w] = P[(i + 1) % P.length]; A += x * w - q * z; pos.push(x, y, z); nor.push(0, 1, 0); const s = x * uvs + u, t = z * uvs + v; uv.push(...(turn ? [t, s] : [s, t])); }); for (let i = 1; i < P.length - 1; i++) idx.push(...(A > 0 ? [a, a + i + 1, a + i] : [a, a + i, a + i + 1])); });
@@ -72,7 +72,7 @@ export const lay = (m, k = 1) => { m.polygonOffset = true; m.polygonOffsetFactor
 // ---- 平たい円い駒・石
 /** 碁石: 両面がふくらんだ形 */
 export function stoneGeo(r, h) { const p = []; const e = .16 * h; for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI / 2; p.push([Math.pow(Math.sin(t), .82) * r, -Math.pow(Math.cos(t), 1.15) * (h / 2)]); } const q = p.slice(0, -1).reverse().map(([x, y]) => [x, -y]); return T.lathe([...p, ...q], 40); }
-export const stoneMats = () => [T.phy({ color: '#1d1e21', roughness: .42, clearcoat: .15, clearcoatRoughness: .5 }), T.phy({ color: '#f1ede2', roughness: .24, clearcoat: .5, clearcoatRoughness: .15 })];
+export const stoneMats = () => [T.phy({ fin: 'stone', color: '#1d1e21', roughness: .42, clearcoat: .15, clearcoatRoughness: .5 }), T.phy({ fin: 'stone', color: '#f1ede2', roughness: .24, clearcoat: .5, clearcoatRoughness: .15 })];
 /** 段のある円い駒(チェッカー・バックギャモン)。top に輪の溝 */
 export function discGeo(r, h, { groove = [.80, .62, .30], b = .035, dish = .0 } = {}) {
   const half = (sg) => { const o = [[r - .0, 0]]; o.push([r, h / 2 - b]); for (let i = 1; i <= 4; i++) { const t = i / 4 * Math.PI / 2; o.push([r - b + Math.cos(t) * b, h / 2 - b + Math.sin(t) * b]); } for (const g of groove) { const c = r * g, w = .022, dd = .018; o.push([c + w, h / 2], [c + w * .4, h / 2 - dd], [c - w * .4, h / 2 - dd], [c - w, h / 2]); } o.push([0, h / 2 - dish]); return o.map(([x, y]) => [x, y * sg]); };

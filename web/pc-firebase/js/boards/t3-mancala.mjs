@@ -36,7 +36,7 @@ function gem(k) {
 const uL = { value: V(.62, .2, .62).normalize() }, uB = { value: null }, uPV = { value: new THREE.Matrix4() };
 const GLSL_IN = 'varying vec3 vLp, vWp, vM0, vM1, vM2;\n';
 function glass(c) {
-  const T0 = V(...HUES[c]), K = V(...HUES[c].map((v) => -Math.log(v) / (2 * RY))), m = T.phy({ color: '#000', roughness: .045, ior: 1.5, envMapIntensity: 1.9, clearcoat: .7, clearcoatRoughness: .02 });
+  const T0 = V(...HUES[c]), K = V(...HUES[c].map((v) => -Math.log(v) / (2 * RY))), m = T.phy({ fin: false, color: '#000', roughness: .045, ior: 1.5, envMapIntensity: 1.9, clearcoat: .7, clearcoatRoughness: .02 });
   m.onBeforeCompile = (h) => { Object.assign(h.uniforms, { uL, uB, uPV, uK: { value: K }, uT: { value: T0 } });
     h.vertexShader = GLSL_IN + h.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLp = position; vWp = (modelMatrix * vec4(position, 1.)).xyz; vM0 = normalize(modelMatrix[0].xyz); vM1 = normalize(modelMatrix[1].xyz); vM2 = normalize(modelMatrix[2].xyz);');
     h.fragmentShader = GLSL_IN + 'uniform vec3 uL, uK, uT; uniform sampler2D uB; uniform mat4 uPV;\n' + h.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

@@ -12,7 +12,7 @@ const tf = (r, x, y) => (r === 1 ? [8 - x, 8 - y] : r === 2 ? [y, 8 - x] : r ===
 const START = [[4, 8], [4, 0], [0, 4], [8, 4]], SIDE = (r, s) => { const [x, y] = tf(r, ...START[s]); return y === 8 ? 0 : y === 0 ? 1 : x === 0 ? 2 : 3; }; // 0 手前・1 奥・2 左・3 右
 /** 台の中の i 枚目の壁の場所。横長の画面: 右に手前と右の人、左に奥と左の人。縦長: 下に手前と左、上に奥と右 */
 function rackAt(side, i, n, port) { const cnt = n === 2 ? 10 : 5; if (!port) { const x = side === 0 || side === 3 ? 6.42 : -6.42, z = side === 0 || side === 2 ? 4.66 - i * SP : -4.66 + i * SP; return V(x, RACK, z); } const z = side === 0 || side === 2 ? 6.38 : -6.38, x = n === 2 ? (i - (cnt - 1) / 2) * SP * (side ? -1 : 1) : side === 0 || side === 3 ? 4.66 - i * SP : -4.66 + i * SP; return V(x, RACK, z); }
-const wood = (name, color, o = {}) => T.phy(Object.assign({ map: T.tex(name), color, roughness: .42, clearcoat: .35, clearcoatRoughness: .22 }, o)), COL = ['#d8321f', '#1f5fd0', '#1f9a48', '#efa50f'];
+const wood = (name, color, o = {}) => T.phy(Object.assign({ map: T.tex(name), color, roughness: .42, clearcoat: .35, clearcoatRoughness: .22 }, o)), COL = ['#a62d1c', '#27518f', '#2c7440', '#d08f28'];
 let WG = null, PG = null, WM = null, PM = [], BR = null;
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new THREE.Color(c); for (let i = 0; i < n; i++) q.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }, swap = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); return g; };
 /** 壁: 楓の板。上の面に、くるみの線と真ん中の鋲の象嵌(2 マスぶんの真ん中が分かる)。木目は長い方へ */

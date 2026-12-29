@@ -26,7 +26,7 @@ export function tex(name, o = {}) {
   const t = loader.load(DIR + name + '.webp', () => { done(); dirty(); }, undefined, () => { fail(new Error('素材を読めません: ' + name)); done(); });
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
   if (o.rep) t.repeat.set(o.rep[0], o.rep[1]); if (o.rot) t.rotation = o.rot; if (o.off) t.offset.set(o.off[0], o.off[1]);
-  t.anisotropy = 8; texes.set(k, t); return t;
+  t.anisotropy = 8; t.name = name; texes.set(k, t); return t;
 }
 const models = new Map();
 // tools/table3d/models.py が作った形
@@ -41,8 +41,38 @@ export function model(name) {
   }).catch(fail));
   return g;
 }
-export const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .55, metalness: 0 }, o));
-export const phy = (o) => new THREE.MeshPhysicalMaterial(Object.assign({ roughness: .4, metalness: 0 }, o));
+// ---- 表面。どこも同じつや・同じ色だと樹脂のように見えるので、材質ごとに、つや・色・手ざわりのむらを付ける(2026-12-29 ユーザー「プラスチック感を消す」)
+//  木(map が木の素材)= 油仕上げ: 厚い塗りの照りは付けない。導管はくぼんでいて、つやが無い
+//  塗り物(色だけの phy)= 木に塗った絵の具: 下の木目がうっすら見え、つやにむらがある。fin: 'stone' = 磨いた石(木目なし)、fin: false = 何もしない(ガラスなど)
+const WOOD = /^(oak|walnut|maple|rosewood|kaya|tsuge|yosegi|quarto|hexwood|endgrain|inlay-.*)$/;
+const N3 = `float rh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float rgrain(vec3 p, float g){ return mix(rn(p * 46.), rn(p * vec3(52., 5., 52.) + rn(p * 6.) * 2.), g); }\n`;
+function skin(m, o, fin) {
+  const wood = o.map && WOOD.test(o.map.name), solid = m.isMeshPhysicalMaterial && !o.map && !o.vertexColors && !o.metalness && !o.transparent && (o.roughness ?? .4) > .1;
+  if (fin === false || (!wood && !solid && !fin)) return m;
+  if (wood) {
+    m.roughness = Math.max(.5, m.roughness); if (m.isMeshPhysicalMaterial) { m.clearcoat = Math.min(.16, m.clearcoat * .28); m.clearcoatRoughness = Math.max(.42, m.clearcoatRoughness); }
+    if (!m.normalMap) { m.bumpMap = o.map; m.bumpScale = o.bumpScale ?? .022; }
+    m.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      #ifdef USE_MAP
+      { float wa = dot(sampledDiffuseColor.rgb, vec3(.3, .6, .1)), wb = dot(texture2D(map, vMapUv, 3.5).rgb, vec3(.3, .6, .1)); roughnessFactor = clamp(roughnessFactor + clamp((wb - wa) / (wb + .06), -.5, .6) * .62, .3, 1.); ${o.grain ? `diffuseColor.rgb *= pow(clamp((wa + .02) / (wb + .02), .5, 1.5), ${(+o.grain).toFixed(2)});` : ''} }
+      #endif`); }; m.customProgramCacheKey = () => 'wood' + (o.grain || ''); return m;
+  }
+  const g = fin === 'stone' ? 0 : 1, u = { rK: { value: new THREE.Vector2(o.grain || 1, g) } };
+  m.roughness = Math.max(g ? .46 : .34, m.roughness); m.clearcoat = Math.min(g ? .12 : .3, m.clearcoat * .35); m.clearcoatRoughness = Math.max(.34, m.clearcoatRoughness);
+  m.onBeforeCompile = (h) => {
+    Object.assign(h.uniforms, u); h.vertexShader = 'varying vec3 vRp;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRp = position;');
+    h.fragmentShader = 'uniform vec2 rK; varying vec3 vRp;\n' + N3 + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 rp = vRp * rK.x; float ra = rn(rp * 5. + 7.) - .5, rb = rgrain(rp, rK.y) - .5; diffuseColor.rgb *= 1. + ra * .16 + rb * .13;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + ra * .26 - rb * .22, .2, 1.);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 rs = -vViewPosition, sx = dFdx(rs), sy = dFdy(rs), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1) * faceDirection, h0 = rb, hx = rgrain(rp + dFdx(rp), rK.y) - .5, hy = rgrain(rp + dFdy(rp), rK.y) - .5; normal = normalize(abs(de) * normal - sign(de) * ((hx - h0) * r1 + (hy - h0) * r2) * .0042); }`);
+  }; m.customProgramCacheKey = () => 'paint'; return m;
+}
+const made = (K, d, o) => { const { fin, grain, ...q } = o; return skin(new K(Object.assign(d, q)), o, fin); };
+export const std = (o) => made(THREE.MeshStandardMaterial, { roughness: .55, metalness: 0 }, o);
+export const phy = (o) => made(THREE.MeshPhysicalMaterial, { roughness: .4, metalness: 0 }, o);
 
 // ------------------------------------------------------------ 形
 /** 角を丸めた多角形(上から見た形)。pts は [x,z] を時計回り・反時計回りどちらでも。返り値は [x, z, 外向きの nx, nz] */
