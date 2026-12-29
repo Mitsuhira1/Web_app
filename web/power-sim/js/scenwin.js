@@ -114,11 +114,12 @@
   }
 
   /* ---------- 始める・やめる ---------- */
-  function start(def) {
+  function start(def, same) {
     hookOpLog();
     if (cur.run) abort(null, true);
     closeWins();
     var ic = def.initial && def.initial.ic;
+    if (same && cur.sim) { begin(def, cur.sim); return; }   // もうその初期条件で動いている(メニューから始めた時)
     var btn = ic && document.querySelector('[data-ic="' + ic + '"]');
     if (btn) {
       // 初期条件のボタンを押して号機の画面に新しい計算を作らせ、次に動いた計算でシナリオを始める
@@ -145,7 +146,11 @@
   /* ---------- 出来事 ---------- */
   function onEvent(ev) {
     if (ev.type === "say") { cur.comms.push({ t: ev.t, role: ev.role, text: L(ev.text) }); speak(ev); paintComms(); }
-    else if (ev.type === "end") setTimeout(function () { openDebrief(); }, 0);
+    else if (ev.type === "end") setTimeout(function () {
+      var ok = cur.run && cur.run.result && cur.run.result.result === "success", name = cur.def ? L(cur.def.title) : "";
+      openDebrief();
+      if (ok && window.PPSStartOK) PPSStartOK.done(name);   // 対処完了のウィンドウ(js/startok.js)。振り返りの上に出す
+    }, 0);
   }
   var audio = null;
   // 声: sound/voice/index.json にある物だけ鳴らす(無い言葉・無い文は字幕だけ)。台本は tools/export_voice_script.js
@@ -357,6 +362,27 @@
     });
     return { g: "train", el: row, sync: function () { go.disabled = !LIST || !LIST.length || !!cur.run || mpGuest(); syncTitle(); } };
   }
+  // メニューで選んだシナリオ(?trouble=scenario&scen=<id>)は、盤ができたらすぐ始める(定格運転の状態から)
+  function autoStart() {
+    var q = new URLSearchParams(location.search), id = q.get("scen");
+    if (!id || (q.get("trouble") || "").toLowerCase() !== "scenario") return;
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        if (window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()) return;   // マルチプレイのゲストは、ホストが始めた訓練を見る
+        loadList().then(function (list) {
+          var d = list.filter(function (x) { return x.id === id; })[0], n = 0;
+          if (!d) return;
+          var same = (q.get("ic") || "rated") === ((d.initial && d.initial.ic) || "rated");
+          (function go() {   // 盤の計算が 1 回動いてから始める
+            if (cur.run) return;
+            if (!cur.sim && n++ < 40) { setTimeout(go, 250); return; }
+            start(d, same);
+          })();
+        });
+      }, 800);
+    });
+  }
+  autoStart();
   function init() {
     wrapAll();
     if (window.PPSWin && PPSWin.addSettingsRow) PPSWin.addSettingsRow(settingsRow);

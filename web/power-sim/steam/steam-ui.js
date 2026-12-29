@@ -643,8 +643,7 @@
     if (PPBoard4.seen('view-turb')) {
       if (global.SteamTurbMimic) SteamTurbMimic.update(bs);
       if (global.PPDial) { PPDial.set('dGenHz', tb.genHz); PPDial.set('dGenKv', tb.genKv); PPDial.set('dGenMW', st.grossMW); }
-      var nd = $('#syncNeedle');
-      if (nd) nd.setAttribute('transform', 'rotate(' + (tb.brk ? 0 : tb.phase).toFixed(1) + ' 50 50)');
+      if (global.PPDial) PPDial.sync('syncNeedle', tb.brk ? 0 : tb.phase, tb.slipHz || 0, st.t);
       drawTrend($('#trendTurbC'), [
         { get: function (p) { return p.vac; },  lo: 0, hi: 100,  dec: 0, unit: 'kPa', color: '#27407e' },
         { get: function (p) { return p.metT; }, lo: 0, hi: 600,  dec: 0, unit: '℃',   color: '#2d7a36' }

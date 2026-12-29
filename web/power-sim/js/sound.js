@@ -348,9 +348,27 @@
     ALM[m[2]] = { s: 'alarm/alarm_' + m[3], loop: 1, heavy: !!m[1], pri: i, g: Math.round((m[1] ? 0.2 : 0.15) / ALM_RMS[m[3]] * 100) / 100, r: +(m[4] || 1) };
   });
   var SIM710 = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr300: 'gthtrSim' }[PLANT];
+  /* 表に無い窓(タブの盤の帯にある窓など)の音: 名前から系統を見て、その系統の低く遅い音にする。同じ号機の中では速さを変えて、違う窓と同じ音にしない */
+  var OTH = {}, othN = {}, KIND = [[/振動|軸受|危険速度/, '23'], [/水位|貯蔵|タンク/, '26'], [/圧力|過圧/, '13'], [/温度|除熱/, '14'], [/ポンプ|ファン|ГЦН|停止|流量/, '25'], [/中性子|出力|対数率|計数率|引抜|周期/, '11'], [/電力|電圧|周波|過速度/, '17']];
+  function otherSound(id) {
+    if (OTH[id]) return OTH[id];
+    var n = '15'; KIND.some(function (k) { if (k[0].test(id)) { n = k[1]; return true; } });
+    var used = {}, R = [1, 0.92, 1.08, 0.79, 1.3, 0.75, 1.48, 0.87, 1.23]; Object.keys(ALM).concat(Object.keys(OTH)).forEach(function (k) { var a = ALM[k] || OTH[k]; if (a.s === 'alarm/alarm_' + n) used[a.r] = 1; });
+    var r = R.filter(function (x) { return !used[x]; })[0] || 1;
+    return OTH[id] = { s: 'alarm/alarm_' + n, loop: 1, heavy: false, pri: 99, g: Math.round(0.15 / ALM_RMS[n] * 100) / 100, r: r };
+  }
+  // 点滅している(確認していない)警報窓を全部見る。どの号機・どのタブの窓でも、点滅していれば鳴らす
+  function blinking(sel) {
+    var o = {}; [].forEach.call(document.querySelectorAll(sel), function (e) {
+      if (!e.classList.contains('blink')) return;
+      var bo = e.dataset.bo, t = e.id || (e.dataset.jaName || (e.dataset.jaName = src(e))); o[e.id || (bo ? bo + ' ' + t : t)] = /(^|\s)(r|trip|on-red|rd)(\s|$)/.test(e.className);
+    });
+    return o;
+  }
+  function src(e) { return window.PPCtl && PPCtl.src ? PPCtl.src(e) : e.textContent.trim(); }
   // 警報窓の音。盤で赤く光っている間は重い警報として扱う
   function winSound(id, red) {
-    var a = ALM[id]; if (!a) return null;
+    var a = ALM[id] || otherSound(id);
     return red && !a.heavy ? { s: a.s, loop: 1, heavy: true, pri: a.pri, g: Math.round(a.g * 1.33 * 100) / 100, r: a.r } : a;
   }
   var almNext = {};
@@ -457,32 +475,72 @@
     return o;
   }
   // 押ボタンで動かした機器の始動・停止(続けて押しても、押した数だけ遮断器が鳴る。起動・停止の長い音は 0.3 秒に 1 つ)
-  var devT = 0;
+  var devT = 0, startT = -1e9;
   function devSound(on) {
     var now = performance.now(); if (now - devT < 90) return; devT = now;
-    if (now < quietUntil) one(pick('brk', BRK), 0.6); else pumpSounds(on ? 1 : 0, on ? 0 : 1);
+    if (now < quietUntil) { one(pick('brk', BRK), 0.6); if (on && now - startT > 300) { startT = now; one('fan_start', 0.2); } } else pumpSounds(on ? 1 : 0, on ? 0 : 1);
   }
   function pumpSounds(started, stopped) {
     var now = performance.now();
     if (now < quietUntil || !(started || stopped)) return;
     one(pick('brk', BRK), 0.6);
-    if (started) one('fan_start', 0.2); else one('fan_stop', 0.16);
+    if (started) { startT = now; one('fan_start', 0.2); } else one('fan_stop', 0.16);
     quietUntil = now + 300;
+  }
+  /* 電動機の運転音: 1 台ずつ、回っている間ずっと鳴らす(2026-12-28 ユーザーの指摘「ポンプが起動音のみで、その後の音が再生されない」)。
+   * 大きさと高さは回転に合わせる(始動音の後ろに重なって立ち上がり、止めると惰性で下がって消える)。高さは台ごとに少し違える。
+   * 起動した台は 20 秒はっきり聞かせ、その後 30 秒でほかの台と同じ大きさに落ち着く。台数が増えても全体が大きくなりすぎないよう、1 台の分を減らす */
+  var RUN = {}, RUN_G = 0.17;
+  function motors(list, dt, fresh) {
+    var now = performance.now(), n = 0, id; for (id in list) if (list[id] > 0.05) n++;
+    var share = RUN_G / Math.max(1, Math.sqrt(n / 3));
+    for (id in list) if (!RUN[id]) RUN[id] = { a: fresh ? list[id] : 0, up: fresh ? -1e9 : now, r: 0 };
+    for (id in RUN) {
+      var m = RUN[id], s = list[id] || 0; if (fresh) { m.a = s; m.up = -1e9; } else if (s > 0.05 && m.a <= 0.02) m.up = now;
+      m.a += Math.max(-dt / 2.5, Math.min(dt / 3.5, s - m.a));
+      var age = (now - m.up) / 1000, k = age < 20 ? 1 : age < 50 ? (50 - age) / 30 : 0, g = (share + (RUN_G - share) * k) * Math.pow(Math.max(0, m.a), 1.5);
+      if (!m.tone) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997; m.tone = 0.86 + 0.3 * h / 997; }
+      var r = m.tone * (0.6 + 0.4 * m.a), o = { file: 'fan_low_loop', tau: 0.6 }; if (Math.abs(r - m.r) > 0.01 || !loops['run:' + id]) o.rate = m.r = r;
+      loop('run:' + id, g, o);
+      if (!s && m.a <= 0.01) { loop('run:' + id, 0, o); delete RUN[id]; }
+    }
+  }
+  function running() {
+    var o = window.PPDrive && PPDrive.runs ? PPDrive.runs() : {};
+    if (PLANT === 'pwr' && window.PPSpin && PPSpin.now) for (var i = 0; i < 4; i++) { var v = PPSpin.now('rcp' + i); if (v > 0.01) o['rcp' + i] = v; }   // RCP の回転は js/spin.js が持っている
+    if (PLANT === 'bwr' && gsim && gsim.rcicRun) o.rcic = 1;   // RCIC はタービン動
+    return o;
   }
   function mpGuest() { return !!(window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()); }
   function rods(ins, dt, wasIns) {
-    var rate = dt > 0 ? Math.abs(ins - wasIns) / dt : 0;
+    // 群ごとの位置の並びで受ける。平均で見ると、1 つの群だけ動いた時に気づかない(2026-12-28 ユーザーの指摘「制御棒の動作音がない号機がある」)
+    var rate = 0; if (dt > 0) ins.forEach(function (x, i) { if (typeof x === 'number' && typeof wasIns[i] === 'number') rate = Math.max(rate, Math.abs(x - wasIns[i]) / dt); });
     if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= (mpGuest() ? 0.6 : 0.12)) driveStop();   // マルチプレイの参加者には値が 0.2 秒ごとに届くので、次の値を待ってから止める
   }
+  // 盤から動かす棒の、群ごとの位置
+  function rodList(s) {
+    var g = s.rodGroups;
+    switch (PLANT) {
+      case 'rbmk': return [s.rodInsertion].concat(g ? Object.keys(g).map(function (k) { return g[k]; }) : []);
+      case 'pwr': return [s.shutdownBankInsertion].concat(s.rodBanks ? ['A', 'B', 'C', 'D'].map(function (k) { return s.rodBanks[k] / 228; }) : [s.rodInsertion]);
+      case 'bwr': return [s.rodGroupA, s.rodGroupB];
+      case 'bn800': return [s.ks, s.rs];
+      case 'candu6': return (s.adjBank || []).concat(s.mca || [], s.sds1);
+      case 'vver1200': return s.rod || [];
+      case 'gthtr300': return [s.rodIn, s.rodOut];
+    }
+    return [];
+  }
   var rbState = null;   // 計器の音(js/instr-sound.js)に渡す 1号機の状態
+  function rbRuns(bs) { var o = running(), sp = bs && bs.spd || {}; Object.keys(sp).forEach(function (k) { if (!/^(dsl|dg|diesel|gland)/.test(k) && sp[k] > 0.01) o['rb' + k] = sp[k]; }); return o; }
   function update(s, bs, info) {
     rbState = s;
     var now = performance.now(), dt = lastT ? Math.min(0.5, (now - lastT) / 1000) : 0; lastT = now;
-    var cur = { brk: !!(bs && bs.tb && bs.tb.brk), run: runList(bs), ins: s.rodInsertion, eccsV: bs && bs.eccs ? bs.eccs.vPos || 0 : 0,
+    var cur = { brk: !!(bs && bs.tb && bs.tb.brk), run: runList(bs), ins: rodList(s), eccsV: bs && bs.eccs ? bs.eccs.vPos || 0 : 0,
       dump: bs ? bs.dumpFrac || 0 : 0, msiv: !!info.msiv, p: s.drumPressureMPa, sv: prev ? prev.sv : s.drumPressureMPa > 8.3, simT: s.t };
     // 最初と、初期条件を読み直した・保存から読んだ時(模擬の時刻が戻った時)は、変わった物の音を鳴らさない
     // DG は回っている間ずっと鳴らす(2026-12-07 ユーザーの指示)。変わり目を聞き逃しても、ここで状態に合わせる
-    if (!ctx || ctx.state !== 'running' || !prev || info.reset || s.t < prev.simT - 1e-6) { prev = cur; if (dg && !cur.run.dsl) dgSet(false); else if (!dg && cur.run.dsl) dgSet(true, 0, true); return; }
+    if (!ctx || ctx.state !== 'running' || !prev || info.reset || s.t < prev.simT - 1e-6) { prev = cur; if (dg && !cur.run.dsl) dgSet(false); else if (!dg && cur.run.dsl) dgSet(true, 0, true); motors(rbRuns(bs), 0, true); return; }
     if (cur.brk !== prev.brk) one(pick('brk', BRK), 0.9);
     var started = 0, stopped = 0;
     Object.keys(cur.run).forEach(function (k) {
@@ -500,12 +558,13 @@
     rods(cur.ins, dt, prev.ins);
     var want = {};
     if (info.buzzer) (info.unackIds || []).forEach(function (id) { want[id] = ALM[id] || (id.indexOf('EQ_') === 0 ? ALM.EQ : ALM.OTHER); });
+    var mvb = blinking('.mv'); if (info.buzzer) Object.keys(mvb).forEach(function (id) { want[id] = winSound(id, mvb[id]); });
     alarms(want);
     var nM = 0; for (var i = 0; i < 8; i++) if (cur.run['mcp' + i]) nM++;
     var rpm = bs && bs.tb ? bs.tb.rpm || 0 : 0, mw = s.electricMW || 0;
     var nO = 0; Object.keys(cur.run).forEach(function (k) { if (k !== 'dsl' && k !== 'dslBrk' && !/^mcp/.test(k) && cur.run[k]) nO++; });
     loop('fan_high_loop', 0.12 * Math.sqrt(nM), { tau: 1.5 });
-    loop('fan_low_loop', Math.min(0.3, 0.08 * Math.sqrt(nO)), { tau: 1.5 });
+    motors(rbRuns(bs), dt);
     // 場内の音は、回っている機器がある分だけ(2026-12-27 ユーザーの指摘「冷態でタービンの環境音が鳴るのはおかしい」。前は止まっていても鳴っていた)
     var rf1 = Math.min(1, rpm / 3000);
     loop('machine_room_loop', 0.1 * Math.min(1, Math.max(rf1, (nM + nO) / 6)), { tau: 1.5 });
@@ -517,7 +576,7 @@
   }
 
   /* ---------- 2・3・8〜10号機: 計算の状態と盤を見て鳴らす ---------- */
-  var gsim = null, gprev = null, gT = 0, silenced = false, blinkSeen = {};
+  var gsim = null, gprev = null, gT = 0, silenced = false, blinkSeen = {}, bzWas = null;
   var gPendStart = null, gPendStop = null;   // 数値キー(台数)で数えた最後の始動・停止の模擬時刻。.stat(運転の窓)の遅れた変化を同じ機器の二重数えにしないため
   function wrapStep() {
     if (SIM710) { try { if (typeof window[SIM710] === 'function') gsim = window[SIM710](); } catch (e) {} return; }
@@ -532,7 +591,7 @@
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
   function genericState() {
     var s = gsim.getState(), bd = boardEl();
-    var o = { t: num(s.t), rod: typeof s.rodInsertion === 'number' ? s.rodInsertion : null,
+    var o = { t: num(s.t), rod: rodList(s),
       rpm: num(s.speedRpm != null ? s.speedRpm : (s.turbineRpm != null ? s.turbineRpm : s.rpm)),
       mw: num(s.electricMW != null ? s.electricMW : (s.grossMW != null ? s.grossMW : (s.netMW != null ? s.netMW : s.elecMW))),
       brk: !!(s.brk || s.synchronized || s.breakerClosed || s.gridConnected || s.genBreakerClosed || (s.electricMW > 1 && !s.turbineTripped)),
@@ -551,19 +610,11 @@
         else if (typeof s[k] === 'boolean') { o.run[k] = s[k]; if (s[k]) o.nRun++; }
       });
       ['feedPumps', 'feedOn'].forEach(function (k) { if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; } });
-      var rv = PLANT === 'bn800' ? s.ks : (PLANT === 'gthtr300' ? s.rodIn : (Array.isArray(s.rod) ? s.rod.reduce(function (a, b) { return a + b; }, 0) / s.rod.length : s.rod));
-      o.rod = typeof rv === 'number' && isFinite(rv) ? rv : null;
-      var al = s.alarms || {}, acked = window.ppsAcked ? window.ppsAcked() : {};   // 確認した警報は盤と同じ物を見る
-      Object.keys(al).forEach(function (k) {
-        if (al[k] && ALM[k] && !acked[k]) o.alm[k] = ALM[k].heavy;
-      });
+      var ls = window.PPPut && PPPut.packUn ? PPPut.packUn().main : null;   // 盤と同じ、確認していない警報(js/put.js)
+      Object.keys(ls || {}).forEach(function (k) { o.alm[k] = !!(ALM[k] && ALM[k].heavy); });
     }
     // 警報窓: 点滅している(確認していない)窓
-    if (bd && !SIM710) [].forEach.call(bd.querySelectorAll('#alarms > *, #annunGrid > *, #almGrid > *'), function (e, i) {
-      if (!e.classList.contains('blink')) return;
-      var red = /(^|\s)(r|trip|on-red)(\s|$)/.test(e.className);
-      o.alm[e.id || ('a' + i)] = red;
-    });
+    var bl = blinking(SIM710 ? '.mv' : '#alarms > *, #annunGrid > *, #almGrid > *, .mv'); Object.keys(bl).forEach(function (k) { o.alm[k] = bl[k]; });
     var ns = window.PPDrive ? window.PPDrive.noise() : null; o.dg = !!(ns && ns.dg); if (ns) o.nRun += 0.25 * ns.n;   // 補機盤の電動機・非常用ディーゼル(js/drive.js)
     o.flow = num(s.totalFlowM3s != null ? s.totalFlowM3s : 0);
     o.burning = !!s.burning;
@@ -575,7 +626,7 @@
     var now = performance.now(), dt = gT ? Math.min(0.5, (now - gT) / 1000) : 0; gT = now;
     var cur;
     try { cur = genericState(); } catch (e) { return; }
-    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; gPendStart = gPendStop = null; if (cur.dg !== !!dg) dgSet(cur.dg, 0, true); return; }   // 初期条件を読み直した時は鳴らさない
+    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; gPendStart = gPendStop = null; if (cur.dg !== !!dg) dgSet(cur.dg, 0, true); motors(running(), 0, true); return; }   // 初期条件を読み直した時は鳴らさない
     cur.sim = gsim;
     if (cur.brk !== gprev.brk) one(pick('brk', BRK), 0.9);
     if (cur.dg !== !!dg) dgSet(cur.dg);
@@ -603,9 +654,12 @@
       if (cur.rcFast[ri] && !gprev.rcFast[ri]) { one(pick('brk', BRK), 0.6); one('fan_to_high', 0.2); }
       else if (!cur.rcFast[ri] && gprev.rcFast[ri] && cur.run.recircLoopsRunning === gprev.run.recircLoopsRunning) one(pick('brk', BRK), 0.6);
     }
-    if (cur.rod != null && gprev.rod != null) rods(cur.rod, dt, gprev.rod);
+    rods(cur.rod, dt, gprev.rod);
     // 新しく点滅した窓があれば、ブザーを止めていても鳴らし直す
-    Object.keys(cur.alm).forEach(function (id) { if (!blinkSeen[id]) { blinkSeen[id] = 1; silenced = false; } });
+    // 盤の「ブザー止」の状態に合わせる(マルチのほかの人が止めた時も)。段が上がった時(黄 → 赤)も鳴らし直す
+    var bz = null; try { bz = typeof buzzerSilenced !== 'undefined' ? buzzerSilenced : typeof ui !== 'undefined' && ui && typeof ui.buzzerSilenced === 'boolean' ? ui.buzzerSilenced : null; } catch (e) {}
+    if (bz === true && bzWas === false) silenced = true; else if (bz === false && bzWas === true) silenced = false; bzWas = bz;
+    Object.keys(cur.alm).forEach(function (id) { var k = cur.alm[id] ? 2 : 1; if (!(blinkSeen[id] >= k)) silenced = false; blinkSeen[id] = k; });
     Object.keys(blinkSeen).forEach(function (id) { if (!(id in cur.alm)) delete blinkSeen[id]; });
     var want = {};
     if (!silenced) Object.keys(cur.alm).forEach(function (id, i) {
@@ -619,7 +673,8 @@
     if (PLANT === 'bwr') rpmN = 1800;
     var rf = cur.hasRpm ? Math.min(1, cur.rpm / rpmN) : tbr !== null ? Math.min(1, tbr / rpmN) : (cur.tripped ? 0 : 1), mwN = { pwr: 1150, bwr: 1100, steam: 600, gtcc: 840, hydro: 1950, bn800: 880, candu6: 728, vver1200: 1200, gthtr300: 275 }[PLANT] || 1000;
     loop('machine_room_loop', 0.1 * Math.min(1, Math.max(rf, cur.nRun / 6)), { tau: 1.5 });
-    loop('fan_high_loop', Math.min(0.3, 0.06 * Math.sqrt(cur.nRun)), { tau: 1.5 });
+    loop('fan_high_loop', Math.min(0.2, 0.04 * Math.sqrt(cur.nRun)), { tau: 1.5 });
+    motors(running(), dt);
     loop('generator_loop', 0.2 * rf);
     loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, cur.mw / mwN) : 0);
     if (PLANT === 'gtcc' || PLANT === 'gthtr300') loop('fan_low_loop', 0.22 * rf, { rate: 0.6 + 0.8 * rf, tau: 1.0 });            // ガスタービンの吸気・圧縮機

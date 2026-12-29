@@ -219,5 +219,28 @@ function syncFill(svg,needleId){
   svg.innerHTML=h;
   return svg;
 }
-window.PPDial={fill:fill,set:set,snap:snap,syncFill:syncFill};
+/* 同期検定器の針を動かす(全号機)。実物は小さな誘導機で、針に重さがあり、周波数の差が大きいと針は追いつけずに止まる(1.5 Hz を超えると力が弱まり、2.5 Hz で無くなる)。
+ *   a'' = k·ωn²·sin(位相 − a) − 2ζωn(a' − k·位相の速さ)   k = 追える度合い(0〜1)
+ * 前は位相の数字をそのまま毎コマ写していて、昇速中・停止中は 1 秒に何十回転もする計算になり、針がでたらめに飛んでいた(2026-12-28 ユーザーの指摘「暴れてる」)。
+ *   id: 針の g の id、ph: 位相[度]、slip: 発電機 − 系統の周波数[Hz]、t: 模擬時間[秒]、on: 計器に電気が来ているか(切なら力は無く、針はその場で止まる) */
+var syn={};
+function wrap(a){return a-360*Math.round(a/360)}
+function sync(id,ph,slip,t,on){
+  var n=document.getElementById(id); if(!n)return;
+  var s=syn[id], now=performance.now();
+  if(!s||s.n!==n)s=syn[id]={n:n,a:wrap(ph)||0,v:0,ph:ph,t:t,at:now,pv:0,k:0,first:true};
+  var dr=(now-s.at)/1000, ds=t-s.t; if(dr<=0)return;
+  if(ds>0&&ds<120){   // 位相の速さ[度/秒(画面の時間)]。1 コマの間に何回転もした分は、周波数の差から足す
+    var ex=slip*360*ds, dp=ex+wrap(ph-s.ph-ex); if(!isFinite(dp))dp=0; s.pv+=(dp/dr-s.pv)*Math.min(1,dr*8);
+  }else if(ds!==0)s.pv=0;
+  var f=Math.max(Math.abs(slip)||0,Math.abs(s.pv)/360*.8);
+  s.k=on===false||!isFinite(ph)?0:Math.max(0,Math.min(1,2.5-f)); s.ph=ph; s.t=t; s.at=now;
+  var hid=!n.getClientRects().length;
+  if(s.first||hid||dr>.5){s.first=false;s.v=0;if(s.k>=1)s.a=wrap(ph)}   // 見えていない間は追いかけない
+  else{var m=Math.max(1,Math.ceil(dr/.004)),h=dr/m,i,p0=ph-s.pv*dr;
+    for(i=1;i<=m;i++){s.v+=(s.k*WN*WN*57.3*Math.sin((p0+s.pv*h*i-s.a)*Math.PI/180)-2*.8*WN*(s.v-s.k*s.pv))*h;s.a+=s.v*h}
+    s.a=wrap(s.a)}
+  var x=s.a.toFixed(1); if(x!==s.x){s.x=x;n.setAttribute("transform","rotate("+x+" 50 50)")}
+}
+window.PPDial={fill:fill,set:set,snap:snap,syncFill:syncFill,sync:sync};
 })();

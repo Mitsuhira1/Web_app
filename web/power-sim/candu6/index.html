@@ -220,7 +220,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
    <div class="c8rrs"><div class="pps-cells c8knobs">
     <div><span class="lbl">運転</span><button data-a="modeA" id="bModeA">代替</button><button data-a="modeN" id="bModeN">通常</button></div>
     <div><span class="lbl">RRS</span><button data-a="rrsM" id="bRrsM">手動</button><button data-a="rrsA" id="bRrsA" class="on">自動</button></div>
-    <div><span class="lbl">変化率</span><button data-a="rr" data-v="0.001">0.1%/s</button><button data-a="rr" data-v="0.005" class="on">0.5%/s</button><button data-a="rr" data-v="0.01">1%/s</button></div>
+    <div><span class="lbl">変化率 %/s</span><button data-a="rr" data-v="0.001">0.1</button><button data-a="rr" data-v="0.005" class="on">0.5</button><button data-a="rr" data-v="0.01">1</button></div>
     <div><span class="lbl">MCA</span><button data-a="mcaIn">挿入</button><button data-a="mcaOut">引抜</button></div>
    </div><div class="row marow"><div class="ma" data-ma="c8ps"></div><div class="ma" data-ma="c8lz"></div></div></div>
   </div>
@@ -249,8 +249,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
-   <div class="pps-cells"><div><span class="lbl">給水ポンプ</span><button data-a="fpUp" id="fpUp" class="grn">起動</button><button data-a="fpDn" id="fpDn">停止</button></div><div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div></div>
-   <div class="vbox"><div class="vc"><span class="lbl pps-npl">運転</span><div class="dwin num" data-cells="2"><span id="wFp">2</span><small>台</small></div></div><div class="vc"><span class="lbl pps-npl">CSDV</span><div class="dwin num" data-cells="3" id="wCd"><span id="wCdN">0</span><small>%</small></div></div></div>
+   <div class="pps-cells"><div><span class="lbl">給水ポンプ 1</span><button data-a="fwpOn0" id="fwpOn0" class="grn">起動</button><button data-a="fwpOff0" id="fwpOff0">停止</button></div><div><span class="lbl">給水ポンプ 2</span><button data-a="fwpOn1" id="fwpOn1" class="grn">起動</button><button data-a="fwpOff1" id="fwpOff1">停止</button></div><div><span class="lbl">給水ポンプ 3</span><button data-a="fwpOn2" id="fwpOn2" class="grn">起動</button><button data-a="fwpOff2" id="fwpOff2">停止</button></div><div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div></div>
+   <div class="vbox"><div class="vc"><span class="lbl pps-npl">CSDV</span><div class="dwin num" data-cells="3" id="wCd"><span id="wCdN">0</span><small>%</small></div></div></div>
    <div class="row marow"><div class="ma" data-ma="c8fw"></div><div class="ma" data-ma="c8cd"></div><div class="ma" data-ma="c8ld"></div></div>
   </div>
   <div class="panel opsec">
@@ -272,7 +272,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">停止時冷却 SDC</span><span class="tagno">34-01</span></div>
-  <div class="pps-cells"><div><span class="lbl">SDC</span><span class="ln"><span class="lamp" id="sdcLamp"></span></span><button data-a="sdcOn" class="grn">入</button><button data-a="sdcOff">切</button></div><div><span class="lbl">保証停止</span><button data-a="gssSet" id="gssSet">投入</button><button data-a="gss" id="gssRel">解除</button></div></div>
+  <div class="pps-cells"><div><span class="lbl">SDC</span><button data-a="sdcOn" id="bSdcOn">入</button><button data-a="sdcOff" id="bSdcOff">切</button></div><div><span class="lbl">保証停止</span><button data-a="gssSet" id="gssSet">投入</button><button data-a="gss" id="gssRel">解除</button></div></div>
  </div>
 </div>
 </div>
@@ -302,9 +302,10 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/mp-plant.js"></script>
 <script src="../js/plants/sbo.js"></script>
 <script src="../js/op-limits.js"></script>
-<script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
+<script src="../js/rodhold.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/startok.js"></script>
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/levels.js"></script>

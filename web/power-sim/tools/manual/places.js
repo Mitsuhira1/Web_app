@@ -35,7 +35,7 @@ function make(unit) {
 function wrap(D0, unit) {
   const D = { ...D0 }, m = make(unit), T = m.dir, deep = x => typeof x === "string" ? T(x) : Array.isArray(x) ? Object.assign(x.map(deep), x.id ? { id: x.id } : {}) : x && x.g ? { ...x, g: T(x.g) } : x;
   return { log: m.log, D: { ...D, h: t => D.h(T(t)), h3: t => D.h3(T(t)), p: t => D.p(T(t)), L: a => D.L(a.map(T)), tbl: (c, h, r, o) => D.tbl(c, deep(h), deep(r), o), raw: h => D.raw(T(h)), fig: (s, c) => D.fig(s, T(c)), draw: (s, c) => D.draw(s, T(c)),
-    S: (t, a) => D.S(T(t), deep(a)), N: t => D.N(T(t)), C: t => D.C(T(t)) } };
+    S: (t, a) => D.S(T(t), a.map(x => deep(require("./say.js").row(x)))), N: t => D.N(T(t)), C: t => D.C(T(t)) } };
 }
 // 組んだ紙面を、番号の付いた文に戻す(試験が使う)
 const back = html => html.replace(/<span class="pl" data-t="([^"]*)">[^<]*<\/span>/g, "$1");

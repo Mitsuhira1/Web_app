@@ -61,7 +61,8 @@ function shape(id,x){
 }
 /* ---- 一番下の桁が短く往復するのを抑える(2026-12-27) ----
  * 計器の揺らぎが丸めの境目にあると 7.52 ↔ 7.53 を何度も書き替えて落ち着かない。直前の変化から HOLD 秒たたないうちに、
- * 一番下の桁 1 つ分だけ逆向きに戻る変化は、すぐには描かない(HOLD がたってもそのままなら描く)。同じ向きの変化・2 つ分以上の変化はすぐ描く。
+ * わずかに逆向きに戻る変化(一番下の桁 1 つ分・整数の窓は 3 つ分、または値の 0.8 % まで。3,419 ↔ 3,416 など)は、すぐには描かない(HOLD がたってもそのままなら描く)。
+ * 4 桁の窓のわずかな変化は、同じ向きでも 0.35 秒に 1 回まで。それより大きい変化はすぐ描く。
  * 読み上げ用の字(textContent)はいつも今の値。 */
 var HOLD=1200, pend=new Set(), pendT=0;
 function numOf(v){   /* "1,234.5" → [12345, 小数の桁]。時刻(:)・「---」は対象外 */
@@ -71,7 +72,8 @@ function numOf(v){   /* "1,234.5" → [12345, 小数の桁]。時刻(:)・「---
 function show(g,v,draw){   /* g: 1 つの数字の置き場 */
   var n=numOf(v), o=g.nv, t=performance.now(), df=n&&o&&n[1]===o[1]?n[0]-o[0]:null;
   if(df===0){pend.delete(g);g.draw=null;draw();return;}
-  if(df!=null&&Math.abs(df)===1&&g.dir===-df&&t>=g.at&&t-g.at<HOLD){
+  var ad=Math.abs(df||0), av=o?Math.abs(o[0]):0;
+  if(df!=null&&t>=g.at&&(g.dir*df<0?ad<=Math.max(o[1]?1:3,av*0.008)&&t-g.at<HOLD:av>=1000&&ad<=av*0.002&&t-g.at<350)){
     g.draw=function(){show(g,v,draw);}; pend.add(g);
     if(!pendT)pendT=setTimeout(flush,250);
     return;

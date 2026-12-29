@@ -1313,7 +1313,7 @@
   "41-02": [["6台機・補機・GIS", "軸受冷却水・地下湧水サンプ", "6 UNITS / AUX / GIS", "BRG CW / SUMP", "軸受冷却水・地下湧水サンプ", "BRG CW / SUMP"]],
   "41-03": [["6台機・補機・GIS", "ブラックスタート EDG", "6 UNITS / AUX / GIS", "BLACK START EDG", "ブラックスタート EDG", "BLACK START EDG"]],
   "42-01": [["6台機・補機・GIS", "500kV GIS・発電電動機", "6 UNITS / AUX / GIS", "500kV GIS / MOTOR-GEN", "500kV GIS・発電電動機 計器", "500kV GIS / MOTOR-GEN"]],
-  "42-02": [["6台機・補機・GIS", "500kV 送電線・同期・AFC", "6 UNITS / AUX / GIS", "500kV LINES / SYNC / AFC", "500kV 送電線・同期・AFC", "500kV LINES / SYNC / AFC"]],
+  "42-02": [["6台機・補機・GIS", "500kV 送電線・同期", "6 UNITS / AUX / GIS", "500kV LINES / SYNC", "500kV 送電線・同期", "500kV LINES / SYNC"]],
   "42-11": [["主操作盤", "記録計", "MAIN CONTROL", "RECORDER", "記録計", "RECORDER"]],
   "43-01": [["記録・保守", "時間帯別 揚水裁定単価", "RECORDS / MAINT", "PRICE BY TIME", "時間帯別 揚水裁定単価", "PRICE BY TIME"]],
   "61-01": [["記録・保守", "現場報告", "RECORDS / MAINT", "REPORTS", "現場報告", "REPORTS"]],

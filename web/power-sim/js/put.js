@@ -37,7 +37,33 @@
   }
   var last = -1e9, memo = new WeakMap(), vis = new WeakMap();
   var ro = window.ResizeObserver ? new ResizeObserver(function (L) { L.forEach(function (e) { vis.set(e.target, e.target.getClientRects().length > 0); }); }) : null;
+  /* 警報窓の確認(全号機。2026-12-28 ユーザーの指摘「警報音が不自然に消えることがある」「警報窓光ってても無音なことがある」)。
+   * 新しく出た警報は、確認するまで点滅し続け、鳴り続ける。出た後すぐ元へ戻った警報も、確認するまで窓と音を残す(実物の警報盤と同じ。前は元へ戻ると音ごと消えた)。
+   * 確認した後に別の警報が出た時は、新しい窓だけが点滅する。
+   *   step(名, 段(0=無し・1・2…), 静か) … 毎コマ呼ぶ。静か=初めから出ている警報(点灯だけ)。返す値は窓に出す段   blink(名) … 点滅するか
+   *   fresh() … 前に聞いてから新しい警報が出たか   ack() … 全部確認   pack / load … マルチの参加者へ配る */
+  var latches = {}, remote = false;   // remote = マルチの参加者。未確認かどうかはホストから届いた物だけに従う(自分で数えると、ホストが確認済みの警報が、入った時に一瞬また点滅して鳴った)
+  function latch(name) {
+    var un = {}, prev = {}, nw = false;
+    return latches[name] = {
+      step: function (id, lv, quiet) {
+        lv = +lv || 0; var p = prev[id] || 0; prev[id] = lv;
+        if (lv > p) { if (remote) { } else if (quiet) delete un[id]; else { un[id] = lv; nw = true; } } else if (lv && un[id]) un[id] = lv;
+        return lv || un[id] || 0;
+      },
+      blink: function (id) { return !!un[id]; }, list: function () { return un; }, any: function () { return Object.keys(un).length > 0; },
+      fresh: function () { var f = nw; nw = false; return f; },
+      ack: function (id) { if (id == null) un = {}; else delete un[id]; }, reset: function () { un = {}; prev = {}; nw = false; },
+      pack: function () { return un; }, ids: function () { return Object.keys(prev); },
+      load: function (o) { var was = un; un = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, 80).forEach(function (k) { if (+o[k] > 0) { un[k] = +o[k]; if (!was[k]) nw = true; } }); }
+    };
+  }
   window.PPPut = {
+    latch: latch,
+    latches: latches,
+    packUn: function () { var o = {}; Object.keys(latches).forEach(function (k) { o[k] = latches[k].pack(); }); return o; },
+    remoteUn: function (on) { remote = !!on; },
+    loadUn: function (o) { if (o && typeof o === 'object') Object.keys(latches).forEach(function (k) { if (o[k]) latches[k].load(o[k]); }); },
     S: function (el, k, v) { var o = el._ppS || (el._ppS = {}); if (o[k] !== v) { o[k] = v; el.style[k] = v; } },
     P: function (v) { return Math.round(v * 10) / 10 + '%'; },
     due: function (now) { if (now >= last && now - last < 30) return false; last = now; return true; },

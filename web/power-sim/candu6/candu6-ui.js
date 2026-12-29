@@ -41,12 +41,11 @@
     ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['SDC_OVERPRESS', 'SDC 過圧']
   ];
   var HEAVY = { ROP: 1, LOGRATE: 1, SDS1: 1, SDS2: 1, HT_P_LO: 1, STEPBACK: 1, LRV: 1 };
-  var almEls = {}, acked = {}, testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
-  window.ppsAcked = function () { return acked; };   // js/sound.js が読む
+  var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
   ALARMS.forEach(function (a) { var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d; });
   ALARMS.forEach(function (a) { if (a[1] === 'ステップバック') almEls[a[0]].style.setProperty('letter-spacing', '-1px', 'important'); });
   while ($('alarms').children.length % 7) { var z = document.createElement('div'); z.className = 'atile'; $('alarms').appendChild(z); }   // 空きの窓で段をそろえる
-  $('almAck').onclick = function () { var g = sim.getState(); for (var k in almEls) if (g.alarms[k]) acked[k] = 1; };
+  $('almAck').onclick = function () { lat.ack(); };
   $('almTest').onclick = function () { testUntil = Date.now() + 3000; };
 
   // ---------------- ポンプ
@@ -66,8 +65,8 @@
     modeN: function (s) { s.setMode('normal'); }, modeA: function (s) { s.setMode('alternate'); },
     rrsA: function (s) { s.setRrsAuto(true); }, rrsM: function (s) { s.setRrsAuto(false); s.lzcManual = s.lzc; },
     lzDn: function (s) { s.setLzc((s.lzcManual != null ? s.lzcManual : s.lzc) - 0.05); }, lzUp: function (s) { s.setLzc((s.lzcManual != null ? s.lzcManual : s.lzc) + 0.05); },
-    mcaIn: function (s) { s.mcaMove(true); }, mcaOut: function (s) { s.mcaMove(false); },
-    fpDn: function (s) { s.setFeedPumps(s.feedPumps - 1); }, fpUp: function (s) { s.setFeedPumps(s.feedPumps + 1); },
+    
+    fwpOn0: function (s) { s.feedPump(0, true); }, fwpOff0: function (s) { s.feedPump(0, false); }, fwpOn1: function (s) { s.feedPump(1, true); }, fwpOff1: function (s) { s.feedPump(1, false); }, fwpOn2: function (s) { s.feedPump(2, true); }, fwpOff2: function (s) { s.feedPump(2, false); },
     fwA: function (s) { s.setFeedAuto(true); }, fwM: function (s) { s.setFeedAuto(false); },
     cdA: function (s) { s.setCsdvAuto(true); }, cdM: function (s) { s.setCsdv(s.csdv); },
     cdDn: function (s) { s.setCsdv(s.csdv - 0.05); }, cdUp: function (s) { s.setCsdv(s.csdv + 0.05); },
@@ -91,17 +90,21 @@
     adjIn: function (s, b) { s.adjust(+b.dataset.i, true); }, adjOut: function (s, b) { s.adjust(+b.dataset.i, false); }
   };
   window.candu6Act = ACT;
+  // 調整棒・MCA: 押している間だけ動く(js/rodhold.js)
+  PPRodHold.add('[data-a="mcaIn"],[data-bact="mca-in"]', function () { sim.mcaMove(true); }, function () { sim.mcaStop(); });
+  PPRodHold.add('[data-a="mcaOut"],[data-bact="mca-out"]', function () { sim.mcaMove(false); }, function () { sim.mcaStop(); });
+  PPRodHold.add('[data-bact="adj-in"]', function () { sim.adjAll(true); }, function () { sim.adjStop(); });
+  PPRodHold.add('[data-bact="adj-out"]', function () { sim.adjAll(false); }, function () { sim.adjStop(); });
   document.getElementById('board').addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](sim, b); });
   var azOpen = false, azCover = PPCover($('azGuard'), function () { azOpen = !azOpen; azCover.set(azOpen); $('azBtn').disabled = !azOpen; }); azCover.set(false); $('azBtn').disabled = true;
   $('azBtn').onclick = function () { sim.tripSDS1('手動'); };
 
   // マルチプレイ (js/mp-plant.js) が、ホストの画面の変数をそろえるための出し入れ
   window.candu6Mp = {
-    sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.click(); },
-    get: function (k) { return k === 'rate' ? rate : k === 'acked' ? Object.keys(acked) : azOpen; },
+    sim: function () { return sim; }, ic: function () { return icId; }, init: function (id) { var b = document.querySelector('.icbtn[data-ic="' + id + '"]'); if (b) b.onclick(); },
+    get: function (k) { return k === 'rate' ? rate : azOpen; },
     set: function (k, v) {
       if (k === 'rate' && isFinite(v)) { rate = +v; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', +x.dataset.r === rate); }); }
-      if (k === 'acked' && Array.isArray(v)) { acked = {}; v.forEach(function (x) { if (almEls[x]) acked[x] = 1; }); }
       if (k === 'azOpen' && typeof v === 'boolean' && v !== azOpen) { azOpen = v; azCover.set(v); $('azBtn').disabled = !v; }
     }
   };
@@ -109,7 +112,7 @@
   // ---------------- 設定・模擬速度
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {
-    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; acked = {}; document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; lat.reset(); document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.rateBtn'), function (b) {
     b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
@@ -173,22 +176,25 @@
     PPPut.S($('barS1'), 'left', PPPut.P((g.sds1 * 100))); PPPut.T($('barS1V'), Math.round(g.sds1 * 100)); PPPut.S($('barS2'), 'left', PPPut.P((g.sds2 * 100))); PPPut.T($('barS2V'), Math.round(g.sds2 * 100));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
-    for (var k in almEls) { var on = test || g.alarms[k]; if (!g.alarms[k]) delete acked[k]; else if (icId !== 'rated' && g.t < 2) acked[k] = 1; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (!acked[k] && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
+    for (var k in almEls) { var on = lat.step(k, g.alarms[k] ? 1 : 0, icId !== 'rated' && g.t < 2) || test; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (lat.blink(k) && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
     g.pumpOn.forEach(function (o, i) { pumpBtns(pEls[i].b, o, g.pumpRpm[i], sim.def.pumpRpmRated); PPPut.T(pEls[i].val, fmt(g.pumpRpm[i])); });
     $('bModeN').classList.toggle('on', g.mode === 'normal'); $('bModeA').classList.toggle('on', g.mode !== 'normal');
     $('bRrsA').classList.toggle('on', g.rrsAuto); $('bRrsM').classList.toggle('on', !g.rrsAuto);
-    PPPut.T($('wFp'), g.feedPumps); $('fpUp').classList.toggle('on', g.feedPumps > 0); $('fpDn').classList.toggle('on', g.feedPumps === 0);
+    for (var fi = 0; fi < 3; fi++) { $('fwpOn' + fi).classList.toggle('on', g.fwOn[fi]); $('fwpOff' + fi).classList.toggle('on', !g.fwOn[fi]); }
     $('cwOn').classList.toggle('on', !!sim.cwOn); $('cwOff').classList.toggle('on', !sim.cwOn);
     [0, 900, 1800].forEach(function (r) { $('bSpd' + r).classList.toggle('on', g.speedTarget === r || (r === 900 && g.speedTarget > 0 && g.speedTarget < 1800)); });
     PPPut.T($('wCdN'), fmt(g.csdv * 100));
     if ($('wLzc')) PPPut.T($('wLzc'), fmt(g.lzc * 100));
     if ($('wAdj')) PPPut.T($('wAdj'), fmt(adj * 100));
     if ($('wMca')) PPPut.T($('wMca'), fmt(mca * 100));
+    // トリップ・停止の押ボタンは、作動している間 光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」)
+    $('tgTrip').classList.toggle('on', !!g.tgTripped); $('azBtn').classList.toggle('on', !!g.sds1Tripped); if ($('sds2Btn')) $('sds2Btn').classList.toggle('on', !!g.sds2Tripped);
     PPPut.C($('tgLamp'), 'lamp ' + (g.tgTripped ? 'g' : 'r')); PPPut.C($('cbLamp'), 'lamp ' + (g.brk ? 'r' : 'g'));
     PPPut.H($('wRpm'), fmt(g.rpm) + ' <small>rpm</small>');
     $('bPzA').classList.toggle('on', sim.htPAuto); $('bPzM').classList.toggle('on', !sim.htPAuto); PPPut.T($('wHtP'), fmt(g.htP, 2));
     $('gssSet').classList.toggle('on', g.gss || g.gssIn); $('gssSet').classList.toggle('blink', !!g.gssIn); $('gssRel').classList.toggle('on', !g.gss && !g.gssIn); $('gssRel').classList.toggle('blink', !g.gss && sim._gssTo != null);
-    PPPut.C($('sdcLamp'), 'lamp ' + (g.sdcOn ? 'r' : 'g'));
+    
+    $('bSdcOn').classList.toggle('on', !!g.sdcOn); $('bSdcOff').classList.toggle('on', !g.sdcOn); PPRodHold.lamp('mcaM', mca, '[data-a="mcaIn"]', '[data-a="mcaOut"]');
     PPPut.H($('evlog'), g.events.slice(-14).reverse().map(function (ev) { return hms(ev.t) + ' ' + ev.msg; }).join('<br>'));
     if (PPBoard4.seen('mainTab')) { drawCore(g); drawRec(); }
   }

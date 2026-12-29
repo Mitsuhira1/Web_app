@@ -1054,14 +1054,11 @@
     tb.genHz = tb.brk ? GRID_HZ : (tb.rpm / RATED_RPM) * GRID_HZ;
     tb.genKv = tb.avrOn && tb.rpm > 600 ? (tb.avrKvSet * clamp(tb.rpm / RATED_RPM, 0.2, 1.05)) : 0;
     if (tb.brk) {
-      tb.phase = 0;
-    } else if (tb.rpm > 1700) {
-      // 定格付近ではわずかに周波数差を持たせて針がゆっくり回る (約 6 秒で 1 周)
-      var slipHz = (tb.genHz - GRID_HZ);
-      if (Math.abs(slipHz) < 0.12) slipHz = 0.14;
-      tb.phase = ((tb.phase + slipHz * 360 * h + 180) % 360 + 360) % 360 - 180;
+      tb.phase = 0; tb.slipHz = 0;
     } else {
-      tb.phase = ((tb.phase + 45 * h + 180) % 360 + 360) % 360 - 180;
+      // 定格付近ではわずかに周波数差を持たせて針がゆっくり回る (約 7 秒で 1 周)。差が縮むにつれて滑らかに移る
+      var slipHz = tb.genHz - GRID_HZ; slipHz += 0.14 * Math.exp(-Math.pow(slipHz / 0.07, 2)); tb.slipHz = slipHz;
+      tb.phase = ((tb.phase + slipHz * 360 * h + 180) % 360 + 360) % 360 - 180;
     }
   };
 
@@ -1464,7 +1461,7 @@
   PwrBOP.prototype.restore = function (jsonStr) {
     var obj = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
     if (!obj || !obj.core || !obj.bop) return false;
-    var sim = this.sim, c = obj.core;
+    var sim = this.sim, c = obj.core; if (globalThis.PPBopCommon) globalThis.PPBopCommon.dropLate(sim, c);
     Object.keys(c).forEach(function (k) {
       if (k === 'icId') return;
       sim[k] = Array.isArray(c[k]) ? c[k].slice() : (c[k] && typeof c[k] === 'object' ? JSON.parse(JSON.stringify(c[k])) : c[k]);

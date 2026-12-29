@@ -388,12 +388,12 @@
       var A = function (a) { return '[data-bact="' + a + '"]'; };
       var sels = [
         [A('ctime-1'), A('ctime-10'), A('ctime-100')],
-        { b: [A('mode-shutdown'), A('mode-refuel'), A('mode-startup'), A('mode-run')], span: 150, step: true },
+        { b: [A('mode-shutdown'), A('mode-refuel'), A('mode-startup'), A('mode-run')], span: 150, step: true, grip: true },
         [A('hw-auto'), A('hw-man')],
         [A('lvl-1e'), A('lvl-3e')],
         [A('hold-600'), A('hold-1200'), A('hold-1800')],
         [A('rate-1'), A('rate-2'), A('rate-3')],
-        { b: [A('rhr-mode-off'), A('rhr-mode-sdc'), A('rhr-mode-spc'), A('rhr-mode-spray'), A('rhr-mode-lpci')], span: 180 }
+        { b: [A('rhr-mode-off'), A('rhr-mode-sdc'), A('rhr-mode-spc'), A('rhr-mode-spray'), A('rhr-mode-lpci')], span: 150, grip: true }
       ];
       if (B && B.BYP_DEF) {
         B.BYP_DEF.forEach(function (d) { sels.push([A('byp-' + d.k + '-off'), A('byp-' + d.k + '-on')]); });
@@ -749,8 +749,7 @@
     if (PPBoard4.seen('view-turb')) {
       if (global.BwrTurbMimic) BwrTurbMimic.update(bs);
       if (global.PPDial) { PPDial.set('dGenHz', tb.genHz); PPDial.set('dGenKv', tb.genKv); PPDial.set('dGenMW', st.electricMW); }
-      var nd = $('#syncNeedle');
-      if (nd) nd.setAttribute('transform', 'rotate(' + (tb.brk ? 0 : tb.phase).toFixed(1) + ' 50 50)');
+      if (global.PPDial) PPDial.sync('syncNeedle', tb.brk ? 0 : tb.phase, tb.slipHz || 0, st.t);
       drawTrend($('#trendTurbC'), [
         { get: function (p) { return p.vac; },  lo: 0, hi: 100,  dec: 0, unit: 'kPa', color: '#27407e' },
         { get: function (p) { return p.ogH2; }, lo: 0, hi: 6,    dec: 1, unit: 'H2%', color: '#b8321f' }

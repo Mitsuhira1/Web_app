@@ -1166,7 +1166,7 @@
     if (tb.bearingT > 130 && !this.broken.brg) this.breakEq('brg', '焼損 (軸受 温度 高)');   // 油が切れたまま回すと軸受のメタルが溶ける
     var fGen = tb.rpm / 60;
     tb.phase = ((tb.phase + 360 * (fGen - this.gridHz) * dt) % 360 + 540) % 360 - 180;
-    if (tb.brk) tb.phase = 0;
+    tb.slipHz = tb.brk ? 0 : fGen - this.gridHz; if (tb.brk) tb.phase = 0;
 
     // -- 復水器
     var cwN = 0, cwEff = 0; this.cw.forEach(function (c, k) { var wv = Math.min(1, self.valvePos('wo' + k) / 0.3); if (c.run && !self.broken['cw' + (k + 1)] && wv > 0.1) cwN++; cwEff += self._spdF('cw' + (k + 1), c.run) * wv; });

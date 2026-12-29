@@ -20,5 +20,6 @@ function lamp(key,on,t,up,down){
   var x=v(key,on,t,up,down), tr=on?x<0.95:x>0.05;
   return {lit:!!on||tr, blink:tr, v:x};
 }
-window.PPSpin={v:v,lamp:lamp};
+function now(key){return m[key]?m[key].v:0;}   // 今の回転を見るだけ(運転音 js/sound.js)
+window.PPSpin={v:v,lamp:lamp,now:now};
 })();

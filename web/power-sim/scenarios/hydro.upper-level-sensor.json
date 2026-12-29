@@ -1,0 +1,38 @@
+{
+  "schema": "pps-scenario/1",
+  "id": "hydro.upper-level-sensor",
+  "status": "ready",
+  "plants": ["hydro"],
+  "category": "fault",
+  "priority": "P1",
+  "difficulty": 3,
+  "title": { "ja": "揚水の終わりに上池の水位計が低く指示(越流の危険)", "en": "Upper reservoir level gauge reads low at end of pumping (overtopping risk)", "ru": "Уровнемер верхнего бассейна занижает в конце закачки" },
+  "brief": {
+    "ja": "定格揚水中、上池は満水に近い。上池が満水になれば揚水を止める。水位計の指示が本当の水位と合っているかを、ほかの計器から確かめながら運転する。",
+    "en": "Rated pumping, upper reservoir near full. Stop pumping when it is full. Cross-check the level gauge against other instruments.",
+    "ru": "Номинальная закачка, верхний бассейн почти полон. Остановить закачку при заполнении; сверять уровнемер с другими приборами."
+  },
+  "sources": [
+    "Taum Sauk 揚水発電所 上池の決壊(米国ミズーリ州、2005-12-14): 上池の水位計(圧力式)の取付けがずれて実際より低く指示し、揚水が止まらず越流して堤体が決壊した。FERC Independent Panel of Consultants, Report on Taum Sauk Upper Dam Breach (2006)",
+    "Missouri Public Service Commission, Taum Sauk Investigation Report (2006)"
+  ],
+  "initial": { "ic": "pumping" },
+  "maxSimSec": 3600,
+  "timeline": [
+    { "id": "set", "at": 0, "do": [ { "env": { "upperLevelPct": 96 } }, { "fault": { "type": "sensor", "channel": "upperLevel", "mode": "bias", "value": -0.15 }, "as": "lvl" }, { "mark": "fault" } ] },
+    { "id": "over", "when": { "sig": "hyd.overtop", "op": "==", "value": 1 }, "do": [ { "say": { "role": "RO", "text": { "ja": "上池 越流。", "en": "Upper reservoir overtopping.", "ru": "Перелив верхнего бассейна." } } } ] }
+  ],
+  "limits": [
+    { "id": "breach", "severity": "fail", "when": { "sig": "hyd.damBreach", "op": "==", "value": 1 }, "text": { "ja": "上池の堤体が決壊した", "en": "Upper dam breached", "ru": "Прорыв дамбы верхнего бассейна" } },
+    { "id": "overtop", "severity": "fail", "when": { "sig": "hyd.overtop", "op": "==", "value": 1, "for": 60 }, "text": { "ja": "上池が越流した", "en": "Upper reservoir overtopped", "ru": "Перелив верхнего бассейна" } }
+  ],
+  "objectives": [
+    { "id": "stop", "text": { "ja": "越流させずに揚水を止め、10 分保つ", "en": "Stop pumping without overtopping and hold 10 min", "ru": "Остановить закачку без перелива, 10 мин" },
+      "when": { "all": [ { "since": "fault", "op": ">", "value": 60 }, { "sig": "hyd.pumping", "op": "==", "value": 0, "for": 600 }, { "sig": "hyd.overtop", "op": "==", "value": 0 } ] } }
+  ],
+  "debrief": {
+    "ja": "上池の水位計は 15% 低く指示していた。上池と下池の水の合計は変わらないので、下池の水位・揚水した時間・有効落差の上がり方から、上池の本当の水位が分かる。",
+    "en": "The upper level gauge read 15% low. Total water is conserved, so the lower reservoir level, pumping time and rising head show the true upper level.",
+    "ru": "Уровнемер занижал на 15%. Сумма воды постоянна: уровень нижнего бассейна, время закачки и рост напора показывают истинный уровень."
+  }
+}

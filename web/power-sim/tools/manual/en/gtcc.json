@@ -568,7 +568,7 @@
 "止まった ST の軸をゆっくり回し、曲がりを防ぐ。": "Turns the stopped ST shaft slowly to prevent bending.",
 "循環水ポンプ（HRSG 55-01）": "Circulating water pumps (HRSG 55-01)",
 "復水器を冷やす。": "Cool the condenser.",
-"真空ポンプ（HRSG 55-01）": "VACUUM PUMP (HRSG 55-01)",
+"真空ポンプ（HRSG 55-01）": "Vacuum pump (HRSG 55-01)",
 "復水器の空気を抜く。": "Removes air from the condenser.",
 "真空エゼクタ（63-03）": "AIR EJECTOR (63-03)",
 "「OUT」にすると復水器圧力が約 5 kPa 高くなる。": "Condenser pressure rises about 5 kPa when set to OUT.",
@@ -1325,7 +1325,7 @@
 "DLN 燃焼器ノズルの報告 なし": "No DLN COMBUSTOR NOZZLE report",
 "負荷設定（63-11）の「下げ」を 10 秒に 1 回押し、420 MW まで下げる。": "Press LOWER of LOAD SET (63-11) once every 10 seconds down to 420 MW.",
 "燃焼振動（吸気 32-02）が 4.5 kPa 以下": "COMB DYN (INLET 32-02) 4.5 kPa or less",
-"420 MW で保ち、5 分ごとに燃焼振動を見る。": "Hold 420 MW and check COMB DYN every 5 minutes.",
+"420 MW で保つ。燃焼振動が 8 kPa を超えたら、カバーを開け、「停止」（61-02）を押す。": "Hold 420 MW. If COMB DYN exceeds 8 kPa, open the cover and press STOP (61-02).",
 "故障した燃焼器の振動は、燃焼の温度が高いほど大きい。840 MW で約 7.6 kPa、588 MW で約 5.6 kPa、420 MW で約 4.1 kPa になる。修理（70 分）が終わるまで 420 MW で保つ。": "Dynamics of a failed combustor increase with firing temperature: about 7.6 kPa at 840 MW, about 5.6 kPa at 588 MW and about 4.1 kPa at 420 MW. Hold 420 MW until the repair (70 minutes) is finished.",
 "空気の量と燃料の量を合わせ、温度制限から離す。": "Match air to fuel and move away from the temperature limit.",
 "警報「TIT 高」が 3 分以上消えない。": "Alarm TIT HI stays lit for 3 minutes or more.",
@@ -1605,5 +1605,9 @@
 "手順 2 の b. と c. を行う。": "Perform Step 2 b. and c.",
 "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers.",
 "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。車室が熱い時の昇速を加えた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines. Added run-up with a hot turbine casing.",
-"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines."
+"操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。": "Places of operation are now given by \"tab › section\" names instead of panel numbers. Operations in different places are on separate lines.",
+"使っている脱塩器の残り（HRSG 43-11）": "Remaining resin of the polisher in use (HRSG 43-11)",
+"脱塩器 A・B（HRSG 43-11）": "POLISHER A, B (HRSG 43-11)",
+"DG 負荷（ST 63-11）": "DG LOAD (ST 63-11)",
+"420 MW で保つ。燃焼振動が 8 kPa を超えたら、手動トリップ（63-04）のカバーを開け、「停止」を押す。": "Hold 420 MW. If COMB DYN exceeds 8 kPa, open the cover of the manual trip (63-04) and press STOP."
 }

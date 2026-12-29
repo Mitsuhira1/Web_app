@@ -52,7 +52,7 @@ const audit = ([part, of, screen]) => {
     a = read(); for (const k in a) { first[k] = mx[k] = mn[k] = a[k]; }
     hit(b);
     for (let i = 0; i < (screen ? 120 : 300); i++) { window.__tick(100); const c = read(); for (const k in c) { if (a[k] === undefined) { mx[k] = mn[k] = c[k]; continue; } const d = Math.abs(c[k] - a[k]); if (d > (mv[k] || 0)) { mv[k] = d; at[k] = i; } if (c[k] > mx[k]) mx[k] = c[k]; if (c[k] < mn[k]) mn[k] = c[k]; } a = c; }
-    const bad = Object.keys(mv).filter(k => { const r = mx[k] - mn[k]; return !SKIP.test(k) && r > (screen ? 2.5 * Math.pow(10, -(dec[k] || 0)) : 1e-6) + (screen ? 0.1 : 0.03) * Math.max(Math.abs(mx[k]), Math.abs(mn[k])) && mv[k] > 0.5 * r; }).map(k => `${k} ${+first[k].toPrecision(4)}:${+mn[k].toPrecision(4)}~${+mx[k].toPrecision(4)} @${(at[k] / 10).toFixed(1)}`);
+    const bad = Object.keys(mv).filter(k => { const r = mx[k] - mn[k]; return !SKIP.test(k) && r > (screen ? 2.5 * Math.pow(10, -(dec[k] || 0)) : 1e-6) + (screen ? 0.1 : 0.03) * Math.max(Math.abs(mx[k]), Math.abs(mn[k])) && mv[k] > 0.5 * r; }).map(k => `${k} ${first[k] === undefined ? "-" : +first[k].toPrecision(4)}:${+mn[k].toPrecision(4)}~${+mx[k].toPrecision(4)} @${(at[k] / 10).toFixed(1)}`);
     res.push([tab + key, (b.textContent || "").trim().replace(/\s+/g, ""), bad]);
   };
   let tab = "";

@@ -25,7 +25,7 @@ main{max-width:760px;margin:0 auto}
 #net{position:sticky;top:53px;z-index:1;margin:0;padding:6px 14px;background:#000;color:#fff;font-size:14px;text-align:center}
 
 /* 部屋番号 */
-.en{padding:12vh 20px 24px;max-width:420px;margin:0 auto}
+.en{padding:7vh 20px 24px;max-width:420px;margin:0 auto}
 .en h1{margin:0;border:1.5px solid #000;text-align:center;font-size:22px;letter-spacing:.06em;line-height:1.4;padding:14px 8px}
 .en h1 small{display:block;font-size:14px;font-weight:400;letter-spacing:0}
 .en label{display:block;position:relative;margin-top:34px;text-align:center}
@@ -38,6 +38,22 @@ main{max-width:760px;margin:0 auto}
 .lg button{padding:12px 18px;font-size:15px}
 .lg button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-underline-offset:5px}
 .lg button[aria-pressed=false]{color:#444}
+
+/* ひとり用の号機の一覧 */
+.un{margin-top:26px;border-top:1.5px solid #000;text-align:left}
+.un h2{font-size:16px;margin:0;padding:12px 4px 10px;text-align:center;border-bottom:1px solid #000}
+.li button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:9px 14px;border-bottom:1px solid #000;text-align:left;line-height:1.4}
+.li button:active,.pg button:active{background:#e8e8e8}
+.un .li .no{min-width:3.6em;font-size:16px}
+.en .lg{border-top:0;margin-top:8px}
+
+/* 前のページ・次のページ */
+.pg{display:flex;gap:0;border-top:1.5px solid #000;border-bottom:1.5px solid #000;margin-top:8px}
+.pg button{flex:1;min-width:0;min-height:72px;padding:12px 14px;text-align:left;line-height:1.35}
+.pg button.nx{text-align:right;margin-left:auto}
+.pg button+button{border-left:1px solid #000}
+.pg b{display:block;font-size:17px}
+.pg small{display:block;font-size:13px}
 
 /* 一覧 */
 .li{list-style:none;margin:0;padding:0}

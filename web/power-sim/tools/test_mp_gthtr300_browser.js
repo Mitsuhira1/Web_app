@@ -17,9 +17,9 @@ let ng = 0; const ok = (c, m) => { console.log((c ? "ok   " : "NG   ") + m); if 
     const wire = await H.evaluate(() => JSON.stringify(PPSDelta.toWire(PPSHooks.getSnapshot())));
     ok(wire.length < 60000, "送る量 " + wire.length + " 字");
     await G.evaluate(w => PPSHooks.applySnapshot(PPSDelta.fromWire(JSON.parse(w))), wire);
-    const want = JSON.parse(wire), st = p => p.evaluate(() => { const s = gthtrSim(), v = JSON.parse(PPSHooks.getSnapshot().vars); return JSON.stringify([s.scram, s.tgTripped, s.fanOn, s.ic && s.ic.id || gthtrMp.ic(), v.rate, v.azOpen, v.acked.sort()]); });
-    const a = await st(H), b = await st(G); ok(a === b, "ゲストの状態がホストと同じ " + b); void want;
-    const evil = await G.evaluate(() => { const s = PPSHooks.getSnapshot(); s.vars = '{"rate":"x","acked":["__proto__","<b>"],"azOpen":3}'; s.sim = '{"rodIn":"x","step":1,"__proto__":{"polluted":1}}'; PPSHooks.applySnapshot(s); return typeof gthtrSim().rodIn === "number" && typeof gthtrSim().step === "function" && ({}).polluted === undefined && gthtrMp.get("rate") === 5; });
+    const want = JSON.parse(wire), st = p => p.evaluate(() => { const s = gthtrSim(), v = JSON.parse(PPSHooks.getSnapshot().vars); return JSON.stringify([s.scram, s.tgTripped, s.fanOn, s.ic && s.ic.id || gthtrMp.ic(), v.rate, v.azOpen, PPPut.packUn()]); });
+    const a = await st(H), b = await st(G); ok(a === b, "ゲストの状態がホストと同じ " + b + (a === b ? "" : " ホスト " + a)); void want;
+    const evil = await G.evaluate(() => { const s = PPSHooks.getSnapshot(); s.vars = '{"rate":"x","_un":{"main":{"__proto__":1,"<b>":"x"},"constructor":3},"azOpen":3}'; s.sim = '{"rodIn":"x","step":1,"__proto__":{"polluted":1}}'; PPSHooks.applySnapshot(s); return typeof gthtrSim().rodIn === "number" && typeof gthtrSim().step === "function" && ({}).polluted === undefined && gthtrMp.get("rate") === 5; });
     ok(evil, "悪い値は入らない");
     const roles = p => p.evaluate(() => { const o = {}; PPSHooks.controls().forEach(el => { const c = PPSHooks.cmdFor(el, "click", 1); const k = c && c.path; o[k || "none:" + el.outerHTML.slice(0, 60)] = PPSHooks.rolesFor(c).join(); }); return o; });
     const rh = await roles(H), rg = await roles(G), ks = Object.keys(rh);

@@ -19,7 +19,7 @@ function readParams(){
 
 var params=readParams();
 var rawMode=(params.trouble||'off').toLowerCase();
-var initMode=(rawMode==='random'||rawMode==='scenario')?rawMode:'off';
+var initMode=(rawMode==='random'||(rawMode==='scenario'&&!params.scen))?rawMode:'off'; // メニューでシナリオを選んだ時は js/scenwin.js が進める
 var rawDiff=parseInt(params.tdiff,10);
 var initDiff=(rawDiff>=1&&rawDiff<=4)?rawDiff:(window.PPSDiff?PPSDiff.level:2); // 1〜4(js/difficulty.js)
 var rawSeed=parseInt(params.tseed,10);

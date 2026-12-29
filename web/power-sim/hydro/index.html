@@ -324,8 +324,7 @@
         </div>
    <div class="panel v-waterway">
           <div class="pttl"><span class="mp">3条水圧鉄管 監視</span><span class="tagplate">63-01</span></div>
-          <table class="looptbl">
-            <thead><tr><th>水圧鉄管</th><th>種別</th><th>稼働</th><th>流速 m/s</th><th>圧力 MPa</th></tr></thead>
+          <table class="looptbl" style="table-layout:fixed"><colgroup><col style="width:27%"><col style="width:19%"><col style="width:14%"><col style="width:20%"><col style="width:20%"></colgroup><thead><tr><th>水圧鉄管</th><th>種別</th><th>稼働</th><th>流速 m/s</th><th>圧力 MPa</th></tr></thead>
             <tbody id="psTblBody"></tbody>
           </table>
           <div class="strip"><span class="nm"><span class="tno">PI-71</span>PS-1 圧力</span><span class="bar" data-range="0,7.5"><span class="rz" style="left:67%;width:33%"></span><span class="mk" data-bm="ps1P"></span></span><span class="dig val"><span data-bv="ps1P">0.00</span><span class="unit">MPa</span></span></div>
@@ -387,15 +386,13 @@
    <div class="pkc">
    <div class="panel v-units">
           <div class="pttl"><span class="mp">6台 ポンプ水車 個別制御</span><span class="tagplate">31-10</span></div>
-          <table class="utbl">
-            <thead><tr><th>号機</th><th>均圧BYP</th><th>入口弁IV</th><th>押下給気</th><th>運転モード</th><th>状態</th></tr></thead>
+          <table class="unitp">
             <tbody id="unitCtlBody"></tbody>
           </table>
         </div>
    <div class="panel v-units">
           <div class="pttl"><span class="mp">6台 ポンプ水車 諸元一覧</span><span class="tagplate">31-11</span></div>
-          <table class="looptbl">
-            <thead><tr><th>号機</th><th>定格</th><th>運転</th><th>相回転</th><th>IV</th><th>スラスト</th><th>ガイド</th><th>封水</th><th>制動</th></tr></thead>
+          <table class="looptbl" style="table-layout:fixed"><colgroup><col style="width:6.5%"><col style="width:7.7%"><col style="width:9.1%"><col style="width:9.1%"><col style="width:14.1%"><col style="width:12.9%"><col style="width:15.8%"><col style="width:14.1%"><col style="width:10.7%"></colgroup><thead><tr><th>号機</th><th>定格</th><th>運転</th><th>相回転</th><th>IV</th><th>スラスト</th><th>ガイド</th><th>封水</th><th>制動</th></tr></thead>
             <tbody id="unitSpecBody"></tbody>
           </table>
         </div>
@@ -414,7 +411,7 @@
               <div><span class="pps-npl">系統遮断</span><span class="brow"><button data-bact="load-rej">負荷 遮断</button></span></div>
               <div><span class="pps-npl">同期並列</span><span class="brow"><button data-bact="resync">再並列</button></span></div>
             </div>
-            <button data-bact="emer-trip" class="redb">全機 緊急停止</button>
+            <button data-bact="emer-trip" data-bo="emer" class="redb">全機 緊急停止</button>
           </div>
           </div>
         </div>
@@ -444,7 +441,7 @@
           </div>
         </div>
    <div class="panel v-grid">
-            <div class="pttl"><span class="mp">500kV 送電線・同期・AFC</span><span class="tagplate">42-02</span></div>
+            <div class="pttl"><span class="mp">500kV 送電線・同期</span><span class="tagplate">42-02</span></div>
             <div class="gis-low">
               <div class="syncwrap">
                 <span class="lab">同期検定器</span>
@@ -460,7 +457,6 @@
                   <div class="pps-cells"><div><span class="pps-npl">500kV 2号線</span><span class="brow b2"><button data-bact="line-2-open" data-bo="l2O">開放</button><button data-bact="line-2-close" data-bo="l2C">投入</button></span></div></div>
                 </div>
                 <div class="gis-aux-row">
-                  <div class="pps-cells"><div><span class="pps-npl">系統 AFC</span><span class="brow b2"><button data-bact="afc-on" data-bo="afcOn">自動</button><button data-bact="afc-off" data-bo="afcOff">手動</button></span></div></div>
                   <div class="pps-cells" style="justify-content:flex-end;gap:4px">
                     <div data-train="loop"><span class="pps-npl">外部系統</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="loopOk">受電</span><span class="ind sq" data-lens="rd" data-bo="loopLost">停電</span></span></div>
                   </div>
@@ -612,7 +608,7 @@
       </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">指令</span><span class="tag y">01-22</span></div>
-      <div class="drow"><button id="afcBtn">AFC</button><button id="resyncBtn"><span class="lamp" id="resyncLamp"></span>再並列</button><button id="rejBtn" class="redb">負荷 遮断</button></div>
+      <div class="drow"><button id="resyncBtn"><span class="lamp" id="resyncLamp"></span>再並列</button><button id="rejBtn" class="redb">負荷 遮断</button></div>
     </div>
     <div class="sect dgroup">
       <div class="secthead"><span class="tag">GV 開閉時間</span><span class="tag y">01-07</span><span class="tag">調速機</span></div>
@@ -660,6 +656,7 @@
 <script src="../js/mastation.js"></script><script src="../js/fillinst.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
+<script src="../js/startok.js"></script>
 <script src="../js/trouble.js"></script>
 <script src="../js/trouble-plant.js"></script>
 <script src="../js/sound.js"></script>
@@ -801,7 +798,8 @@ PPSMA.add({id:"dfim6",kind:"sp",name:"6号 揚水",tag:"32-06",grp:"T",lo:240,hi
 let currentIcId="rated";
 let sim=null, bop=null, lastState=null, lastBopState=null;
 let recData=null, activeView="main", readyForUrl=false;
-let ui={ speed:1, gvRatePct:8.333, almAck:true, almLatched:{}, buzzerSilenced:false, isDiag:false, almTestT:0, hist:[], recLog:[], histT:0, prevAlarms:"", flowPhase:0 };
+const almLat=PPPut.latch('main');
+let ui={ speed:1, gvRatePct:8.333, almLatched:{}, buzzerSilenced:false, isDiag:false, almTestT:0, hist:[], recLog:[], histT:0, flowPhase:0 };
 function syncUrl(){
   if(!readyForUrl||!window.PPSShell) return;
   window.PPSShell.replaceURL({ ic: currentIcId, scale: ui.speed, view: activeView === "dia" ? "diagram" : (activeView === "main" ? null : activeView) });
@@ -830,10 +828,6 @@ function almStates(s, bs){
     pumpNG:  pumpNG ? "y" : 0
   };
 }
-function activeAlmKeys(s, bs){
-  const st = almStates(s, bs);
-  return Object.keys(st).filter(k => st[k]).sort();
-}
 
 function initSim(icId){
   currentIcId = (icId && INITIAL_CONDITIONS[icId]) ? icId : currentIcId;
@@ -842,9 +836,9 @@ function initSim(icId){
   window.__hydroBop = bop;
   lastBopState = bop.step(0.001, 1);
   lastState = lastBopState.core;
-  ui.almAck = true; ui.almLatched = {}; ui.buzzerSilenced = false;
+  almLat.reset(); ui.almLatched = {}; ui.buzzerSilenced = false;
   ui.almTestT = 0; ui.histT = 0; ui.flowPhase = 0;
-  ui.prevAlarms = activeAlmKeys(lastState, lastBopState).join(",");
+  { const st = almStates(lastState, lastBopState); ALMS.forEach(([k]) => almLat.step(k, st[k] === "r" ? 2 : st[k] ? 1 : 0, true)); }   // 初めから出ている警報は点灯だけ
   const p0 = signedPowerMW(lastState), pr0 = penstockMPa(lastState);
   ui.hist = Array.from({length:150}, ()=>[p0, pr0]); (window.PPRecs=window.PPRecs||{}).main=()=>ui.hist;
   ui.recLog = [[lastState.t, p0, pr0]];
@@ -941,7 +935,6 @@ function draw(s){
       $("uair-"+i).classList.toggle("on", !!s.airOn[i]); $("uairx-"+i).classList.toggle("on", !s.airOn[i]);
     }
 
-    const afc=$("afcBtn"); afc.classList.toggle("on", !!sim.govAuto); afc.classList.toggle("nogo", !!s.isolated);
     const airAllOn=!!(s.airOn[0] && s.airOn[1] && s.airOn[2]), airAllOff=!(s.airOn[0] || s.airOn[1] || s.airOn[2]);
     $("airAll").classList.toggle("on", airAllOn); $("airAll").classList.toggle("nogo", airAllOn);
     $("airAllOff").classList.toggle("on", airAllOff); $("airAllOff").classList.toggle("nogo", airAllOff);
@@ -954,12 +947,13 @@ function draw(s){
     const st = almStates(s, bs);
     for(const [k] of ALMS){
       const e = $("alm-"+k);
-      const v = ui.almTestT>0 ? "y" : st[k];
+      const lv = almLat.step(k, st[k] === "r" ? 2 : st[k] ? 1 : 0), v = ui.almTestT>0 ? "y" : lv === 2 ? "r" : lv ? "y" : "";
       if(v) ui.almLatched[k] = v;
       const lat = (!v && ui.almLatched[k]) ? " " + ui.almLatched[k] + " lat" : "";
-      const unackBlk = (ui.almTestT===0 && !ui.almAck) ? " blink" : "";
+      const unackBlk = (ui.almTestT===0 && almLat.blink(k)) ? " blink" : "";
       PPPut.C(e, "alm" + (v==="y" ? " y" + unackBlk : v==="r" ? " r" + unackBlk : lat));
     }
+    if(almLat.fresh()) ui.buzzerSilenced=false;
     $("almReset").classList.toggle("nogo", Object.keys(ui.almLatched).length===0);
     $("buzBtn").classList.toggle("on", ui.buzzerSilenced);
 
@@ -995,17 +989,16 @@ for(let i=0;i<3;i++){
     $(id+i).onclick=()=>{ if($(id+i).classList.contains("nogo")) return; doAct("grp-"+(i+1)+"-"+op); };
   });
 }
-$("afcBtn").onclick=()=>{ const s=sim.getState(); if(s.isolated) return; sim.setGovernorAuto(!sim.govAuto); if(bop) bop.grid.afcOn=sim.govAuto; };
 $("resyncBtn").onclick=()=>{ if($("resyncBtn").classList.contains("nogo")) return; doAct("resync"); };
 $("rejBtn").onclick=()=>{
   const s=sim.getState(); if(s.isolated||s.mode==="standby") return;
   sim.commandLoadRejection(100 / ui.gvRatePct);
 };
 $("lampBtn").onclick=()=>{$("panel").classList.toggle("dim");};
-$("ackBtn").onclick=()=>{ui.almAck=true; ui.buzzerSilenced=true;};
+$("ackBtn").onclick=()=>{almLat.ack(); ui.buzzerSilenced=true;};
 $("airAll").onclick=()=>{ for(let i=1;i<4;i++) doAct("grp-"+i+"-air-on"); };
 $("airAllOff").onclick=()=>{ sim.setAirAll(false); };
-$("almReset").onclick=()=>{ if(Object.keys(ui.almLatched).length===0) return; ui.almLatched={}; ui.almAck=true; };
+$("almReset").onclick=()=>{ if(Object.keys(ui.almLatched).length===0) return; ui.almLatched={}; almLat.ack(); };
 $("almTest").onclick=()=>{ui.almTestT=3;};
 $("buzBtn").onclick=()=>{ui.buzzerSilenced=true;};
 document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
@@ -1122,12 +1115,6 @@ function loop(now){
     lastState = lastBopState.core;
   }
   if(ui.almTestT>0) ui.almTestT=Math.max(0, ui.almTestT-dtReal);
-  const curKeys=activeAlmKeys(lastState, lastBopState), curAlarms=curKeys.join(",");
-  if(curAlarms!==ui.prevAlarms){
-    const prevSet=new Set(ui.prevAlarms ? ui.prevAlarms.split(",") : []);
-    if(curKeys.some(k=>!prevSet.has(k))){ ui.almAck=false; ui.buzzerSilenced=false; }
-    ui.prevAlarms=curAlarms;
-  }
   if(PPPut.due(now)) draw(lastState);
   requestAnimationFrame(loop);
 }

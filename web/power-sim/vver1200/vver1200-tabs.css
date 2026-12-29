@@ -143,3 +143,5 @@
 .c8v .pps-cells.c3{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px !important}
 #priTab .c8v .pkc:nth-child(2){min-width:436px}   /* 調節計 4 つが枠からはみ出さない幅 */
 #priTab .c8v .pkc:nth-child(2) .strip{margin:1px 0;min-height:22px}
+/* 4 台ごとの表: 7 セグの数字を、ほかの窓と同じ大きさにする(間をつめて窓を広く。2026-12-28) */
+.c8v .lp4{gap:4px 2px}

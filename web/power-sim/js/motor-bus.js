@@ -185,12 +185,10 @@
 
   // ---- 4〜7号機 (別ページの単独エンジン。運転台数を数で持つ機器は「k 台目」を 1 台の電動機として扱う) ----
   // 定格・起動時間は同規模の発電所の一般的な値からの概算 (実機の設計値ではない)
-  function cnt(prefix, nm, n, kW, t0, get, set, secs) {
-    var L = [], S = secs || ['A', 'B'];
+  function each(prefix, nm, n, kW, t0, on, stop) {
+    var L = [];
     for (var k = 0; k < n; k++) (function (k) {
-      L.push({ id: prefix + (k + 1), name: nm + (k + 1), kW: kW, t0: t0, sec: S[k % S.length],
-        on: function (b) { return (get(b) | 0) > k; },
-        stop: function (b) { var c = get(b) | 0; if (c > k) { set(b, c - 1); return prefix + c; } } });   // 台数を 1 減らす (止まるのは数の上で最後の 1 台として数える)
+      L.push({ id: prefix + (k + 1), name: nm + (k + 1), kW: kW, t0: t0, sec: 'AB'[k % 2], on: function (b) { return !!(b[on] && b[on][k]); }, stop: function (b) { b[stop](k, false); } });
     })(k);
     return L;
   }
@@ -205,7 +203,7 @@
         L.push({ id: 'p1' + i, name: 'ГЦН-1-' + (i + 1), kW: 4000, t0: 20, klr: 1.6, sec: 'ABA'[i], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
         L.push({ id: 'p2' + i, name: 'ГЦН-2-' + (i + 1), kW: 2000, t0: 15, klr: 1.6, sec: 'BAB'[i], on: function (b) { return !!b.pump2On[i]; }, stop: function (b) { b.pump2Stop(i); } });
       })(i);
-      L = L.concat(cnt('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, function (b) { return b.feedOn; }, function (b, k) { b.feedPumps(k); }));
+      L = L.concat(each('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, 'fwOn', 'feedPump'));
       L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
       return L;
     } },
@@ -215,7 +213,7 @@
       for (var i = 0; i < 4; i++) (function (i) {
         L.push({ id: 'htp' + i, name: 'HTP-' + (i + 1), kW: 6700, t0: 20, sec: 'AB'[i % 2], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
       })(i);
-      L = L.concat(cnt('fw', '主給水ポンプ ', 3, 6000, 12, function (b) { return b.feedPumps; }, function (b, k) { b.setFeedPumps(k); }));
+      L = L.concat(each('fw', '主給水ポンプ ', 3, 6000, 12, 'fwOn', 'feedPump'));
       L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
       L.push(flag('sdc', '停止時冷却ポンプ', 500, 4, 'A', function (b) { return b.sdcOn; }, function (b) { b.sdcOn = false; }));
       return L;
@@ -226,7 +224,7 @@
       for (var i = 0; i < 4; i++) (function (i) {
         L.push({ id: 'gcn' + i, name: 'ГЦН-' + (i + 1), kW: 6800, t0: 20, sec: 'AB'[i % 2], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
       })(i);
-      L = L.concat(cnt('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, function (b) { return b.feedPumps; }, function (b, k) { b.setFeedPumps(k); }));
+      L = L.concat(each('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, 'fwOn', 'feedPump'));
       L.push(flag('afw', '補助給水ポンプ', 800, 5, 'SA', function (b) { return b.auxFeed; }, function (b) { b.setAuxFeed(false); }));
       L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
       L.push(flag('rhr', '余熱除去ポンプ', 800, 5, 'SB', function (b) { return b.rhrOn; }, function (b) { b.rhrOn = false; }));
@@ -234,7 +232,7 @@
     } },
     // 7号機 GTHTR300: 主系統はガスタービン直結 (起動は SFC) なので母線の電動機は前置冷却器 (乾式空冷) の送風機・停止時冷却系の循環機のみ
     gthtr300: { ssc: 250, online: brk, msg: ev, motors: function () {
-      var L = cnt('fan', '前置冷却器 送風機 ', 4, 1200, 15, function (b) { return b.precoolFans; }, function (b, k) { b.setFans(k); });
+      var L = each('fan', '前置冷却器 送風機 ', 4, 1200, 15, 'fanOn', 'fanStop');
       L.push(flag('scs', '停止時冷却系 循環機', 2000, 10, 'B', function (b) { return b.scs; }, function (b) { b.scs = false; }));
       return L;
     } }

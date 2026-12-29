@@ -11,6 +11,8 @@
 .azguard .azwell{position:absolute;inset:0;border-radius:3px;background:linear-gradient(180deg,#1a1b1a,#3a3c39);box-shadow:0 1px 0 rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 .azguard .azwell::before{content:"";position:absolute;inset:3px;border:1px solid #565853;border-radius:2px;pointer-events:none}
 #main-c .azguard #azBtnC{width:118px;height:34px}
+/* 作動している間は、ほかの照光押ボタンと同じ明るい赤で光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」。css/ctlsw.css の .gb.on と同じ色) */
+.azguard:not(.clear):not(.plain) .azwell>button.on:is(#_,*):is(#_,*):is(#_,*){background:linear-gradient(180deg,#ff6a50,#f0402a) !important;color:#fff !important;border-color:#8e1a0c !important;box-shadow:inset 0 1px 0 #ffb09f,inset 0 -1px 0 #8e1a0c !important;opacity:1 !important}
 /* 2号機のトリップ・3号機のスクラム(panel-std.css の幅より強く) */
 body.ppstd :is(#tripGuard,#scramGuard) .azwell>button{width:118px !important;height:34px !important;flex:none !important;min-width:0}
 /* カバーは皿の形(2026-12-07 ユーザーの指示「横が浮いている」「平面でなく皿状に、立てた時に側面が見えるように」)。
