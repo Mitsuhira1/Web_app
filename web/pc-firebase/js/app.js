@@ -2148,14 +2148,9 @@ function openLocalSetup(id, clickCount) {
 // 消えるのは新しい対局で最初の 1 手を指した時(0 手のまま戻れば、前の続きは残る)
 function startGame() {
   if (S.setup.online) return onlineChooseAndStart();
-  store.fresh();
-  const old = store.get('saved', []).find((x) => x.id === S.setup.id && x.moves > 0 && gInfo(x.id));
-  // 途中の対局が SAVE_MAX 件ある時も、確認は出さない(2026-12-28 ユーザーの指示)。1 手指した時に、いちばん古い続きが消える
-  if (!old) return startMatch(null);
-  setTimeout(focusPrimary, 0);
-  openSheet(`<h2>途中の対局があります</h2><p>新しく始めて 1 手指すと、${esc(gInfo(old.id).name)}(${old.moves}手目)の続きは消えます。</p><div class="btns" style="flex-wrap:wrap"><button class="btn" data-sheetback>キャンセル</button><button class="btn" id="ngResume">続きから</button><button class="btn gold" id="ngNew">新しく始める</button></div>`);
-  $('#ngNew').onclick = () => { closeSheet(); startMatch(null); };
-  $('#ngResume').onclick = () => { closeSheet(); resume(old); };
+  // 途中の対局があっても、確認の窓は出さない(2026-12-29 ユーザーの指示)。続きはメニューの「続きから」で開く。
+  // 1 手指した時に、同じゲームの前の続き(無ければ SAVE_MAX 件をこえた、いちばん古い続き)が消える
+  startMatch(null);
 }
 app.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
