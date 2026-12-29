@@ -151,13 +151,13 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .boardwrap .t3view .komadai::before{content:none}
 .t3n{position:absolute;transform:translate(-50%,-50%);min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fffdf6;color:#2b2118;font-size:13px;line-height:20px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(40,24,8,.45);pointer-events:none}
 /* マンカラの石の数(盤の木に焼き付けた字) */
-.mnum{position:absolute;transform:translate(-50%,-50%);font:400 22px/1 "Zen Antique",serif;color:#3b1d0c;text-shadow:0 1px 0 rgba(255,232,196,.4);pointer-events:none;font-variant-numeric:tabular-nums}.mnum.big{font-size:32px}.t3view.mspin .mnum{opacity:0}
-.play-screen.mp .mnum{font-size:17px}.play-screen.mp .mnum.big{font-size:24px}
 .play-screen.mp .boardwrap .mp-table:has(>.t3view){flex:1 1 0;width:auto;margin:0 -8px;padding:0}
 .play-screen.mp .boardwrap .t3view{inset:0}
 /* 縦持ち: 取った駒を盤の上下に並べるので、その分だけ欄を縦に伸ばす */
 .play-screen.mp-v .stage[data-t3="chess"] .boardwrap,.play-screen.mp-v .stage[data-t3="checkers"] .boardwrap,.play-screen.mp-v .stage[data-t3="morris"] .boardwrap{--ar:1.42}
 .play-screen.mp-v .stage[data-t3="reversi"] .boardwrap{--ar:1.16}
 .play-screen.mp-v .stage[data-t3^="go"] .boardwrap{--ar:1.24}
-/* 拡大している間は、盤が見出しの下まで来るので、見出しに机の色の帯を敷く(スマホ縦) */
-.mp-v .stage.t3on.t3zoom .mp-top{background:var(--t3bg,#54392a)}
+/* 拡大している間は、盤が見出しや下の字の所まで来るので、字の後ろに机の色を敷く */
+.mp-v .stage.t3on.t3zoom .mp-top{background:var(--t3bg)}
+.stage.t3on.t3zoom .stagehead>h2,.stage.t3on.t3zoom .stagehead>span{background:var(--t3bg);box-shadow:0 0 0 7px var(--t3bg)}.stage.t3on.t3zoom .stagehead>span{box-shadow:0 -2px 0 7px var(--t3bg),0 5px 0 7px var(--t3bg)}
+.stage.t3on.t3zoom .clockbar .clocktxt,.stage.t3on.t3zoom .dimtxt{background:var(--t3bg);box-shadow:0 0 0 5px var(--t3bg);border-radius:1px}

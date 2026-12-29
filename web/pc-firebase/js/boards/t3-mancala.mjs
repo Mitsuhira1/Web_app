@@ -1,12 +1,12 @@
-/* マンカラの場面(2026-12-28。台は 2026-12-29 に作り直し): 明るい木の二つ折りの盤(穴ごとの真ちゅうの縁・彫って色を入れた帯・蝶番)と、ガラスの石。板の上の面が y = 0。
+/* マンカラの場面(2026-12-28。台は 2026-12-29 に作り直し): 明るい木の一枚板の盤(穴ごとの真ちゅうの縁・彫って色を入れた帯・彫った数字)と、ガラスの石。二つ折りの継ぎ目・蝶番・留め金は付けない(ユーザーの指示: よその盤の写しになるため)。板の上の面が y = 0。
  * 石は 1 個ずつ番号(色)を持ち、穴ごとに実際に積み重なる場所へ置く(slotOf)。
  * 動き: 穴の石をすくう → まとめて運びながら 1 個ずつ落とす → 横取り・終わりの石集め。どの石がどこへ行くかは mancala-motion.mjs の planMove と同じ順。 */
 import * as T from './table3d.mjs';
 import * as P from './t3-parts.mjs';
 import { deal, planMove, restoreLayout } from './mancala-motion.mjs';
 const { THREE, V } = T;
-const PITCH = 1.16, RP = .515, LP = .24, ZP = .99, RS = .57, LS = 1.1, SEAM = .17, XS = 2.5 * PITCH + SEAM / 2 + RP + .22 + RS, HW = XS + RS + .3, ZT = 2.2, HD = 2.68, STEP = .075, TH = .62, DP = .4, DS = .47, F = .045, RX = .158, RY = .1;
-const colX = (c) => (c - 2.5) * PITCH + (c < 3 ? -SEAM / 2 : SEAM / 2); // まん中の継ぎ目の分だけ、左右の 3 つを離す
+const PITCH = 1.194, RP = .515, LP = .24, ZP = .99, RS = .57, LS = 1.1, XS = 2.5 * PITCH + RP + .22 + RS, HW = XS + RS + .3, ZT = 2.2, HD = 2.68, STEP = .075, TH = .62, DP = .4, DS = .47, F = .045, RX = .158, RY = .1;
+const colX = (c) => (c - 2.5) * PITCH;
 export const WELLS = Array.from({ length: 14 }, (_, i) => { const s = i === 6 || i === 13; return { s, x: s ? (i === 6 ? XS : -XS) : colX(i < 6 ? i : 12 - i), z: s ? 0 : i < 6 ? ZP : -ZP, R: s ? RS : RP, L: s ? LS : LP, D: s ? DS : DP }; });
 // ---- 穴の形: 真ん中の線からの距離 d での底の高さ
 const deep = (w, d) => { const Ri = w.R - F; if (d >= w.R) return 0; if (d > Ri) { const e = (w.R - d) / F; return -F * (1 - Math.sqrt(Math.max(0, 1 - e * e))) * .999; } return -F - (w.D - F) * Math.pow(1 - Math.pow(d / Ri, 2.7), .72); };
@@ -24,20 +24,53 @@ function bowls() {
   // 面の向きを法線にそろえる
   const A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0); for (let i = 0; i < idx.length; i += 3) { A.fromArray(pos, idx[i] * 3); B.fromArray(pos, idx[i + 1] * 3).sub(A); C.fromArray(pos, idx[i + 2] * 3).sub(A); B.cross(C); if (B.x * nor[idx[i] * 3] + B.y * nor[idx[i] * 3 + 1] + B.z * nor[idx[i] * 3 + 2] < 0) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; } g.setIndex(idx); return g;
 }
-// ---- 石: ガラスの粒。少しずつ形の違う 4 種類
-const HUES = ['#1f5fc4', '#c6262e', '#1d8a4e', '#e39a13', '#6b3fa6', '#1aa3b5', '#e7e3d6', '#d9562a'];
-const hueOf = (id) => HUES[Math.floor(T.rnd(id * 3.7 + 1.3) * HUES.length)];
+// ---- 石: すき通ったガラスの粒。先に「石のうしろの景色」(木と、うすく色を付けただけの石)を別の絵(BACK)に描いておき、
+// 石の面で光が曲がって入り、向こうの面で曲がって出て、木に当たる所を点ごとに計算して、その絵から色をとる。通った長さの分だけガラスの色が濃くなる
+const HUES = [[.14, .42, .94], [.95, .16, .17], [.16, .74, .30], [1., .74, .14], [.62, .28, .90], [.26, .86, .95], [.93, .98, .97], [1., .48, .13]]; // RY × 2 の厚みを通った光の色
+const hueOf = (id) => Math.floor(T.rnd(id * 3.7 + 1.3) * HUES.length);
 function gem(k) {
-  const g = new THREE.SphereGeometry(1, 30, 20), p = g.attributes.position, a = V(0, 0, 0);
-  for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); const t = Math.atan2(a.z, a.x), m = 1 + .045 * Math.sin(t * 2 + k * 2.1) + .03 * Math.sin(t * 3 + k * 4.7), up = Math.abs(a.y); const sq = Math.pow(Math.max(0, 1 - Math.pow(up, 2.4)), 1 / 2.4), h = Math.hypot(a.x, a.z) || 1; p.setXYZ(i, a.x / h * sq * RX * m, a.y * RY * (a.y > 0 ? 1.04 : .96), a.z / h * sq * RX * m * (.93 + .05 * T.rnd(k + 5))); }
+  const g = new THREE.SphereGeometry(1, 34, 22), p = g.attributes.position, a = V(0, 0, 0);
+  for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); const t = Math.atan2(a.z, a.x), h = Math.hypot(a.x, a.z), m = 1 + h * (.022 * Math.sin(t * 2 + k * 2.1) + .012 * Math.sin(t * 3 + k * 4.7)); p.setXYZ(i, a.x * RX * m, a.y * RY, a.z * RX * m); }
   g.computeVertexNormals(); return g;
 }
-const uL = { value: V(.62, .2, .62).normalize() };
+const uL = { value: V(.62, .2, .62).normalize() }, uB = { value: null }, uPV = { value: new THREE.Matrix4() };
+const GLSL_IN = 'varying vec3 vLp, vWp, vM0, vM1, vM2;\n';
 function glass(c) {
-  const m = T.phy({ color: c, roughness: .07, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.5, ior: 1.52 });
-  // 光が石の中を通って、光と反対の側が明るくなる(ガラスの見え方)
-  m.onBeforeCompile = (h) => { h.uniforms.uL = uL; h.fragmentShader = 'uniform vec3 uL;\n' + h.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    { vec3 nW = inverseTransformDirection(normal, viewMatrix); float g = smoothstep(-.25, 1., dot(nW, uL)); vec3 c = diffuseColor.rgb; float f = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 1.8); totalEmissiveRadiance += pow(c, vec3(.8)) * (g * g * 1.35 + .05) + vec3(.22) * g * g * g * g; diffuseColor.rgb = c * c * (.5 + .2 * f); }`); }; m.customProgramCacheKey = () => 'mglass'; return m;
+  const T0 = V(...HUES[c]), K = V(...HUES[c].map((v) => -Math.log(v) / (2 * RY))), m = T.phy({ color: '#000', roughness: .045, ior: 1.5, envMapIntensity: 1.9, clearcoat: .7, clearcoatRoughness: .02 });
+  m.onBeforeCompile = (h) => { Object.assign(h.uniforms, { uL, uB, uPV, uK: { value: K }, uT: { value: T0 } });
+    h.vertexShader = GLSL_IN + h.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLp = position; vWp = (modelMatrix * vec4(position, 1.)).xyz; vM0 = normalize(modelMatrix[0].xyz); vM1 = normalize(modelMatrix[1].xyz); vM2 = normalize(modelMatrix[2].xyz);');
+    h.fragmentShader = GLSL_IN + 'uniform vec3 uL, uK, uT; uniform sampler2D uB; uniform mat4 uPV;\n' + h.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    { const vec3 R = vec3(${RX}, ${RY}, ${RX}); vec3 nW = inverseTransformDirection(normal, viewMatrix), v = normalize(vWp - cameraPosition); nW = normalize(nW - v * max(0., .1 + dot(nW, v))); /* ふちの点は、面の向きが裏へ回らないようにする */ vec3 d1 = refract(v, nW, 1. / 1.5);
+      vec3 pl = vLp / R, ds = vec3(dot(d1, vM0), dot(d1, vM1), dot(d1, vM2)) / R; float len = max(-2. * dot(pl, ds) / dot(ds, ds), .01); vec3 e = pl + ds * len, n2 = normalize(e / R); n2 = normalize(vM0 * n2.x + vM1 * n2.y + vM2 * n2.z);
+      vec3 q = vWp + d1 * len, d2 = refract(d1, -n2, 1.5); float tir = step(dot(d2, d2), .2); if (tir > .5) d2 = reflect(d1, n2);
+      float base = vWp.y - dot(vec3(vM0.y, vM1.y, vM2.y), vLp) - ${RY}; float L = d2.y < -.05 ? clamp((q.y - base) / -d2.y, .0, .5) : .34; q += d2 * L;
+      vec4 s = uPV * vec4(q, 1.); vec2 uv = s.xy / s.w * .5 + .5; vec3 back = texture2D(uB, uv).rgb, thru = exp(-uK * len);
+      float f = pow(1. - clamp(dot(nW, -v), 0., 1.), 4.), g = clamp(dot(nW, uL), 0., 1.); vec3 col = back * thru;
+      col += tir * uT * uT * .10 + uT * mix(uT, vec3(1.), .25) * (pow(g, 2.5) * .46 + pow(g, 12.) * .55) * smoothstep(0., .12, len);
+      totalEmissiveRadiance += col * (1. - .72 * f - .04); diffuseColor.rgb = vec3(0.); }`); }; m.customProgramCacheKey = () => 'mglass2'; return m;
+}
+/** うしろの景色に使う、色を掛けるだけの石 */
+function tint(c) { return new THREE.ShaderMaterial({ uniforms: { uK: { value: V(...HUES[c].map((v) => -Math.log(v))) } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
+  vertexShader: 'varying vec3 n, v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = -normalize(p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform vec3 uK; varying vec3 n, v; void main() { gl_FragColor = vec4(exp(-uK * .55 * clamp(dot(normalize(n), normalize(v)), 0., 1.)), 1.); }' }); }
+let BACK = null; const bsz = new THREE.Vector2();
+/** 石のうしろの景色を先に描く */
+function behind(R, t, cam, lite) {
+  if (!t.stones || !t.stones.length) return; R.getDrawingBufferSize(bsz).multiplyScalar(lite ? .5 : .75).floor(); if (!BACK) BACK = new THREE.WebGLRenderTarget(bsz.x, bsz.y, { type: THREE.HalfFloatType }); else if (BACK.width !== bsz.x || BACK.height !== bsz.y) BACK.setSize(bsz.x, bsz.y);
+  const swap = (a) => { for (const p of t.stones) if (p) { p.g.children[0].visible = a; p.g.children[1].visible = !a; } for (const m of t.nums || []) if (m && m.material.map) m.visible = a && m.userData.on; };
+  uB.value = null; swap(false); R.setRenderTarget(BACK); R.render(t.scene, cam); R.setRenderTarget(null); swap(true); uB.value = BACK.texture; uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+}
+// ---- 石を通って集まった光: 影の真ん中に、石の色の明るい所ができる
+let GLOW = null; const gm = new THREE.Matrix4(), gq = new THREE.Quaternion(), gn = V(0, 1, 0), gp = V(0, 0, 0), gs = V(1, 1, 1), g0 = V(0, 0, 0), KL = V(5.6, -10.5, 5.6).normalize();
+const floorAt = (x, z) => { x *= sg(); z *= sg(); for (const w of WELLS) { const a = x - w.x, b = z - w.z, d = Math.hypot(a, b - clamp(b, -w.L, w.L)); if (d < w.R) return deep(w, d); } return 0; };
+function glowMesh() {
+  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); let r = g.createRadialGradient(48, 48, 2, 48, 48, 46); r.addColorStop(0, 'rgba(255,255,255,.85)'); r.addColorStop(.35, 'rgba(255,255,255,.42)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 96, 96); r = g.createRadialGradient(56, 56, 1, 56, 56, 15); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 96, 96);
+  const m = new THREE.InstancedMesh(T.flat(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 60); m.frustumCulled = false; m.renderOrder = 2; m.setColorAt(0, new THREE.Color()); return m;
+}
+const gc = new THREE.Color();
+function glows(t) {
+  if (!t.stones || !GLOW) return; let n = 0; for (const [id, p] of t.stones.entries()) { if (!p || !p.g.visible || n >= 60) continue; const o = p.g.position; let k = RY; gp.copy(o); for (let q = 0; q < 6; q++) { gp.copy(o).addScaledVector(KL, k); k += (gp.y - floorAt(gp.x, gp.z)) * .8; } gp.copy(o).addScaledVector(KL, k); const y = floorAt(gp.x, gp.z), e = .02; gn.set(floorAt(gp.x - e, gp.z) - floorAt(gp.x + e, gp.z), 2 * e, floorAt(gp.x, gp.z - e) - floorAt(gp.x, gp.z + e)); if (gn.y < .35 * Math.hypot(gn.x, gn.z)) gn.set(0, 1, 0); gn.normalize();
+    const f = Math.max(0, 1 - (k - RY) * 1.5); if (f <= 0) continue; gp.y = y; gp.addScaledVector(gn, .006); gq.setFromUnitVectors(T.Y, gn); gs.setScalar(RX * 1.75 * (1 + (k - RY) * .5)); gm.compose(gp, gq, gs); GLOW.setMatrixAt(n, gm); const h = HUES[hueOf(id)]; GLOW.setColorAt(n, gc.setRGB(h[0], h[1], h[2]).multiplyScalar(.5 * f)); n++; }
+  GLOW.count = n; GLOW.instanceMatrix.needsUpdate = true; if (GLOW.instanceColor) GLOW.instanceColor.needsUpdate = true;
 }
 let GEMS = null; const MATS = new Map();
 
@@ -98,7 +131,49 @@ function carved(w, d, shapes, grooves) {
 }
 const near = (o, W, H, i, j) => { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H && o[y * W + x] >= 0) return o[y * W + x]; } return -1; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-/** 手前・奥の帯(片側の半分) */
+// ---- 石の数: 台の面に V 字の刃で彫った字。字の線の真ん中ほど深い溝を作り、溝の壁の明るさ・溝の壁が落とす影・深い所に届く空の光を、
+// 盤の光(向きと強さ)から点ごとに計算し、「平らな面の何倍の明るさか」を下の木にかける(下の木目がそのまま溝の中へ続く)
+const NW = .72, NH = .5, NPX = 400, KEY = [-5.6, 10.5, -5.6]; // 札の大きさ・1 の長さあたりの点・光の向き
+const nums = new Map(); let numFont = false;
+/** 点ごとの、字の外までの距離(px)。1 列ずつ放物線の下側をとる正確な方法 */
+function inside(a, W, H) {
+  const INF = 1e9, f = new Float64Array(W * H); for (let i = 0; i < f.length; i++) f[i] = a[i] > .5 ? INF : 0;
+  const pass = (n, get, set) => { const v = new Int32Array(n), z = new Float64Array(n + 1), g = new Float64Array(n); for (let q = 0; q < n; q++) g[q] = get(q); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < n; q++) { let x; do { const r = v[k]; x = (g[q] + q * q - g[r] - r * r) / (2 * q - 2 * r); } while (x <= z[k] && --k > -1); k++; v[k] = q; z[k] = x; z[k + 1] = INF; } k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; set(q, (q - v[k]) ** 2 + g[v[k]]); } };
+  for (let x = 0; x < W; x++) pass(H, (q) => f[q * W + x], (q, d) => { f[q * W + x] = d; }); for (let y = 0; y < H; y++) pass(W, (q) => f[y * W + q], (q, d) => { f[y * W + q] = d; });
+  return f.map((d) => Math.sqrt(d));
+}
+function numOf(n, big, port) {
+  const k = [n, big, port].join(); if (nums.has(k)) return nums.get(k); const W = Math.round(NW * NPX), H = Math.round(NH * NPX), A = document.createElement('canvas'); A.width = W; A.height = H;
+  const g = A.getContext('2d', { willReadFrequently: true }), base = (big ? .5 : .4) * NPX, bold = (big ? .034 : .03) * NPX, face = (z) => { g.font = `700 ${z}px Cinzel`; }; face(base); const w = g.measureText(n).width, fit = (port ? (big ? .43 : .36) : .7) * NPX; face(base * Math.min(1, fit / w)); g.textBaseline = 'alphabetic'; g.lineJoin = 'miter'; g.lineWidth = bold;
+  { const m = g.measureText(n), x = (W + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y = (H + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; g.strokeText(n, x, y); g.fillText(n, x, y); }
+  const src = g.getImageData(0, 0, W, H).data, a = new Float32Array(W * H); for (let i = 0; i < a.length; i++) a[i] = src[i * 4 + 3] / 255;
+  // 溝の深さ(点の長さで)。壁の傾き SL = tan 52 度
+  const SL = 1.28; let h = inside(a, W, H).map((d) => (d ? -(d - .5) * SL : 0)); { const o = h.slice(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (h[i]) o[i] = (h[i] * 4 + (h[i - 1] + h[i + 1] + h[i - W] + h[i + W]) * 2 + h[i - W - 1] + h[i - W + 1] + h[i + W - 1] + h[i + W + 1]) / 16; } h = o; }
+  // 光の向きを、字の面の中の向きに直す(縦の画面では字が 90 度回っている)
+  const [LX, LZ] = port ? [-KEY[2], KEY[0]] : [KEY[0], KEY[2]], ll = Math.hypot(LX, KEY[1], LZ), lx = LX / ll, ly = KEY[1] / ll, lz = LZ / ll, lh = Math.hypot(lx, lz), SKY = .3, da = g.createImageData(W, H), at = (x, y) => h[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))], DIR = [...Array(8)].map((_, q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]);
+  const STAIN = [.64, .50, .39]; // 溝に残した油(木の色を少し濃くする)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, q = i * 4; let R = [1, 1, 1];
+    if (a[i] > 0) {
+      const sx = (at(x + 1, y) - at(x - 1, y)) / 2, sz = (at(x, y + 1) - at(x, y - 1)) / 2, l = Math.hypot(sx, sz, 1), dot = Math.max(0, (-sx * lx + ly - sz * lz) / l);
+      let lit = 1; for (let r = 1; r < 40; r++) { const v = at(Math.round(x + lx / lh * r), Math.round(y + lz / lh * r)) - (h[i] + ly / lh * r); if (v > 0) lit = Math.min(lit, Math.max(0, 1 - v / 1.6)); }
+      let sky = 0; for (const [ux, uz] of DIR) { let t = 0; for (let r = 2; r < 40; r += 3) t = Math.max(t, (at(Math.round(x + ux * r), Math.round(y + uz * r)) - h[i]) / r); sky += 1 / (1 + t * t); } sky /= 8;
+      const e = (dot * lit / ly + SKY * sky) / (1 + SKY) + .10 * (1 - sky); R = STAIN.map((c) => 1 + (e * c - 1) * a[i]);
+    }
+    for (let c = 0; c < 3; c++) da.data[q + c] = 127.5 * Math.min(2, Math.pow(Math.max(0, R[c]), 1 / 2.2)); da.data[q + 3] = 255;
+  }
+  g.putImageData(da, 0, 0); const t = new THREE.CanvasTexture(A); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; nums.set(k, t); return t;
+}
+/** 穴 i の数を彫り直す */
+function carveNum(t, i) {
+  if (!t.nums) t.nums = []; const w = WELLS[i], n = t.shown[i] || 0; let m = t.nums[i];
+  // 色のかけ方: 下の色 × 札の色 × 2(札の色が半分の所は、下の木のまま)
+  if (!m) { m = t.nums[i] = T.mesh(T.flat(NW, NH), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { cast: false }); m.receiveShadow = false; m.renderOrder = 1; t.root.add(m); }
+  m.visible = m.userData.on = n > 0 && !t.spin; if (!n) return; const nz = w.s ? (i === 6 ? 1 : -1) * sg() * 1.965 : Math.sign(xz(i)[1]) * 1.995, o = numOf(String(n), w.s, !!t.port); m.position.set(xz(i)[0], .0015, nz); m.rotation.y = t.port ? Math.PI / 2 : 0;
+  if (m.material.map !== o) { const first = !m.material.map; m.material.map = o; if (first) m.material.needsUpdate = true; } T.dirty();
+}
+const carveAll = (t) => { for (let i = 0; i < 14; i++) carveNum(t, i); };
+/** 手前・奥の帯 */
 function band(len, c) {
   const d = .4, n = Math.round((len - .1) / .47), p = (len - .1) / n, x0 = -len / 2 + .05, z1 = .125, z0 = -.125, S = [];
   for (let i = 0; i < n; i++) { const a = x0 + i * p, m = a + p / 2; S.push({ c, pts: [[a + .02, z1], [a + p - .02, z1], [m, z0 + .012]] }); }
@@ -110,7 +185,7 @@ function spine(len) { const S = [], n = Math.round(len / .29), p = len / n; for 
 
 let BODY = null; // 盤そのもの。後手の人が手前の時は、半回転させて帯の色を席に合わせる
 const def = {
-  name: 'mancala', ink: ['#fff4e2', '#e8d6bd'], bg: '#5a4032', light: { at: [-5.6, 10.5, -5.6], key: 2.5, color: '#fff2dc', fill: .6, sky: '#fffaf0', ground: '#a07c58', env: .5, span: 7.2, soft: 2.6 },
+  name: 'mancala', ink: ['#fff4e2', '#e8d6bd'], bg: '#5a4032', light: { at: KEY, key: 2.5, color: '#fff2dc', fill: .6, sky: '#fffaf0', ground: '#a07c58', env: .5, span: 7.2, soft: 2.6 },
   need() { for (const n of ['kaya', 'cloth']) T.tex(n); T.tex('cloth-n', { color: false }); },
   build(sc) {
     P.darkTable(sc, -TH - .05, { color: '#a8806a', s: 1.1 }); for (const m of sc.root.children.slice()) sc.scene.add(m); // 卓は、盤を回しても動かない
@@ -119,24 +194,18 @@ const def = {
     // 布のふちの、織りの細い筋
     sc.add(T.drawn(cw, cd, 60, (g) => { const box = (q, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.strokeRect(-cw / 2 + q, -cd / 2 + q, cw - 2 * q, cd - 2 * q); }; box(.17, .05, '#e6d3a4'); box(.25, .018, '#e6d3a4'); g.setLineDash([.09, .09]); box(.335, .05, '#e6d3a4'); g.setLineDash([]); box(.42, .018, '#e6d3a4'); }, { mat: (t) => T.std({ map: t, transparent: true, roughness: .95, depthWrite: false, envMapIntensity: .3, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) })).position.y = cy + .042;
     const wood = (o) => T.phy(Object.assign({ map: T.tex('kaya'), color: new THREE.Color(.98, 1.02, 1.22), roughness: .42, clearcoat: .35, clearcoatRoughness: .3 }, o)), grain = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) + .2, u.getX(i) + .31); return g; };
-    const soft = (y, b) => [0, .25, .5, .75, 1].map((t) => ({ y: y - b + Math.sin(t * Math.PI / 2) * b, d: b - Math.cos(t * Math.PI / 2) * b, a: t * Math.PI / 2 })), brass = T.phy({ color: '#e8ad55', metalness: .82, roughness: .3, envMapIntensity: 1.7 }), dark = T.std({ color: '#3a2212', roughness: .8 }), BR = [], cut = .012;
+    const soft = (y, b) => [0, .25, .5, .75, 1].map((t) => ({ y: y - b + Math.sin(t * Math.PI / 2) * b, d: b - Math.cos(t * Math.PI / 2) * b, a: t * Math.PI / 2 })), brass = T.phy({ color: '#e8ad55', metalness: .82, roughness: .3, envMapIntensity: 1.7 });
     BODY = new THREE.Group(); BODY.rotation.y = flip ? Math.PI : 0; sc.add(BODY);
-    // 二つ折りの半分ずつ: 下の台(角が丸い。手前と奥は一段低い)と、穴のあいた上の板
-    for (const q of [1, -1]) {
-      const W = WELLS.filter((w) => w.x * q > 0).map((w) => stadium(w).map(([x, z]) => [x, z])), half = (d, r) => T.rounded([[q * cut, -d], [q * HW, -d], [q * HW, d], [q * cut, d]], [.02, r, r, .02], 12);
-      BODY.add(T.mesh(grain(T.loft(half(HD, .36), [{ y: -TH, d: .05 }, { y: -TH + .05, d: 0 }, ...soft(-STEP, .035)], { uvs: UV, hole: W })), wood({ color: new THREE.Color(.9, .88, .95) }))); BODY.add(T.mesh(grain(T.loft(half(ZT, .03), [{ y: -STEP - .004, d: .004 }, ...soft(0, .024)], { uvs: UV, hole: W })), wood()));
-      const x0 = .06, x1 = HW - .2; for (const sd of [1, -1]) { const m = band(x1 - x0, SIDE_C[sd > 0 ? 0 : 1]); m.position.set(q * (x0 + x1) / 2, -STEP + .002, sd * (ZT + HD) / 2); if (sd < 0) m.rotation.y = Math.PI; BODY.add(m); }
-      const a = .13, b = colX(5) + RP; { const m = spine(b - a); m.position.set(q * (a + b) / 2, .002, 0); BODY.add(m); }
-      // 蝶番の板とねじ、横の留め金
-      for (const z of [-ZP, ZP]) { BR.push(T.slab([[q * .004, z - .3], [q * .086, z - .3], [q * .086, z + .3], [q * .004, z + .3]], .012, -.01, .012, .006)); }
-      BR.push(T.slab([[q * (HW - .02), -.2], [q * (HW + .03), -.2], [q * (HW + .03), .2], [q * (HW - .02), .2]], .012, -.4, -.12, .01), T.slab([[q * (HW + .02), -.075], [q * (HW + .1), -.075], [q * (HW + .1), .075], [q * (HW + .02), .075]], .02, -.32, -.16, .02));
-    }
-    for (const z of [-ZP, ZP]) for (let k = 0; k < 5; k++) { const g = new THREE.CylinderGeometry(.032, .032, .112, 18); g.rotateX(Math.PI / 2); g.translate(0, .012, z - .24 + k * .12); BR.push(g); }
-    BODY.add(T.mesh(T.merge(BR), brass)); BODY.add(T.mesh(T.slab(T.rectPts(.05, HD * 2 - .1), 0, -TH + .02, -.13, .01), dark));
+    // 下の台(角が丸い。手前と奥は一段低い)と、穴のあいた上の板
+    const W = WELLS.map((w) => stadium(w).map(([x, z]) => [x, z])), shape = (d, r) => T.rounded(T.rectPts(HW * 2, d * 2), r, 14);
+    BODY.add(T.mesh(grain(T.loft(shape(HD, .5), [{ y: -TH, d: .05 }, { y: -TH + .05, d: 0 }, ...soft(-STEP, .035)], { uvs: UV, hole: W })), wood({ color: new THREE.Color(.9, .88, .95) }))); BODY.add(T.mesh(grain(T.loft(shape(ZT, .03), [{ y: -STEP - .004, d: .004 }, ...soft(0, .024)], { uvs: UV, hole: W })), wood()));
+    for (const sd of [1, -1]) { const m = band(HW * 2 - .56, SIDE_C[sd > 0 ? 0 : 1]); m.position.set(0, -STEP + .002, sd * (ZT + HD) / 2); if (sd < 0) m.rotation.y = Math.PI; BODY.add(m); }
+    { const m = spine((colX(5) + RP) * 2); m.position.y = .002; BODY.add(m); }
     BODY.add(T.mesh(bowls(), wood({ color: new THREE.Color(.96, .94, 1), vertexColors: true, roughness: .5, clearcoat: .2 })));
     for (const w of WELLS) { const m = T.mesh(rimOf(w), brass); m.position.set(w.x, 0, w.z); BODY.add(m); }
-    GEMS = [0, 1, 2, 3].map(gem); MATS.clear();
+    GEMS = [0, 1, 2, 3].map(gem); MATS.clear(); GLOW = glowMesh(); sc.add(GLOW);
   },
+  before(R, t, cam, lite) { glows(t); behind(R, t, cam, lite); },
   view({ port }) { const p = []; for (const x of [-HW, HW]) for (const z of [-HD, HD]) p.push([x, 0, z], [x, -TH, z]); return port ? { pitch: 1.22, yaw: Math.PI / 2, fov: 20, pts: p, pad: [.01, .02, .01, .02], key: 'v' } : { pitch: 1.08, fov: 20, pts: p, pad: [.02, .012, .02, .012], key: 'h' }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, -.02); if (!p) return null; const x = p.x * sg(), z = p.z * sg(); for (let i = 0; i < 14; i++) { const w = WELLS[i]; if (!w.s && Math.abs(x - w.x) < PITCH / 2 && z * w.z > 0 && Math.abs(z) < HD) return 'pit' + i; } return null; },
   hover(k, t) { const i = +k.slice(3), g = new THREE.Group(); g.add(ring(i, '#19b9d8', 1, .012)); if (t.A && t.A.hints) { const e = endOf(i, t.b.pits); if (e !== i) g.add(ring(e, '#19b9d8', .55)); } return g; },
@@ -147,13 +216,13 @@ const def = {
 };
 // 手番ごとに向きを変える時: 配り終わってから、卓の上で盤を半回転させる
 function turning(t, now) {
-  if (!t.spin) return false; const u = Math.min(1, (now - t.spin) / 620), a = Math.PI * (1 - T.ss(0, 1, u)); t.root.rotation.y = t.marks.rotation.y = u >= 1 ? 0 : a; const v = document.querySelector('#boardwrap .t3view'); if (v) v.classList.toggle('mspin', u < 1); if (u >= 1) t.spin = 0; return u < 1;
+  if (!t.spin) return false; const u = Math.min(1, (now - t.spin) / 620), a = Math.PI * (1 - T.ss(0, 1, u)); t.root.rotation.y = t.marks.rotation.y = u >= 1 ? 0 : a; if (u >= 1) { t.spin = 0; carveAll(t); } return u < 1;
 }
 const wob = new THREE.Quaternion(), wax = V(1, 0, 0);
 // 今の石の数で、最後の 1 個が落ちる穴
 const endOf = (src, pits) => { let n = pits[src], p = src; const skip = src < 6 ? 13 : 6; while (n--) { do p = (p + 1) % 14; while (p === skip); } return p; };
 
-const stone = (t, id) => { const c = hueOf(id); if (!MATS.has(c)) MATS.set(c, glass(c)); const g = new THREE.Group(); T.mesh(GEMS[id % 4], MATS.get(c), { parent: g }); return t.piece(g, 's' + id, { foot: 0 }); };
+const stone = (t, id) => { const c = hueOf(id); if (!MATS.has(c)) MATS.set(c, [glass(c), tint(c)]); const g = new THREE.Group(), [a, b] = MATS.get(c); T.mesh(GEMS[id % 4], a, { parent: g }); const m = T.mesh(GEMS[id % 4], b, { parent: g }); m.visible = false; m.userData.nopick = true; return t.piece(g, 's' + id, { foot: 0 }); };
 /** 手の中の石の並び(持ち上げた石のかたまり) */
 const palm = (j, n) => { const a = j * 2.39996 + .6, r = .115 * Math.sqrt(j), l = Math.floor(j / 9); const k = j % 9; return V(Math.cos(a) * .115 * Math.sqrt(k) * 1.25, l * .15 + .02 * Math.sin(j * 3), Math.sin(a) * .115 * Math.sqrt(k) * 1.25); };
 
@@ -191,7 +260,7 @@ function clock(t, now) {
   for (const f of t.flash.slice()) { if (now < f[0]) { live = true; continue; } if (!f.g) { f.g = f[2].map((i) => { const g = ring(i, '#ffcf5a', 1, .03); t.root.add(g); return g; }); } const u = (now - f[0]) / (f[1] - f[0]); for (const g of f.g) g.children[0].material.opacity = Math.max(0, Math.sin(Math.PI * Math.min(1, u))) * .95; if (u >= 1) { for (const g of f.g) { g.children[0].material.dispose(); g.removeFromParent(); } t.flash.splice(t.flash.indexOf(f), 1); } else live = true; }
   return live;
 }
-function paint(t, i) { const e = document.querySelector(`#boardwrap .mnum[data-mn="${i}"]`); if (e) { e.textContent = t.shown[i] || ''; if (!t.A.reduce && e.animate && t.shown[i]) e.animate([{ scale: 1.32 }, { scale: 1 }], { duration: 190, easing: 'ease-out' }); } if (i === 6 || i === 13) { const s = document.querySelectorAll('#strip .pl .num')[i === 6 ? 0 : 1]; if (s) s.textContent = t.shown[i]; } }
+function paint(t, i) { carveNum(t, i); if (i === 6 || i === 13) { const s = document.querySelectorAll('#strip .pl .num')[i === 6 ? 0 : 1]; if (s) s.textContent = t.shown[i]; } }
 function halt(t) { t.finish(); t.tick = []; t.snd = []; for (const f of t.flash) if (f.g) for (const g of f.g) g.removeFromParent(); t.flash = []; if (t.kick) t.kick.clear(); }
 
 export function render(b, A) {
@@ -208,7 +277,8 @@ export function render(b, A) {
   t.state = { h: A.handle, mv: A.view.moves, pits: b.pits.slice(), lay }; if (re) restore(t, b, A, same);
   // ---- 押す所と、石の数
   const human = A.view.human && !A.view.outcome, legal = new Set(human ? A.view.legal : []); let html = '';
-  for (let i = 0; i < 14; i++) { const w = WELLS[i], [x, z] = xz(i); if (!w.s) html += T.hit(`data-pit="${i}"`, [x, 0, z, PITCH * .96, 1.6], legal.has(i), `${i < 6 ? '先手' : '後手'}の穴${i % 7 + 1}、石${b.pits[i]}個`); const nz = w.s ? (i === 6 ? 1 : -1) * sg() * (LS + RS + .295) : Math.sign(z) * (ZP + LP + RP + .215); html += `<b class="mnum${w.s ? ' big' : ''}" data-mn="${i}" data-at="${[x, 0, nz].map((v) => +v.toFixed(3)).join()}">${t.shown[i] || ''}</b>`; }
+  for (let i = 0; i < 14; i++) { const w = WELLS[i], [x, z] = xz(i); if (!w.s) html += T.hit(`data-pit="${i}"`, [x, 0, z, PITCH * .96, 1.6], legal.has(i), `${i < 6 ? '先手' : '後手'}の穴${i % 7 + 1}、石${b.pits[i]}個`); }
+  carveAll(t); if (!numFont) document.fonts.load('700 40px Cinzel', '0123456789').then(() => { numFont = true; nums.clear(); for (const m of t.nums) if (m) m.material.map = null; carveAll(t); }).catch(() => {});
   if (later) { const mv = A.view.moves; setTimeout(() => { if (t.state && t.state.h === A.handle && t.state.mv === mv && T.current() === t) A.redraw(); }, Math.max((dur + 60) * A.speed, t.busyTo - performance.now() + 40)); }
   const M = []; if (b.last >= 0 && A.view.moves > 0) M.push(markOf('last', b.last, '#c8372a', 1)); if (A.hints) for (const i of legal) M.push(markOf('able', i, '#22b6d3', 1));
   t.setMarks(M, dur ? performance.now() + dur * A.speed : 0);

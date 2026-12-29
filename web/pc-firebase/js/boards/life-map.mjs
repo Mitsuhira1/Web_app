@@ -93,7 +93,7 @@ export function drawBoard(g, { turn = 0, flat = false } = {}) {
   const block = (x, z, w, d, c = '#e8d7ae') => { g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, z - d / 2, w, d, .16); g.fill(); };
   block(-4.5, 4.86, 7.4, 1.72); g.fillStyle = '#cdbb90'; for (const x of [-5.95, -3.3, -1.95]) g.fillRect(x, 4.0, .2, 1.72); g.fillRect(-8.2, 5.38, 7.4, .14);
   // 家の土地
-  LOTS.forEach(([x, z], k) => { block(x, z, 1.38, 1.52, '#e8d7ae'); g.setLineDash([.1, .09]); g.strokeStyle = '#8c7a55'; g.lineWidth = .03; g.strokeRect(x - .56, z - .62, 1.12, .96); g.setLineDash([]); word(g, HOUSE_TAG[k], x, z + .55, .25, '#5b4a37', turn, x, z); });
+  LOTS.forEach(([x, z], k) => { block(x, z, 1.38, 1.52, '#e8d7ae'); g.setLineDash([.1, .09]); g.strokeStyle = '#8c7a55'; g.lineWidth = .03; if (turn) g.strokeRect(x - .34, z - .56, .96, 1.12); else g.strokeRect(x - .56, z - .62, 1.12, .96); g.setLineDash([]); word(g, HOUSE_TAG[k], x, z + .55, .25, '#5b4a37', turn, x, z); });
   block(HALL[0], HALL[1], 2.5, 1.74, '#e2c9b8');
   // 田んぼ
   for (let i = 0; i < 6; i++) { const x = 2.72 + (i % 3) * 1.18, z = -2.42 + Math.floor(i / 3) * .9; if (i === 5) continue; g.fillStyle = ['#d8c25c', '#8fb557', '#c7c85f', '#7fa84f', '#dccb6c'][i]; g.strokeStyle = '#8a7340'; g.lineWidth = .06; g.beginPath(); g.roundRect(x, z, 1.08, .8, .06); g.fill(); g.stroke(); g.strokeStyle = 'rgba(70,80,30,.4)'; g.lineWidth = .025; for (let k = 1; k < 7; k++) { g.beginPath(); g.moveTo(x + .06, z + k * .115); g.lineTo(x + 1.02, z + k * .115); g.stroke(); } }
@@ -126,4 +126,17 @@ export function drawTile(g, t, turn = 0) {
   if (big) { word(g, t.label, 0, .74, .3, fg); g.restore(); return; }
   if (t.stop || t.type === 'payday') { g.fillStyle = 'rgba(255,250,240,.96)'; g.beginPath(); g.arc(0, -.17, .41, 0, 7); g.fill(); paint(g, t.icon, -.32, -.49, .64); } else paint(g, t.icon, -.385, -.585, .77);
   word(g, t.label, 0, .415, money ? .34 : s >= 5 ? .22 : s === 4 ? .265 : .29, fg); g.restore();
+}
+
+// ------------------------------------------------------------ ルーレットの当たった 1 切れ(大きく持ち上がって見える扇)
+export const WCOL = ['#c8452f', '#e2ab2b', '#4f8f77', '#33597f', '#dd8344']; export const WR = 1.86, W0 = .80; // 色・外の半径・内の半径
+/** 扇の輪郭。上(奥)向き。g = 内側へ縮める幅 */
+export function wedge(g = 0) { const h = Math.PI / 10, o = [], arc = (r, sg) => { const a = h - g / r; for (let i = 0; i <= 12; i++) { const t = sg * (-a + 2 * a * i / 12); o.push([Math.sin(t) * r, -Math.cos(t) * r]); } }; arc(WR - g, 1); arc(W0 + g, -1); return o; }
+/** 扇の絵(横 WEDGE.w × 縦 WEDGE.h。中心は z = WEDGE.z) */
+export const WEDGE = { w: 1.2, h: 1.2, z: -1.3 };
+export function drawWedge(n, px = 320) {
+  const c = document.createElement('canvas'), q = px / WEDGE.w; c.width = px; c.height = Math.round(WEDGE.h * q); const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, c.width / 2, c.height / 2 - WEDGE.z * q); g.lineJoin = 'round';
+  const path = (P) => { g.beginPath(); P.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); g.closePath(); }; path(wedge(0)); g.fillStyle = '#f6ead0'; g.fill(); path(wedge(.045)); g.fillStyle = WCOL[(n - 1) % 5]; g.fill();
+  // 字は点の大きさで書く(縮尺を掛けた 1 より小さい字だと、幅が正しく測れない)
+  g.setTransform(1, 0, 0, 1, 0, 0); g.font = `900 ${(n > 9 ? .62 : .86) * q}px "Zen Maru Gothic",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const m = g.measureText(n), x = c.width / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y = c.height / 2 + (-1.375 - WEDGE.z) * q + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; g.lineWidth = .05 * q; g.strokeStyle = 'rgba(58,42,34,.9)'; g.strokeText(n, x, y); g.fillStyle = '#fffaf0'; g.fillText(n, x, y); return c;
 }

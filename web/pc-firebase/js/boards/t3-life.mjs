@@ -70,7 +70,7 @@ function scenery(sc, face) { // face = 建物の向き(縦長の画面では 90 
 function peak(r, h, k = 1) { const n = 9, rows = 5, g = new THREE.CylinderGeometry(.015, r, h, n, rows); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.round(Math.atan2(z, x) / (Math.PI * 2 / n)), row = Math.round((y / h + .5) * rows), e = row === 0 || row === rows ? 1 : 1 + (T.rnd(a * 3.1 + row * 7.7 + r * 5) - .5) * .5; p.setXYZ(i, x * e, y + h / 2, z * e); } g.deleteAttribute('uv'); const f = g.toNonIndexed(); f.computeVertexNormals(); void k; return f; }
 
 // ------------------------------------------------------------ ルーレット
-export const WCOL = ['#c8452f', '#e2ab2b', '#4f8f77', '#33597f', '#dd8344']; const WR = 1.86;
+const { WCOL, WR } = M;
 export function faceCanvas(px = 860) {
   const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), R = px / 2; g.translate(R, R); g.lineJoin = 'round';
   for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2; g.fillStyle = WCOL[k % 5]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a - Math.PI / 10, a + Math.PI / 10); g.closePath(); g.fill(); g.strokeStyle = '#f3e6c6'; g.lineWidth = px * .008; g.stroke();
@@ -145,7 +145,7 @@ function homeOn(t, h, i) { // 家を建てる(絵だけ)。i = 持ち主
 export const solid = {
   solid: true,
   mount(b, A, html, onTap, o) {
-    const mob = shapeIs(); const def = mob ? DEF.port : DEF.land, t = T.show(def, A); if (!t) return false; def.tap = o.tap; t.fx = (now) => run(t, now); const L = own(t);
+    const mob = shapeIs(); const def = mob ? DEF.port : DEF.land, t = T.show(def, A); if (!t) return false; def.tap = o.tap; def.moved = o.moved; def.free = true; t.fx = (now) => run(t, now); const L = own(t);
     if (L.n !== b.n || L.h !== A.handle) { for (const p of L.cars) t.drop(p); for (const g of L.homes.values()) g.removeFromParent(); L.homes.clear(); for (const g of L.tips || []) g.removeFromParent(); L.cars = Array.from({ length: b.n }, (_, i) => makeCar(t, i)); L.tips = L.cars.map((_, i) => makeTip(t, i)); L.on = -1; L.n = b.n; L.h = A.handle; t.anims = []; }
     cur = t; const [x, z] = M.WHEEL; T.board(t, A, T.hit('data-spin="1"', [x, .2, z, 4.2, 4.2, .3], o.spin, 'ルーレットを回す') + html, onTap); return document.querySelector('#boardwrap .t3view');
   },
@@ -180,8 +180,22 @@ export const solid = {
   spin(n, k, tick) {
     const t = cur, w = t.wheel, big = t.port ? .62 : .32, ms = 2650 * k, up = 260 * k, end = 420 * k, a0 = w.a % (Math.PI * 2), off = (T.rnd(n * 7.3 + performance.now() % 1000) - .5) * .34, turns = 3 + (T.rnd(performance.now()) > .5 ? 1 : 0); let a1 = wheelAt(n) + off + turns * Math.PI * 2; while (a1 - a0 < Math.PI * 6) a1 += Math.PI * 2; let last = null, pa = a0;
     play(t, up, (u) => { const e = ss(0, 1, u); w.up.scale.setScalar(1 + big * e); w.up.position.y = .55 * e; });
-    play(t, ms, (u) => { const e = 1 - Math.pow(1 - u, 2.7), a = lerp(a0, a1, e), pin = setWheel(w, a, a - pa); pa = a; if (last != null && pin !== last && tick) tick(1 - u); last = pin; }, { delay: up * .5, end: () => { setWheel(w, a1 % (Math.PI * 2)); } });
-    play(t, 280 * k, (u) => { const e = 1 - ss(0, 1, u); w.up.scale.setScalar(1 + big * e); w.up.position.y = .55 * e; }, { delay: up * .5 + ms + end }); return up * .5 + ms;
+    play(t, ms, (u) => { const e = 1 - Math.pow(1 - u, 2.7), a = lerp(a0, a1, e), pin = setWheel(w, a, a - pa); pa = a; if (last != null && pin !== last && tick) tick(1 - u); last = pin; }, { delay: up * .5, end: () => { setWheel(w, a1 % (Math.PI * 2)); } }); w.big = big; return up * .5 + ms;
+  },
+  /** 自分で選んだ数: 手で回して、その数をはじき板に合わせる */
+  turnTo(n, k) { const w = cur.wheel, a0 = w.a % (Math.PI * 2), a1 = a0 + turnTo(0, wheelAt(n) - a0), ms = 300 * k; play(cur, ms, (u) => { setWheel(w, lerp(a0, a1, ss(0, 1, u))); }); return ms; },
+  /** 当たった 1 切れが、台から抜けて手前へ起き上がり、また戻る。k = 0 なら動きなし */
+  won(n, ms, k) {
+    const t = cur, w = t.wheel, big = w.big || 0; w.big = 0; if (w.won) w.won(); setWheel(w, wheelAt(n)); // ちょうど真ん中に合わせる
+    const g = new THREE.Group(), hole = T.mesh(shapeGeo(M.wedge(.01)), T.std({ color: '#3b2415', roughness: .95, envMapIntensity: .2 }), { parent: w.up, cast: false }); hole.position.y = .13 + .078;
+    const body = T.slab(M.wedge(.004), .03, 0, .1, .022), top = shapeGeo(M.wedge(.03)), p = top.attributes.position, uv = top.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / M.WEDGE.w + .5, .5 - (p.getZ(i) - M.WEDGE.z) / M.WEDGE.h); const tx = new THREE.CanvasTexture(M.drawWedge(n, 420)); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    T.mesh(body, T.phy({ color: '#f6ead0', roughness: .4, clearcoat: .5 }), { parent: g }); const f = T.mesh(top, T.phy({ map: tx, roughness: .32, clearcoat: .55, clearcoatRoughness: .18 }), { parent: g, cast: false }); f.position.y = .102; w.up.add(g); t.applyEnv(g);
+    const lean = Math.PI / 2 - (t.port ? 1.2 : 1.04), S = 1.95, mid = 1.38; // 起き上がる角度(見ている向きに合わせる)・大きさ・扇の真ん中
+    const put = (e) => { const s = lerp(1, S, e), r = lean * e; g.scale.setScalar(s); g.rotation.x = r; g.position.set(0, lerp(.108, 1.42, e) - s * mid * Math.sin(r), lerp(-mid, .12, e) + s * mid * Math.cos(r)); w.up.scale.setScalar(1 + big * ss(0, 1, e)); w.up.position.y = big ? .55 * ss(0, 1, e) : 0; };
+    const off = () => { if (w.won !== off) return; w.won = null; g.removeFromParent(); hole.removeFromParent(); body.dispose(); top.dispose(); tx.dispose(); hole.geometry.dispose(); w.up.scale.setScalar(1); w.up.position.y = 0; T.dirty(); }; w.won = off;
+    if (!k) { put(1); w.up.scale.setScalar(1); play(t, ms, () => {}, { end: off }); return; }
+    if (big) { w.up.scale.setScalar(1 + big); w.up.position.y = .55; }
+    const A = Math.min(260 * k, ms * .3), B = Math.min(240 * k, ms * .28); play(t, ms, (u) => { const x = u * ms; if (x < A) { const v = x / A, e = 1 + 2.1 * Math.pow(v - 1, 3) + 1.1 * Math.pow(v - 1, 2); put(e); if (big) { w.up.scale.setScalar(1 + big); w.up.position.y = .55; } } else if (x < ms - B) { put(1); } else put(1 - ss(0, 1, (x - ms + B) / B)); }, { end: off });
   },
   /** お札: from/to = 席の番号、-1 は銀行(空から降ってくる・空へ飛んで行く) */
   money(from, to, amt, k, snd) {
@@ -229,6 +243,7 @@ const make = (k) => ({
   },
   view({ port }) { const p = []; for (const x of [-HW - .2, HW + .2]) for (const z of [-HD - .2, HD + .2]) p.push([x, .1, z]); return port ? { pitch: 1.2, yaw: -Math.PI / 2, fov: 20, pts: p, pad: [.005, .005, .005, .005], key: 'v' } : { pitch: 1.04, fov: 20, pts: p, pad: [.005, .005, .005, .005] }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, ROAD); return p ? hitAt(p.x, p.z) : null; },
+  hover(k) { if (!/^sq/.test(k)) return null; const id = +k.slice(2), m = new THREE.Mesh(shapeGeo(M.shapeOf(id, -.035), [M.shapeOf(id, .06).slice().reverse()]), new THREE.MeshBasicMaterial({ color: '#ffcf2e', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.position.y = ROAD + .008; return m; }, // 指しているマスの黄色い枠(押すと説明)
 });
 const DEF = { land: make('land'), port: make('port') };
 /** 押した所: ルーレット = spin1、マス = sq番号 */

@@ -238,7 +238,7 @@ function layout(force) {
   camera.near = Math.max(.5, d - 30); camera.far = d + 80; camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); cur.region = g; lens(); place();
 }
 /** 拡大(def.zoom = いちばん大きい倍率。無い場面はいつも 1 倍)。z = { k: 倍率, x, y: 拡大した絵の中の、枠の左上 } */
-function lens() { const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); }
+function lens() { const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); if (cur.def.moved && cur.lens) cur.def.moved(); }
 /** 点(画面の px)を動かさずに k 倍にする */
 function zoomTo(k, cx, cy, from) { const z = cur.lens || (cur.lens = { k: 1, x: 0, y: 0 }), s = from || z, g = cur.region, r = stageEl.getBoundingClientRect(), u = r.width / stageEl.offsetWidth || 1, mx = (cx - r.left) / u - g.x, my = (cy - r.top) / u - g.y; k = clamp(k, 1, cur.def.zoom); const q = k / s.k; Object.assign(z, { x: (mx + s.x) * q - (from ? from.mx : mx), y: (my + s.y) * q - (from ? from.my : my), k }); if (k < 1.02) Object.assign(z, { k: 1, x: 0, y: 0 }); lens(); place(); dirty(); }
 /** ホイール・2 本指で拡大、ドラッグ・1 本指で動かす(拡大している時) */
@@ -288,7 +288,7 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 // ------------------------------------------------------------ 1 コマ
 function frame() {
   raf = 0; if (!cur || !canvas.isConnected) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false;
-  R.shadowMap.needsUpdate = true; need = false; R.render(cur.scene, camera); if (live || need || ex || fx || dragging) raf = requestAnimationFrame(frame);
+  R.shadowMap.needsUpdate = true; need = false; if (cur.def.before) cur.def.before(R, cur, camera, lite()); R.render(cur.scene, camera); if (live || need || ex || fx || dragging) raf = requestAnimationFrame(frame);
 }
 /** 場面を画面に出す。html = 押す所、onTap = 今までの 2D の盤と同じ形 */
 let cache = new Map();
@@ -297,7 +297,7 @@ export function show(def, A) {
   let t = cache.get(def.name); if (!t) { for (const o of cache.values()) disposeTable(o); cache.clear(); t = new Table(def); cache.set(def.name, t); }
   const st = document.querySelector('.stage'); if (!st) return null;
   if (stageEl !== st || canvas.parentElement !== st) { if (stageEl) ro.disconnect(); stageEl = st; st.prepend(canvas); st.classList.add('t3on'); ro.observe(st); lastFit = ''; }
-  if (st.dataset.t3 !== def.name) { st.dataset.t3 = def.name; const [a, b] = def.ink || ['#2b2118', '#5b4a37']; st.style.setProperty('--t3ink', a); st.style.setProperty('--t3sub', b); }
+  if (st.dataset.t3 !== def.name) { st.dataset.t3 = def.name; const [a, b] = def.ink || ['#2b2118', '#5b4a37']; st.style.setProperty('--t3ink', a); st.style.setProperty('--t3sub', b); st.style.setProperty('--t3bg', def.bg || '#54392a'); }
   if (cur !== t) { cur = t; lastFit = ''; R.setClearColor(t.bg); }
   const w = document.querySelector('#boardwrap'); t.port = shapeNow() === 'v'; // 縦長の画面(取った駒は盤の上下へ)
   t.shape = shapeNow();
@@ -336,13 +336,14 @@ function hoverTo(t, k) {
   if (t.hk === k) return; t.hk = k; if (t.hover) { t.hover.removeFromParent(); t.hover = null; } if (k && t.def.hover) { const m = t.def.hover(k, t); if (m) { t.hover = m; t.scene.add(m); } } dirty();
 }
 function pointer(root, t) {
-  const off = () => { try { return busy || cutOn() || (online && isMySeatAutoCpu()); } catch (e) { return false; } };
+  const off = () => { try { return busy || cutOn() || (online && isMySeatAutoCpu()); } catch (e) { return false; } }, shut = () => { if (!t.def.free) return off(); try { return cutOn(); } catch (e) { return false; } }; // free = 相手の番や動きの間も、床(マス)を指せる・押せる
   t.hk = null; if (t.hover) { t.hover.removeFromParent(); t.hover = null; }
   let skip = false; root.style.touchAction = t.drag ? 'none' : '';   // 指で駒を運べるように(そうしないと、動かした所で画面のスクロールとみなされて止まる)
-  root.onclick = (e) => { if (e.target !== root) return; e.stopPropagation(); if (skip) { skip = false; return; } if (off() || t.def.noTap) return; const r = pick(t, e.clientX, e.clientY, e.pointerType || t.lastType); const b = r.key && t.btns.get(r.key); if (b) b.click(); else if (t.def.tap) t.def.tap(r.floor, t); else if (t.A.sel && t.def.cancel) t.def.cancel(t); };
+  root.onclick = (e) => { if (e.target !== root) return; e.stopPropagation(); if (skip) { skip = false; return; } if (shut() || t.def.noTap) return; const r = pick(t, e.clientX, e.clientY, e.pointerType || t.lastType); const b = r.key && t.btns.get(r.key); if (b) b.click(); else if (t.def.tap) t.def.tap(r.floor, t); else if (t.A.sel && t.def.cancel) t.def.cancel(t); };
   if (t.def.zoom) zooming(root, t, () => { skip = true; });
-  root.onpointermove = (e) => { t.lastType = e.pointerType; if (e.pointerType !== 'mouse' || dragging) return; const r = off() ? { key: null } : pick(t, e.clientX, e.clientY); root.style.cursor = r.key || (t.def.tap && r.floor) ? 'pointer' : ''; hoverTo(t, r.key); };
-  root.onpointerleave = () => hoverTo(t, null);
+  root.onpointermove = (e) => { t.lastType = e.pointerType; if (e.pointerType !== 'mouse' || dragging) return; t.mouse = [e.clientX, e.clientY]; over(); };
+  const over = () => { const r = shut() ? { key: null } : pick(t, t.mouse[0], t.mouse[1]); root.style.cursor = r.key || (t.def.tap && r.floor) ? 'pointer' : ''; hoverTo(t, r.key || (t.def.free ? r.floor : null)); };
+  root.onpointerleave = () => { t.mouse = null; hoverTo(t, null); }; if (t.def.free && t.mouse && !dragging) over(); // 盤を作り直しても、指している所の枠は残す
   // キーボード・パッドで選んでいる所にも同じ印
   root.addEventListener('focusin', (e) => { const b = e.target.closest('.t3b'); if (b && b.matches(':focus-visible')) for (const [k, x] of t.btns) if (x === b) hoverTo(t, k); });
   root.onpointerdown = (e) => {
