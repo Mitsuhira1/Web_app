@@ -207,3 +207,14 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .play-screen.mp .ld4-bub{padding:4px 10px 4px 7px;gap:6px}.play-screen.mp .ld4-bub .q{font-size:22px}.play-screen.mp .ld4-bub .x{font-size:15px}
 .play-screen.mp .ld4-count{gap:8px}.play-screen.mp .ld4-count .ld4-n{font-size:34px}.play-screen.mp .ld4-count .ld3-die{width:30px;height:30px}.play-screen.mp .ld4-count .x{font-size:20px}.play-screen.mp .ld4-count .small{font-size:13px}
 .play-screen.mp .stage[data-t3="liars"] #sidenote,.play-screen.mp .stage[data-t3="liars"] #sidenote span{color:var(--t3sub)}.play-screen.mp .stage[data-t3="liars"] #sidenote b{color:var(--t3ink)}
+
+/* ---- ヒット&ブロー(立体): 板の見出しと、ピンの色の見分け */
+.hb3-lab{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:16px;white-space:nowrap;color:var(--t3ink);pointer-events:none}
+.hb3-lab.q{font-size:17px}
+.hb3-key{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:7px;font-size:15px;font-weight:700;line-height:1.1;color:var(--t3ink);white-space:nowrap;pointer-events:none}
+.hb3-key.w{flex-direction:row;gap:22px;font-size:16px}
+.hb3-key span{display:flex;align-items:center;gap:6px}
+.hb3-key i{width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f1ebda 70%,#cfc4a8);box-shadow:0 1px 2px #4a2c1288}
+.hb3-key i.h{background:radial-gradient(circle at 35% 30%,#ff8a76,#c8281e 55%,#96180f)}
+.play-screen.mp .hb3-lab{font-size:13px}
+.play-screen.mp .hb3-key{font-size:13px;gap:6px}.play-screen.mp .hb3-key span{gap:4px}.play-screen.mp .hb3-key i{width:13px;height:13px}

@@ -107,11 +107,17 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
   }
 
   // ---------------------------------------------------------------- ヒット＆ブロー(数字の札・履歴・数字のボタン)
+// 名札(平面の盤と、立体の盤 t3-hit.mjs で共通)
+  function hbStrip(b, A) {
+    const me = A.mySeat, turn = A.view.toMove;
+    A.strip(b.solo ? `<div class="pl turn">${A.face(24)}<span class="who"><span class="nm">${esc(A.name(0))}</span><span class="nt">ひとりで挑戦</span></span><span class="num">${(b.guesses[0] || []).length}<small>回</small></span></div>`
+      : [me, 1 - me].map((p) => `<div class="pl${turn === p ? ' turn' : ''}">${p === me ? A.face(24) : `<span class="dot face">${esc(A.name(p)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(p))}</span><span class="nt">${p === 0 ? '先手' : '後手'}</span></span><span class="num">${(b.guesses[p] || []).length}<small>回</small></span></div>`).join(''));
+  }
+  window.HITBLOW = { strip: hbStrip };
   function hitblow(b, A) {
     const me = A.mySeat, human = A.view.human, turn = A.view.toMove;
     const pad0 = (v) => String(v).padStart(b.digits, '0');
-    A.strip(b.solo ? `<div class="pl turn">${A.face(24)}<span class="who"><span class="nm">${esc(A.name(0))}</span><span class="nt">ひとりで挑戦</span></span><span class="num">${(b.guesses[0] || []).length}<small>回</small></span></div>`
-      : [me, 1 - me].map((p) => `<div class="pl${turn === p ? ' turn' : ''}">${p === me ? A.face(24) : `<span class="dot face">${esc(A.name(p)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(p))}</span><span class="nt">${p === 0 ? '先手' : '後手'}</span></span><span class="num">${(b.guesses[p] || []).length}<small>回</small></span></div>`).join(''));
+    hbStrip(b, A);
     const tiles = (t, cls = '') => `<span class="hbt ${cls}">${[...t].map((ch) => `<i>${ch}</i>`).join('')}</span>`;
     const old = prev.hb && prev.hb.h === A.handle ? prev.hb.n : null;
     const list = (seat, title, k) => { const g = b.guesses[seat] || []; const isNew = old && g.length > old[k];
