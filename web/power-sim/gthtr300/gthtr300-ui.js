@@ -35,7 +35,7 @@
     ['FLOW_LO', 'He 流量 低'], ['COMP_IN_HI', '圧縮機入口 高'], ['REC_HI', '再生器入口 高'], ['OVSP', '過速度'],
     ['BYPASS', 'バイパス弁 開'], ['INV_MOVE', '在庫量 調整中'], ['TANK_LO', '貯蔵タンク 低'], ['ROD_BLOCK', '引抜阻止'],
     ['SCS', '停止時冷却 運転'], ['RSS', '後備停止 作動'], ['TG_TRIP', 'GT トリップ'], ['SCRAM', 'スクラム'],
-    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['STEP_OUT', '同期外れ'], ['SCS_REVFLOW', 'SCS 逆流'], ['VCS_CLOSED', 'VCS ダンパ 閉']
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['STEP_OUT', '同期外れ'], ['SCS_REVFLOW', 'SCS 逆流'], ['VCS_CLOSED', 'VCS ダンパ 閉'], ['AMB_HI', '外気温度 高']
   ];
   var HEAVY = { SCRAM: 1, RSS: 1, N_HI: 1, PERIOD: 1, FUEL_HI: 1, T_OUT_HI: 1, P_LO: 1, OVSP: 1 };
   var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)

@@ -1152,8 +1152,12 @@
       { id: 'RX_TRIP',     tag: 'A3-1',  ja: '原子炉トリップ', lv: s.scramActive ? 2 : 0 },
       { id: 'SG_LVL_HI',   tag: '28-03', ja: 'SG水位 高',       lv: s.p14 ? 2 : (has('SG_LEVEL_HIGH') ? 1 : 0) },
       { id: 'CST_LO',      tag: '41-02', ja: 'CST水位 低',      lv: Math.min(this.cst[0], this.cst[1]) < 0.20 ? 1 : 0 },
-      { id: 'BUS_LO',      tag: '63-05', ja: '母線電圧 低',     lv: sf.loopLost ? 1 : 0 },
-      { id: 'SI_ACT',      tag: '62-01', ja: '安全注入 作動',   lv: s.siCmd ? 2 : 0 }
+      { id: 'BUS_LO',         tag: '63-05', ja: '母線電圧 低',     lv: sf.loopLost ? 1 : 0 },
+      { id: 'SI_ACT',         tag: '62-01', ja: '安全注入 作動',   lv: s.siCmd ? 2 : 0 },
+      { id: 'FUEL_TEMP_HIGH', tag: '21-08', ja: '燃料温度 高',     lv: has('FUEL_TEMP_HIGH') ? 2 : 0 },
+      { id: 'MFP_DAMAGE',     tag: '41-10', ja: '給水ポンプ 破損', lv: has('MFP_DAMAGE') ? 2 : 0 },
+      { id: 'WATER_HAMMER',   tag: '28-09', ja: '主蒸気管 水撃',   lv: has('WATER_HAMMER') ? 2 : 0 },
+      { id: 'XE_HIGH',        tag: '12-08', ja: 'Xe 蓄積高',       lv: has('XE_HIGH') ? 1 : 0 }
     ];
     return list;
   };

@@ -326,18 +326,18 @@
       'TB_VIB:23 TB_DEXP:23@0.89 TB_BRG:23@1.12 GEN_EXC_HI:17@1.41 GEN_EXC_LO:17@0.84 FLUX_HIGH:28 SUR_HIGH:28@0.84 LOCAL_HIGH:28@1.19 ROD_BLOCK:11 PERIOD_SHORT:11@1.19 DET_FAIL:11@0.84 ' +
       'MCP_VIB:25@1.19 AC_LOSS:17@1.58 DET_DEV:28@1.41 EQ:17 OTHER:17@0.71',
     pwr: 'pa-RX_TRIP:08 pa-SI_ACT:07 pa-PRESS_HI:16 pa-PWR_HI:29 pa-SG_LVL_LO:06 pa-TG_TRIP:19 pa-PRESS_LO:01 pa-RCS_FLOW_LO:02 pa-PZR_HI:13 pa-PZR_LO:14 pa-SG_P_HI:10 pa-SG_LVL_HI:26 ' +
-      'pa-VAC_LO:22 pa-MSR_MOIST:23 pa-AFD_DEV:28 pa-NIS_BLK:11 pa-SEAL_HI:25 pa-BUS_LO:17 pa-CST_LO:12 pa-RWST_CCW:15',
-    bwr: 'ann_scramA:08 ann_dwHi:07 ann_pressHiHi:16 ann_lvlLoLo:06 ann_aprmHi:29 ann_pressHi:13 ann_lvlLo:14 ann_lvlHi:26 ann_flowLo:25 ann_perShort:28 ann_spHi:12 ann_crdLo:11',
-    steam: 'al-flame:08 al-furnH:07 al-lvlLL:06 al-dpH:16 al-lvlHH:01 al-mtH:02 al-rtH:10 al-shmH:14 al-fwL:26 al-vibH:23 al-vacL:22 al-o2H:15',
-    gtcc: 'alGtTrip:08 alStTrip:19 alEgtHihi:01 alTitHi:29 alPrsHi:16 alLvlLo:06 alEgtHi:14 alLvlHi:26 alStmLo:10 alVacLo:22 alOilLo:23 alFuelLo:25',
-    hydro: 'alm-over:08 alm-pressHH:16 alm-vibH:01 alm-upEmpty:06 alm-pressH:13 alm-rough:23 alm-cav:10 alm-upLow:14 alm-upHigh:26 alm-lowHigh:12 alm-tmpH:22 alm-pumpNG:25',
-    bn800: '*AZ:08 *PAZ:07 *NA_FIRE:07@1.19 *N_HIHI:29 *PERIOD_HIHI:16 *T_OUT_HIHI:01 *SG_H2_HIHI:02 *NA_LEAK2:06@0.84 *NA_LVL_LO:06 TG_TRIP:19 N_HI:28 PERIOD:11 AP:28@0.84 T_OUT_HI:14 T_IN_HI:14@0.84 ' +
+      'pa-VAC_LO:22 pa-MSR_MOIST:23 pa-AFD_DEV:28 pa-NIS_BLK:11 pa-SEAL_HI:25 pa-BUS_LO:17 pa-CST_LO:12 pa-RWST_CCW:15 *pa-FUEL_TEMP_HIGH:01@1.19 *pa-MFP_DAMAGE:06@1.19 *pa-WATER_HAMMER:07@1.19 pa-XE_HIGH:15@1.19',
+    bwr: 'ann_scramA:08 ann_dwHi:07 ann_pressHiHi:16 ann_lvlLoLo:06 ann_aprmHi:29 ann_pressHi:13 ann_lvlLo:14 ann_lvlHi:26 ann_flowLo:25 ann_perShort:28 ann_spHi:12 ann_crdLo:11 *ann_vacLo:22 *ann_tgTrip:19 *ann_msivCl:10 *ann_fwpDmg:02',
+    steam: 'al-flame:08 al-furnH:07 al-lvlLL:06 al-dpH:16 al-lvlHH:01 al-mtH:02 al-rtH:10 al-shmH:14 al-fwL:26 al-vibH:23 al-vacL:22 al-o2H:15 *al-tgTrip:19 *al-mftTrip:08@0.84 *al-pmpDmg:06@1.19 *al-wHam:07@1.19',
+    gtcc: 'alGtTrip:08 alStTrip:19 alEgtHihi:01 alTitHi:29 alPrsHi:16 alLvlLo:06 alEgtHi:14 alLvlHi:26 alStmLo:10 alVacLo:22 alOilLo:23 alFuelLo:25 *alOvsp:02 alSurge:11 *alCwpDmg:06@1.19 *alWHam:07@1.19',
+    hydro: 'alm-over:08 alm-pressHH:16 alm-vibH:01 alm-upEmpty:06 alm-pressH:13 alm-rough:23 alm-cav:10 alm-upLow:14 alm-upHigh:26 alm-lowHigh:12 alm-tmpH:22 alm-pumpNG:25 *alm-overtop:02 *alm-unitTrip:19 *alm-emerStop:07 alm-opuLo:15',
+    bn800: '*AZ:08 *PAZ:07 *NA_FIRE:07@1.19 *N_HIHI:29 *PERIOD_HIHI:16 *T_OUT_HIHI:01 *SG_H2_HIHI:02 *NA_LEAK2:06@0.84 *NA_LVL_LO:06 *FWP_DAMAGE:06@1.19 TG_TRIP:19 N_HI:28 PERIOD:11 AP:28@0.84 T_OUT_HI:14 T_IN_HI:14@0.84 ' +
       'FLOW_LO:25 PUMP_TRIP:25@0.84 NA_LVL_HI:12 COVER_HI:13 SG_H2:23 STEAM_P_HI:10 STEAM_P_LO:10@0.84 SV:10@1.19 VAC_LO:22 FEED_LO:26 NA_FREEZE:15',
-    candu6: '*SDS1:08 *SDS2:08@0.84 *STEPBACK:07 *ROP:29 *LOGRATE:16 *HT_P_LO:01 *LRV:02 TG_TRIP:19 SETBACK:17 N_HI:28 HT_P_HI:13 PZR_LVL_LO:14 PZR_LVL_HI:14@1.19 HT_FLOW_LO:25 SG_LVL_LO:26@0.84 SG_LVL_HI:26 ' +
+    candu6: '*SDS1:08 *SDS2:08@0.84 *STEPBACK:07 *ROP:29 *LOGRATE:16 *HT_P_LO:01 *LRV:02 *HTP_DAMAGE:06 *FWP_DAMAGE:06@1.19 TG_TRIP:19 SETBACK:17 N_HI:28 HT_P_HI:13 PZR_LVL_LO:14 PZR_LVL_HI:14@1.19 HT_FLOW_LO:25 SG_LVL_LO:26@0.84 SG_LVL_HI:26 ' +
       'STEAM_P_HI:10 STEAM_P_LO:10@0.84 SV:10@1.19 MOD_T_HI:12 VOID:23 LZC_HI:11@1.19 LZC_LO:11 XE_OVR:15',
-    vver1200: '*AZ:08 *HPI:07 *UPZ:07@0.84 *PZ1:29 *PERIOD:16 *P1_LO:01 *PRV:02 *SUBCOOL_LO:06 TG_TRIP:19 PZ2:17 N_HI:28 P1_HI:13 PZR_LVL_LO:14 PZR_LVL_HI:14@1.19 FLOW_LO:25 SG_LVL_LO:26@0.84 SG_LVL_HI:26 ' +
+    vver1200: '*AZ:08 *HPI:07 *UPZ:07@0.84 *PZ1:29 *PERIOD:16 *P1_LO:01 *PRV:02 *SUBCOOL_LO:06 *GCN_DAMAGE:02@1.19 *FWP_DAMAGE:06@1.19 TG_TRIP:19 PZ2:17 N_HI:28 P1_HI:13 PZR_LVL_LO:14 PZR_LVL_HI:14@1.19 FLOW_LO:25 SG_LVL_LO:26@0.84 SG_LVL_HI:26 ' +
       'STEAM_P_HI:10 STEAM_P_LO:10@0.84 SV:10@1.19 BRU_A:23 BRU_K:22 GR10_LO:11 BORON_LO:12 VAC_LO:22@0.84',
-    gthtr300: '*SCRAM:08 *RSS:07 *N_HI:29 *PERIOD:16 *FUEL_HI:01 *T_OUT_HI:02 *P_LO:06 *OVSP:19@1.19 TG_TRIP:19 T_OUT_LO:14 GRAPH_HI:10 P_HI:13 FLOW_LO:25 COMP_IN_HI:26 REC_HI:22 BYPASS:17 INV_MOVE:12 TANK_LO:15 ROD_BLOCK:11 SCS:23'
+    gthtr300: '*SCRAM:08 *RSS:07 *N_HI:29 *PERIOD:16 *FUEL_HI:01 *T_OUT_HI:02 *P_LO:06 *OVSP:19@1.19 TG_TRIP:19 T_OUT_LO:14 GRAPH_HI:10 P_HI:13 FLOW_LO:25 COMP_IN_HI:26 REC_HI:22 BYPASS:17 INV_MOVE:12 TANK_LO:15 ROD_BLOCK:11 SCS:23 AMB_HI:14@1.19'
   };
   // 音ごとの大きさ(どの音も同じくらいの大きさに聞こえるようにそろえる)
   var ALM_RMS = { '01': 0.742, '02': 0.698, '06': 0.472, '07': 0.739, '08': 0.707, '10': 0.614, '11': 0.427, '12': 0.689, '13': 0.66, '14': 0.685, '15': 0.537, '16': 0.691, '17': 0.522, '19': 0.605, '22': 0.763, '23': 0.729, '25': 0.606, '26': 0.797, '28': 0.577, '29': 0.557 };
@@ -360,7 +360,7 @@
   // 点滅している(確認していない)警報窓を全部見る。どの号機・どのタブの窓でも、点滅していれば鳴らす
   function blinking(sel) {
     var o = {}; [].forEach.call(document.querySelectorAll(sel), function (e) {
-      if (!e.classList.contains('blink')) return;
+      if (e.tagName === 'BUTTON' || !e.classList.contains('blink')) return;
       var bo = e.dataset.bo, t = e.id || (e.dataset.jaName || (e.dataset.jaName = src(e))); o[e.id || (bo ? bo + ' ' + t : t)] = /(^|\s)(r|trip|on-red|rd)(\s|$)/.test(e.className);
     });
     return o;
@@ -392,23 +392,10 @@
     }
     delete almActive[id];
   }
-  /* 重なって鳴らす組み合わせ(2026-12-28 ユーザーの指示「警報の組み合わせは最初に送った資料を参考に」)。
-     最初の参考の録音で重なっている音は、次の 2 とおりだけ: 1,014 Hz と 997 Hz(ほとんど同じ高さで、断続の速さが違う)、1,008 Hz と 549 Hz(高く速い音と、低く遅い音。高さの比 1.84)。
-     それに合わせて、一度に鳴らすのは 2 つまで、高さがほとんど同じ(比 1.03 以下)か、はっきり離れている(比 1.6 以上)組だけにする。中途半端に近い高さの音は重ねない。
-     1 つ目 = 一番重い警報(無ければ一番新しい警報)。2 つ目 = 残りの重い順・新しい順に見て、最初に組になる警報。
-     確認すると、その警報が抜けて、残っている未確認の警報の音に替わる */
-  var ALM_HZ = { '01': 1014, '02': 997, '06': 1349, '07': 799, '08': 1100, '10': 644, '11': 549, '12': 549, '13': 657, '14': 813, '15': 549, '16': 1008, '17': 549, '19': 1004, '22': 451, '23': 549, '25': 692, '26': 716, '28': 1100, '29': 1184 };
-  function almHz(a) { return (ALM_HZ[a.s.slice(-2)] || 0) * (a.r || 1); }
-  function almFit(a, b) { var x = almHz(a), y = almHz(b), q = Math.max(x, y) / Math.min(x, y); return !(a.s === b.s) && (q <= 1.03 || q >= 1.6); }
-  var almSeq = {}, almNo = 0;
+  /* 同時鳴動の上限(最大 2 音)と高さ比の制限は撤廃(2026-12-29 ユーザーの指示)。
+     未確認で点滅している警報はすべて同時に鳴らす(重なった時の割れ止めは almBus の limit が受け持つ)。 */
   function limitAlarms(want) {
-    Object.keys(almSeq).forEach(function (id) { if (!want[id]) delete almSeq[id]; });
-    Object.keys(want).forEach(function (id) { if (!almSeq[id]) almSeq[id] = ++almNo; });
-    var q = Object.keys(want).sort(function (a, b) { var A = want[a], B = want[b]; return A.heavy !== B.heavy ? (A.heavy ? -1 : 1) : A.heavy ? A.pri - B.pri : almSeq[b] - almSeq[a]; });
-    var on = {}; if (!q.length) return on;
-    on[q[0]] = want[q[0]];
-    for (var i = 1; i < q.length; i++) if (almFit(want[q[0]], want[q[i]])) { on[q[i]] = want[q[i]]; break; }
-    return on;
+    return want || {};
   }
   /* 警報試験: 盤の「試験」を押すと、窓が点いている間、本番と同じ大きさで鳴らす(2026-12-27 ユーザーの指示。前は 1号機は鳴ってすぐ切れ、2〜10号機は窓だけだった)。
      読み終わってから鳴らし始めるので、最初の 1 回も同じ長さで鳴る。「ブザー止」「確認」で止まる */
@@ -423,6 +410,32 @@
     }).catch(function () {});
   }
   function almTestStop() { testNo++; loop('alm:test', 0, { tau: 0.03 }); }
+  // 履歴のみ(タイル無し)の警報が入った時の単発通知音(⑤ DCS端末通知「ピポッ」: 2026-12-29 ユーザー採用)
+  var lastNotice = 0, histSeen = '', extraSeen = {};
+  function notice() {
+    if (!ready()) return;
+    var now = performance.now();
+    if (now - lastNotice < 350) return;
+    lastNotice = now;
+    log({ ev: 'notice', name: 'dcs_pipo', g: 0.26 });
+    var t0 = ctx.currentTime + 0.005;
+    [[1046.5, 0, 0.065], [1567.98, 0.072, 0.095]].forEach(function (p) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(p[0], t0 + p[1]);
+      g.gain.setValueAtTime(0.0001, t0 + p[1]);
+      g.gain.linearRampToValueAtTime(0.26, t0 + p[1] + 0.004);
+      g.gain.setValueAtTime(0.24, t0 + p[1] + p[2] - 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + p[1] + p[2]);
+      o.connect(g); g.connect(almBus);
+      o.start(t0 + p[1]); o.stop(t0 + p[1] + p[2] + 0.02);
+    });
+  }
+  function histSig() {
+    var tb = document.getElementById('almHistBody') || document.querySelector('.almBody');
+    var tr = tb && tb.firstElementChild;
+    var s = tr ? (tr.textContent || '').trim() : '';
+    return s && s !== '―' && s !== '-' ? s : '';
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button'); if (!b) return;
     if (/^(almTest|lampTestBtn|bLamp|btnAlmTest)$/.test(b.id)) almTest();
@@ -612,6 +625,10 @@
       ['feedPumps', 'feedOn'].forEach(function (k) { if (typeof s[k] === 'number') { o.run[k] = s[k]; o.nRun += s[k]; } });
       var ls = window.PPPut && PPPut.packUn ? PPPut.packUn().main : null;   // 盤と同じ、確認していない警報(js/put.js)
       Object.keys(ls || {}).forEach(function (k) { o.alm[k] = !!(ALM[k] && ALM[k].heavy); });
+      var known = window.PPPut && PPPut.latches && PPPut.latches.main ? PPPut.latches.main.ids() : [];
+      var ex = {};
+      if (s.alarms && typeof s.alarms === 'object') Object.keys(s.alarms).forEach(function (k) { if (s.alarms[k] && known.indexOf(k) < 0) ex[k] = 1; });
+      o.extraAlm = ex;
     }
     // 警報窓: 点滅している(確認していない)窓
     var bl = blinking(SIM710 ? '.mv' : '#alarms > *, #annunGrid > *, #almGrid > *, .mv'); Object.keys(bl).forEach(function (k) { o.alm[k] = bl[k]; });
@@ -626,7 +643,8 @@
     var now = performance.now(), dt = gT ? Math.min(0.5, (now - gT) / 1000) : 0; gT = now;
     var cur;
     try { cur = genericState(); } catch (e) { return; }
-    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; gPendStart = gPendStop = null; if (cur.dg !== !!dg) dgSet(cur.dg, 0, true); motors(running(), 0, true); return; }   // 初期条件を読み直した時は鳴らさない
+    var hs = histSig();
+    if (!gprev || cur.t < gprev.t - 1e-6 || gprev.sim !== gsim) { cur.sim = gsim; gprev = cur; blinkSeen = {}; histSeen = hs; extraSeen = cur.extraAlm || {}; gPendStart = gPendStop = null; if (cur.dg !== !!dg) dgSet(cur.dg, 0, true); motors(running(), 0, true); return; }   // 初期条件を読み直した時は鳴らさない
     cur.sim = gsim;
     if (cur.brk !== gprev.brk) one(pick('brk', BRK), 0.9);
     if (cur.dg !== !!dg) dgSet(cur.dg);
@@ -659,8 +677,14 @@
     // 盤の「ブザー止」の状態に合わせる(マルチのほかの人が止めた時も)。段が上がった時(黄 → 赤)も鳴らし直す
     var bz = null; try { bz = typeof buzzerSilenced !== 'undefined' ? buzzerSilenced : typeof ui !== 'undefined' && ui && typeof ui.buzzerSilenced === 'boolean' ? ui.buzzerSilenced : null; } catch (e) {}
     if (bz === true && bzWas === false) silenced = true; else if (bz === false && bzWas === true) silenced = false; bzWas = bz;
-    Object.keys(cur.alm).forEach(function (id) { var k = cur.alm[id] ? 2 : 1; if (!(blinkSeen[id] >= k)) silenced = false; blinkSeen[id] = k; });
+    var hasNewTile = false;
+    Object.keys(cur.alm).forEach(function (id) { var k = cur.alm[id] ? 2 : 1; if (!(blinkSeen[id] >= k)) { silenced = false; hasNewTile = true; } blinkSeen[id] = k; });
     Object.keys(blinkSeen).forEach(function (id) { if (!(id in cur.alm)) delete blinkSeen[id]; });
+    // タイルを持たない履歴のみ警報・エンジン警報が新しく入った時は単発通知音(ピポッ)を鳴らす
+    var newHist = cur.t >= 2 && hs && hs !== histSeen;
+    var newExtra = cur.t >= 2 && cur.extraAlm && Object.keys(cur.extraAlm).some(function (k) { return !extraSeen[k]; });
+    if ((newHist || newExtra) && !hasNewTile) notice();
+    histSeen = hs; extraSeen = cur.extraAlm || {};
     var want = {};
     if (!silenced) Object.keys(cur.alm).forEach(function (id, i) {
       var a = winSound(id, cur.alm[id]); if (a) want[id] = a;
@@ -746,6 +770,7 @@
     bus: function () { return ready() ? { ctx: ctx, out: master } : null; }, simState: function () { return PLANT === 'rbmk' ? rbState : gsim && gsim.getState(); }, log: log,
     update: update,
     caution: function () { one(pick('beep', BEEP), 0.5); window.dispatchEvent(new Event('pps-deny')); },   // 押した操作ができない時。pps-deny は切替スイッチを回さないため(js/ctlsw.js)
+    notice: notice,       // 履歴のみ警報の単発通知音(⑤ ピポッ)
     test: almTest,        // 警報の試験(本番と同じ道・同じ大きさ)
     beep: function () {                                                // 配管操作の盤の弁の四角を押した時の「ピッ」
       var c = audio(); if (!c || !ready()) return;

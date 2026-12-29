@@ -743,7 +743,11 @@ const ALMS=[
   ["over",   "過速度",      true],
   ["tmpH",   "軸受温 高",   true],
   ["upEmpty","上池 空",     true],
-  ["pumpNG", "揚水 不可",   true]
+  ["pumpNG", "揚水 不可",   true],
+  ["overtop","上池 越流",   true],
+  ["unitTrip","ユニット トリップ", true],
+  ["emerStop","緊急停止",   true],
+  ["opuLo",  "圧油圧 低",   true]
 ];
 $("almGrid").innerHTML = ALMS.map(([k,lab])=>`<div class="alm" id="alm-${k}">${lab}</div>`).join("");
 
@@ -825,7 +829,11 @@ function almStates(s, bs){
     over:    has("OVERSPEED")  ? "r" : 0,
     tmpH:    maxBrg > 82 ? "r" : (maxBrg > 72 ? "y" : 0),
     upEmpty: (s.upperLevelFrac < 0.03) ? "r" : 0,
-    pumpNG:  pumpNG ? "y" : 0
+    pumpNG:  pumpNG ? "y" : 0,
+    overtop: has("OVERTOP") ? "r" : 0,
+    unitTrip:(s.isolated && s.mode !== "standby") ? "r" : 0,
+    emerStop:s.tripCause ? "r" : 0,
+    opuLo:   (bs && bs.aux && bs.aux.opu.pressMPa < 3.0) ? "r" : ((bs && bs.aux && bs.aux.opu.pressMPa < 3.5) ? "y" : 0)
   };
 }
 

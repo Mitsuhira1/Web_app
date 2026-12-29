@@ -812,7 +812,8 @@ let rcStarting = [false, false], rcWasOn = [true, true], manualFeedValve = 0.94;
 const ANN = [
   ["pressHi","圧力 高","c"],["pressHiHi","圧力 高高","t"],["lvlLo","水位 低","c"],["lvlLoLo","水位 低低","t"],
   ["lvlHi","水位 高","c"],["flowLo","流量 低","c"],["aprmHi","APRM 高","c"],["perShort","周期 短","c"],
-  ["dwHi","DW圧力 高","t"],["spHi","S/P温度 高","c"],["crdLo","CRD圧 低","c"],["scramA","スクラム","t"]
+  ["dwHi","DW圧力 高","t"],["spHi","S/P温度 高","c"],["crdLo","CRD圧 低","c"],["scramA","スクラム","t"],
+  ["vacLo","復水器 真空低","t"],["tgTrip","TG トリップ","t"],["msivCl","MSIV 閉","t"],["fwpDmg","給水ポンプ 破損","t"]
 ];
 $("annunGrid").innerHTML = ANN.map(([k, l]) => `<div class="atile" id="ann_${k}">${l}</div>`).join("");
 
@@ -926,18 +927,23 @@ function refresh() {
   STRIPS.forEach(s => { const v = s.get(st); setHTML("win_" + s.id, s.f(v) + (s.unit ? " <small>" + s.unit + "</small>" : "")); PPPut.S($("ptr_" + s.id), "left", "calc(" + PPPut.P(clamp((v - s.min) / (s.max - s.min) * 100, 0, 100)) + " - 1px)"); });
   PPRpv.set(st.waterLevelM * 1000);
 
+  const hasA = id => (st.alarms || []).some(a => a.id === id);
+  const hasB = id => (bs.alarms || []).some(a => a.id === id && a.lv > 0);
   const annNow = {
     pressHi: st.pressureMPa > 7.35, pressHiHi: st.pressureMPa > 7.85,
     lvlLo: st.waterLevelM < -0.45, lvlLoLo: st.waterLevelM < -1.1, lvlHi: st.waterLevelM > 0.45,
     flowLo: st.flowFrac < 0.45 && st.thermalFrac > 0.2, aprmHi: st.powerFrac > 1.05 || bs.nis.rodBlock,
     perShort: isFinite(per) && per > 0 && per < 60 && st.powerFrac > 0.01,
-    dwHi: bs.pcv.dwPressKPa > 115, spHi: bs.pcv.spTempC > 35, crdLo: crdF < 0.5, scramA: st.scramActive
+    dwHi: bs.pcv.dwPressKPa > 115, spHi: bs.pcv.spTempC > 35, crdLo: crdF < 0.5, scramA: st.scramActive,
+    vacLo: hasB("VAC_LO"), tgTrip: hasB("TG_TRIP") || (st.turbineTripped && st.powerFrac > 0.05),
+    msivCl: hasA("MSIV_CLOSED"), fwpDmg: hasA("FWP_DAMAGE")
   };
   const lampTestOn = performance.now() < lampTestUntil;
   ANN.forEach(([k, , sev]) => {
     const on = almLat.step(k, annNow[k] ? 1 : 0) || lampTestOn;
     PPPut.C($("ann_" + k), "atile" + (on ? (sev === "t" ? " trip" : " caution") : "") + ((almLat.blink(k) && !lampTestOn) ? " blink" : ""));
   });
+  if (almLat.fresh()) buzzerSilenced = false;
   for (let i = 0; i < 2; i++) {
     const on = st.recircPumpOn ? !!st.recircPumpOn[i] : false, ls = st.recircLoopSpeed ? st.recircLoopSpeed[i] : 0, fast = !!(st.recircPumpFast && st.recircPumpFast[i]);
     setLamp("rcLamp" + i, on); setHTML("rcSpd" + i, fmt(ls * 100, 0) + " <small>%</small>");

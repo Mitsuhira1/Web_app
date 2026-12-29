@@ -55,7 +55,16 @@
       fresh: function () { var f = nw; nw = false; return f; },
       ack: function (id) { if (id == null) un = {}; else delete un[id]; }, reset: function () { un = {}; prev = {}; nw = false; },
       pack: function () { return un; }, ids: function () { return Object.keys(prev); },
-      load: function (o) { var was = un; un = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, 80).forEach(function (k) { if (+o[k] > 0) { un[k] = +o[k]; if (!was[k]) nw = true; } }); }
+      load: function (o) { var was = un; un = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, 80).forEach(function (k) { if (+o[k] > 0) { un[k] = +o[k]; if (!was[k]) nw = true; } }); },
+      snap: function () { return { un: Object.assign({}, un), prev: Object.assign({}, prev) }; },
+      restore: function (s) {
+        un = {}; prev = {}; nw = false;
+        if (s && typeof s === 'object') {
+          var u = s.un || {}, p = s.prev || {};
+          Object.keys(u).slice(0, 80).forEach(function (k) { if (+u[k] > 0) { un[k] = +u[k]; nw = true; } });
+          Object.keys(p).slice(0, 80).forEach(function (k) { if (+p[k] > 0) prev[k] = +p[k]; });
+        }
+      }
     };
   }
   window.PPPut = {
@@ -64,6 +73,8 @@
     packUn: function () { var o = {}; Object.keys(latches).forEach(function (k) { o[k] = latches[k].pack(); }); return o; },
     remoteUn: function (on) { remote = !!on; },
     loadUn: function (o) { if (o && typeof o === 'object') Object.keys(latches).forEach(function (k) { if (o[k]) latches[k].load(o[k]); }); },
+    packSnap: function () { var o = {}; Object.keys(latches).forEach(function (k) { o[k] = latches[k].snap(); }); return o; },
+    loadSnap: function (o) { Object.keys(latches).forEach(function (k) { latches[k].restore(o && o[k]); }); },
     S: function (el, k, v) { var o = el._ppS || (el._ppS = {}); if (o[k] !== v) { o[k] = v; el.style[k] = v; } },
     P: function (v) { return Math.round(v * 10) / 10 + '%'; },
     due: function (now) { if (now >= last && now - last < 30) return false; last = now; return true; },

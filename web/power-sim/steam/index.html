@@ -877,7 +877,11 @@ const ALM = [
   { id: "shmH", t: "過熱器管温 高", lv: () => st.shMetalTempC > 600 ? "warn" : "" },
   { id: "vibH", t: "タービン振動 高", lv: () => (bs && bs.tb.vib > 7.1) ? "trip" : ((bs && bs.tb.vib > 4.5) ? "warn" : "") },
   { id: "vacL", t: "復水器真空 低", lv: () => hasAlarm("COND_VAC_LOW") ? "warn" : "" },
-  { id: "o2H", t: "排ガスO2 高", lv: () => hasAlarm("O2_HIGH") ? "warn" : "" }
+  { id: "o2H", t: "排ガスO2 高", lv: () => hasAlarm("O2_HIGH") ? "warn" : "" },
+  { id: "tgTrip", t: "TG トリップ", lv: () => st.turbineTripped ? "trip" : "" },
+  { id: "mftTrip", t: "MFT 作動", lv: () => (mftLatched || (!st.burning && st.drumPressureMPa > 3.0)) ? "trip" : "" },
+  { id: "pmpDmg", t: "ポンプ 破損", lv: () => (hasAlarm("BFP_DAMAGE") || hasAlarm("CWP_DAMAGE")) ? "trip" : "" },
+  { id: "wHam", t: "主蒸気管 水撃", lv: () => hasAlarm("WATER_HAMMER") ? "trip" : "" }
 ];
 $("alarms").innerHTML = ALM.map(a => `<div class="alm" id="al-${a.id}">${a.t}</div>`).join("");
 

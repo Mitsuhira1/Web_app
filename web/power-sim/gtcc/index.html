@@ -359,6 +359,10 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="atile" id="alOilLo">潤滑油圧 低</div>
           <div class="atile" id="alFuelLo">燃料ガス圧 低</div>
           <div class="atile" id="alStTrip">ST トリップ</div>
+          <div class="atile" id="alOvsp">過速度</div>
+          <div class="atile" id="alSurge">サージ 警戒</div>
+          <div class="atile" id="alCwpDmg">CWP 破損</div>
+          <div class="atile" id="alWHam">主蒸気管 水撃</div>
         </div><div class="almkeys">
             <button class="pbtn cream" id="btnAlmAck">確認</button>
             <button class="pbtn black" id="btnAlmTest">試験</button></div></div>
@@ -778,13 +782,17 @@ function render(){
     alVacLo:hasAlm("COND_VAC_LOW"),
     alOilLo:hasAlm("OIL_PRESS_LOW")||nOil===0,
     alFuelLo:fuelP<3.0&&(st.ignited||st.fuelValveOpen),
-    alStTrip:st.stTripped
+    alStTrip:st.stTripped,
+    alOvsp:hasAlm("OVERSPEED"),
+    alSurge:!!(bGt&&bGt.surgeMarginPct<9),
+    alCwpDmg:hasAlm("CWP_DAMAGE"),
+    alWHam:hasAlm("WATER_HAMMER")
   };
   const testing=performance.now()<lampTestUntil;
   Object.keys(al).forEach(k=>{
     const on=almLat.step(k,al[k]?1:0,currentIc==="cold"&&st.t<2),e=$(k);if(!e)return;
     if(testing){e.className="atile on-amber";return;}
-    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo";
+    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo"||k==="alOvsp"||k==="alCwpDmg"||k==="alWHam";
     PPPut.C(e,"atile"+(on?(isRed?" on-red":" on-amber")+(almLat.blink(k)?" blink":""):""));
   });
   if(almLat.fresh())buzzerSilenced=false;

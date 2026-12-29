@@ -57,6 +57,24 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-29(JST)/ Antigravity(Gemini) / 発電所シミュレータ: 警報音の不具合 3 件修正・同時鳴動制限撤廃・重要警報窓の追加・履歴通知音(⑤ピポッ)の実装
+- ユーザーの指示(警報音検証最終レポート 1〜3 修正、4 制限撤廃、5c 重要警報窓の追加、5b 通知音⑤「ピポッ」採用):
+  1. **BWR ブザー止→解除→再発生で鳴らない**(`web/power-sim/bwr/index.html`): `ANN.forEach` の直後に `if (almLat.fresh()) buzzerSilenced = false;` を追加し、再発生時にブザー消音を解除するようにした(PWR・汽力・GTCC・水力・RBMK と同じ)。
+  2. **駆動ボタン `.mv` 誤警報で実警報が止まる**(`web/power-sim/js/sound.js`): `blinking()` で `e.tagName === 'BUTTON'` を除外し、`drive.js` が駆動中ボタンに付ける `.mv` を警報窓として拾わないようにした。
+  3. **4〜7号機 保存→読込で未確認警報が無音のまま**(`web/power-sim/js/put.js`・`bn800`/`candu6`/`vver1200`/`gthtr300` の `*-tabs.js`): `PPPut` に `packSnap` / `loadSnap`（`un` と `prev` の保存・復元）を追加し、スロット保存・読込時に未確認／確認済みの状態を復元するようにした。
+  4. **同時鳴動の上限(最大 2 音)と高さ比制限の撤廃**(`web/power-sim/js/sound.js`): `limitAlarms()` を素通しにし、未確認で点滅している警報がすべて同時に鳴るようにした(割れ止めは `almBus` の `limit` が受け持つ)。
+  5. **タイル無し重要警報の主操作盤窓追加(5c)**:
+     - 2号機 PWR(`web/power-sim/js/pwr-bop.js`): `FUEL_TEMP_HIGH`・`MFP_DAMAGE`・`WATER_HAMMER`・`XE_HIGH`（4 件）
+     - 3号機 BWR(`web/power-sim/bwr/index.html`): `ann_vacLo`・`ann_tgTrip`・`ann_msivCl`・`ann_fwpDmg`（4 件）
+     - 4〜7号機(`bn800`/`candu6`/`vver1200`/`gthtr300` の `*-ui.js`): `FWP_DAMAGE`（4・5・6号機）、`HTP_DAMAGE`（5号機）、`GCN_DAMAGE`（6号機）、`AMB_HI`（7号機）
+     - 8号機 汽力(`web/power-sim/steam/index.html`): `al-tgTrip`・`al-mftTrip`・`al-pmpDmg`・`al-wHam`（4 件）
+     - 9号機 GTCC(`web/power-sim/gtcc/index.html`): `alOvsp`・`alSurge`・`alCwpDmg`・`alWHam`（4 件）
+     - 10号機 水力(`web/power-sim/hydro/index.html`): `alm-overtop`・`alm-unitTrip`・`alm-emerStop`・`alm-opuLo`（4 件）
+     - すべての追加窓に `web/power-sim/js/sound.js` の `ALM_TABLE` で専用警報音を割当。
+  6. **履歴のみの軽警報向け DCS 通知音(5b)**(`web/power-sim/js/sound.js`): ⑤「ピポッ」(1046.5Hz 65ms → 1567.98Hz 95ms、`notice()`・350ms クールダウン)を実装。タイル警報が新規に増えていない場面で警報履歴(`#almHistBody` / `.almBody`)またはタイル無しの `SIM710` 警報が増えた時だけ単発で鳴らす。
+- **確かめたこと**: 変更 JS 全 11 ファイルの `node --check`、`put.js` の `packSnap`/`loadSnap` 動作試験、ローカルサーバー(`http://localhost:8766/`)＋ブラウザ(1280×800)で PWR・BWR・BN-800・汽力・GTCC・水力の 6 画面について JS/コンソールエラー 0・追加タイルの DOM 存在と盤面収まり(はみ出し・見切れなし)を確認。
+- **確かめていないこと**: 実機ブラウザで音を鳴らしての BWR ブザー止再発生・汽力 BFP/IDF 停止・BN-800 保存読込・多重同時鳴動・⑤「ピポッ」通知音の聴感確認、5・6・7号機のブラウザ表示確認。
+
 ### 2026-12-29(JST)/ Claude Code / あそび箱: 動きの重さを直した(立体の盤・カード。公開)
 - ユーザーの指示「アニメーションが重すぎて論外」(立体の盤と作り直したカードの動きを公開した直後)。見た目は変えずに、1 コマごとの仕事を減らした。
 - **原因(測って確かめた物)**: (1) 立体の盤は、駒が 1 つ動くだけで、毎コマ 盤・机・影・陰 を画面全体で描き直していた (2) 動きの途中で計算式(シェーダー)と字の絵を作っていて、そこで止まった (3) CSS で大きい入れ物(`.stage`・`.play-screen`・`body` など)に `:has()` を付けていて、札 1 枚・絵の線 1 本が変わるたびに画面全体を計算・塗り直していた (4) 飛ぶ札の影の形を毎コマ動かしていた。
