@@ -1,7 +1,7 @@
 /* 立体の盤(js/boards/table3d.mjs と t3-*.mjs)のつなぎ。window.RENDER の 2D の描き方を包み、立体が使える時はそちらで描く。
  * 使えない時(WebGL が無い・読み込めない)は、今までの 2D の盤のまま。?no3d を付けて開くと、いつも 2D。 */
 (() => {
-  const SCENES = { shogi: 'shogi', chess: 'chess', checkers: 'chess', reversi: 'stones', go: 'stones', gomoku: 'stones', morris: 'stones', backgammon: 'backgammon', quarto: 'quarto', mancala: 'mancala', life: 'life', yacht: 'yacht', ludo: 'ludo', liarsdice: 'liars', hitblow: 'hit', c4: 'connect', hex: 'hex', chinese: 'chinese', hare: 'hare' };
+  const SCENES = { shogi: 'shogi', chess: 'chess', checkers: 'chess', reversi: 'stones', go: 'stones', gomoku: 'stones', morris: 'stones', backgammon: 'backgammon', quarto: 'quarto', mancala: 'mancala', life: 'life', yacht: 'yacht', ludo: 'ludo', liarsdice: 'liars', hitblow: 'hit', c4: 'connect', hex: 'hex', chinese: 'chinese', hare: 'hare', quoridor: 'quoridor' };
   const mods = {}, state = {}, off = /[?&]no3d\b/.test(location.search); let core = null, bad = off;
   const load = (k) => state[k] || (state[k] = Promise.all([import('./table3d.mjs'), import(`./t3-${SCENES[k]}.mjs`)]).then(async ([t, m]) => { core = t; const v = typeof view !== 'undefined' && view && view.board; await Promise.all((m.defs ? m.defs(k, v) : [m.defOf((v && v.w) || 9)]).map((d) => t.ready(d))); if (t.failed()) throw new Error('3D'); mods[k] = m; }).catch((e) => { console.warn('[t3]', k, e && e.message); state[k] = null; mods[k] = null; bad = true; }));
   const wrap = (k, flat) => (b, A) => {

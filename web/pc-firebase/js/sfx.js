@@ -350,7 +350,7 @@ function moveSound(id, m) {
     case "incangold": return m === 1 ? ["MARBLE"] : ["CARD"];
     case "take6": return ["CARD"];
     case "blokus": return m === 999999 ? null : ["TILE"];
-    case "quoridor": return m >= 100 ? ["WOOD"] : ["STONE"];
+    case "quoridor": return ["WOOD", { rate: m >= 100 ? 0.88 : 1.2 }];
     case "battleship": return null;
     case "chinchiro": return null; // 衝突アニメーションから専用の器・サイコロ音を鳴らす
     // ソリティア: 山札をめくる(スパイダーは配る)・札を置く。やめる(1)は鳴らさない

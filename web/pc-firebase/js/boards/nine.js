@@ -1125,16 +1125,43 @@ window.RENDER.blokus = renderBlokus;
 
 // ================================================================ コリドール
 const QD_COLORS = ['#D8402E', '#2E6BD8', '#2FA84F', '#E8A90C'];
-function renderQuoridor(b, A) {
+// 札・選んでいる物・押した時の動き・ボタン(平面の盤と、立体の盤 t3-quoridor.mjs で共通)
+function qdUi(b, A) {
   prep(A);
+  // 札の絵は、その人のコマの色と形(前は名前の頭文字の丸で、盤のコマの色と違っていた)
+  A.strip(A.view.seats.map((_, i) => `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}"><span class="dot pic"><svg viewBox="0 0 40 40"><path d="M9 36.500q0-4.500 4.500-5.500q3.500-3 3.500-10.500h6q0 7.500 3.500 10.500q4.500 1 4.500 5.500z" fill="${QD_COLORS[i]}"/><circle cx="20" cy="13" r="8.500" fill="${QD_COLORS[i]}"/><ellipse cx="17" cy="9.800" rx="3" ry="2" fill="#fff" opacity=".45" transform="rotate(-30 17 9.800)"/></svg></span><span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">壁 ${isMob() ? '' : 'あと '}<span class="snum">${b.wallsLeft[i]}</span>${isMob() ? '' : ' '}枚</span></span></div>`).join(''));
+  A.round('');
+  A.side(`<div class="kv"><span>手番</span><b>${esc(A.name(b.turn))}</b></div>`);
+  const mine = A.canPlay && b.turn === b.me, selOk = A.sel && A.sel.kind === 'quoridor' && A.sel.moves === A.view.moves;
+  const ghost = selOk ? A.sel.wall : null, pawnSel = selOk && !!A.sel.pawn, code = (w) => 100 + (w.y * 8 + w.x) * 2 + (w.vertical ? 1 : 0), mv = ghost ? code(ghost) : -1;
+  const set = (o) => { A.sel = o ? Object.assign({ kind: 'quoridor', moves: A.view.moves }, o) : null; };
+  return {
+    mine, ghost, pawnSel, mv, code, set, canWall: mine && b.wallsLeft[b.me] > 0,
+    // d = 押した所の data-*、vertical = 立体の盤で、指した溝の向き(分からなければ横)
+    tap(d, vertical = false) {
+      // 自分のコマをタップ: 選んでから、行き先をタップして動かす
+      if (d.qpawn != null && +d.qpawn === b.me && mine) { set(pawnSel ? null : { pawn: true }); A.sfx('TILE', 0, { volume: .35 }); A.redraw(); return; }
+      if (d.qdhit && A.canPlay) {
+        const [x, y] = d.qdhit.split(',').map(Number);
+        // 同じ交点をもう一度タップしたら向きを変える
+        const same = ghost && ghost.x === x && ghost.y === y; set({ wall: { x, y, vertical: same ? !ghost.vertical : vertical } }); A.sfx('TILE', 0, { volume: .4 }); A.redraw(); return;
+      }
+      // コマ選択中に何もない所をタップしたら選択を外す
+      if (d.m == null && pawnSel) { set(null); A.redraw(); return; }
+      tapMove(A)(d);
+    },
+    // ボタンは消さずに常時表示し、使えない時はグレーアウトする
+    acts() { A.acts([{ label: '向きを変える', fn: () => { if (!ghost) return; set({ wall: { x: ghost.x, y: ghost.y, vertical: !ghost.vertical } }); A.redraw(); }, enabled: mine && !!ghost }, { label: '壁を置く', move: mv, cls: 'gold', enabled: mine && !!ghost && A.legal.has(mv) }]); },
+  };
+}
+window.QUORI = { ui: qdUi, colors: QD_COLORS };
+function renderQuoridor(b, A) {
+  const ui = qdUi(b, A), { ghost, pawnSel } = ui;
   const me = b.me >= 0 ? b.me : 0;
   // 自分の開始辺が下に来るよう盤を回す(セル座標の変換)
   const rot = me;
   const tf = (x, y) => rot === 1 ? [8 - x, 8 - y] : rot === 2 ? [y, 8 - x] : rot === 3 ? [8 - y, x] : [x, y];
   const tfC = (x, y) => rot === 1 ? [9 - x, 9 - y] : rot === 2 ? [y, 9 - x] : rot === 3 ? [9 - y, x] : [x, y];
-  strip(A, b, (i) => isMob() ? `壁 ${b.wallsLeft[i]}枚` : `壁 あと ${b.wallsLeft[i]} 枚`);
-  A.round('');
-  A.side(`<div class="kv"><span>手番</span><b>${esc(A.name(b.turn))}</b></div>`);
   const mob = mobV();
   const cell = mob ? 46 : 42, groove = mob ? 11 : 10;
   const step = cell + groove;
@@ -1182,9 +1209,6 @@ function renderQuoridor(b, A) {
     }
   }
   // ゴースト壁
-  const selOk = A.sel && A.sel.kind === 'quoridor' && A.sel.moves === A.view.moves;
-  const ghost = selOk ? A.sel.wall : null;
-  const pawnSel = selOk && !!A.sel.pawn;
   let ghostSvg = '';
   if (ghost) {
     const mv = 100 + (ghost.y * 8 + ghost.x) * 2 + (ghost.vertical ? 1 : 0);
@@ -1236,28 +1260,7 @@ function renderQuoridor(b, A) {
   html += at(mob ? 280 : 450, (mob ? 420 : 282) + boardPx / 2 + 24, stock(me, true));
   if (b.n >= 3) html += at((mob ? 280 : 450) - boardPx / 2 - 30, mob ? 420 : 282, `<div class="qd-vstock">${stock((me + 2) % b.n, false)}</div>`);
   if (b.n >= 4) html += at((mob ? 280 : 450) + boardPx / 2 + 30, mob ? 420 : 282, `<div class="qd-vstock">${stock((me + 3) % b.n, false)}</div>`);
-  stage(A, b, html, (d) => {
-    // 自分のコマをタップ: 黄色い枠で選んでから、行き先をタップして動かす
-    if (d.qpawn != null && +d.qpawn === b.me && A.canPlay && b.turn === b.me) {
-      A.sel = pawnSel ? null : { kind: 'quoridor', moves: A.view.moves, pawn: true };
-      A.sfx('TILE', 0, { volume: .35 });
-      A.redraw();
-      return;
-    }
-    if (d.qdhit && A.canPlay) {
-      const [x, y] = d.qdhit.split(',').map(Number);
-      const cur = selOk && A.sel.wall;
-      // 同じ交点をもう一度タップしたら向きを変える
-      const vertical = cur && cur.x === x && cur.y === y ? !cur.vertical : false;
-      A.sel = { kind: 'quoridor', moves: A.view.moves, wall: { x, y, vertical } };
-      A.sfx('TILE', 0, { volume: .4 });
-      A.redraw();
-      return;
-    }
-    // コマ選択中に何もない所をタップしたら選択を外す
-    if (d.m == null && pawnSel) { A.sel = null; A.redraw(); return; }
-    tapMove(A)(d);
-  }, (wrap, prev) => {
+  stage(A, b, html, (d) => ui.tap(d), (wrap, prev) => {
     // コマの移動は、前回の盤面での位置から滑らかに動かす(自分の手もCPUの手も同じ)
     if (!prev.board || !prev.board.pawns) return;
     b.pawns.forEach((p, s) => {
@@ -1272,13 +1275,7 @@ function renderQuoridor(b, A) {
       A.land(150); A.anim(400);
     });
   });
-  // ボタンは消さずに常時表示し、使えない時はグレーアウトする
-  const acts = [];
-  const qMyTurn = A.canPlay && b.turn === b.me;
-  const mv = ghost ? 100 + (ghost.y * 8 + ghost.x) * 2 + (ghost.vertical ? 1 : 0) : -1;
-  acts.push({ label: '向きを変える', fn: () => { if (!ghost) return; A.sel = { kind: 'quoridor', moves: A.view.moves, wall: { x: ghost.x, y: ghost.y, vertical: !ghost.vertical } }; A.redraw(); }, enabled: qMyTurn && !!ghost });
-  acts.push({ label: '壁を置く', move: mv, cls: 'gold', enabled: qMyTurn && !!ghost && A.legal.has(mv) });
-  A.acts(acts);
+  ui.acts();
 }
 window.RENDER.quoridor = renderQuoridor;
 

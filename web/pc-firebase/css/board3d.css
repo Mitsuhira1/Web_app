@@ -156,6 +156,7 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 /* 縦持ち: 取った駒を盤の上下に並べるので、その分だけ欄を縦に伸ばす */
 .play-screen.mp-v .stage[data-t3="connect"] .boardwrap{--ar:1.22}
 .play-screen.mp-v .stage[data-t3="hare"] .boardwrap{--ar:.64}
+.play-screen.mp-v .stage[data-t3="quoridor"] .boardwrap{--ar:1.42}
 .play-screen.mp-v .stage[data-t3="chess"] .boardwrap,.play-screen.mp-v .stage[data-t3="checkers"] .boardwrap,.play-screen.mp-v .stage[data-t3="morris"] .boardwrap{--ar:1.42}
 .play-screen.mp-v .stage[data-t3="reversi"] .boardwrap,.play-screen.mp-v .stage[data-t3="ludo"] .boardwrap{--ar:1.16}
 .play-screen.mp-v .stage[data-t3^="go"] .boardwrap{--ar:1.24}
