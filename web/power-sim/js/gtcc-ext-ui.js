@@ -203,9 +203,9 @@
     var sels = [
       [A('igv-auto'), A('igv-dn'), A('igv-up')],
       [A('bleed-auto'), A('bleed-open'), A('bleed-closed')],
-      [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')],
+      { b: [A('dln-diffusion'), A('dln-pilot_main'), A('dln-premix')], grip: true },
       [A('scr-auto'), A('scr-man')],
-      [A('sss-auto'), A('sss-engage'), A('sss-disengage')],
+      { b: [A('sss-auto'), A('sss-engage'), A('sss-disengage')], grip: true },
       [A('hold-1000'), A('hold-2100'), A('hold-3000')],
       [A('rate-1'), A('rate-2'), A('rate-3')]
     ];

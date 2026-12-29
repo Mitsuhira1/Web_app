@@ -230,7 +230,7 @@ body.sim-mobile #views.b4 .b4p table.b4m:is(#_,*):is(#_,*):is(#_,*){display:bloc
 html body.sim-page:not(#_z):not(.sim-mobile) #simStage #views.b4 .b4top .b4ann.b4ann:is(#_,*):is(#_,*):is(#_,*):is(#_,*):is(#_,*){display:grid !important;width:100% !important;height:100% !important;margin:0;grid-template-rows:repeat(var(--r),minmax(0,1fr)) !important;grid-auto-rows:minmax(0,1fr) !important;align-content:stretch !important}
 #views.b4 .b4top .b4ann>*:is(#_,*):is(#_,*):is(#_,*):is(#_,*){height:auto !important;min-height:0 !important}
 
-#views.b4 .b4p .strip:has(>.nm)>.dwin:is(#_,*):is(#_,*){grid-area:2/2}
+#views.b4 .b4p .strip:has(>.nm)>:is(.dwin,.win):is(#_,*):is(#_,*){grid-area:2/2}
 /* 警報窓の余りの升: 名前の入っていない窓(黒い穴にしない) */
 #views.b4 .b4top .b4ann>.b4pad{background:#c3c2b6 !important;border:1px solid #55574f !important}
 /* 帯の窓の字: 2 行に収める */

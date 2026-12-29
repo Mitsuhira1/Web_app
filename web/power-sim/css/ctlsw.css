@@ -33,6 +33,11 @@ button[data-kw]{word-break:keep-all !important}
 .pps-sel .kl{left:calc(50% - 22px)}.pps-sel .kr{left:50%}
 .pps-sel .kl,.pps-sel .kr{touch-action:none;cursor:grab}
 .pps-sel .sk-h{transform-box:view-box;transform-origin:0 0}   /* 回る動き(目盛の手前で加速して止まる)は js/ctlsw.js が毎コマ角度を入れる */
+/* ピストル形の取っ手(運転のしかたを切り替えるスイッチ)。取っ手が長いので、板を少し高くする */
+.pps-sel.grip:is(#_,*):is(#_,*){height:73px}
+.pps-sel.grip .sk{overflow:visible}
+.pps-sel.grip .kl:is(#_,*):is(#_,*),.pps-sel.grip .kr:is(#_,*):is(#_,*){top:22px;height:50px;width:32px}   /* 長い取っ手の先まで、つかんで回せる */
+.pps-sel.grip .kl{left:calc(50% - 32px)}
 /* 押している間も、位置の名前は一切動かさない(汎用の押下ルールが transform を消して字がずれるのを防ぐ) */
 .pps-sel button.pl:is(#_,*):is(#_,*):active{transform:translate(-50%,-50%) !important}
 /* 選択中の字を囲む黄色い枠は出さない(汎用の :focus-visible のアンバー枠。選択位置はつまみの向きで分かる) */

@@ -415,7 +415,7 @@
         [A('hold-600'), A('hold-1200'), A('hold-1800')],
         [A('rate-1'), A('rate-2'), A('rate-3')],
         [A('dump-tavg'), A('dump-press'), A('dump-man')],
-        [A('safe-rwst'), A('safe-sump')]
+        { b: [A('safe-rwst'), A('safe-sump')], grip: true }
       ];
       if (B && B.BYP_DEF) {
         B.BYP_DEF.forEach(function (d) { sels.push([A('byp-' + d.k + '-off'), A('byp-' + d.k + '-on')]); });

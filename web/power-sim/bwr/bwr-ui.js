@@ -388,12 +388,12 @@
       var A = function (a) { return '[data-bact="' + a + '"]'; };
       var sels = [
         [A('ctime-1'), A('ctime-10'), A('ctime-100')],
-        { b: [A('mode-shutdown'), A('mode-refuel'), A('mode-startup'), A('mode-run')], span: 150, step: true },
+        { b: [A('mode-shutdown'), A('mode-refuel'), A('mode-startup'), A('mode-run')], span: 150, step: true, grip: true },
         [A('hw-auto'), A('hw-man')],
         [A('lvl-1e'), A('lvl-3e')],
         [A('hold-600'), A('hold-1200'), A('hold-1800')],
         [A('rate-1'), A('rate-2'), A('rate-3')],
-        { b: [A('rhr-mode-off'), A('rhr-mode-sdc'), A('rhr-mode-spc'), A('rhr-mode-spray'), A('rhr-mode-lpci')], span: 180 }
+        { b: [A('rhr-mode-off'), A('rhr-mode-sdc'), A('rhr-mode-spc'), A('rhr-mode-spray'), A('rhr-mode-lpci')], span: 150, grip: true }
       ];
       if (B && B.BYP_DEF) {
         B.BYP_DEF.forEach(function (d) { sels.push([A('byp-' + d.k + '-off'), A('byp-' + d.k + '-on')]); });
