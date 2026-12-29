@@ -69,7 +69,7 @@
 | `boards/twelve.js`(規則は `core/games/<id>.mjs`) | 戦争・たこ焼き・ぶたのしっぽ・ババ抜き・ハーツ・ジンラミー・ハゲタカ・ごいた・クアルト・ガイスター・ラミィキューブ・ペグ・ソリティア |
 | `boards/mancala.mjs`・`boards/mancala-motion.mjs` | マンカラの木製盤・ガラス石・石配り。画像は `assets/mancala/` |
 | `boards/table3d.mjs`(描く道具・カメラ・動き・影)・`boards/t3-ui.js`(つなぎ)・`boards/t3-parts.mjs`(畳・碁笥・石・サイコロなど)・`boards/t3-shogi.mjs`・`t3-chess.mjs`(チェッカーも)・`t3-stones.mjs`(リバーシ・碁・五目・モリス)・`t3-backgammon.mjs`・`t3-quarto.mjs`。素材は `assets/table3d/`、作る道具は `tools/table3d/` | **立体の盤 10 種**(5五将棋は将棋と同じ)(three.js。画面でその場で描く)。WebGL が使えない時・`?no3d` を付けた時は、下の表の平らな盤で描く。盤を直す時は両方を見る |
-| `boards/t3-mancala.mjs`・`t3-yacht.mjs`・`t3-ludo.mjs`・`t3-liars.mjs`・`t3-hit.mjs`・`t3-connect.mjs`・`t3-hex.mjs`・`t3-chinese.mjs`・`t3-hare.mjs`・`t3-quoridor.mjs`、サイコロの転がり `dice-sim.mjs`・`t3-dice.mjs`、仕上げの陰と明かり `t3-post.mjs` | 2026-12-29 に足した**立体の盤 10 種**。木の素材と机の板は `tools/table3d/textures.py`(使い方は中の説明) |
+| `boards/t3-mancala.mjs`・`t3-yacht.mjs`・`t3-ludo.mjs`・`t3-liars.mjs`・`t3-hit.mjs`・`t3-connect.mjs`・`t3-hex.mjs`・`t3-chinese.mjs`・`t3-hare.mjs`・`t3-quoridor.mjs`、サイコロの転がり `dice-sim.mjs`・`t3-dice.mjs`、仕上げの陰と明かり `t3-post.mjs` | 2026-12-29 に足した**立体の盤 10 種**。木の素材と机の板は `tools/table3d/textures.py`(使い方は中の説明)。ウサギと猟犬の彫った駒は `tools/table3d/carve.py` |
 | `boards/t3-draw.mjs` | **立体の盤の描き方**: 前のコマから変わった所の四角だけを描き直す(2026-12-29、「アニメーションが重すぎ」の直し)。盤を足す・直したら `node tools/table3d/check_partial.cjs <id>` で「変わった所だけ」と「全部」の絵が同じかを確かめる |
 | `marks.js`(`MARKS`) | 画面の様子を印(`h-…` のクラス)で付ける。**`.stage`・`.play-screen`・`.tw`・`body` など大きい入れ物に CSS の `:has()` を付けない**(盤の中が 1 つ変わるたびに画面全体を計算・塗り直して重くなる)。代わりにここへ 1 行足す。試験 `tools/tests/test_css_no_big_has.mjs` |
 | `boards/fly.js`(`FLY`) | 駒・札を取る/集める/飛ばす動きの共通部品(平らな盤・カード) |

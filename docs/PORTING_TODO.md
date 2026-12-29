@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-29 ルドー・ウサギと猟犬・コネクトフォーの作り直し(Claude、pc-firebase。規則は不変)
+- 画面だけ: `js/boards/t3-ludo.mjs`・`t3-hare.mjs`・`t3-connect.mjs`、`table3d.mjs` の `piece(…, { into })`、素材 `assets/table3d/hound.bin`・`hare.bin`(作る道具 `tools/table3d/carve.py`)。
+
 ## 2026-12-29 動きの重さの直し(Claude、pc-firebase)
 - 規則は変えていない。描き方だけ: `js/boards/t3-draw.mjs`(変わった所だけ描く)・`js/marks.js`(大きい入れ物の CSS `:has()` の代わりの印)・`table3d.mjs`(前もって用意、細かさの段)・`desk.js`(札の影)。`web/pc/` などに立体の盤やカードの机を入れる時は、この 4 つも一緒に入れる。
 
