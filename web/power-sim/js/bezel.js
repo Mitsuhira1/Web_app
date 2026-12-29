@@ -17,15 +17,28 @@ function mimicK(w){
   var b=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--board-scale"))||1;
   return m.getBoundingClientRect().width/m.offsetWidth/b||1;
 }
-function box(w){   // 数字の絵の外形
+function box(w){   // 数字の絵(無ければ ∞ などの文字)の外形
   var o={l:1e9,r:-1e9,t:1e9,b:-1e9};
   w.querySelectorAll("svg.seg7").forEach(function(s){var b=s.getBoundingClientRect();if(b.width){o.l=Math.min(o.l,b.left);o.r=Math.max(o.r,b.right);o.t=Math.min(o.t,b.top);o.b=Math.max(o.b,b.bottom)}});
-  return o.r>-1e9?o:null;
+  if(o.r>-1e9)return o;
+  var rg=document.createRange();
+  for(var n=w.firstChild;n;n=n.nextSibling){
+    if(n.nodeType===1&&(n.matches("small,.unit,.seg7sr")||!n.getClientRects().length))continue;
+    if(n.nodeType===3&&!/\S/.test(n.nodeValue))continue;
+    rg.selectNodeContents(n);
+    var b=rg.getBoundingClientRect();
+    if(b.width){o.l=Math.min(o.l,b.left);o.r=Math.max(o.r,b.right);o.t=Math.min(o.t,b.top);o.b=Math.max(o.b,b.bottom)}
+  }
+  return o.r>-1e9?(o.txt=true,o):null;
 }
-// 数字の無い窓(∞ など)に数字が出たら測り直す(出るまでは、数字を縁から離す量が決まらない)
-function waitDigit(w){
+// 数字の無い窓(∞ など)と数字が入れ替わったら測り直す(∞ が右の枠に見切れないように)
+function watchSwitch(w){
   if(w._wd||!window.MutationObserver)return;
-  w._wd=new MutationObserver(function(){if(!w.querySelector("svg.seg7"))return;w._wd.disconnect();w._wd=null;one(w)});
+  w._wd=new MutationObserver(function(){
+    var has=!!w.querySelector("svg.seg7");
+    if(has===w._hasSeg)return;
+    one(w);
+  });
   w._wd.observe(w,{childList:true,subtree:true});
 }
 function one(w){
@@ -34,7 +47,7 @@ function one(w){
   var u=w.querySelector(":scope>small,:scope>.unit"), r=3, rg=null, tw=0;
   if(u&&!u.getClientRects().length)u=null;   // 単位を出さない窓
   // 単位の字の大きさ・ずれは窓の変数(--bz-uf / --bz-ux)で付ける(値が変わるたびに単位の要素が作り直される窓があるため)
-  w.classList.remove("bz-fit"); ["--bz-ux","--bz-dx","--bz-dy"].forEach(function(k){w.style.setProperty(k,"0px")}); w.style.removeProperty("--bz-s");   // 外してから測る
+  w.classList.remove("bz-fit","bz-txt"); ["--bz-ux","--bz-dx","--bz-dy"].forEach(function(k){w.style.setProperty(k,"0px")}); w.style.removeProperty("--bz-s");   // 外してから測る
   var mk=mimicK(w), sc=mk<1?Math.min(.97,S0/mk):S0;
   if(w.classList.contains("mm-d")){w.style.transformOrigin="0 50%";w.style.scale=mk>1.005?(1/mk).toFixed(4):""}
   if(sc!==S0)w.style.setProperty("--bz-s",sc.toFixed(3));
@@ -45,12 +58,14 @@ function one(w){
     rg=document.createRange(); rg.selectNodeContents(u); tw=rg.getBoundingClientRect().width/k;
   }
   var d=box(w);
-  if(!d)waitDigit(w);
+  w._hasSeg=!!(d&&!d.txt);
+  if(!d||d.txt)watchSwitch(w);
   if(d){
+    if(d.txt)w.classList.add("bz-txt");
     var W=q.width/k, wd=(d.r-d.l)/k, over=function(g){return wd+2*g+3+r-W}, g=G;
     if(over(g)>0)g=Math.max(GMIN,g-over(g)/2);
     if(over(g)>0&&u)r=Math.max(3,Math.min(r,tw+4),r-Math.ceil(over(g)*2)/2);
-    if(over(g)>.5){   // それでも入らない(窓の幅が足りない。CSS の方を直す): はみ出さないように縮める
+    if(!d.txt&&over(g)>.5){   // それでも入らない(窓の幅が足りない。CSS の方を直す): はみ出さないように縮める
       w.style.setProperty("--bz-s",Math.max(.6,Math.floor(sc*(W-r-3-2*g)/wd*100)/100)); d=box(w);
     }
     // ガラス(枠の内側)の縁に近すぎる側から離す(見た目だけ)
