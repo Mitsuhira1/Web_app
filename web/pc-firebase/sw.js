@@ -319,7 +319,7 @@ const FILES = [
 "./js/boards/life.mjs",
 "./js/boards/life-art.mjs",
 "./js/boards/life-map.mjs",
-"./js/boards/life-models.mjs",
+"./js/boards/life-models.mjs","./js/boards/life-spin.mjs",
 "./js/boards/t3-life.mjs",
 "./js/boards/table.js",
 "./js/net.js",

@@ -4,6 +4,7 @@ import * as T from './table3d.mjs';
 import * as P from './t3-parts.mjs';
 import * as M from './life-map.mjs';
 import * as K from './life-models.mjs';
+import * as SP from './life-spin.mjs';
 import { TILES, GOAL, START } from '../../core/games/life-data.mjs';
 import { life } from './life.mjs';
 const { THREE, V } = T, { Bag } = K;
@@ -82,15 +83,19 @@ function wheel(sc, face) {
   const wood = T.phy({ map: T.tex('walnut'), color: new THREE.Color(1.9, 1.32, .86), roughness: .4, clearcoat: .35, clearcoatRoughness: .25 }), brass = T.std({ color: '#d8b05a', metalness: .85, roughness: .3, envMapIntensity: 2 });
   const ring = T.lathe(T.curve([[0, 0], [2.1, 0, 'c'], [2.2, .03], [2.23, .1], [2.2, .17], [2.1, .2], [2.0, .19, 'c'], [1.95, .1, 'c'], [0, .1]]), 72); T.mesh(ring, wood, { parent: up });
   const rot = new THREE.Group(); rot.position.y = .13; up.add(rot); const tx = new THREE.CanvasTexture(faceCanvas()); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
-  const face1 = new THREE.CircleGeometry(WR, 72); face1.rotateX(-Math.PI / 2); { const p = face1.attributes.position; void p; } T.mesh(T.lathe([[0, 0], [WR, 0], [WR, 0], [WR, .06], [WR - .01, .07], [WR - .01, .07], [0, .07]], 72), T.std({ color: '#e9ddc4', roughness: .5 }), { parent: rot }); const fm = T.mesh(face1, T.phy({ map: tx, roughness: .3, clearcoat: .6, clearcoatRoughness: .15 }), { parent: rot, cast: false }); fm.position.y = .074;
-  const pins = new Bag(); for (let k = 0; k < 10; k++) { const a = (k + .5) * Math.PI / 5; pins.cyl(.03, .026, .15, '#e3c06a', Math.sin(a) * (WR - .09), .07, -Math.cos(a) * (WR - .09), 10); } pins.mesh(T.std({ vertexColors: true, metalness: .7, roughness: .3, envMapIntensity: 1.8 }), { parent: rot });
-  T.mesh(T.lathe(T.curve([[0, .07], [.44, .07, 'c'], [.46, .1], [.36, .15], [.2, .2], [.15, .3], [.19, .4], [.17, .5], [.08, .55], [0, .56]]), 32), T.phy({ color: '#b8402e', roughness: .3, clearcoat: .7, clearcoatRoughness: .15 }), { parent: rot }); T.mesh(new THREE.SphereGeometry(.05, 12, 10), brass, { parent: rot, at: [0, .575, 0] });
+  const face1 = new THREE.CircleGeometry(WR, 72); face1.rotateX(-Math.PI / 2); { const p = face1.attributes.position; void p; } T.mesh(T.lathe([[0, 0], [WR, 0], [WR, 0], [WR, .06], [WR - .01, .07], [WR - .01, .07], [0, .07]], 72), T.std({ color: '#e9ddc4', roughness: .5 }), { parent: rot }); const fmat = T.phy({ map: tx, roughness: .3, clearcoat: .6, clearcoatRoughness: .15 }), blur = { value: 0 }; // 速く回っている間は、1 コマの間に動いた分だけ絵をずらして重ねる(残像)
+  fmat.onBeforeCompile = (h) => { h.uniforms.uBlur = blur; h.fragmentShader = 'uniform float uBlur;\n' + h.fragmentShader.replace('#include <map_fragment>', `{ vec4 c = vec4(0.); vec2 q = vMapUv - .5; if (uBlur < .004) c = texture2D(map, vMapUv); else { for (int i = 0; i < 20; i++) { float a = uBlur * (float(i) / 19. - .5), s = sin(a), k = cos(a); c += texture2D(map, vec2(q.x * k - q.y * s, q.x * s + q.y * k) + .5); } c /= 20.; } diffuseColor *= c; }`); };
+  const fm = T.mesh(face1, fmat, { parent: rot, cast: false }); fm.position.y = .074;
+  const pins = new Bag(); for (let k = 0; k < 10; k++) { const a = (k + .5) * Math.PI / 5; pins.cyl(.03, .026, .15, '#e3c06a', Math.sin(a) * (WR - .09), .07, -Math.cos(a) * (WR - .09), 10); } const pinM = pins.mesh(T.std({ vertexColors: true, metalness: .7, roughness: .3, envMapIntensity: 1.8 }), { parent: rot }), ghosts = [-.5, -.25, .25, .5].map((f) => { const g = new THREE.Mesh(pinM.geometry, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .7, roughness: .3, envMapIntensity: 1.8, transparent: true, depthWrite: false })); g.userData.f = f; g.visible = false; rot.add(g); return g; });
+  const knob = new THREE.Group(); rot.add(knob); T.mesh(T.lathe(T.curve([[0, .07], [.44, .07, 'c'], [.46, .1], [.36, .15], [.2, .2], [.15, .3], [.19, .4], [.17, .5], [.08, .55], [0, .56]]), 32), T.phy({ color: '#b8402e', roughness: .3, clearcoat: .7, clearcoatRoughness: .15 }), { parent: knob }); T.mesh(new THREE.SphereGeometry(.05, 12, 10), brass, { parent: knob, at: [0, .575, 0] });
   // はじき板(奥)
   const post = new Bag(); post.box(.34, .3, .16, '#6b4329', 0, .1, -2.13, .04); post.mesh(T.phy({ vertexColors: true, roughness: .45, clearcoat: .3 }), { parent: up }); const flap = new THREE.Group(); flap.position.set(0, .33, -2.13); up.add(flap); const fl = T.loft(T.rounded([[-.12, -.04], [.12, -.04], [.05, .42], [-.05, .42]], [.04, .04, .04, .04], 4), [{ y: 0, d: 0 }, { y: .045, d: 0 }, { y: .055, d: .012, a: 1.5 }], { base: true }); T.mesh(fl, T.phy({ color: '#f3e6c6', roughness: .35, clearcoat: .5 }), { parent: flap }); T.mesh(new THREE.SphereGeometry(.055, 14, 10), brass, { parent: flap, at: [0, .06, 0] });
-  const w = { G, up, rot, flap, a: 0, blob: null }; sc.wheel = w; setWheel(w, 0); return w;
+  const w = { G, up, rot, knob, flap, blur, pinM, ghosts, a: 0, blob: null }; sc.wheel = w; setWheel(w, 0); return w;
 }
 /** 角度(ラジアン)に合わせる。はじき板は、ピンに押されて曲がり、外れて戻る */
 export function setWheel(w, a, v = 0) { w.a = a; w.rot.rotation.y = a; const ph = ((a / (Math.PI / 5) + .5) % 1 + 1) % 1, press = ph > .74 ? Math.pow((ph - .74) / .26, 1.3) : 0, back = v > .02 ? .3 * Math.exp(-ph * 9) * Math.cos(ph * 26) : 0; w.flap.rotation.y = -(press * .42) + back * (ph < .5 ? 1 : 0); return Math.floor(a / (Math.PI / 5) + .5); }
+/** 回り終わり: 残像・傾き・板の震えを消す */
+function calm(w) { w.blur.value = 0; w.pinM.visible = true; for (const g of w.ghosts) g.visible = false; w.up.rotation.set(0, 0, 0); w.flap.rotation.y = 0; w.knob.position.y = 0; }
 export const wheelAt = (n) => (n - 1) * Math.PI / 5;
 
 // ------------------------------------------------------------ 動き(1 つずつの短い動きを並べて流す)
@@ -176,26 +181,32 @@ export const solid = {
     c.at0 = path[n - 1]; const arr = Math.max(0, dur - 220 * k); play(t, 1, () => {}, { delay: arr, end: () => this.arrange(Q, i, k) }); return dur;
   },
   at0(P) { own(cur).cars.forEach((c, i) => { c.at0 = P[i].pos; }); },
-  /** ルーレット: 少し持ち上がって大きくなり、回って、だんだん止まる。tick = 釘がはじき板に当たるたび */
-  spin(n, k, tick) {
-    const t = cur, w = t.wheel, big = t.port ? .62 : .32, ms = 2650 * k, up = 260 * k, end = 420 * k, a0 = w.a % (Math.PI * 2), off = (T.rnd(n * 7.3 + performance.now() % 1000) - .5) * .34, turns = 3 + (T.rnd(performance.now()) > .5 ? 1 : 0); let a1 = wheelAt(n) + off + turns * Math.PI * 2; while (a1 - a0 < Math.PI * 6) a1 += Math.PI * 2; let last = null, pa = a0;
-    play(t, up, (u) => { const e = ss(0, 1, u); w.up.scale.setScalar(1 + big * e); w.up.position.y = .55 * e; });
-    play(t, ms, (u) => { const e = 1 - Math.pow(1 - u, 2.7), a = lerp(a0, a1, e), pin = setWheel(w, a, a - pa); pa = a; if (last != null && pin !== last && tick) tick(1 - u); last = pin; }, { delay: up * .5, end: () => { setWheel(w, a1 % (Math.PI * 2)); } }); w.big = big; return up * .5 + ms;
+  /** ルーレット: 引いてから弾く → 速い間は残像 → 釘がはじき板を曲げながら遅くなる → 押し戻されて揺れて止まる(動きは life-spin.mjs の計算どおり)。tick = 釘がはじき板を越えるたび */
+  spin(n, k, tick, o = {}) {
+    const t = cur, w = t.wheel, U = Math.PI / 5, big = t.port ? .78 : .62, back = 400 * k, a0 = w.a, pull = .5 * U; if (w.won) w.won();
+    const r = SP.choose(a0 / U + .5, n, { long: o.long !== false }), run2 = r.dur * 1000 * k; let last = null, lt = 0;
+    play(t, back, (u) => { const e = ss(0, 1, u), h = ss(0, .7, u) + Math.sin(ss(.4, 1, u) * Math.PI) * .06; w.up.scale.setScalar(1 + big * h); w.up.position.y = .62 * h; setWheel(w, a0 - pull * Math.sin(e * Math.PI / 2)); w.flap.rotation.y = .3 * e; w.knob.position.y = -.05 * ss(.35, .9, u); });
+    play(t, run2, (u, now) => {
+      const q = SP.at(r, u * r.dur), s = q.s, sp = Math.abs(q.v), lead = u * r.dur < .11 ? 1 - ss(0, .11, u * r.dur) : 0, a = (s - .5) * U - pull * lead; w.a = a; w.rot.rotation.y = a; w.flap.rotation.y = -q.f * .5;
+      const b = Math.min(.62, sp * U / 60 * .95); w.blur.value = sp > 3 ? b : 0; for (const g of w.ghosts) { g.visible = sp > 9; g.rotation.y = b * g.userData.f; g.material.opacity = .42; } w.pinM.visible = sp < 16;
+      const tilt = .022 * Math.min(1, sp / 30); w.up.rotation.set(Math.sin(now * .021) * tilt, 0, Math.cos(now * .017) * tilt); const z = u * r.dur; w.knob.position.y = -.05 * Math.exp(-z * 9) * Math.cos(z * 26); // つまみは押した分だけ沈み、放すと跳ね返る
+      const pin = Math.floor(s); if (last != null && pin !== last && tick && now - lt > 42) { lt = now; tick(Math.min(1, sp / 26)); } last = pin;
+    }, { delay: back, end: () => { calm(w); } }); w.big = big; return back + run2;
   },
   /** 自分で選んだ数: 手で回して、その数をはじき板に合わせる */
-  turnTo(n, k) { const w = cur.wheel, a0 = w.a % (Math.PI * 2), a1 = a0 + turnTo(0, wheelAt(n) - a0), ms = 300 * k; play(cur, ms, (u) => { setWheel(w, lerp(a0, a1, ss(0, 1, u))); }); return ms; },
+  turnTo(n, k) { const w = cur.wheel, a0 = w.a, a1 = a0 + turnTo(0, wheelAt(n) - a0), ms = 300 * k; play(cur, ms, (u) => { setWheel(w, lerp(a0, a1, ss(0, 1, u))); }); return ms; },
   /** 当たった 1 切れが、台から抜けて手前へ起き上がり、また戻る。k = 0 なら動きなし */
   won(n, ms, k) {
-    const t = cur, w = t.wheel, big = w.big || 0; w.big = 0; if (w.won) w.won(); setWheel(w, wheelAt(n)); // ちょうど真ん中に合わせる
-    const g = new THREE.Group(), hole = T.mesh(shapeGeo(M.wedge(.01)), T.std({ color: '#3b2415', roughness: .95, envMapIntensity: .2 }), { parent: w.up, cast: false }); hole.position.y = .13 + .078;
+    const t = cur, w = t.wheel, big = w.big || 0; w.big = 0; if (w.won) w.won(); calm(w); const off0 = turnTo(0, w.a - wheelAt(n)); // off0 = 真ん中からのずれ。止まった所から持ち上がり、起き上がりながら正面を向く
+    const g = new THREE.Group(), hole = T.mesh(shapeGeo(M.wedge(.01)), T.std({ color: '#3b2415', roughness: .95, envMapIntensity: .2 }), { parent: w.up, cast: false }); hole.position.y = .13 + .078; hole.rotation.y = off0;
     const body = T.slab(M.wedge(.004), .03, 0, .1, .022), top = shapeGeo(M.wedge(.03)), p = top.attributes.position, uv = top.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / M.WEDGE.w + .5, .5 - (p.getZ(i) - M.WEDGE.z) / M.WEDGE.h); const tx = new THREE.CanvasTexture(M.drawWedge(n, 420)); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     T.mesh(body, T.phy({ color: '#f6ead0', roughness: .4, clearcoat: .5 }), { parent: g }); const f = T.mesh(top, T.phy({ map: tx, roughness: .32, clearcoat: .55, clearcoatRoughness: .18 }), { parent: g, cast: false }); f.position.y = .102; w.up.add(g); t.applyEnv(g);
     const lean = Math.PI / 2 - (t.port ? 1.2 : 1.04), S = 1.95, mid = 1.38; // 起き上がる角度(見ている向きに合わせる)・大きさ・扇の真ん中
-    const put = (e) => { const s = lerp(1, S, e), r = lean * e; g.scale.setScalar(s); g.rotation.x = r; g.position.set(0, lerp(.108, 1.42, e) - s * mid * Math.sin(r), lerp(-mid, .12, e) + s * mid * Math.cos(r)); w.up.scale.setScalar(1 + big * ss(0, 1, e)); w.up.position.y = big ? .55 * ss(0, 1, e) : 0; };
+    const put = (e) => { const s = lerp(1, S, e), r = lean * e, y0 = off0 * (1 - e), cx = -Math.sin(off0) * mid * (1 - e), cz = lerp(-mid * Math.cos(off0), .12, e); g.scale.setScalar(s); g.rotation.set(r, y0, 0, 'YXZ'); const oz = s * mid * Math.cos(r); g.position.set(cx + Math.sin(y0) * oz, lerp(.108, 1.42, e) - s * mid * Math.sin(r), cz + Math.cos(y0) * oz); w.up.scale.setScalar(1 + big * ss(0, 1, e)); w.up.position.y = big ? .62 * ss(0, 1, e) : 0; };
     const off = () => { if (w.won !== off) return; w.won = null; g.removeFromParent(); hole.removeFromParent(); body.dispose(); top.dispose(); tx.dispose(); hole.geometry.dispose(); w.up.scale.setScalar(1); w.up.position.y = 0; T.dirty(); }; w.won = off;
     if (!k) { put(1); w.up.scale.setScalar(1); play(t, ms, () => {}, { end: off }); return; }
-    if (big) { w.up.scale.setScalar(1 + big); w.up.position.y = .55; }
-    const A = Math.min(260 * k, ms * .3), B = Math.min(240 * k, ms * .28); play(t, ms, (u) => { const x = u * ms; if (x < A) { const v = x / A, e = 1 + 2.1 * Math.pow(v - 1, 3) + 1.1 * Math.pow(v - 1, 2); put(e); if (big) { w.up.scale.setScalar(1 + big); w.up.position.y = .55; } } else if (x < ms - B) { put(1); } else put(1 - ss(0, 1, (x - ms + B) / B)); }, { end: off });
+    if (big) { w.up.scale.setScalar(1 + big); w.up.position.y = .62; }
+    const A = Math.min(260 * k, ms * .3), B = Math.min(240 * k, ms * .28); play(t, ms, (u) => { const x = u * ms; if (x < A) { const v = x / A, e = 1 + 2.1 * Math.pow(v - 1, 3) + 1.1 * Math.pow(v - 1, 2); put(e); if (big) { w.up.scale.setScalar(1 + big); w.up.position.y = .62; } } else if (x < ms - B) { put(1); } else put(1 - ss(0, 1, (x - ms + B) / B)); }, { end: () => { off(); if (!big || w.won) return; play(t, 170 * k, (u) => { if (w.won) return; const q = Math.sin(u * Math.PI) * (1 - u); w.up.position.y = .07 * q; }, { end: () => { if (!w.won) w.up.position.y = 0; } }); } });
   },
   /** お札: from/to = 席の番号、-1 は銀行(空から降ってくる・空へ飛んで行く) */
   money(from, to, amt, k, snd) {

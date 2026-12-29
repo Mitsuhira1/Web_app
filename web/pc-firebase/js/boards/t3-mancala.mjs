@@ -55,7 +55,7 @@ function tint(c) { return new THREE.ShaderMaterial({ uniforms: { uK: { value: V(
 let BACK = null; const bsz = new THREE.Vector2();
 /** 石のうしろの景色を先に描く */
 function behind(R, t, cam, lite) {
-  if (!t.stones || !t.stones.length) return; R.getDrawingBufferSize(bsz).multiplyScalar(lite ? .5 : .75).floor(); if (!BACK) BACK = new THREE.WebGLRenderTarget(bsz.x, bsz.y, { type: THREE.HalfFloatType }); else if (BACK.width !== bsz.x || BACK.height !== bsz.y) BACK.setSize(bsz.x, bsz.y);
+  if (!t.stones || !t.stones.length) return; R.getDrawingBufferSize(bsz).multiplyScalar(lite ? .4 : .6).floor(); if (!BACK) BACK = new THREE.WebGLRenderTarget(bsz.x, bsz.y, { type: THREE.HalfFloatType }); else if (BACK.width !== bsz.x || BACK.height !== bsz.y) BACK.setSize(bsz.x, bsz.y);
   const swap = (a) => { for (const p of t.stones) if (p) { p.g.children[0].visible = a; p.g.children[1].visible = !a; } for (const m of t.nums || []) if (m && m.material.map) m.visible = a && m.userData.on; };
   uB.value = null; swap(false); R.setRenderTarget(BACK); R.render(t.scene, cam); R.setRenderTarget(null); swap(true); uB.value = BACK.texture; uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
 }
