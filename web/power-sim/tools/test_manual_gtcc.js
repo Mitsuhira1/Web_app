@@ -1,5 +1,5 @@
 /* 9号機の手順書(docs/html/*-gtcc.html)が盤と合っているか。node tools/test_manual_gtcc.js
- *  - 警報処置手順書 01〜12 の題・並びが主操作盤の警報窓(gtcc/index.html の #annunGrid)と、13〜23 の題・タグが警報履歴(js/gtcc-bop.js の ALARM_DEF)と同じ
+ *  - 警報処置手順書 01〜16 の題・並びが主操作盤の警報窓(gtcc/index.html の #annunGrid)と、17〜26 の題・タグが警報履歴(js/gtcc-bop.js の ALARM_DEF)と同じ
  *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(吸気・HRSG・ST・系統・記録)が付いた物はその盤にある
  *  - 文中の「 」のボタンの名が画面にある
  *  - 警報・保護の設定値が計算の中の値と同じ。動かした値が仕様・負荷の表・トリップまでの時間と合う
@@ -14,11 +14,11 @@ const html = rd("gtcc/index.html"), bop = rd("js/gtcc-bop.js"), com = rd("js/bop
 // 警報窓と警報履歴
 const alm = [...html.slice(html.indexOf('id="annunGrid"'), html.indexOf('id="stripSect"')).matchAll(/id="al\w+"[^>]*>([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(alm.length === 12 && wd.length === 12 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 12 枚の題と並び " + alm.length + " " + alm.filter((n, i) => n !== wd[i]).join(" "));
+ok(alm.length === 16 && wd.length === 16 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 16 枚の題と並び " + alm.length + " " + alm.filter((n, i) => n !== wd[i]).join(" "));
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-GTCC-${no}"`), j = H.alarm.indexOf(`id="ARP-GTCC-${no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
-const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["EXH_T_HI", "HP_LVL_ABN", "VAC_LO", "ST_TRIP", "GT_TRIP"];
-const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(13 + i); return !t.includes(d[0]) || !t.includes(d[1]); });
-ok(defs.length === 16 && own.length === 11 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
+const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["EXH_T_HI", "HP_LVL_ABN", "VAC_LO", "ST_TRIP", "GT_TRIP", "SURGE_WARN"];
+const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(17 + i); return !t.includes(d[0]) || !t.includes(d[1]); });
+ok(defs.length === 16 && own.length === 10 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const PAN = { "吸気": view("air") + rd("gtcc/gtcc-board.js").match(/65-01/),  /* インターロックは gtcc-board.js が吸気・燃焼へ移す */ "HRSG": view("hrsg") + ext.match(/tag: '45-06'/), "ST": view("turb"), "記録": view("aux"), "系統": pipe + rd("js/ia-page.js") };
@@ -53,7 +53,7 @@ const V = [["排ガス温度高", "780℃", /'EXH_HIGH', this\.cycle\.exhaustTem
   ["HPドラム水位低低", "−450mm以下が2秒", /hpLevelMm <= -450/], ["HPドラム水位高高", "＋350mm以上が2秒", /hpLevelMm >= 350/], ["ランバック", "負荷設定に42MW以上届かず90秒", /stPowerMW > 42/], ["1段動翼メタル（吸気33-03）", "945℃", /bladeTempC > 945/], ["燃焼振動（吸気32-02）", "9.5kPa", /combDynKPa > 9\.5/], ["サージ余裕（吸気22-06）", "3.5%", /surgeMarginPct < 3\.5/], ["過速度", "3,360rpm", /speedFrac > 1\.12/],
   ["復水器真空低（HRSG55-02）", "65kPa", /cond\.vac < 65/], ["抽気弁開（吸気22-11）", "約2,640rpm未満", /spdF < 0\.88/], ["CEP停止（HRSG56-01）", "ホットウェル−340mm", /hw\.level < -340/]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(src)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);
-const ar = [[13, "905℃超、930℃超", /bladeTempC > 930[^\n]*bladeTempC > 905/], [14, "1.3kPa超、2.2kPa超", /inletDpKPa > 2\.2[^\n]*> 1\.3/], [15, "9%未満、5%未満", /surgeMarginPct < 5[^\n]*< 9/], [16, "4.5kPa超、8kPa超", /combDynKPa > 8[^\n]*> 4\.5/], [17, "250℃超、320℃超", /tcaOutTempC > 320[^\n]*> 250/], [18, "±150mm超", /ipLevelMm\) > 150/], [19, "NOx10ppm超、15ppm超", /noxOutPpm > 15[^\n]*> 10/], [21, "0.45µS超", /secCond > 0\.45/], [22, "CCW50℃超", /ccwTempC > 50/]];
+const ar = [[17, "905℃超、930℃超", /bladeTempC > 930[^\n]*bladeTempC > 905/], [18, "1.3kPa超、2.2kPa超", /inletDpKPa > 2\.2[^\n]*> 1\.3/], [14, "9%未満", /surgeMarginPct < 5[^\n]*< 9/], [19, "4.5kPa超、8kPa超", /combDynKPa > 8[^\n]*> 4\.5/], [20, "250℃超、320℃超", /tcaOutTempC > 320[^\n]*> 250/], [21, "±150mm超", /ipLevelMm\) > 150/], [22, "NOx10ppm超、15ppm超", /noxOutPpm > 15[^\n]*> 10/], [24, "0.45µS超", /secCond > 0\.45/], [25, "CCW50℃超", /ccwTempC > 50/]];
 const ab = ar.filter(([n, s, r]) => !docOf(n).includes(s) || !r.test(bop)); ok(!ab.length, `警報履歴の設定値 ${ar.length} 種 ${ab.map(a => a[0]).join(" ")}`);
 // 修理の時間
 const eo = sq(txt(H.emergency)), rt = Object.fromEntries([...bop.match(/REPAIR_T = \{([^]*?)\}/)[1].matchAll(/(\w+): (\d+)/g)].map(m => [m[1], +m[2] / 60])), RN = { inletf: "吸気フィルタ装置", tca: "冷却空気冷却器TCA", fgh: "燃料ガス加熱器", dln: "DLN燃焼器ノズル", bfp: "HRSG給水ポンプ", cep: "復水ポンプCEP", scr: "HRSG脱硝SCR", vp: "復水器真空ポンプ", ccw: "閉回路冷却水CCW", brg: "蒸気タービン軸受・低圧翼" };

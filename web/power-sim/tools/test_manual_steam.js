@@ -1,5 +1,5 @@
 /* 8号機の手順書(docs/html/*-steam.html)が盤と合っているか。node tools/test_manual_steam.js
- *  - 警報処置手順書 01〜12 の題・並びが主操作盤の警報窓(steam/index.html の ALM)と、13〜23 の題・タグが警報履歴(js/steam-bop.js の ALARM_DEF)と同じ
+ *  - 警報処置手順書 01〜16 の題・並びが主操作盤の警報窓(steam/index.html の ALM)と、17〜26 の題・タグが警報履歴(js/steam-bop.js の ALARM_DEF)と同じ
  *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(燃焼・ボイラ・給水・タービン・排煙・系統・記録)が付いた物はその盤にある
  *  - 文中の「 」のボタンの名が画面にある
  *  - 警報・保護の設定値が js/plants/engine-steam.js・js/steam-bop.js・js/bop-common.js の値と同じ。定格を動かした値が仕様の表と合う
@@ -14,11 +14,11 @@ const html = rd("steam/index.html"), bop = rd("js/steam-bop.js"), com = rd("js/b
 // 警報窓と警報履歴
 const alm = [...html.match(/const ALM = \[([^]*?)\n\];/)[1].matchAll(/\{ id: "(\w+)", t: "([^"]+)"/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(alm.length === 12 && wd.length === 12 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 12 枚の題と並び " + alm.filter((n, i) => n !== wd[i]).join(" "));
+ok(alm.length === 16 && wd.length === 16 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 16 枚の題と並び " + alm.filter((n, i) => n !== wd[i]).join(" "));
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-STEAM-${no}"`), j = H.alarm.indexOf(`id="ARP-STEAM-${no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
-const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["DRUM_L_HI", "DRUM_L_LO", "DRUM_P_HI", "MS_T_HI", "DRAFT_ABN", "VAC_LO"];
-const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(13 + i); return !t.includes(d[0]) || !t.replace(/／/g, "/").includes(d[1]); });
-ok(defs.length === 18 && own.length === 12 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
+const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["DRUM_L_HI", "DRUM_L_LO", "DRUM_P_HI", "MS_T_HI", "DRAFT_ABN", "VAC_LO", "TG_TRIP", "MFT_TRIP"];
+const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(17 + i); return !t.includes(d[0]) || !t.replace(/／/g, "/").includes(d[1]); });
+ok(defs.length === 18 && own.length === 10 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('class="bop-view', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const ids = [...html.matchAll(/id="view-(\w+)"/g)].map(m => m[1]), firstBop = html.search(/<section class="bop-view/);

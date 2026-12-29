@@ -1,5 +1,5 @@
 /* 10号機の手順書(docs/html/*-hydro.html)が盤と合っているか。node tools/test_manual_hydro.js
- *  - 警報処置手順書 01〜12 の題・並びが主操作盤の警報窓(hydro/index.html の ALMS)と、13〜22 の題・タグが警報履歴(js/hydro-bop.js の ALARM_DEF)と同じ
+ *  - 警報処置手順書 01〜16 の題・並びが主操作盤の警報窓(hydro/index.html の ALMS)と、17〜23 の題・タグが警報履歴(js/hydro-bop.js の ALARM_DEF)と同じ
  *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(水路・号機・補機・系統・記録)が付いた物はその盤にある
  *  - 文中の「 」のボタンの名が画面にある
  *  - 警報・保護の設定値が計算の中の値と同じ。動かした値が仕様・台数と出力の表・負荷遮断・停止までの時間と合う
@@ -14,12 +14,12 @@ const html = rd("hydro/index.html"), bop = rd("js/hydro-bop.js"), com = rd("js/b
 // 警報窓と警報履歴
 const alm = [...html.match(/const ALMS=\[([^]*?)\n\];/)[1].matchAll(/\["(\w+)", *"([^"]+)"/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(alm.length === 12 && wd.length === 12 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 12 枚の題と並び " + alm.length + " " + alm.filter((n, i) => n !== wd[i]).join(" "));
+ok(alm.length === 16 && wd.length === 16 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 16 枚の題と並び " + alm.length + " " + alm.filter((n, i) => n !== wd[i]).join(" "));
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-HYDRO-${no}"`), j = H.alarm.indexOf(`id="ARP-HYDRO-${no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
-// 窓と同じ物 6 種は文書を作らない
-const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["UP_RES_LIM", "LO_RES_LIM", "SURGE_HI", "OVERSPD", "CAV_ROUGH", "BRG_T_HI"];
-const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(13 + i); return !t.includes(d[0]) || !t.includes(d[1]); });
-ok(defs.length === 16 && own.length === 10 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
+// 窓と同じ物 9 種は文書を作らない
+const defs = [...bop.match(/ALARM_DEF = \[([^]*?)\n {2}\];/)[1].matchAll(/id: '(\w+)', *ja: '([^']+)'/g)].map(m => [m[1], sq(m[2])]), WIN = ["UP_RES_LIM", "LO_RES_LIM", "SURGE_HI", "OVERSPD", "CAV_ROUGH", "BRG_T_HI", "OPU_P_LO", "UNIT_TRIP", "EMER_STOP"];
+const own = defs.filter(d => !WIN.includes(d[0])), lost = own.filter((d, i) => { const t = docOf(17 + i); return !t.includes(d[0]) || !t.includes(d[1]); });
+ok(defs.length === 16 && own.length === 7 && !lost.length, `警報履歴だけの警報 ${own.length} 種 ${lost.join(" ")}`);
 // 盤の番号
 const view = v => { const i = html.indexOf(`id="view-${v}"`); if (i < 0) throw new Error("盤が無い " + v); const j = html.indexOf('id="view-', i + 20); return html.slice(i, j < 0 ? html.indexOf("<script", i) : j); };
 const PAN = { "水路": view("waterway"), "号機": view("units"), "記録": view("aux"), "系統": pipe };
@@ -53,7 +53,7 @@ const V = [["鉄管圧高", "5.0MPa", /press > 5\.0\) \? "y"/], ["鉄管圧高�
   ["上池高水位", "97%", /upperFrac > 0\.97/], ["下池高水位", "94%", /lowerLevelFrac > 0\.94/], ["過速度", "403rpm", /ratedSpeedRpm \* 1\.12/], ["軸受温高", "72℃・82℃", /maxBrg > 82 \? "r" : \(maxBrg > 72/], ["上池空", "3%", /upperLevelFrac < 0\.03/], ["揚水不可", "空気槽0.50MPa", /pressMPa < 0\.50/],
   ["圧油圧低（号機41-01）", "2.8MPa", /opu\.pressMPa < 2\.8/], ["スラスト軸受の温度（水路33-01）", "85℃", /thrustBrgC > 85/], ["地下サンプ（号機41-02）", "90%", /levelPct > 90/], ["排水1起動・停止（号機41-02）", "65%・25%", /levelPct > 65[^]{0,90}< 25/], ["排水2起動・停止（号機41-02）", "80%・35%", /levelPct > 80[^]{0,90}< 35/]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(src)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);
-const ar = [[13, "7.5kPa超、12kPa超", /trashRackDpKPa > 12[^\n]*> 7\.5/], [14, "3.5MPa未満、3.0MPa未満", /opu\.pressMPa < 3\.0[^\n]*< 3\.5/], [15, "0.60MPa未満、0.50MPa未満", /air\.pressMPa < 0\.50[^\n]*< 0\.60/], [16, "34℃超、42℃超", /tempC > 42[^\n]*> 34/], [17, "70%超、85%超", /levelPct > 85[^\n]*> 70/]];
+const ar = [[17, "7.5kPa超、12kPa超", /trashRackDpKPa > 12[^\n]*> 7\.5/], [16, "3.5MPa未満", /opu\.pressMPa < 3\.0[^\n]*< 3\.5/], [18, "0.60MPa未満、0.50MPa未満", /air\.pressMPa < 0\.50[^\n]*< 0\.60/], [19, "34℃超、42℃超", /tempC > 42[^\n]*> 34/], [20, "70%超、85%超", /levelPct > 85[^\n]*> 70/]];
 const ab = ar.filter(([n, s, r]) => !docOf(n).includes(s) || !r.test(bop)); ok(!ab.length, `警報履歴の設定値 ${ar.length} 種 ${ab.map(a => a[0]).join(" ")}`);
 // 修理の時間
 const eo = sq(txt(H.emergency)), rt = Object.fromEntries([...bop.match(/REPAIR_T = \{([^]*?)\}/)[1].matchAll(/(\w+): (\d+)/g)].map(m => [m[1], +m[2] / 60])), EQ = Object.fromEntries([...bop.match(/EQUIP = \{([^]*?)\}/)[1].matchAll(/(\w+): *'([^']+)'/g)].map(m => [m[1], sq(m[2]).replace(/\(.*\)/, "")]));
