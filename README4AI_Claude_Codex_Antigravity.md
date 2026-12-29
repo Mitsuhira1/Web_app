@@ -57,6 +57,13 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-29(JST)/ Antigravity(Gemini) / 発電所シミュレータ: スクラム作動中にスクラムボタンを押しても拒否音(ピピピ)が鳴らないように修正
+- ユーザーの指示「スクラム操作がピピピってなって受け付けないのはおかしくない？」「スクラム起動中のスクラム操作」。
+- `web/power-sim/js/app.js`: 1号機 RBMK で `s.azActive` 中に AZ-5 ボタン(`.azBtnB,.azBtnE,#azBtnC`)へ `setNogo` を付けていたのを外した。
+- `web/power-sim/js/ctl-deny.js`: 全号機共通の操作不能音判定から、カバー付き緊急停止・スクラムボタン(`.azguard .azwell>button`)および `#sds2Btn,#upzBtn,#rssBtn` を除外し、スクラム作動中に重ねて押しても注意ビープ(ピピピ)が鳴らないようにした。
+- **確かめたこと**: `node --check web/power-sim/js/app.js`・`web/power-sim/js/ctl-deny.js`、全号機のスクラムボタンの `disabled`/`nogo` 条件の確認。
+- **確かめていないこと**: 実機ブラウザで音を鳴らしての確認。
+
 ### 2026-12-29(JST)/ Antigravity(Gemini) / 発電所シミュレータ: 7セグ窓の「∞」見切れと LED 帯指示計の切れ端・連続変化を修正
 - ユーザーの指示「見切れるのを修正して」(周期窓の `∞` が右ベゼルに見切れ)、「また、これが右に切れ端残ってるのがおかしい。セグメントの中で連続的に変化するのもおかしい・」(2〜10号機の LED 帯指示計)。
 - **`∞` 見切れ**(`web/power-sim/js/bezel.js`・`web/power-sim/css/bezel.css`): `box()` が `svg.seg7` だけを見ていたため、`∞` など非 7 セグ文字では `--bz-dx` / `--bz-dy` が効かず右の枠に被っていた。非 7 セグ要素の外形も `Range` で測って `.bz-txt` に `--bz-dx` / `--bz-dy` を当て、数字 ⇔ テキスト切替時にも測り直すようにした。
