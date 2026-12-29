@@ -180,3 +180,30 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .play-screen.mp .y3-bar{gap:0;padding:0}
 .play-screen.mp .y3-bar .yturn-line{font-size:12px}
 .play-screen.mp .y3-bar .yguide{font-size:10.5px}}
+
+/* ---- ライアーズダイス(立体): 上に卓、下に次の宣言の欄。名札・宣言・数は、卓の上の場所に合わせて置く */
+.ld4{width:100cqw;height:100cqh;display:flex;flex-direction:column;align-items:center;font-family:"Zen Kaku Gothic New","Zen Maru Gothic",sans-serif;color:#f3e6cf}
+.ld4-view{position:relative;flex:1 1 0;min-height:0;width:100%}
+.boardwrap .ld4-view .t3view{inset:0}
+.ld4-seat{position:absolute;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.ld4-seat.out{opacity:.45}.ld4-seat.turn .ld3-nm{color:#ffd566}
+.ld4-pick.ld3-pick{position:relative;transform:none;flex:none;margin:4px 0 6px}
+.ld3-bubble.ld4-bub{transform:translate(-50%,0);pointer-events:none}.ld3-bubble.ld4-bub.b{transform:translate(-50%,-100%)}
+.ld4-bub.in{animation:ld4in .34s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes ld4in{0%{opacity:0;scale:.6}100%{opacity:1;scale:1}}
+.ld4-count{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;pointer-events:none;color:#fff6e0;font-weight:700;text-shadow:0 2px 6px #0009}
+.ld4-count .x{font-size:28px;color:#e8d7b6}.ld4-count .ld4-n{display:inline-block;font-size:52px;line-height:1;min-width:1.1ch;text-align:center;font-variant-numeric:tabular-nums}
+.ld4-count .small{font-size:16px;color:#e8d7b6;margin-left:6px}
+.play-screen.mp .ld4{width:100%;height:100%}
+.play-screen.mp .ld4-pick.ld3-pick{transform:none}
+.play-screen.mp .ld4-pick.ld3-pick .lb,.play-screen.mp .ld4-pick.ld3-pick .qty .u{font-size:12px}
+.play-screen.mp-v .ld4-pick.ld3-pick.mob{width:100%;padding:8px 6px;row-gap:6px;margin:2px 0 0;box-sizing:border-box}
+.play-screen.mp-v .ld4-pick.mob .lb{display:none}
+.play-screen.mp-v .ld4-pick.mob .faces{gap:4px}.play-screen.mp-v .ld4-pick.mob .ld3-face{width:47px;height:47px}.play-screen.mp-v .ld4-pick.mob .ld3-face svg{width:32px;height:32px}
+.play-screen.mp-v .ld4-pick.mob .ld3-step{width:60px;height:44px;font-size:24px}.play-screen.mp-v .ld4-pick.mob .qty b{font-size:32px}
+.play-screen.mp-h .ld4-pick.ld3-pick{padding:5px 10px;gap:10px;margin:0}.play-screen.mp-h .ld4-pick .ld3-face{width:40px;height:40px}.play-screen.mp-h .ld4-pick .ld3-face svg{width:28px;height:28px}.play-screen.mp-h .ld4-pick .faces{gap:2px}.play-screen.mp-h .ld4-pick .lb{display:none}.play-screen.mp-h .ld4-pick .qty b{font-size:26px}
+.play-screen.mp .ld4 .ld3-nm{font-size:12px}
+.play-screen.mp .ld4 .ld3-slots i{width:9px;height:9px;border-radius:2px}.play-screen.mp .ld4 .ld3-slots{gap:3px}
+.play-screen.mp .ld4-bub{padding:4px 10px 4px 7px;gap:6px}.play-screen.mp .ld4-bub .q{font-size:22px}.play-screen.mp .ld4-bub .x{font-size:15px}
+.play-screen.mp .ld4-count{gap:8px}.play-screen.mp .ld4-count .ld4-n{font-size:34px}.play-screen.mp .ld4-count .ld3-die{width:30px;height:30px}.play-screen.mp .ld4-count .x{font-size:20px}.play-screen.mp .ld4-count .small{font-size:13px}
+.play-screen.mp .stage[data-t3="liars"] #sidenote,.play-screen.mp .stage[data-t3="liars"] #sidenote span{color:var(--t3sub)}.play-screen.mp .stage[data-t3="liars"] #sidenote b{color:var(--t3ink)}

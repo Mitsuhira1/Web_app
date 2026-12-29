@@ -368,7 +368,8 @@ const ldCup = (w, tone) => `<svg width="${w}" height="${(w * 1.05).toFixed(1)}" 
   <ellipse cx="50" cy="9" rx="20" ry="3" fill="#fff" opacity=".12"/></svg>`;
 const ldSlots = (n, cls = 'ld3-slots') => `<span class="${cls}">${Array.from({ length: 5 }, (_, k) => `<i class="${k < n ? '' : 'lost'}"></i>`).join('')}</span>`;
 let ldRevealTimer = 0;
-function renderLiarsdice(b, A) {
+// 名札・側板・次の宣言の欄・ボタン(平面の盤と、立体の盤 t3-liars.mjs で共通)。revealing = 直前のラウンドを見せている間
+function ldUi(b, A, revealing) {
   prep(A);
   const mob = mobV();
   const me = Math.max(0, b.me);
@@ -376,7 +377,7 @@ function renderLiarsdice(b, A) {
   const minBidMove = legalBids.length ? Math.min(...legalBids) : 0;
   const selOk = A.sel && A.sel.kind === 'liarsdice' && A.sel.moves === A.view.moves;
   let qty, face;
-  if (legalBids.length) {
+  if (legalBids.length && !revealing) {
     qty = selOk ? A.sel.qty : Math.floor((minBidMove - 100) / 10);
     face = selOk ? A.sel.face : (minBidMove - 100) % 10;
     if (!A.legal.has(100 + qty * 10 + face)) {
@@ -386,8 +387,9 @@ function renderLiarsdice(b, A) {
     }
   } else {
     // 自分の番でない時も欄の形を変えないよう、今の宣言の「次」を薄く出しておく
-    face = b.currentBid ? b.currentBid.face : 2;
-    qty = b.currentBid ? b.currentBid.qty + 1 : 1;
+    const cb = revealing ? b.lastRound.bid : b.currentBid;
+    face = cb ? cb.face : 2;
+    qty = cb ? cb.qty + 1 : 1;
   }
   // 側板: 全員同じ形(「ダイス」+残りの数の四角 5 つ)
   A.strip(A.view.seats.map((s, i) => `<div class="pl${A.view.toMove === i && !A.view.outcome ? ' turn' : ''}">${avFor(A, b, i)}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${!b.alive[i] ? '脱落' : isMob() ? `ダイス <span class="snum">${b.diceCounts[i]}</span>` : `ダイス${ldSlots(b.diceCounts[i], 'ld3-sslots')}`}</span></span></div>`).join(''));
@@ -395,9 +397,52 @@ function renderLiarsdice(b, A) {
   const sd = (v) => `<span class="ld3-sdie">${ldDie(v, 18, { shadow: false })}</span>`;
   const hist = (b.bidHistory || []).slice(-6).map((h, i, arr) => `<div class="${i === arr.length - 1 ? 'now' : ''}"><span>${esc(A.name(h.seat))}</span>${sd(h.face)}<b>× ${h.qty}</b></div>`).join('');
   A.side(`<div class="ld3-side"><div class="kv"><span>場のダイス</span><b class="num">${b.totalDice} 個</b></div><div class="kv"><span>1 の目</span><b>${b.wildOnes ? 'ワイルド' : '通常'}</b></div>${hist && !isMob() ? `<h4>このラウンドの宣言</h4><div class="hist">${hist}</div>` : ''}</div>`);
+  // 次の宣言(目と個数を 1 本の欄に)。自分の番でない時も消さずに薄く
+  const qtys = legalBids.filter((m) => (m - 100) % 10 === face).map((m) => Math.floor((m - 100) / 10));
+  const canPick = A.canPlay && legalBids.length > 0 && !revealing;
+  const faces = [1, 2, 3, 4, 5, 6].map((f) => {
+    const ok = canPick && legalBids.some((m) => (m - 100) % 10 === f);
+    return control(ldDie(f, mob ? 34 : 32, { shadow: false }), `data-ldface="${f}"`, `${f} の目を選ぶ`, ok, `ld3-face${f === face ? ' sel' : ''}${ok ? '' : ' no'}`);
+  }).join('');
+  const minus = control('−', 'data-a="ldq-"', '個数を減らす', canPick && qty > Math.min(...qtys), 'ld3-step');
+  const plus = control('＋', 'data-a="ldq+"', '個数を増やす', canPick && qty < Math.max(...qtys), 'ld3-step');
+  const inner = `<span class="lb">次の宣言</span><div class="faces">${faces}</div><span class="sep"></span><div class="qty">${minus}<b>${qty}</b><span class="u">個</span>${plus}</div>`;
+  const tap = (d) => {
+    if (!canPick) return;
+    if (d.ldface != null) {
+      const f = Number(d.ldface), sameFace = legalBids.filter((m) => (m - 100) % 10 === f);
+      if (sameFace.length) {
+        const keepQty = sameFace.some((m) => Math.floor((m - 100) / 10) === qty);
+        A.sel = { kind: 'liarsdice', moves: A.view.moves, face: f, qty: keepQty ? qty : Math.floor((Math.min(...sameFace) - 100) / 10) };
+        A.sfx('TILE', 0, { volume: .3 });
+        A.redraw();
+      }
+      return;
+    }
+    if (d.a === 'ldq-' || d.a === 'ldq+') {
+      const v = d.a === 'ldq+' ? Math.min(Math.max(...qtys), qty + 1) : Math.max(Math.min(...qtys), qty - 1);
+      A.sel = { kind: 'liarsdice', moves: A.view.moves, face, qty: v };
+      A.redraw();
+      return;
+    }
+    tapMove(A)(d);
+  };
+  const acts = () => {
+    // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
+    A.acts([
+      { label: 'ダウト!', move: 0, cls: 'danger', enabled: !revealing && !!(b.canDoubt && A.legal.has(0)) },
+      { label: 'ジャスト!', move: 1, enabled: !revealing && !!(b.canExact && A.legal.has(1)) },
+      { label: isMob() ? '宣言' : `${face} が ${qty} 個と宣言`, move: 100 + qty * 10 + face, cls: 'gold', enabled: canPick && A.legal.has(100 + qty * 10 + face) },
+    ]);
+  };
+  return { mob, me, canPick, inner, tap, acts };
+}
+window.LIARS = { ui: ldUi, cups: LD_CUPS, slots: ldSlots, die: ldDie };
+function renderLiarsdice(b, A) {
   // 直前のラウンドの公開(ダウト/ジャストの直後だけ、約 4 秒)
   const lr = b.lastRound;
   const revealing = !!(lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo);
+  const { mob, me, canPick, inner, tap, acts } = ldUi(b, A, revealing);
   const opps = [];
   for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
   // 相手の席(上に横一列。スマホで 4 人以上は 2 段)
@@ -447,46 +492,13 @@ function renderLiarsdice(b, A) {
     clearTimeout(ldRevealTimer);
     ldRevealTimer = setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd && document.querySelector('.ld3-count')) A.redraw(); }, 4300 * (A.speed || 1));
   }
-  // 次の宣言(目と個数を 1 本の欄に)。自分の番でない時も消さずに薄く
-  const qtys = legalBids.filter((m) => (m - 100) % 10 === face).map((m) => Math.floor((m - 100) / 10));
-  const canPick = A.canPlay && legalBids.length > 0 && !revealing;
-  const faces = [1, 2, 3, 4, 5, 6].map((f) => {
-    const ok = canPick && legalBids.some((m) => (m - 100) % 10 === f);
-    return control(ldDie(f, mob ? 34 : 32, { shadow: false }), `data-ldface="${f}"`, `${f} の目を選ぶ`, ok, `ld3-face${f === face ? ' sel' : ''}${ok ? '' : ' no'}`);
-  }).join('');
-  const minus = control('−', 'data-a="ldq-"', '個数を減らす', canPick && qty > Math.min(...qtys), 'ld3-step');
-  const plus = control('＋', 'data-a="ldq+"', '個数を増やす', canPick && qty < Math.max(...qtys), 'ld3-step');
   const P = mob ? { x: 280, y: Math.round(T.y + 196 + room * .34) } : { x: 450, y: 470 };
-  html += `<div class="ld3-pick${mob ? ' mob' : ''}${canPick ? '' : ' off'}" style="left:${P.x}px;top:${P.y}px"><span class="lb">次の宣言</span><div class="faces">${faces}</div><span class="sep"></span><div class="qty">${minus}<b>${qty}</b><span class="u">個</span>${plus}</div></div>`;
+  html += `<div class="ld3-pick${mob ? ' mob' : ''}${canPick ? '' : ' off'}" style="left:${P.x}px;top:${P.y}px">${inner}</div>`;
   if (mob) nineSizeOverride = { w: 560, h: P.y + 94 + Math.round(room * .16) };
-  stage(A, b, html, (d) => {
-    if (!canPick) return;
-    if (d.ldface != null) {
-      const f = Number(d.ldface), sameFace = legalBids.filter((m) => (m - 100) % 10 === f);
-      if (sameFace.length) {
-        const keepQty = sameFace.some((m) => Math.floor((m - 100) / 10) === qty);
-        A.sel = { kind: 'liarsdice', moves: A.view.moves, face: f, qty: keepQty ? qty : Math.floor((Math.min(...sameFace) - 100) / 10) };
-        A.sfx('TILE', 0, { volume: .3 });
-        A.redraw();
-      }
-      return;
-    }
-    if (d.a === 'ldq-' || d.a === 'ldq+') {
-      const v = d.a === 'ldq+' ? Math.min(Math.max(...qtys), qty + 1) : Math.max(Math.min(...qtys), qty - 1);
-      A.sel = { kind: 'liarsdice', moves: A.view.moves, face, qty: v };
-      A.redraw();
-      return;
-    }
-    tapMove(A)(d);
-  });
+  stage(A, b, html, tap);
   nineSizeOverride = null;
   if (ninePrev) { ninePrev.lr = lr ? lr.roundNo : ninePrev.lr; ninePrev.round = b.roundNo; }
-  // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
-  A.acts([
-    { label: 'ダウト!', move: 0, cls: 'danger', enabled: !revealing && !!(b.canDoubt && A.legal.has(0)) },
-    { label: 'ジャスト!', move: 1, enabled: !revealing && !!(b.canExact && A.legal.has(1)) },
-    { label: isMob() ? '宣言' : `${face} が ${qty} 個と宣言`, move: 100 + qty * 10 + face, cls: 'gold', enabled: canPick && A.legal.has(100 + qty * 10 + face) },
-  ]);
+  acts();
 }
 window.RENDER.liarsdice = renderLiarsdice;
 

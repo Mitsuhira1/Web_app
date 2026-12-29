@@ -320,7 +320,7 @@ const FILES = [
 "./js/boards/life-art.mjs",
 "./js/boards/life-map.mjs",
 "./js/boards/life-models.mjs","./js/boards/life-spin.mjs",
-"./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs",
+"./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-liars.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs",
 "./js/boards/table.js",
 "./js/net.js",
 "./js/online.js",
