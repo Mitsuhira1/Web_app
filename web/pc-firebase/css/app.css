@@ -1111,11 +1111,12 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .ysheet table{width:100%;height:auto;min-height:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .ysheet thead th{text-align:center;font-size:clamp(10.5px,1.85cqh,15px);font-weight:700;color:#2B2118;padding:.3cqh .4cqh .6cqh;border-bottom:1.5px solid rgba(43,33,24,.22)}
 .ysheet thead th:first-child{text-align:left;color:rgba(43,33,24,.6);width:1%;white-space:nowrap;padding-left:.6cqh}
+.ysheet .ycat{text-align:left}
 .ysheet thead th.on{color:#B26A00;font-weight:900}
 .ysheet tbody th{text-align:left;font-size:clamp(11.5px,2.1cqh,17px);font-weight:700;color:#2B2118;padding:.35cqh .6cqh;white-space:nowrap;border-bottom:1px solid rgba(43,33,24,.09)}
 .ysheet td{text-align:center;font-size:clamp(12px,2.25cqh,19px);font-weight:800;color:#2B2118;padding:.25cqh .35cqh;border-bottom:1px solid rgba(43,33,24,.09)}
 .ysheet td .ycell-in{display:inline-flex;align-items:center;justify-content:center;min-width:4.2cqh;padding:.15cqh .65cqh;border-radius:.8cqh;border:2px solid transparent}
-.ysheet td.ylast .ycell-in{border-color:var(--mark)}
+.ysheet td .ycell-in:empty::before{content:'\200b'} /* 空の欄も数字の欄と同じ高さに(書き込むと行がずれていた) */
 .ysheet td.yp{color:rgba(178,106,0,.78);font-weight:500}
 .ysheet tr.yrow.can{background:rgba(255,198,92,.22)}.ysheet tr.yrow.can [data-cat]{cursor:pointer}
 .ysheet tr.yrow.can:hover{background:rgba(255,198,92,.38)}

@@ -20,7 +20,9 @@ export function roll(s0, v0, maxT = 7) {
 /** 数 n(1〜10)で止まる弾き方を選ぶ。long = 自分の番(ゆっくり見せる)。rnd = 0〜1 の乱数を返す */
 export function choose(from, n, { long = true, rnd = Math.random } = {}) {
   const L = [], a = long ? 33 : 24, b = long ? 46 : 34; for (let v = a + rnd() * .1; v < b; v += .11) { const r = roll(from, v), e = r.s[r.s.length - 1], p = e - Math.floor(e); if (((Math.floor(e) % 10) + 10) % 10 === n - 1 && p > .08 && p < .93) L.push(r); }
-  if (!L.length) return roll(from, a); const B = L.filter((r) => r.back), M = B.length && rnd() < .6 ? B : L; return M[Math.floor(rnd() * M.length) % M.length];
+  if (!L.length) return roll(from, a);
+  // 最後の釘に押し戻される止まり方は、たまに(20 回に 1 回ほど)。毎回だと不自然(2026-12-29 ユーザー)
+  const F = L.filter((r) => !r.back), B = L.filter((r) => r.back), M = !F.length || (B.length && rnd() < .12) ? B : F; return M[Math.floor(rnd() * M.length) % M.length];
 }
 /** 時刻 t(秒)の位置・速さ・はじき板 */
 export function at(r, t) { const x = Math.max(0, Math.min(r.s.length - 1.0001, t / STEP)), i = Math.floor(x), u = x - i, a = r.s[i], b = r.s[i + 1]; return { s: a + (b - a) * u, v: (b - a) / STEP, f: r.f[i] + (r.f[i + 1] - r.f[i]) * u }; }

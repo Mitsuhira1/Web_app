@@ -161,3 +161,22 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .mp-v .stage.t3on.t3zoom .mp-top{background:var(--t3bg)}
 .stage.t3on.t3zoom .stagehead>h2,.stage.t3on.t3zoom .stagehead>span{background:var(--t3bg);box-shadow:0 0 0 7px var(--t3bg)}.stage.t3on.t3zoom .stagehead>span{box-shadow:0 -2px 0 7px var(--t3bg),0 5px 0 7px var(--t3bg)}
 .stage.t3on.t3zoom .clockbar .clocktxt,.stage.t3on.t3zoom .dimtxt{background:var(--t3bg);box-shadow:0 0 0 5px var(--t3bg);border-radius:1px}
+
+/* ---- ヨット(立体): 左(スマホの縦は上)に盆、右(下)に点の表 */
+.yacht3{width:100cqw;height:100cqh;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,34cqw);gap:2cqh;padding:.6cqh 0}
+.yacht3.p3{grid-template-columns:minmax(0,1fr) minmax(330px,42cqw)}
+.y3-tray{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0}
+.y3-view{position:relative;flex:1 1 0;min-height:0}
+.boardwrap .y3-view .t3view{inset:0}
+.y3-bar{flex:none;display:flex;flex-direction:column;align-items:center;gap:.9cqh;padding:.4cqh 0 .6cqh}
+.y3-bar .yturn-line{color:var(--t3ink);min-height:1.4em}
+.y3-bar .yguide{color:var(--t3sub);min-height:1.5em}
+.yacht3 .ysheet{min-width:0}
+@media (orientation:portrait){.play-screen.mp .yacht3{width:100%;height:100%;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:6px;padding:0}
+.play-screen.mp .y3-bar{gap:1px;padding:0 0 2px}
+.play-screen.mp .y3-bar .yturn-line{font-size:13px}
+.play-screen.mp .y3-bar .yguide{font-size:11px}}
+@media (orientation:landscape){.play-screen.mp .yacht3{width:100%;height:100%;grid-template-columns:minmax(0,1fr) minmax(190px,40%);gap:6px;padding:0}
+.play-screen.mp .y3-bar{gap:0;padding:0}
+.play-screen.mp .y3-bar .yturn-line{font-size:12px}
+.play-screen.mp .y3-bar .yguide{font-size:10.5px}}

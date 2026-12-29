@@ -147,7 +147,8 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     return cnt.some((c) => c === 5) ? 50 : 0;
   }
   let yKeep = 0, yRolling = false, yRollUntil = 0, yLastCell = '';
-  function yacht(b, A) {
+  // 手番・点の表・押せる物。平面の盤(下の yacht)と、立体の盤(t3-yacht.mjs)が同じ物を使う。o.ms = 振ってから出目を見せるまでのミリ秒
+  function yachtPrep(b, A, o = {}) {
     const me = A.mySeat, legal = new Set(A.view.human ? A.view.legal : []), turn = A.view.toMove;
     const over = !!A.view.outcome;
     const tot = (k) => b.sheets[k].reduce((a, c) => a + Math.max(c, 0), 0) + (b.sheets[k].slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0) >= 63 ? 35 : 0);
@@ -169,14 +170,9 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     const rolledNow = old && (old.left !== b.rollsLeft || old.turn !== b.turn) && rolled;
     if (!old || old.left !== b.rollsLeft || old.turn !== b.turn) yRolling = false;
     // 振っている間(サイコロが止まるまで)は、もう一度押せず、点数の候補も出さない(ネタバレ防止)
-    if (rolledNow) yRollUntil = performance.now() + 1000 * A.speed;
+    if (rolledNow) yRollUntil = performance.now() + (o.ms ? o.ms({ mask, old }) : 1000) * A.speed;
     const shaking = performance.now() < yRollUntil;
-    if (shaking) setTimeout(() => { if (document.querySelector('.yacht2')) A.redraw(); }, yRollUntil - performance.now() + 20);
-    const dice = b.dice.map((v, i) => {
-      const held = (mask >> i) & 1;
-      const cls = ['yd', held ? 'held' : '', rolledNow && (old.turn !== b.turn || !held) ? 'roll' : ''].filter(Boolean).join(' ');
-      return `<button class="${cls}" data-die="${i}" data-v="${v}" ${mine && rolled ? '' : 'disabled'} aria-pressed="${held ? 'true' : 'false'}" aria-label="サイコロ ${v > 0 ? v : '未振り'}"><span class="d2 ${v > 0 ? '' : 'zero'}">${dface(v > 0 ? v : 1)}</span></button>`;
-    }).join('');
+    if (shaking) setTimeout(() => { if (document.querySelector('.yacht2,.yacht3')) A.redraw(); }, yRollUntil - performance.now() + 20);
     if (old && old.sheets) for (let k = 0; k < b.players; k++) for (let c2 = 0; c2 < b.sheets[k].length; c2++) if (old.sheets[k][c2] < 0 && b.sheets[k][c2] >= 0) yLastCell = `${k}-${c2}`;
     if (!old) yLastCell = '';
     const canCat = (cat) => mine && rolled && legal.has(100 + cat);
@@ -206,8 +202,9 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     const canRoll = mine && legal.has(rollMove) && b.rollsLeft > 0 && (!rolled || mask !== 31) && !yRolling && !shaking;
     const turnName = turn >= 0 ? A.name(turn) : '';
     let heldCount = 0; for (let i = 0; i < 5; i++) if ((mask >> i) & 1) heldCount++;
-    const turnText = over ? '終了' : `${esc(turnName)}・${b.rollsLeft === 3 ? '初回の振り待ち(振り直し2回)' : `振り直し あと${b.rollsLeft}回`}`;
+    const turnText = over ? '終了' : o.keep ? (b.rollsLeft === 3 ? '' : `振り直し あと${b.rollsLeft}回`) : `${esc(turnName)}・${b.rollsLeft === 3 ? '初回の振り待ち(振り直し2回)' : `振り直し あと${b.rollsLeft}回`}`;
     const guideText = over ? ''
+      : o.keep ? (!mine || !rolled || shaking ? '' : b.rollsLeft === 0 ? '書き込む欄を選ぶ' : o.keep) // 立体の盤は、見て分かることを書かない
       : mine && !rolled ? 'サイコロを振ってください'
       : mine && b.rollsLeft === 0 ? '書き込む欄を選んでください'
       : mine ? '残すサイコロをタップ(黄の枠)'
@@ -216,18 +213,25 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
       : heldCount === 0 ? `${esc(turnName)}が全部を振り直しました`
       : `${esc(turnName)}が${heldCount}個残して振り直しました(黄の枠)`;
     const roll = () => { if (!canRoll || yRolling) return; yRolling = true; document.querySelectorAll('.yroll,#acts .btn').forEach((e) => { e.disabled = true; }); prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); };
-    A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in">
-        <div class="ydice">${dice}</div>
-        <div class="yturn-line">${turnText}</div>
-        <div class="yguide">${guideText}</div>
-        ${MOBUI.on() ? '' : `<button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>振る／振り直す</button>`}
-      </div></div>
-      <div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div></div>`, (d) => {
+    const sheet = `<div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div>`;
+    const btn = MOBUI.on() ? '' : `<button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>${rolled ? '振り直す' : '振る'}</button>`;
+    const tap = (d) => {
       if (d.roll != null) return roll();
       if (d.die != null && mine && rolled && b.rollsLeft > 0) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
       if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
-    });
+    };
     if (MOBUI.on()) A.acts([{ label: rolled ? '振り直す' : '振る', fn: roll, enabled: canRoll }]);
+    return { old, mask, mine, rolled, rolledNow, shaking, canRoll, over, turn, sheet, btn, tap, info: `<div class="yturn-line">${turnText}</div><div class="yguide">${guideText}</div>` };
+  }
+  window.YACHT = { prep: yachtPrep };
+  function yacht(b, A) {
+    const Y = yachtPrep(b, A), { old, mask, mine, rolled, rolledNow } = Y;
+    const dice = b.dice.map((v, i) => {
+      const held = (mask >> i) & 1;
+      const cls = ['yd', held ? 'held' : '', rolledNow && (old.turn !== b.turn || !held) ? 'roll' : ''].filter(Boolean).join(' ');
+      return `<button class="${cls}" data-die="${i}" data-v="${v}" ${mine && rolled ? '' : 'disabled'} aria-pressed="${held ? 'true' : 'false'}" aria-label="サイコロ ${v > 0 ? v : '未振り'}"><span class="d2 ${v > 0 ? '' : 'zero'}">${dface(v > 0 ? v : 1)}</span></button>`;
+    }).join('');
+    A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in"><div class="ydice">${dice}</div>${Y.info}${Y.btn}</div></div>${Y.sheet}</div>`, Y.tap);
     if (rolledNow) {
       // ふるふる: 左右に振ってから、目が決まる
       document.querySelectorAll('.yd.roll').forEach((e, i) => {

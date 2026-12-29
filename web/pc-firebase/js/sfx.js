@@ -110,6 +110,7 @@ function chinchiroImpactBuffer(ctx, kind, variant = 0) {
     ceramic: { duration: .13, contact: .0022, body: .008, modes: [[923,.022,.15],[1571,.031,.10],[2717,.018,.075],[4259,.011,.036]], tone: .42 },
     dice: { duration: .075, contact: .0015, body: .004, modes: [[1427,.006,.11],[2861,.004,.07],[4387,.003,.025]], tone: .60 },
     wood: { duration: .11, contact: .003, body: .012, modes: [[347,.012,.14],[719,.009,.10],[1381,.006,.065]], tone: .25 },
+    felt: { duration: .1, contact: .0045, body: .016, modes: [[212,.014,.12],[431,.008,.06],[1190,.0035,.03]], tone: .12 }, // 布・革の上に落ちた時の鈍い音
   };
   const m = materials[kind] || materials.ceramic;
   const buffer = ctx.createBuffer(1, Math.ceil(m.duration * rate), rate);
@@ -225,7 +226,7 @@ function createSfx(call) {
     // 同時衝突を後でまとめて再生しない。小さな接触を落として強い衝突を優先する。
     if (level < .025 || volume <= 0 || now - lastChinchiroHit < 12 || chinchiroVoices.size >= 8) return;
     lastChinchiroHit = now;
-    const material = ['ceramic', 'dice', 'wood'].includes(kind) ? kind : 'ceramic';
+    const material = ['ceramic', 'dice', 'wood', 'felt'].includes(kind) ? kind : 'ceramic';
     const variant = chinchiroVoice++ % 4, key = `${material}:${variant}`;
     if (!chinchiroBuffers.has(key)) chinchiroBuffers.set(key, chinchiroImpactBuffer(ctx, material, variant));
     const src = transientAudio.track(ctx.createBufferSource());
