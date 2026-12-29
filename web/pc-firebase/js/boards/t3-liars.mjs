@@ -25,7 +25,7 @@ const def = {
   name: 'liars', noTap: true, ink: ['#fff3df', '#e6d2ba'], bg: '#4e352a', light: { at: [-7, 15, -5.2], key: 2.35, color: '#fff2dd', fill: .62, sky: '#fff8ec', ground: '#8a6a50', env: .5, span: 14, soft: 2.6 },
   need() { for (const n of ['walnut', 'felt', 'leather']) T.tex(n); for (const n of ['felt-n', 'leather-n']) T.tex(n, { color: false }); },
   build(sc) {
-    P.darkTable(sc, 0, { color: '#b58a70', s: 1.7 }); sc.sk = K.skin(); sc.dim = K.skin('#857b6b', '#7a3029', '#2a2524', { roughness: .5, clearcoat: .1 }); sc.sets = LEA.map(() => null);
+    P.darkTable(sc, 0, { color: '#b58a70' }); sc.sk = K.skin(); sc.dim = K.skin('#857b6b', '#7a3029', '#2a2524', { roughness: .5, clearcoat: .1 }); sc.sets = LEA.map(() => null);
     const lea = (rx, ry, c) => T.phy({ map: T.tex('leather', { rep: [rx, ry] }), normalMap: T.tex('leather-n', { color: false, rep: [rx, ry] }), normalScale: new THREE.Vector2(.5, .5), color: c, roughness: .55, clearcoat: .15, clearcoatRoughness: .5 }); sc.lea = lea;
     // 受け皿: 縁を縫った革
     const w = 9.0, d = 2.7, g = sc.mat = new THREE.Group(); g.add(T.mesh(T.slab(T.rectPts(w, d), .42, 0, MAT, .05, { uvs: .3 }), lea(1, 1, '#5b3726'))); const s = T.drawn(w, d, 90, (c) => { c.strokeStyle = '#dcc08c'; c.lineWidth = .045; c.lineCap = 'round'; c.setLineDash([.16, .13]); c.beginPath(); c.roundRect(-w / 2 + .2, -d / 2 + .2, w - .4, d - .4, .3); c.stroke(); }); s.position.y = MAT + .004; g.add(s); sc.add(g);

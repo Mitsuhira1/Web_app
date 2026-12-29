@@ -51,7 +51,7 @@ const def = {
   name: 'hare', ink: ['#f6ead6', '#d8c3a4'], bg: '#5a3b2b', light: { at: [-4.2, 9, -3.4], key: 2.3, color: '#fff3df', fill: .58, sky: '#fdfaf0', ground: '#7a5a44', env: .42, span: 5.2, soft: 3 },
   need() { T.tex('kaya'); T.tex('walnut'); },
   build(sc) {
-    P.darkTable(sc, TB, { s: .72 });
+    P.darkTable(sc, TB);
     const [face, pits] = faces(), wood = { map: T.tex('kaya'), color: '#f3e2c4', roughness: .44, clearcoat: .25, clearcoatRoughness: .3 }; sc.add(T.mesh(face, T.phy(wood))); sc.add(T.mesh(pits, T.phy(Object.assign({}, wood, { color: '#cdb28c', roughness: .55, clearcoat: .1 }))));
     // まわりの板: 縁を丸く、下を少しすぼめる
     const e = T.rounded(T.rectPts(W, D), .17, 8), b = .07, ring = [{ y: TB, d: .1 }, { y: TB + .05, d: .06, a: -.6 }, { y: TB + .11, d: 0 }, ...[0, .25, .5, .75, 1].map((t) => ({ y: -b + Math.sin(t * Math.PI / 2) * b, d: b - Math.cos(t * Math.PI / 2) * b, a: t * Math.PI / 2 }))]; sc.add(T.mesh(T.loft(e, ring, { uvs: .17, hole: [T.rectPts(5, RZ * 3)] }), T.phy(Object.assign({}, wood, { map: T.tex('kaya', { off: [.5, .4] }) }))));

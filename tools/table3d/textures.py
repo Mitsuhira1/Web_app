@@ -86,13 +86,52 @@ def pine():
         l = np.asarray(Image.open(PINE).convert('L')).astype(float); l = l - gaussian_filter(l, 160, mode='wrap') * .8; _pine = np.clip((l - l.mean()) / l.std(), -2.6, 2.4)
     return _pine
 
-def oak():
-    """卓の天板(蜜色の一枚板。木目は横)。板の継ぎ目・溝は入れない(2026-12-29 ユーザー「フローリングだと床に直置きしてるみたい」)。写真の木目を横に 2 倍のばし、上下 2 か所で別の所の木目へなだらかに移る"""
-    N = 2048; y, x = np.mgrid[0:N, 0:N].astype(float); P = pine(); by = gaussian_filter1d(np.random.default_rng(31).standard_normal(N), 150, mode='wrap'); by = by / by.std() * 16
-    A = map_coordinates(P, [y + by[None, :], x / 2], order=3, mode='grid-wrap'); B = map_coordinates(P, [y + 380 - by[None, :], -x / 2 + 300], order=3, mode='grid-wrap')
-    c = gaussian_filter1d(np.random.default_rng(32).standard_normal(N), 170, mode='wrap'); c = c / c.std() * 40; d = np.abs(((y + c[None, :]) / N) % 1 - .5) * 2; m = np.clip((d - .5) / .16 + .5, 0, 1); m = m * m * (3 - 2 * m); v = (A * (1 - m) + B * m) / np.sqrt((1 - m) ** 2 + m ** 2)
-    p = pores(N, N, (120, 480)).T; big = noise(N, N, N / 5, N / 3) * .6 + noise(N, N, N / 14, N / 5) * .4; t = .40 - v * .078 - p * .026 + big * .030
-    c = ramp(t, [(0, '#e6c597'), (.28, '#cda678'), (.52, '#b08558'), (.76, '#875e3a'), (1, '#50331d')]); save('oak', c, 86); normal('oak-n', gaussian_filter(-np.clip(-v, -1, 2) * .40 + p * .16, .7, mode='wrap'), .42, 80)
+sm = lambda a, b, v: (lambda u: u * u * (3 - 2 * u))(np.clip((v - a) / (b - a), 0, 1))
+def slab(N=2048):
+    """一枚板の天板(板の継ぎ目・溝は無し。木目は横)。節は絵として描かず、幹の年輪と枝の年輪(どちらも「何年目に育ったか」)を重ねて、平らに切った面を出す。
+    生き節 = 幹と年輪がつながり、まわりの木目が大きく乱れ、乾いて放射状に割れる。死に節 = 樹皮の黒い輪に囲まれ、年輪がつながらず、乱れは小さい(割れない)。
+    経緯(2026-12-29 ユーザー): 溝のある板 →「床に直置きしてるみたい」→ 節の無い板 →「余計に安っぽい」→「節はもっと凝って。ちゃんと資料調べて」"""
+    q = np.random.default_rng(7); S = N / 2048; y, x = np.mgrid[0:N, 0:N].astype(np.float32) / S; M = 2048; wr = lambda d: (d + M / 2) % M - M / 2
+    def n1(sig, sd): v = gaussian_filter1d(np.random.default_rng(sd).standard_normal(N), sig * S, mode='wrap'); return (v / v.std())[None, :]
+    def n2(sy, sx, sd): g = np.random.default_rng(sd).standard_normal((N // 4, N // 4)); g = gaussian_filter(g, (max(sy * S / 4, .6), max(sx * S / 4, .6)), mode='wrap'); g /= g.std(); return map_coordinates(g, [y * S / 4, x * S / 4], order=1, mode='grid-wrap').astype(np.float32)
+    # 幹: 髄(芯)が板の下をうねって通る。髄に近い所は山形の木目、離れると平行な木目
+    T = None; W = 16.5
+    for yc, d0, da, sd in ((.27, 120, 46, 3), (.76, 165, 62, 5)):
+        c = yc * M + 34 * n1(260, sd) + 7 * n1(70, sd + 20); d = np.clip(d0 + da * n1(210, sd + 1) + 9 * n1(60, sd + 40), 26, None); r = np.sqrt(wr(y - c) ** 2 + d ** 2) / W; T = r if T is None else -np.log(np.exp(-T / 1.1) + np.exp(-(r + .6) / 1.1)) * 1.1
+    T = T + .62 * n2(70, 420, 60) + .15 * n2(18, 130, 61) + .05 * n2(5, 44, 62)
+    # 節: x, y, 芯の半径, 枝の年輪の数, 縦長の比, 傾き, まわりのふくらみ(年), 死に節か
+    K = [(470, 560, 40, 9, 1.12, .10, 7.5, 0), (1430, 1545, 47, 11, 1.2, -.14, 8.5, 0), (1130, 330, 27, 7, 1.3, .2, 3.0, 1), (1890, 905, 23, 6, 1.1, 0, 4.6, 0), (205, 1190, 30, 8, 1.4, -.1, 2.8, 1), (905, 985, 9, 3, 1.3, 0, 1.6, 1), (955, 1050, 6, 2, 1.2, 0, 1.0, 1), (1650, 250, 12, 3, 2.6, .05, 1.5, 1), (700, 1830, 14, 4, 1.4, .1, 2.8, 0), (1735, 1975, 8, 3, 1.5, 0, 1.2, 1)]
+    psi = np.zeros((N, N), np.float32); core = np.zeros_like(psi); inner = np.zeros_like(psi); bark = np.zeros_like(psi); crack = np.zeros_like(psi); halo = np.zeros_like(psi); tail = np.zeros_like(psi); dip = np.zeros_like(psi); kt = np.zeros_like(psi); rad = np.zeros_like(psi); ray = np.zeros_like(psi); tone = np.zeros_like(psi); KT = [.03, .10, .12, 0, .20, .3, .3, .34, .16, .3]
+    for i, (kx, ky, R, n, asp, tl, A, dead) in enumerate(K):
+        X0 = wr(x - kx); Y0 = wr(y - ky); lx, ly = min(15 * R, 1000), 8 * R; b = (np.abs(X0) < lx) & (np.abs(Y0) < ly); iy = np.where(b.any(1))[0]; ix = np.where(b.any(0))[0]; I = np.ix_(iy, ix); Xk, Yk = X0[I], Y0[I]; ca, sa = np.cos(tl), np.sin(tl); U = (Xk * ca + Yk * sa) / asp ** .5; Vv = (-Xk * sa + Yk * ca) * asp ** .5 / (asp if asp > 2 else asp ** .5)
+        th = np.arctan2(Vv, U); wob = sum(q.normal(0, .075 / k ** 1.25) * np.cos(k * th + q.uniform(0, 6.28)) for k in range(1, 10)); rho = np.hypot(U, Vv) / R; dd = rho * (1 + wob * sm(0, 1, rho)) + .02 * n2(5, 5, 90 + i)[I]; dd = np.maximum(dd, 0); s = np.abs(np.sin(th))
+        # 幹のふくらみ: 枝の付け根は早く太る。木目の向きにはくびれ(蝶の形)、遠くは炎のようにとがる
+        lobe = dd / (1 + 1.15 * s ** .8) * (1 + .05 * n2(14, 14, 160 + i)[I]); dip[I] += (1 - sm(.55, 1, np.abs(Xk) / lx)) * (1 - sm(.55, 1, np.abs(Yk) / ly)) * (A * np.exp(-(lobe / 1.6) ** 1.25) + .42 * A * np.exp(-(np.abs(U) / (5.2 * R) + np.abs(Vv) / (1.25 * R)) ** 1.15))
+        e = .05 if dead else .16; c = 1 - sm(1 - e, 1 + e * .6, dd); core[I] = np.maximum(core[I], c); kt[I] = np.where(dd < 1.25, -n * (1 - np.clip(dd, 0, 1)) ** .92 + (.5 if dead else 0) * c, kt[I]); rad[I] = np.where(c > 0, dd, rad[I]); pn = gaussian_filter(np.random.default_rng(200 + i).standard_normal((64, 720)), (7, 1.3), mode=('nearest', 'wrap')); pn /= pn.std(); ray[I] = np.where(c > 0, map_coordinates(pn, [np.clip(dd * 45, 0, 63), (th / 6.2832 * 720) % 720], order=1, mode='grid-wrap') * np.clip(dd * 1.4, 0, 1), ray[I]); tone[I] = np.where(c > 0, KT[i], tone[I])
+        psi[I] += (1 - sm(.55, 1, np.abs(Xk) / lx)) * (1 - sm(.55, 1, np.abs(Yk) / ly)) * -Yk * np.minimum(1, 1.15 / np.maximum(dd, .3) ** 2) * .85  # 繊維は節をよけて流れる
+        if dead: w = np.clip(1.5 / R + (.045 + .045 * n2(8, 8, 120 + i)[I]) * (1 if R > 15 else 1.5), .8 / R, .24); jag = .022 * n2(2.2, 2.2, 130 + i)[I]; bark[I] = np.maximum(bark[I], (1 - sm(w * .62, w * .62 + 1.6 / R, np.abs(dd + jag - 1.02))) * (.72 + .28 * sm(-1.2, .3, n2(5, 5, 140 + i)[I])) * sm(-1.75, -1.35, n2(13, 13, 145 + i)[I]))
+        halo[I] = np.maximum(halo[I], np.exp(-((dd - 1.42) / .30) ** 2) * (.55 + .45 * s)); tail[I] = np.maximum(tail[I], np.exp(-(np.abs(U) / (3.4 * R)) ** 1.2 - (np.abs(Vv) / (.62 * R)) ** 2) * (1 - c))
+        if not dead and R > 16:  # 生き節だけが、乾いて放射状に割れる。いちばん大きい割れは木目の向き
+            for j in range(5):
+                a = (0 if j == 0 else np.pi if j == 1 else q.uniform(-np.pi, np.pi)) + q.normal(0, .22); ln = R * ((1.12, .72)[j] if j < 2 else q.uniform(.3, .72)); wd = (2.1, 1.5)[j] if j < 2 else q.uniform(.5, .95); u = Xk * np.cos(a) + Yk * np.sin(a); v = -Xk * np.sin(a) + Yk * np.cos(a) + np.interp(u, np.arange(-40, 200), gaussian_filter1d(q.standard_normal(240), 4)) * R * .10; crack[I] = np.maximum(crack[I], np.exp(-(v / (wd * np.clip(1 - u / ln, 0, 1) ** .7 + .12)) ** 2) * (u > -1) * (u < ln))
+    T = T - dip; T1 = T + kt
+    # 年ごとに幅も濃さもちがう
+    ny = 200; cw = np.cumsum(np.clip(q.lognormal(0, .34, ny), .4, 2.1)); cw = cw / cw[-1] * ny; TT = np.interp(T1 + 40, cw, np.arange(ny)); yr = np.floor(TT).astype(int); f = TT - yr; am = np.clip(q.normal(.78, .2, ny + 2), .35, 1.15)
+    gy, gx = np.gradient(TT); g = np.hypot(gx, gy); late = f ** 2.1 * (1 - sm(1 - np.clip(1.6 * g, .05, .5), 1, f)) * am[yr]; late = late * (1 - sm(.22, .5, g)) + .3 * sm(.22, .5, g)
+    # 繊維・細い脂の筋: 写真の細かさを、流れにそって曲げる
+    im = np.asarray(Image.open(PHOTO).convert('L').resize((2048, 2048), Image.LANCZOS)).astype(np.float32); p = im - gaussian_filter(im, (9, 40), mode='wrap'); p /= p.std(); fy = y + psi; fib = map_coordinates(p, [fy, x], order=1, mode='grid-wrap'); hr = np.random.default_rng(300).standard_normal((N, N)).astype(np.float32); hr = gaussian_filter1d(gaussian_filter1d(hr, 13 * S, axis=1, mode='wrap'), .75 * S, axis=0, mode='wrap'); hr /= hr.std(); hair = map_coordinates(hr, [(fy + 60) * S, x * S], order=1, mode='grid-wrap'); fib2 = map_coordinates(p, [fy * .5 + 300, x * .5], order=1, mode='grid-wrap')
+    duct = np.zeros((N, N), np.float32); g0 = q.random((N, N)) > .99985; duct = gaussian_filter1d(g0.astype(np.float32), 9 * S, axis=1, mode='wrap'); duct = np.clip(duct / (duct.max() * .5 + 1e-6), 0, 1); duct = map_coordinates(duct, [fy * S, x * S], order=1, mode='grid-wrap') * (1 - core)
+    big = n2(120, 380, 70); fine = n2(3, 60, 71)
+    t = .25 + late * .30 + hair * .020 * (1 + late) - fib * .022 - fib2 * .018 + big * .022 + fine * .010 + duct * .16 + tail * .10 - halo * .085 + sm(0, 9, 9 - T) * .05
+    c = ramp(t, [(0, '#f0d3a3'), (.22, '#ddb681'), (.42, '#c0905a'), (.62, '#99683a'), (.82, '#6b4323'), (1, '#3b2212')])
+    red = np.clip(tail * .55 + late * .16, 0, 1)[..., None]; c = c * (1 - red) + c * np.array([1.03, .92, .80]) * red
+    kr = .22 + tone + late * .36 + (1 - sm(.03, .17, rad)) * .30 + sm(.6, 1.0, rad) * .22 + n2(12, 12, 80) * .07 + ray * .045 + n2(1.2, 1.2, 81) * .035
+    kc = ramp(kr, [(0, '#c98d54'), (.3, '#a9693a'), (.55, '#824a26'), (.8, '#532c17'), (1, '#28150c')]); C = core[..., None]; c = c * (1 - C) + kc * C
+    dk = np.clip(bark * .92 + crack * .96, 0, 1)[..., None]; c = c * (1 - dk) + hexc('#24140c') * dk
+    h = -late * .32 * (1 - core) + fib * .10 + core * (.35 + .10 * n2(3, 3, 81)) - crack * 3.2 - bark * 1.3 - duct * .4
+    return c, h
+
+def oak(): c, h = slab(); save('oak', c ** np.array([1.10, 1.16, 1.22]), 88); normal('oak-n', gaussian_filter(h, .6, mode='wrap'), .42, 80)
 
 def grain(h, w, y0, across=1.4, along=2.6, bend=9, seed=0):
     """縦に長く流れる木目(h×w、上下も左右もつながる)。写真 Wood048 を木目の向きに引きのばす。上下は重ねてつなぐ"""

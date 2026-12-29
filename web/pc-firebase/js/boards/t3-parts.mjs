@@ -21,12 +21,12 @@ export function tiles(list, { s = 1, y = 0, uvs = .3 } = {}) {
   const pos = [], nor = [], uv = [], idx = []; list.forEach(([x, z], k) => { const a = k * 4, u0 = T.rnd(k + 1), v0 = T.rnd(k + 50), h = s / 2; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + i * h, y, z + j * h); nor.push(0, 1, 0); uv.push(u0 + i * h * uvs, v0 + j * h * uvs); } idx.push(a, a + 2, a + 1, a, a + 3, a + 2); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
-/** 無垢板の卓(蜜色)。板のすき間は面を取った溝、つやは木目に沿ってむらがある。s = 板の大きさ(1 で 1 枚の幅がおよそ 2.6) */
-export function oakTable(sc, y, { s = 1, color = '#ffffff', off = [.13, .31], rot = 0, coat = .28, bump = .75 } = {}) {
-  const k = 90 / (18 * s), o = { rep: [k, k], off, rot }, m = T.mesh(T.flat(90, 90), T.phy({ map: T.tex('oak', o), normalMap: T.tex('oak-n', { color: false, ...o }), normalScale: new THREE.Vector2(bump, bump), color, roughness: .5, clearcoat: coat, clearcoatRoughness: .34 }), { cast: false }); m.position.y = y; sc.add(m); return m;
+/** 一枚板の卓(蜜色)。木目の大きさは、どの盤でも画面で同じになるように table3d の layout が決める(`desk`)。s = その倍率、off = 画面の真ん中に来る板の場所 */
+export function oakTable(sc, y, { s = 1, color = '#ffffff', off = [.13, .31], coat = .28, bump = .75 } = {}) {
+  const o = { rep: [5, 5], off, mid: true }, map = T.tex('oak', o), nm = T.tex('oak-n', { color: false, ...o }), m = T.mesh(T.flat(90, 90), T.phy({ map, normalMap: nm, normalScale: new THREE.Vector2(bump, bump), color, roughness: .5, clearcoat: coat, clearcoatRoughness: .34 }), { cast: false }); m.position.y = y; sc.add(m); sc.desk = { maps: [map, nm], s, w: 90 }; return m;
 }
 /** 濃い無垢板の卓(くるみ色)。板の作りは明るい卓と同じ */
-export const darkTable = (sc, y, { s = 1, color = '#9a7360', off = [.37, .58] } = {}) => { const q = new THREE.Color(color), k = new THREE.Color('#bd9360'); return oakTable(sc, y, { s, color: q.multiply(k), off, coat: .16, bump: 1.1 }); };
+export const darkTable = (sc, y, { s = 1, color = '#9a7360', off = [-.14, .40] } = {}) => { const q = new THREE.Color(color), k = new THREE.Color('#bd9360'); return oakTable(sc, y, { s, color: q.multiply(k), off, coat: .16, bump: 1.1 }); };
 /** 敷き布(縁に金の織り模様)。w = 幅、縦に長い */
 export function runner(sc, y, w, { color = '#8e1523', gold = '#d9a93c', band = .95, len = 70, s = 1 } = {}) {
   const cl = T.std({ map: T.tex('cloth', { rep: [w / (2.2 * s), len / (2.2 * s)] }), normalMap: T.tex('cloth-n', { color: false, rep: [w / (2.2 * s), len / (2.2 * s)] }), color, roughness: .92, envMapIntensity: .35 });

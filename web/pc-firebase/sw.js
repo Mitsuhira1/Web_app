@@ -68,7 +68,7 @@ const FILES = [
 "./assets/table3d/leather-n.webp",
 "./assets/table3d/leather.webp",
 "./assets/table3d/maple.webp",
-"./assets/table3d/oak-n.webp",
+"./assets/table3d/hexwood.webp", "./assets/table3d/oak-n.webp",
 "./assets/table3d/oak.webp",
 "./assets/table3d/ornament.webp",
 "./assets/table3d/rosewood.webp",

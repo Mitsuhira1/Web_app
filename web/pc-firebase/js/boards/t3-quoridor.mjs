@@ -35,7 +35,7 @@ const def = {
   name: 'quoridor', ink: ['#2b1a0e', '#3f2814'], bg: '#c79656', light: { at: [-8, 12.5, -6.5], key: 2.55, color: '#fff0d8', fill: .5, sky: '#fffaf2', ground: '#a98a63', env: .5, span: 11, soft: 2.6 }, finish: { up: 1.08 },
   need() { for (const n of ['oak', 'walnut', 'maple', 'rosewood', 'yosegi']) T.tex(n); },
   build(sc) {
-    P.oakTable(sc, TB, { s: 1.25, off: [.13, .24] }); WM = T.phy({ map: T.tex('maple'), color: '#fffaf0', vertexColors: true, roughness: .36, clearcoat: .4, clearcoatRoughness: .2, emissive: '#c08a58', emissiveIntensity: .42, emissiveMap: T.tex('maple') });
+    P.oakTable(sc, TB, { off: [-.14, .40] }); WM = T.phy({ map: T.tex('maple'), color: '#fffaf0', vertexColors: true, roughness: .36, clearcoat: .4, clearcoatRoughness: .2, emissive: '#c08a58', emissiveIntensity: .42, emissiveMap: T.tex('maple') });
     // 溝の底・マス(81 枚。寄せ木の 16 枚から選び、向きを変える)
     sc.add(T.mesh(T.flat(9.2, 9.2), wood('walnut', '#3c2820', { roughness: .85, clearcoat: 0 }), { at: [0, -GD, 0], cast: false }));
     const g = T.slab(T.rectPts(CW, CW), .05, -GD, 0, .03, { seg: 5, base: false }), all = [], pos = g.attributes.position; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {

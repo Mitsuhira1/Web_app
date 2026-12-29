@@ -29,7 +29,7 @@ const def = {
   name: 'backgammon', ink: ['#fff4e2', '#e2cdb6'], bg: '#4e352a', light: { at: [-6.4, 12.5, -5.4], key: 2.45, color: '#fff3df', fill: .56, sky: '#fff8ec', ground: '#8a6a50', env: .46, span: 12, soft: 2.4 },
   need() { T.tex('walnut'); for (const n of ['leather', 'felt', 'cloth']) T.tex(n); for (const n of ['leather-n', 'felt-n']) T.tex(n, { color: false }); },
   build(sc) {
-    P.darkTable(sc, TY, { color: '#a07a63', s: 1.3 });
+    P.darkTable(sc, TY, { color: '#a07a63' });
     const lea = (color) => T.phy({ map: T.tex('leather', { rep: [.4, .4] }), normalMap: T.tex('leather-n', { color: false, rep: [.4, .4] }), normalScale: new THREE.Vector2(.55, .55), color, roughness: .52, clearcoat: .18, clearcoatRoughness: .45 }), red = lea('#a3372a'), inside = lea('#8a2c22');
     const f = 1 / 3, felt = (c) => T.std({ map: T.tex('felt', { rep: [f * 13, f * 10] }), normalMap: T.tex('felt-n', { color: false, rep: [f * 13, f * 10] }), normalScale: new THREE.Vector2(.25, .25), color: c, roughness: .95, envMapIntensity: .4 });
     for (const s of [-1, 1]) sc.add(T.mesh(T.flat(6.04, ZH * 2 + .04), felt('#2f7a55'), { cast: false, at: [s * (BW / 2 + 3), 0, 0] })); sc.add(T.mesh(T.flat(TW + .04, ZH * 2 + .04), felt('#235c40'), { cast: false, at: [XT, 0, 0] }));

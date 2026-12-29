@@ -27,7 +27,7 @@ const def = {
   name: 'ludo', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
   need() { for (const k of ['oak', 'walnut', 'maple', 'felt']) T.tex(k); T.tex('felt-n', { color: false }); },
   build(sc) {
-    BODY = null; P.oakTable(sc, TY, { s: 1.9 }); const wood = (n, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(n, { rep: [rep, rep] }), color, roughness: .38, clearcoat: .3, clearcoatRoughness: .25 }, o));
+    BODY = null; P.oakTable(sc, TY); const wood = (n, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(n, { rep: [rep, rep] }), color, roughness: .38, clearcoat: .3, clearcoatRoughness: .25 }, o));
     const g = sc.brd = new THREE.Group(); sc.add(g); g.add(T.mesh(T.flat(15.02, 15.02), wood('maple', 1, '#f6dcae'), { cast: false }));
     const mat = (t) => T.phy({ map: t, transparent: true, opacity: .9, roughness: .36, clearcoat: .35, clearcoatRoughness: .22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); const f = T.drawn(15, 15, 118, face, { mat }); f.position.y = .002; g.add(f);
     g.add(T.mesh(P.moulding(15, 15, [[0, -.03], [0, .1], [.03, .15], [.09, .175], [.2, .18], [.3, .155], [.37, .1, 1], [.41, .085], [.5, .07], [.58, .02], [.63, -.09], [.66, -.24], [.66, TY + .1], [.6, TY]], { r0: .05, r1: .42, seg: 10, uvs: .13 }), wood('walnut', 1, '#bd8662')));

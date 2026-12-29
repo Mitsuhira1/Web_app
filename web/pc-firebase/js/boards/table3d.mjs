@@ -25,7 +25,7 @@ export function tex(name, o = {}) {
   let done; waits.push(new Promise((r) => { done = r; }));
   const t = loader.load(DIR + name + '.webp', () => { done(); dirty(); }, undefined, () => { fail(new Error('素材を読めません: ' + name)); done(); });
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
-  if (o.rep) t.repeat.set(o.rep[0], o.rep[1]); if (o.rot) t.rotation = o.rot; if (o.off) t.offset.set(o.off[0], o.off[1]);
+  if (o.rep) t.repeat.set(o.rep[0], o.rep[1]); if (o.rot) t.rotation = o.rot; if (o.off) t.offset.set(o.off[0], o.off[1]); if (o.mid) t.center.set(.5, .5);
   t.anisotropy = 8; t.name = name; texes.set(k, t); return t;
 }
 const models = new Map();
@@ -266,7 +266,10 @@ function layout(force) {
     const hh = Math.tan(camera.fov * Math.PI / 360) * d, hw = hh * camera.aspect; rt.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
     c.addScaledVector(rt, ((x0 + x1) / 2 - (bx0 + bx1) / 2) * hw * .95).addScaledVector(up, ((y0 + y1) / 2 - (by0 + by1) / 2) * hh * .95); d *= 1 + (s - 1) * .95;
   }
-  camera.near = Math.max(.5, d - 30); camera.far = d + 80; camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); cur.region = g; lens(); place();
+  camera.near = Math.max(.5, d - 30); camera.far = d + 80; camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); cur.region = g;
+  // 卓の板: 1 枚の絵が、画面の幅と同じくらいになるように(盤の大きさの単位は場面ごとに違うので、ここでそろえる)
+  if (cur.desk) { const px = Math.min(1250, Math.max(g.W, g.H) * 1.08) * cur.desk.s, r = cur.desk.w / (px * 2 * Math.tan(camera.fov * Math.PI / 360) * d / g.h); for (const t of cur.desk.maps) t.repeat.set(r, r); }
+  lens(); place();
 }
 /** 拡大(def.zoom = いちばん大きい倍率。無い場面はいつも 1 倍)。z = { k: 倍率, x, y: 拡大した絵の中の、枠の左上 } */
 function lens() { const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); if (cur.def.moved && cur.lens) cur.def.moved(); }

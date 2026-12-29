@@ -188,7 +188,7 @@ const def = {
   name: 'mancala', ink: ['#fff4e2', '#e8d6bd'], bg: '#5a4032', light: { at: KEY, key: 2.5, color: '#fff2dc', fill: .6, sky: '#fffaf0', ground: '#a07c58', env: .5, span: 7.2, soft: 2.6 },
   need() { for (const n of ['kaya', 'cloth']) T.tex(n); T.tex('cloth-n', { color: false }); },
   build(sc) {
-    P.darkTable(sc, -TH - .05, { color: '#a8806a', s: 1.1 }); for (const m of sc.root.children.slice()) sc.scene.add(m); // 卓は、盤を回しても動かない
+    P.darkTable(sc, -TH - .05, { color: '#a8806a' }); for (const m of sc.root.children.slice()) sc.scene.add(m); // 卓は、盤を回しても動かない
     const cl = T.std({ map: T.tex('cloth', { rep: [5.6, 3] }), normalMap: T.tex('cloth-n', { color: false, rep: [5.6, 3] }), color: '#2f6470', roughness: .94, envMapIntensity: .35 }), cw = HW * 2 + 1.5, cd = HD * 2 + 1.35, cy = -TH - .05;
     sc.add(T.mesh(T.loft(T.rounded(T.rectPts(cw, cd), .06), [{ y: cy, d: 0 }, { y: cy + .025, d: 0 }, { y: cy + .04, d: .025, a: 1.57 }], { uvs: 1 / cw }), cl));
     // 布のふちの、織りの細い筋

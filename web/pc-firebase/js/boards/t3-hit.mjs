@@ -44,7 +44,7 @@ const def = {
   name: 'hit', ink: ['#2b1a0e', '#3f2814'], bg: '#d9bf92', light: { at: [-6, 15, -6.5], key: 2.25, color: '#fff3de', fill: .6, sky: '#fffaf0', ground: '#b59a74', env: .42, span: 16, soft: 2.4 },
   need() { T.tex('oak'); T.tex('walnut'); T.tex('felt'); },
   build(sc) {
-    P.oakTable(sc, 0, { s: 1.5 }); faceMat = sc.face = T.phy({ map: atlas(), roughness: .55, clearcoat: .1, clearcoatRoughness: .5, envMapIntensity: .55 }); sc.used = T.phy({ map: faceMat.map, roughness: .5, color: '#b9b2a4' });
+    P.oakTable(sc, 0, { off: [-.14, .40] }); faceMat = sc.face = T.phy({ map: atlas(), roughness: .55, clearcoat: .1, clearcoatRoughness: .5, envMapIntensity: .55 }); sc.used = T.phy({ map: faceMat.map, roughness: .5, color: '#b9b2a4' });
     sc.wood = (k = 1) => T.phy({ map: T.tex('walnut', { rep: [k, k] }), color: '#c08f68', roughness: .5, clearcoat: .1, clearcoatRoughness: .5 }); sc.dark = T.std({ map: T.tex('walnut', { rep: [1, 1], rot: Math.PI / 2 }), color: '#6f4c36', roughness: .7 });
     const peg = T.lathe([[0, .17], [.06, .168], [.12, .15], [.162, .11], [.17, .06], [.155, .015], [.115, 0], [.075, -.01], [.068, -.3], [0, -.31]].reverse(), 24); sc.pegGeo = peg; sc.pegMat = [T.phy({ color: '#c8281e', roughness: .24, clearcoat: .8, clearcoatRoughness: .15 }), T.phy({ color: '#f7f3e8', roughness: .3, clearcoat: .6, clearcoatRoughness: .2 })];
     sc.boards = []; sc.tiles = new Map(); sc.pegs = []; sc.free = [];

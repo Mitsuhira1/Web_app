@@ -44,7 +44,7 @@ const def = {
   name: 'chinese', ink: ['#2b1a0e', '#3f2814'], bg: '#cda678', light: { at: [-6.2, 11, -5.2], key: 2.35, color: '#fff3e0', fill: .56, sky: '#fdfaf2', ground: '#b99b74', env: .46, span: 10.5, soft: 2.8 },
   need() { for (const k of ['oak', 'maple', 'rosewood', 'walnut', 'hexwood']) T.tex(k); },
   build(sc) {
-    P.oakTable(sc, TB, { s: 2.1, off: [.41, .07] }); const wood = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)); base(sc, PTS, wood);
+    P.oakTable(sc, TB, { off: [-.14, .40] }); const wood = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)); base(sc, PTS, wood);
     // ふち: 浅い溝をはさんで、紫檀の輪。内側に真ちゅうの線
     const rim = T.lathe([[RT + .62, TB], [RT + .66, TB + .08], [RT + .66, TB + .36], [RT + .62, -.02], [RT + .53, .08], [RT + .38, .13], [RT + .22, .12], [RT + .1, .06], [RT + .05, 0], [RT + .03, -.035], [RT, -.03], [RT - .03, 0]], 128), u = rim.attributes.uv, p = rim.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)) / Math.PI * 6, k = Math.floor(a); u.setXY(i, Math.hypot(p.getX(i), p.getZ(i)) * .2 + p.getY(i) * .2 + k * .31, a * .7); } sc.add(T.mesh(rim, wood('rosewood', 1, '#e0a98a', { bumpScale: .012 })));
     sc.add(T.mesh(T.lathe([[RT + .13, .075], [RT + .12, .1], [RT + .08, .1], [RT + .06, .04]], 128), P.brass(), { cast: false }));
