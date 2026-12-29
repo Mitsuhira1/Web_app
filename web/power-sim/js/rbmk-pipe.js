@@ -75,7 +75,7 @@
       m.pump(x, 200, 11, "d"); tag("P-" + (k + 1), x + 14, 182); m.lamp("mcp" + k, x + 14, 198);
       m.check(x, 224, "v");
       m.valve("dv" + k, x, 244, "v", false, 8);
-      dig("mf" + k, "", x + 11, 254, 56, 5); m.strip("mf" + k, x + 11, 280, 62, "0", "15", "×10³");
+      dig("mf" + k, "m³/h", x + 12, 238, 70, 5); m.strip("mf" + k, x + 12, 263, 70, "0", "15", "×10³");
     });
     // 吐出母管 → RGK
     p([[MX[0], 308], [MX[3], 308]], C.cool, 7); p([[MX[4], 308], [MX[7], 308]], C.cool, 7);
@@ -146,7 +146,7 @@
     // 排気 → 復水器(冷却管束入り)
     p([[712, 202], [712, 250]], C.steam, 16);
     p([[494, 214], [494, 250]], C.air, 4); m.arrow(494, 208, "d", C.air); tag("大気", 508, 202);
-    m.valve("vb", 494, 230, "v", false, 8); tag("真空破壊弁", 478, 223, "ra");
+    m.valve("vb", 494, 230, "v", false, 8); tag("真空破壊弁", 478, 236, "ra");
     m.box(470, 250, 410, 74, null, 2.5);
     tag("復水器", 482, 256, "eq");
     note("復水器 真空", 626, 258); dig("vac", "kPa", 626, 272, 84, 3, 1); m.strip("vac", 626, 298, 84, "0", "100", "kPa", null, 0.6);
@@ -228,7 +228,7 @@
       m.pump(x, 140, 11, "d"); tag("ПЭН-" + (k + 1), x + 13, 120); m.lamp("fw" + k, x + 13, 138);
       m.check(x, 172, "v");
       m.valve("fo" + k, x, 202, "v", false, 8); tag("出口弁", x + 13, 195);
-      dig("ff" + k, "", x + 9, 224, 54, 4); m.strip("ff" + k, x + 9, 250, 60, "0", "4", "×10³");
+      dig("ff" + k, "t/h", x + 9, 224, 62, 4); m.strip("ff" + k, x + 9, 250, 62, "0", "4", "×10³");
     });
     p([[FX[0], 304], [1230, 304], [1230, 66]], C.feed, 7, false, [[0, 0.85], [1, 0.55]]);
     m.arrow(1230, 58, "u", C.feed); tag("分離器へ", 1220, 40, "ra");
@@ -239,7 +239,7 @@
     m.valve("fwmfv", 1130, 336, "v", false, 7); tag("ミニマムフロー", 1144, 326);
     m.arrow(1074, 360, "l", C.feed); tag("脱気器へ", 1144, 350); dig("fmin", "t/h", 1144, 368, 92, 4);
     // 高所のベント弁 (水張りの空気抜き) と、管内の水位
-    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); tag("大気へ", 1114, 202, "ca"); m.valve("fwvent", 1104, 266, "v", false, 7); tag("給水管ベント弁", 1112, 232);
+    p([[1104, 304], [1104, 232]], C.feed, 3); m.arrow(1104, 224, "u", C.feed); tag("大気へ", 1104, 178, "ca"); m.valve("fwvent", 1104, 266, "v", false, 7); tag("給水管ベント弁", 1112, 232);
     note("管内水位", 712, 326); dig("fill", "%", 712, 342, 62, 3);
     note("給水流量", 780, 326); dig("fwt", "t/h", 780, 342, 92, 4);
     m.strip("fwt", 884, 344, 160, "0", "8", "×10³ t/h");
@@ -481,7 +481,7 @@
     }).join("") + "</div>" : "";
 
     var mHtml = nMa > 0 ? '<div class="ma-bank" style="flex:none">' + maList.map(cvRow).join("") + "</div>" : P.cv.map(cvRow).join("");
-    var rightInner = P.right ? P.right("dig", function (u) { return ' <span class="unit">' + u + "</span>"; }) : '<div class="pp-rbody">' + mHtml + lHtml + PPMimic.vsv.html() + "</div>";
+    var rightInner = P.right ? P.right("dig", function (u) { return ' <span class="unit">' + u + "</span>"; }) : '<div class="pp-rbody">' + mHtml + '<div class="pp-lside">' + lHtml + PPMimic.vsv.html() + "</div></div>";
     var rTitle = P.rightTitle ? P.rightTitle : P.lamps ? "調節弁・条件" : "調節弁";
     var rightPanel = '<div class="panel"><div class="pttl"><span class="mp">' + rTitle + '</span> <span class="tagplate">' + P.plate.replace(/1$/, "5") + "</span></div>" + rightInner + "</div>";
 

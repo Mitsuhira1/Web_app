@@ -1,5 +1,5 @@
 /* 1号機 AZ-5 のカバー(2026-12-07 ユーザーの指示「もはやボタンでカバーじゃない」「開く時もアニメーション」)。
- * 赤い透明なカバーが AZ-5 のボタンの上にかぶさり、上のちょうつがいで持ち上がる。閉じている間は AZ-5 に指が届かない。
+ * 透明な蓋が AZ-5 のボタンの上にかぶさり、枠の上のピンで開く。閉じている間は AZ-5 に指が届かない。
  * 開く=持ち上げて回り、止めに当たって少し戻る / 閉じる=倒れて当たり、少し跳ねる。開け閉めは app.js の az-cover(マルチでも同じ)。
  * 注意(CLAUDE.md の Edge の不具合): ここは HTML の要素なので CSS の影を使ってよいが、svg の中には入れないこと */
 #main-c .azbox.az2{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:73px;padding:2px 10px 3px}
@@ -7,45 +7,36 @@
 #main-c .az2 .az-a{font-size:18px;letter-spacing:.08em}
 #main-c .az2 .az-b{font-size:10.5px;letter-spacing:.06em}
 #main-c .az2 #azResetBtnC{align-self:center;margin-left:auto}
-.azguard{position:relative;margin-bottom:0;width:146px;height:46px}
-.azguard .azwell{position:absolute;inset:0;border-radius:3px;background:linear-gradient(180deg,#1a1b1a,#3a3c39);box-shadow:0 1px 0 rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
-.azguard .azwell::before{content:"";position:absolute;inset:3px;border:1px solid #565853;border-radius:2px;pointer-events:none}
+.azguard{position:relative;margin-bottom:0;width:146px;height:50px}
+.azguard .azwell{position:absolute;inset:0;border-radius:3px;background:#0d0e0d;border:1px solid #000;box-shadow:inset 0 0 0 2px #242624,inset 0 1px 0 2px #3d403d,0 1px 0 rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding-top:2px}
 #main-c .azguard #azBtnC{width:118px;height:34px}
 /* 作動している間は、ほかの照光押ボタンと同じ明るい赤で光る(2026-12-28 ユーザーの指摘「GTトリップボタンが光らない」。css/ctlsw.css の .gb.on と同じ色) */
-.azguard:not(.clear):not(.plain) .azwell>button.on:is(#_,*):is(#_,*):is(#_,*){background:linear-gradient(180deg,#ff6a50,#f0402a) !important;color:#fff !important;border-color:#8e1a0c !important;box-shadow:inset 0 1px 0 #ffb09f,inset 0 -1px 0 #8e1a0c !important;opacity:1 !important}
+.azguard:not(.clear):not(.plain) .azwell>button.on:is(#_,*):is(#_,*):is(#_,*){background:linear-gradient(180deg,#ff6a50,#f0402a) !important;color:#1c0504 !important;text-shadow:none !important;border-color:#8e1a0c !important;box-shadow:inset 0 1px 0 #ffb09f,inset 0 -1px 0 #8e1a0c !important;opacity:1 !important}
 /* 2号機のトリップ・3号機のスクラム(panel-std.css の幅より強く) */
 body.ppstd :is(#tripGuard,#scramGuard) .azwell>button{width:118px !important;height:34px !important;flex:none !important;min-width:0}
-/* カバーは皿の形(2026-12-07 ユーザーの指示「横が浮いている」「平面でなく皿状に、立てた時に側面が見えるように」)。
- * 盤の面が z=0、カバーの表が z=--azd。上下左右の壁は z=0〜--azd の間にあり、表とつながっている(前は左右の壁が盤の奥 z=-6〜0 にあって浮いて見えた。CSS の rotateX(+90deg) で下向きの y が手前の z になる)。
- * 開くと、ちょうつがい(上の辺)で回って手前へ立ち、下から見ると内側と左右の壁が見える。 */
-.azguard{--azw:146px;--azh:46px;--azd:11px;perspective:380px;perspective-origin:50% 85%}
-.azcover{position:absolute;left:0;top:0;width:var(--azw);height:var(--azh);transform-origin:50% 0 0;transform-style:preserve-3d;transform:rotateX(0deg);cursor:pointer;z-index:2}
-.azguard.open .azcover{transform:rotateX(96deg)}
+/* 2026-12-29 作り直し(ユーザーの指示「スクラム装置のカバーがありえない」)。実物 = EAO 61 シリーズのフリップガードの写真:
+ * 黒い樹脂の角枠に、平たい透明な樹脂の蓋。枠の上の両かどのピンで留まり、蓋は枠の内側に収まる。開くと手前へ 90°立つので、正面からは
+ * 枠の上の辺に蓋の厚みだけが見える。枠の外へは 1px も出ない(上の札・押ボタンにかぶらない)。遠近は付けない(付けると蓋が枠より大きく見える) */
+.azguard{--azw:146px;--azh:50px;--azd:5px;perspective:none}
+.azcover{position:absolute;left:2px;top:5px;width:calc(var(--azw) - 4px);height:calc(var(--azh) - 7px);transform-origin:50% 0 0;transform-style:preserve-3d;transform:rotateX(0deg);cursor:pointer;z-index:2}
+.azguard.open .azcover{transform:rotateX(90deg)}
 .azcover>div{position:absolute;box-sizing:border-box}
-.azcover .azc-face{left:0;top:0;width:var(--azw);height:var(--azh);transform:translateZ(var(--azd));border-radius:4px;border:1px solid rgba(70,8,4,.9);
-  background:linear-gradient(160deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 40%,rgba(255,255,255,.1) 85%),rgba(196,34,22,.5);
-  box-shadow:inset 0 0 0 2px rgba(255,140,120,.28)}
-.azcover .azc-tab{position:absolute;left:50%;bottom:-2px;width:34px;height:5px;margin-left:-17px;border-radius:0 0 4px 4px;background:linear-gradient(180deg,rgba(170,24,14,.85),rgba(120,12,6,.9));border:1px solid rgba(70,8,4,.9);border-top:none}
-/* 壁: 上・下は横長、左・右は縦長。どれも盤の面(z=0)から表(z=--azd)まで */
-.azcover .azc-top,.azcover .azc-bot{left:2px;width:calc(var(--azw) - 4px);height:var(--azd);transform-origin:0 0;transform:rotateX(90deg);
-  background:linear-gradient(0deg,rgba(214,58,40,.72),rgba(150,18,10,.82));border-left:1px solid rgba(70,8,4,.6);border-right:1px solid rgba(70,8,4,.6)}
-.azcover .azc-top{top:0}
-.azcover .azc-bot{top:var(--azh);background:linear-gradient(0deg,rgba(230,80,60,.7),rgba(160,22,12,.85))}
-.azcover .azc-l,.azcover .azc-r{top:2px;width:var(--azd);height:calc(var(--azh) - 4px);transform-origin:0 0;transform:rotateY(-90deg);
-  background:linear-gradient(90deg,rgba(120,14,8,.85),rgba(200,52,36,.7));border-top:1px solid rgba(70,8,4,.6);border-bottom:1px solid rgba(70,8,4,.6)}
-.azcover .azc-l{left:0}
-.azcover .azc-r{left:var(--azw)}
-/* 縁(盤に当たる所)の細い枠: 開いた時に皿の口として見える */
-.azcover .azc-rim{left:0;top:0;width:var(--azw);height:var(--azh);transform:translateZ(.6px);border-radius:4px;border:2px solid rgba(120,12,6,.85);pointer-events:none}
-.azcover .azc-in{left:0;top:0;width:var(--azw);height:var(--azh);transform:translateZ(calc(var(--azd) - .5px)) rotateY(180deg);border-radius:4px;
-  background:radial-gradient(ellipse at 50% 40%,rgba(200,50,34,.42),rgba(120,10,6,.62));box-shadow:inset 0 0 0 1px rgba(70,4,2,.55);backface-visibility:hidden}
-/* ちょうつがい: 盤に留めた板と、1 本の軸(節の継ぎ目つき) */
-.azhinge{position:absolute;left:10px;right:10px;top:-6px;height:7px;z-index:3;pointer-events:none;border-radius:3px;
-  background:linear-gradient(180deg,#eceee8 0,#b9bbb4 30%,#7c7e77 65%,#3f413c 100%);box-shadow:0 1px 1px rgba(0,0,0,.65);display:flex;justify-content:space-evenly}
-.azhinge i{width:1px;height:7px;background:rgba(0,0,0,.55)}
-.azhinge::before,.azhinge::after{content:"";position:absolute;top:-4px;width:16px;height:5px;background:linear-gradient(180deg,#9a9c95,#5d5f58);border:1px solid #2a2b28;border-bottom:none}
-.azhinge::before{left:14px}.azhinge::after{right:14px}
-.azguard.opening .azcover{animation:azOpen .7s forwards}
-.azguard.closing .azcover{animation:azClose .5s forwards}
-@keyframes azOpen{0%{transform:rotateX(0);animation-timing-function:ease-out}12%{transform:rotateX(7deg);animation-timing-function:ease-in-out}72%{transform:rotateX(96deg);animation-timing-function:ease-out}84%{transform:rotateX(89deg);animation-timing-function:ease-in}100%{transform:rotateX(96deg)}}
-@keyframes azClose{0%{transform:rotateX(96deg);animation-timing-function:ease-in}74%{transform:rotateX(0);animation-timing-function:ease-out}86%{transform:rotateX(6deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}
+/* 蓋の表: 厚い縁(二重の線)と、斜めの映り込み */
+.azcover .azc-face{inset:0;transform:translateZ(var(--azd));border-radius:2px;border:1px solid rgba(232,240,242,.75);
+  background:linear-gradient(112deg,rgba(255,255,255,0) 0 16%,rgba(255,255,255,.17) 16.4% 27%,rgba(255,255,255,0) 27.4% 33%,rgba(255,255,255,.1) 33.4% 37%,rgba(255,255,255,0) 37.4%),rgba(214,226,230,.10);
+  box-shadow:inset 0 0 0 2px rgba(206,218,222,.2),inset 0 0 0 3px rgba(240,246,248,.38),inset 0 -1px 0 2px rgba(20,24,26,.25)}
+/* 指をかける所: 下の縁の真ん中のくぼみ */
+.azcover .azc-tab{position:absolute;left:50%;bottom:0;width:22px;height:4px;margin-left:-11px;border-radius:3px 3px 0 0;border:1px solid rgba(240,246,248,.7);border-bottom:none;background:rgba(206,218,222,.35)}
+/* 蓋の下の縁の厚み。開くと手前を向いて、枠の上の辺に細い透明の棒として見える */
+.azcover .azc-bot{left:0;width:100%;top:100%;height:var(--azd);transform-origin:0 0;transform:rotateX(90deg);border-radius:1px;border:1px solid rgba(240,246,248,.85);
+  background:linear-gradient(180deg,rgba(226,236,239,.62),rgba(150,166,172,.5) 55%,rgba(226,236,239,.7))}
+.azcover .azc-top,.azcover .azc-l,.azcover .azc-r,.azcover .azc-rim,.azcover .azc-in{display:none}
+/* 枠の上の両かどのピン */
+.azhinge{position:absolute;left:0;right:0;top:0;height:6px;z-index:3;pointer-events:none}
+.azhinge i{display:none}
+.azhinge::before,.azhinge::after{content:"";position:absolute;top:1px;width:5px;height:5px;box-sizing:border-box;border-radius:1px;background:linear-gradient(180deg,#e4eaec,#8f9a9e);border:1px solid #2c3032}
+.azhinge::before{left:3px}.azhinge::after{right:3px}
+.azguard.opening .azcover{animation:azOpen .5s forwards}
+.azguard.closing .azcover{animation:azClose .4s forwards}
+@keyframes azOpen{0%{transform:rotateX(0);animation-timing-function:ease-in-out}78%{transform:rotateX(90deg);animation-timing-function:ease-out}88%{transform:rotateX(85deg);animation-timing-function:ease-in}100%{transform:rotateX(90deg)}}
+@keyframes azClose{0%{transform:rotateX(90deg);animation-timing-function:ease-in}78%{transform:rotateX(0);animation-timing-function:ease-out}88%{transform:rotateX(5deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}

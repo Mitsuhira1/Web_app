@@ -30,7 +30,7 @@
   }
   function draw() {
     var w = host.clientWidth; if (w < 60 || w === W) return; W = w; key = "";
-    var c = W / 2, k = Math.max(1, Math.min(1.35, (W - 8) / 236)), wb = 26 * k, vw = wb + 40 * Math.min(k, 1.12), fb = vw + 11 * k, s = "", i, sd, x;
+    var c = W / 2, k = Math.max(.8, Math.min(1.35, (W - 8) / 236)), wb = 26 * k, vw = wb + 40 * Math.min(k, 1.12), fb = vw + 11 * k, s = "", i, sd, x;
     // 原子炉の輪郭
     s += '<path d="M' + f(c - vw) + " 26A" + f(vw) + " 17 0 0 1 " + f(c + vw) + " 26V136A" + f(vw) + " 17 0 0 1 " + f(c - vw) + ' 136Z" fill="none" stroke="#8d8f8a" stroke-width="1.6"/>';
     s += txt(c, 19, "広帯域", "middle", 7.6) + txt(c, 141, "mm", "middle", 7.6);

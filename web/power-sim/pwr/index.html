@@ -230,25 +230,25 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="phead"><span class="t">炉心図</span><span class="tagno">11-11</span></div>
    <div class="cmap" data-u="6"><div id="coreMap"></div></div>
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-top:5px">
-    <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
-    <div><div class="lbl">周期 T s</div><div class="dwin num" id="wPer">∞</div></div>
-    <div><div class="lbl">Xe-135</div><div class="dwin num" id="wXe">1.00</div></div>
-    <div><div class="lbl">ホウ素 ppm</div><div class="dwin num" id="wB">1,000</div></div>
+    <div><div class="lbl">出力</div><div class="dwin num"><span id="wPow">100.0</span><small>%</small></div></div>
+    <div><div class="lbl">周期 T</div><div class="dwin num"><span id="wPer">∞</span><small>s</small></div></div>
+    <div><div class="lbl">Xe-135</div><div class="dwin num"><span id="wXe">1.00</span><small>比</small></div></div>
+    <div><div class="lbl">ホウ素</div><div class="dwin num"><span id="wB">1,000</span><small>ppm</small></div></div>
    </div>
   </div>
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">棒位置</span><span class="tagno">34-11</span></div>
    <div><div class="dials">
-    <div class="dialbox"><svg class="dial" id="dialD" viewBox="0 0 100 100"></svg><div class="lbl">制御群 D</div><div><span class="dialtag">34-61</span></div></div>
-    <div class="dialbox"><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div class="lbl">停止群 S</div><div><span class="dialtag">34-63</span></div></div>
-    <div class="dialbox"><svg class="dial" id="dialP" viewBox="0 0 100 100"></svg><div class="lbl">一次圧力 MPa</div><div><span class="dialtag">34-65</span></div></div>
+    <div class="dialbox"><div class="lbl">制御群 D</div><svg class="dial" id="dialD" viewBox="0 0 100 100"></svg><div><span class="dialtag">34-61</span></div></div>
+    <div class="dialbox"><div class="lbl">停止群 S</div><svg class="dial" id="dialS" viewBox="0 0 100 100"></svg><div><span class="dialtag">34-63</span></div></div>
+    <div class="dialbox"><div class="lbl">一次圧力</div><svg class="dial" id="dialP" viewBox="0 0 100 100"></svg><div><span class="dialtag">34-65</span></div></div>
    </div></div>
   </div>
   <div class="panel">
    <div class="phead"><span class="t">格納容器</span><span class="tagno">61-01</span></div>
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
-    <div><div class="lbl">圧力 kPa</div><div class="dwin num offval" id="wCvp">---</div></div>
-    <div><div class="lbl">温度 ℃</div><div class="dwin num offval" id="wCvt">---</div></div>
+    <div><div class="lbl">圧力</div><div class="dwin num offval" id="wCvp">---</div></div>
+    <div><div class="lbl">温度</div><div class="dwin num offval" id="wCvt">---</div></div>
     <div><div class="lbl">スプレイ</div><div class="dwin num offval" id="wCvs">---</div></div>
    </div>
   </div>
@@ -320,7 +320,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="oprow"><span class="nm">安全注入</span><span class="lamp" id="siLamp"></span><button id="siOn" class="grn">起動</button><button id="siOff">停止</button></div>
    <div class="oprow"><span class="nm">CVスプレイ</span><span class="lamp" id="cvsLamp"></span><button id="cvsOn" class="grn">起動</button><button id="cvsOff">停止</button></div>
   </div>
-  <div class="vbox"><div class="vc"><span class="lbl pps-npl">余熱除去 出口 ℃</span><div class="dwin num offval" id="wRhr">---</div></div><div class="vc"><span class="lbl pps-npl">安全注入 流量 t/h</span><div class="dwin num offval" id="wSi">---</div></div></div>
+  <div class="vbox"><div class="vc"><span class="lbl pps-npl">余熱除去 出口</span><div class="dwin num offval" id="wRhr">---</div></div><div class="vc"><span class="lbl pps-npl">安全注入 流量</span><div class="dwin num offval" id="wSi">---</div></div></div>
  </div>
 </div>
 </div>
@@ -404,7 +404,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <span class="lab">ECP 臨界ホウ素</span><span class="dig"><span data-bv="suEcp">1,000</span><span class="unit" data-nolang>ppm</span></span>
     <span class="lab">現在 ホウ素</span><span class="dig"><span data-bv="suBoron">1,000</span><span class="unit" data-nolang>ppm</span></span>
     <span class="lab">1/M 外挿予測</span><span class="dig"><span data-bv="suPred">----</span><span class="unit" data-nolang>ppm</span></span>
-    <span class="lab">1/M 現在値</span><span class="dig"><span data-bv="suInvM">-.---</span><span class="unit"></span></span>
+    <span class="lab">1/M 現在値</span><span class="dig"><span data-bv="suInvM">-.---</span><span class="unit">比</span></span>
     <span class="lab">保持 安定</span><span class="dig"><span data-bv="suHoldT">--</span><span class="unit" data-nolang>s</span></span>
    </div>
   </div>
@@ -469,7 +469,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="kv2col">
     <div class="kv"><span class="lab">軸方向 ΔI</span><span class="dig"><span data-bv="afdPct">-1.8</span><span class="unit">%</span></span></div>
     <div class="kv"><span class="lab">目標 ΔI</span><span class="dig"><span data-bv="afdTgt">-2.0</span><span class="unit">%</span></span></div>
-    <div class="kv"><span class="lab">DNBR 余裕</span><span class="dig"><span data-bv="dnbr">2.25</span><span class="unit"></span></span></div>
+    <div class="kv"><span class="lab">DNBR 余裕</span><span class="dig"><span data-bv="dnbr">2.25</span><span class="unit">比</span></span></div>
     <div class="kv"><span class="lab">総反応度</span><span class="dig"><span data-bv="rhoPcm">0</span><span class="unit">pcm</span></span></div>
     <div class="kv"><span class="lab">Xe 上部</span><span class="dig"><span data-bv="xeTop">100</span><span class="unit">%</span></span></div>
     <div class="kv"><span class="lab">Xe 下部</span><span class="dig"><span data-bv="xeBot">100</span><span class="unit">%</span></span></div>
@@ -1150,8 +1150,8 @@ function render(bs){
  setHtml($("wCvp"),Math.round(st.cvPressureKPa)+`<small>kPa</small>`);$("wCvp").classList.remove("offval");
  setHtml($("wCvt"),Math.round(st.cvTempC)+`<small>℃</small>`);$("wCvt").classList.remove("offval");
  setHtml($("wCvs"),st.cvsCmd?"運転":"停止");$("wCvs").classList.toggle("offval",!st.cvsCmd);
- if(st.rhrCmd&&st.rhrOutletC!=null){setHtml($("wRhr"),Math.round(st.rhrOutletC)+`<small>℃</small>`);$("wRhr").classList.remove("offval");}else{setHtml($("wRhr"),"---");$("wRhr").classList.add("offval");}
- if(st.siCmd){setHtml($("wSi"),Math.round(st.siFlowTh)+`<small>t/h</small>`);$("wSi").classList.remove("offval");}else{setHtml($("wSi"),"---");$("wSi").classList.add("offval");}
+ if(st.rhrCmd&&st.rhrOutletC!=null){setHtml($("wRhr"),Math.round(st.rhrOutletC)+`<small>℃</small>`);$("wRhr").classList.remove("offval");}else{setHtml($("wRhr"),"---<small>℃</small>");$("wRhr").classList.add("offval");}
+ if(st.siCmd){setHtml($("wSi"),Math.round(st.siFlowTh)+`<small>t/h</small>`);$("wSi").classList.remove("offval");}else{setHtml($("wSi"),"---<small>t/h</small>");$("wSi").classList.add("offval");}
  {const run=!st.turbineTripped&&bs.tb.rolling,sp=bs.tb.rpm/1800;PPPut.C($("tgLamp"),"lamp"+(run?" g"+(sp<0.99?" blink":""):sp>0.01?" g blink dn":""));}
  tog($("cvBor"),st.boronMode==="borate");tog($("cvDil"),st.boronMode==="dilute");tog($("cvOff"),st.boronMode==="none");
  nogo($("rodOut"),st.scramActive||bs.nis.rodBlock);nogo($("rodIn"),st.scramActive);
@@ -1213,7 +1213,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "高温側温度 高":"HOT LEG TEMP HI","給水流量 低":"FEED FLOW LO","ホウ酸 低":"BORIC ACID LO","原子炉トリップ":"REACTOR TRIP",
 "確認":"ACK","試験":"TEST","指示":"INDICATION","記録計":"RECORDER","■ 熱出力":"■ THERMAL PWR","■ 一次圧力":"■ RCS PRESS",
 "一次圧力":"RCS PRESS","加圧器水位":"PZR LEVEL","一次平均温度":"TAVG","高温側温度":"HOT LEG TEMP","一次流量":"RCS FLOW","SG圧力":"SG PRESS","SG水位":"SG LEVEL",
-"炉心図":"CORE MAP","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
+"炉心図":"CORE MAP","周期 T":"PERIOD T","出力 %":"OUTPUT %","周期 T s":"PERIOD T s","ホウ素 ppm":"BORON ppm","ホウ素":"BORON",
 "棒位置":"ROD POSITION","制御群 A":"CTRL GRP A","制御群 B":"CTRL GRP B","制御群 C":"CTRL GRP C","制御群 D":"CTRL GRP D","停止群":"SHDN GRP","停止群 S":"SHDN GRP S","S群":"GR S","一次圧力 MPa":"RCS PRESS MPa",
 "格納容器":"CONTAINMENT","圧力 kPa":"PRESS kPa","温度 ℃":"TEMP ℃","余熱除去出口 ℃":"RHR OUTLET ℃","安全注入 t/h":"SI FLOW t/h","出口 ℃":"OUTLET ℃","流量 t/h":"FLOW t/h",
 "カバー":"COVER","出力運転":"POWER OP","流量指令":"FLOW DEM","トリップ":"TRIP","復帰":"RESET",

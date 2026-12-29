@@ -25,7 +25,6 @@
 .mcr:is(#_#_#_#_#_#_#_#_,*) .bz .unit,.mcr:is(#_#_#_#_#_#_#_#_,*) .bz small{color:#e6e4d8!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl td,.mcr:is(#_#_#_#_#_#_#_#_,*) .looptbl th,.mcr:is(#_#_#_#_#_#_#_#_,*) table.utbl,.mcr:is(#_#_#_#_#_#_#_#_,*) .utbl :is(td,th),.mcr:is(#_#_#_#_#_#_#_#_,*) .almhist-wrap,.mcr:is(#_#_#_#_#_#_#_#_,*) .almhist-wrap *,.mcr:is(#_#_#_#_#_#_#_#_,*) .tbox{background:#050706!important;color:#8ff0ac!important;border-color:#2f7a4d!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .dialbox{background:none!important;border:0!important;box-shadow:none!important}
-.mcr:is(#_#_#_#_#_#_#_#_,*) .pp-console :is(.lab,.pn):not(.pp-vsv *){border:0!important;background:none!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) :is(.panel,.sect,.b4p) .seg7{color:#d9f04c}
 .mcr:is(#_#_#_#_#_#_#_#_,*) #wOilSt{color:#d9f04c!important}
 .mcr:is(#_#_#_#_#_#_#_#_,*) .strip{background:none!important;border-color:transparent!important;box-shadow:none!important}

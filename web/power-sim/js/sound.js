@@ -673,10 +673,10 @@
     if (PLANT === 'bwr') rpmN = 1800;
     var rf = cur.hasRpm ? Math.min(1, cur.rpm / rpmN) : tbr !== null ? Math.min(1, tbr / rpmN) : (cur.tripped ? 0 : 1), mwN = { pwr: 1150, bwr: 1100, steam: 600, gtcc: 840, hydro: 1950, bn800: 880, candu6: 728, vver1200: 1200, gthtr300: 275 }[PLANT] || 1000;
     loop('machine_room_loop', 0.1 * Math.min(1, Math.max(rf, cur.nRun / 6)), { tau: 1.5 });
-    loop('fan_high_loop', Math.min(0.2, 0.04 * Math.sqrt(cur.nRun)), { tau: 1.5 });
+    loop('fan_high_loop', Math.min(0.2, 0.04 * Math.sqrt(Math.max(2, cur.nRun))), { tau: 1.5 });   // 建屋の換気は、機器が全部止まっている冷態でも回っている(8号機の冷態だけ無音だった。2026-12-29 ユーザーの指摘)
     motors(running(), dt);
     loop('generator_loop', 0.2 * rf);
-    loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, cur.mw / mwN) : 0);
+    loop('transformer_loop', cur.brk ? 0.08 + 0.1 * Math.min(1, cur.mw / mwN) : 0.04);   // 並列前も、所内へ受電している起動変圧器のうなり
     if (PLANT === 'gtcc' || PLANT === 'gthtr300') loop('fan_low_loop', 0.22 * rf, { rate: 0.6 + 0.8 * rf, tau: 1.0 });            // ガスタービンの吸気・圧縮機
     if (PLANT === 'steam') loop('boiler_burn', cur.burning ? 0.13 : 0, { tau: 1.5 });              // ボイラの燃焼音
     if (PLANT === 'hydro') loop('water_room_loop', 0.24 * Math.min(1, Math.sqrt(Math.abs(cur.mw) / mwN)));             // 水車・水路の水

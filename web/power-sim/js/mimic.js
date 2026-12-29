@@ -24,28 +24,35 @@
   function Mimic(W, H, opt) {
     opt = opt || {};
     var L = { base: "", overPipe: "", gaps: "", over: "", arrows: "", tiles: "", top: "" }, ov = [], seams = opt.seams || [];
-    var VAL = {}, ends = [];
+    var VAL = {}, ends = [], OBS = [];   // OBS = ポンプ・逆止弁(弁をそろえる時に、重ねない)
     var m = { W: W, H: H, C: C, BG: BG, INK: INK, TURB: TURB, seg: [], pipes: [], arw: [], valves: VAL };
     // 配管。arr = [[区間の番号, 位置 0〜1], ...] に流れの向きの三角
+    // 太さは 6 でそろえる(太い排気管 10 以上は別)。4〜9 をまぜると、合流・曲がりの角がはみ出したり欠けたりする(2026-12-29 ユーザーの指摘)
     m.pipe = function (pts, c, w, top, arr) {
-      w = w || 6;
+      w = w && w >= 9 && (c === C.flue || c === C.air) ? 10 : 6;   // 配管は全部同じ太さ。煙道と風道だけ、どの画面でも 10
       for (var q = 1; q < pts.length; q++) m.seg.push([pts[q - 1][0], pts[q - 1][1], pts[q][0], pts[q][1], w]);
       var s = "@pipe" + m.pipes.length + "@"; m.pipes.push({ pts: pts, c: c, w: w });   // 端の長さは全部の管がそろってから決める(m.html)
       (arr || []).forEach(function (a) {
         var p0 = pts[a[0]], p1 = pts[a[0] + 1], Ln = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ux = (p1[0] - p0[0]) / Ln, uy = (p1[1] - p0[1]) / Ln;
         var mx = p0[0] + (p1[0] - p0[0]) * a[1], my = p0[1] + (p1[1] - p0[1]) * a[1], hw = w / 2 + 3;
         var pt = function (f, g) { return (mx + ux * f - uy * g).toFixed(1) + " " + (my + uy * f + ux * g).toFixed(1); };
-        L.arrows += '<path d="M' + pt(5, 0) + " L" + pt(-4, hw) + " L" + pt(-4, -hw) + ' Z" fill="' + INK + '"/>';
-        m.arw.push({ x: mx, y: my, r: Math.max(hw, 5) });
+        m.arw.push({ x: mx, y: my, r: Math.max(hw, 5), s: '<path d="M' + pt(5, 0) + " L" + pt(-4, hw) + " L" + pt(-4, -hw) + ' Z" fill="' + INK + '"/>' });
       });
       if (top) L.overPipe += s; else L.base += s;
     };
     // 管の端: 同じ色の管と直角に合う所では、相手の管の外側の面までにそろえる。太さの違う管の角がはみ出したり欠けたりしない
     // (2026-12-23 ユーザーの指摘「角がずれてるように見える」)。相手がいない端は、太さの半分だけ伸ばす
+    var RND = null;
+    function rounds() {
+      if (RND) return RND; RND = [];
+      L.over.replace(/<rect ([^>]*)>/g, function (_, t) { var g = function (n) { var q = new RegExp('(?:^|\\s)' + n + '="(-?[\\d.]+)"').exec(t); return q ? +q[1] : 0; }, r = g("rx"); if (r > 2 && !/fill="none"/.test(t)) RND.push({ x: g("x"), y: g("y"), w: g("width"), h: g("height"), r: r }); return ""; });
+      L.over.replace(/<(?:circle|ellipse) ([^>]*)>/g, function (_, t) { var g = function (n) { var q = new RegExp('(?:^|\\s)' + n + '="(-?[\\d.]+)"').exec(t); return q ? +q[1] : 0; }, rx = g("r") || g("rx"), ry = g("r") || g("ry"); if (g("cx") && !/fill="none"/.test(t)) RND.push({ x: g("cx") - rx, y: g("cy") - ry, w: 2 * rx, h: 2 * ry, r: Math.min(rx, ry) }); return ""; });
+      return RND;
+    }
     function endPt(k, a, b) {   // b = 端、a = その手前の点
-      var me = m.pipes[k], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / n, uy = (b[1] - a[1]) / n, w2 = 0;
+      var me = m.pipes[k], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / n, uy = (b[1] - a[1]) / n, w2 = 0, cut = 0;
       m.pipes.forEach(function (o, j) {
-        if (j === k || o.c !== me.c) return;
+        if (j === k) return;
         for (var q = 1; q < o.pts.length; q++) {
           var s = o.pts[q - 1], e = o.pts[q], len = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, vx = (e[0] - s[0]) / len, vy = (e[1] - s[1]) / len;
           if (Math.abs(vx * ux + vy * uy) > 0.01) continue;
@@ -53,11 +60,17 @@
           if (Math.abs(dx * vy - dy * vx) < 0.6 && t > -0.6 && t < len + 0.6) {
             // 相手の途中に合流する時は、外側の面より 1px 手前で止める(縁を二重に塗ると薄い筋が見える)
             var mid = (t > 1 || q > 1) && (t < len - 1 || q < o.pts.length - 1);
+            if (o.c !== me.c) { if (mid) cut = Math.max(cut, o.w); return; }   // 違う色の管へ合流する所: 相手の手前の面で止める(上に塗り重ねない。2026-12-29 ユーザーの指摘)
             w2 = Math.max(w2, mid ? Math.max(o.w - 2, 1) : o.w);
           }
         }
       });
-      var ext = w2 ? (w2 - me.w) / 2 : 0;
+      // 角の丸い容器の丸みの所に当たる端は、容器の下まで伸ばす(丸みの分だけ途切れて見えた。2026-12-29 ユーザーの指摘)
+      if (!w2 && !cut) rounds().forEach(function (r) {
+        var x = b[0] + ux * (r.r + 1), y = b[1] + uy * (r.r + 1);
+        if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h && b[0] > r.x - 4 && b[0] < r.x + r.w + 4 && b[1] > r.y - 4 && b[1] < r.y + r.h + 4) w2 = Math.max(w2, me.w + 2 * r.r);
+      });
+      var ext = w2 ? (w2 - me.w) / 2 : cut ? -(cut + me.w) / 2 : 0;
       return [b[0] + ux * ext, b[1] + uy * ext];
     }
     function pipeSvg(k) {
@@ -67,14 +80,14 @@
     }
     // 配管が交わる所(つながっていない)。dir = 上を通る配管の向き
     m.hop = function (x, y, dir, w) {
-      w = w || 6; var h = w / 2 + 0.5, l = w / 2 + 2.5;
+      w = w && w >= 10 ? w : 6; var h = w / 2 + 0.5, l = w / 2 + 2.5;
       L.gaps += dir === "h" ? '<path d="M' + (x - l) + " " + (y - h) + " H" + (x + l) + " M" + (x - l) + " " + (y + h) + " H" + (x + l) + '" stroke="' + INK + '" stroke-width="1"/>'
         : '<path d="M' + (x - h) + " " + (y - l) + " V" + (y + l) + " M" + (x + h) + " " + (y - l) + " V" + (y + l) + '" stroke="' + INK + '" stroke-width="1"/>';
     };
     // 弁の四角。dir = 配管の向き h/v。ctl = 調節弁(駆動部の傘)。r = 大きさの半分
     m.valve = function (id, x, y, dir, ctl, r) {
       r = r || 9; var i = r * 0.78;
-      VAL[id] = { id: id, x: x, y: y, ctl: !!ctl };
+      VAL[id] = { id: id, x: x, y: y, ctl: !!ctl, dir: dir };
       var T = [[-i, -i], [i, -i]], R = [[i, -i], [i, i]], B = [[i, i], [-i, i]], Lf = [[-i, i], [-i, -i]];
       var tri = function (a, cls) { return '<path class="' + cls + '" d="M' + a[0][0].toFixed(1) + " " + a[0][1].toFixed(1) + " L" + a[1][0].toFixed(1) + " " + a[1][1].toFixed(1) + ' L0 0 Z"/>'; };
       var along = dir === "h" ? [Lf, R] : [T, B], across = dir === "h" ? [T, B] : [Lf, R];
@@ -96,6 +109,7 @@
     };
     // 逆止弁(記号だけ)
     m.check = function (x, y, dir) {
+      OBS.push([x, y, 9]);
       var t = dir === "v" ? '<path d="M-5 -4 L5 -4 L0 4 Z M-5 5 H5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
         : dir === "l" ? '<path d="M4 -5 L4 5 L-4 0 Z M-5 -5 V5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
         : dir === "u" ? '<path d="M-5 4 L5 4 L0 -4 Z M-5 -5 H5" fill="' + INK + '" stroke="' + INK + '" stroke-width="1.3"/>'
@@ -104,7 +118,7 @@
     };
     // ポンプ(丸と三角。dir = 吐出しの向き d/u/l/r)
     m.pump = function (x, y, r, dir) {
-      r = r || 12; var a = r * 0.55, b = r * 0.6;
+      r = r || 12; OBS.push([x, y, r + 1]); var a = r * 0.55, b = r * 0.6;
       var tri = { d: [[-a, -b * 0.6], [a, -b * 0.6], [0, b]], u: [[-a, b * 0.6], [a, b * 0.6], [0, -b]], r: [[-b * 0.6, -a], [-b * 0.6, a], [b, 0]], l: [[b * 0.6, -a], [b * 0.6, a], [-b, 0]] }[dir || "d"];
       L.over += '<g transform="translate(' + x + " " + y + ')"><circle r="' + r + '" fill="' + BG + '" stroke="' + INK + '" stroke-width="2"/><path d="M' + tri.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L") + ' Z" fill="' + INK + '"/></g>';
     };
@@ -165,12 +179,13 @@
     // 三角と配管の端の間にすき間を残さない: 同じ色の配管の端が近くにあれば、出る矢印は三角の底まで、入る矢印は三角の先まで配管を伸ばす
     m.arrow = function (x, y, dir, c) {
       ends.push({ x: x, y: y, dir: dir, c: c });
-      var p = { l: "M" + x + " " + y + " l8 -6 v12 Z", r: "M" + x + " " + y + " l-8 -6 v12 Z", u: "M" + x + " " + y + " l-6 8 h12 Z", d: "M" + x + " " + y + " l-6 -8 h12 Z" }[dir];
-      L.over += '<path d="' + p + '" fill="' + c + '"/>';
+      var no = ends.length - 1, p = { l: "M" + x + " " + y + " l8 -6 v12 Z", r: "M" + x + " " + y + " l-8 -6 v12 Z", u: "M" + x + " " + y + " l-6 8 h12 Z", d: "M" + x + " " + y + " l-6 -8 h12 Z" }[dir];
+      L.over += '<path data-ar="' + no + '" d="' + p + '" fill="' + c + '"/>';
     };
     // 名札・7 セグの窓・横長の指示計・運転のランプ(盤の上に置く HTML)
     // cls に "ra" で右揃え、"ca" で中央揃え
     m.tag = function (t, x, y, cls) {
+      if (/\bsec\b/.test(cls || "")) y = Math.max(y, 7);   // 区画の題が図の枠に触れない
       var tf = /\bra\b/.test(cls || "") ? ";transform:translateX(-100%)" : (/\bca\b/.test(cls || "") ? ";transform:translateX(-50%)" : "");
       ov.push('<span class="mm-tag ' + (cls || "") + '" style="left:' + x + "px;top:" + y + "px" + tf + '">' + esc(t) + "</span>");
     };
@@ -206,7 +221,7 @@
     // 単色パイロットランプ(火炎・着火・ヒータ・クラッチなど。色は変えず点灯/消灯のみ)
     m.pilot = function (key, x, y, col) { ov.push('<span class="mm-pt pt-' + (col || "a") + '" data-mmp="' + key + '" style="left:' + x + "px;top:" + y + 'px"><i></i></span>'); };
     function joinArrows() {
-      ends.forEach(function (A) {
+      ends.forEach(function (A, ix) {
         var hz = A.dir === "l" || A.dir === "r", sg = (A.dir === "r" || A.dir === "d") ? 1 : -1, best = null, bd = 24;
         m.pipes.forEach(function (o) {
           if (o.c !== A.c) return;
@@ -217,14 +232,86 @@
           });
         });
         if (!best) return;
-        // inn = 三角の向く先へ配管が続く(入る矢印)。端には太さの半分の四角い端が付く
-        var h = best.o.w / 2, t = best.inn ? -3 + h : -7 - h, p = best.o.pts[best.k] = best.o.pts[best.k].slice();
-        if (hz) p[0] = A.x + sg * t; else p[1] = A.y + sg * t;
+        // 出る矢印: 三角の底まで配管を伸ばす。入る所(三角の向く先へ配管が続く)は、色の三角を描かず、配管を端から始めて中に黒い三角で向きを示す
+        // (色の三角と配管のつなぎ目が首のように細く見えた。2026-12-29 ユーザーの指摘)
+        var h = best.o.w / 2, p = best.o.pts[best.k] = best.o.pts[best.k].slice(), n = best.o.pts[best.k === 0 ? 1 : best.k - 1];
+        var t = best.inn ? -8 + h : -7 - h; if (hz) p[0] = A.x + sg * t; else p[1] = A.y + sg * t;
+        if (!best.inn) return;
+        L.over = L.over.replace(new RegExp('<path data-ar="' + ix + '"[^>]*>'), "");
+        var ax = hz ? p[0] + sg * 9 : A.x, ay = hz ? A.y : p[1] + sg * 9;
+        if (m.arw.some(function (q) { return Math.abs(q.x - ax) < 60 && Math.abs(q.y - ay) < 60 && (hz ? Math.abs(q.y - ay) < 1 : Math.abs(q.x - ax) < 1); })) return;
+        if (Math.abs(hz ? n[0] - p[0] : n[1] - p[1]) < 22) return;
+        var hw = h + 3, F = function (f, g) { return (ax + (hz ? sg * f : g)).toFixed(1) + " " + (ay + (hz ? g : sg * f)).toFixed(1); };
+        m.arw.push({ x: ax, y: ay, r: Math.max(hw, 5), s: '<path d="M' + F(5, 0) + " L" + F(-4, hw) + " L" + F(-4, -hw) + ' Z" fill="' + INK + '"/>' });
       });
       ends.length = 0;
     }
+    // 弁の位置をそろえる: 横の管の弁は x を、縦の管の弁は y を、近い物どうし(84px 以内)で同じにする。名札も一緒に動かす
+    // (2026-12-29 ユーザーの指示「弁の位置も、微妙にずれてるの嫌やん。縦位置揃えてよ」)。管の上を動ける物だけ
+    // 図に載せた字・窓・灯の、おおよその四角 [左, 上, 右, 下]
+    function rect(h) {
+      var q = /left:(-?[\d.]+)px;top:(-?[\d.]+)px/.exec(h), k = (/class="([^"]*)"/.exec(h) || [])[1] || ""; if (!q) return null;
+      var x = +q[1], y = +q[2], tx = /mm-(tag|note)/.test(k), w = 0, e = 14, r;
+      if (tx) { h.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/g, "&").split("").forEach(function (c) { w += c.charCodeAt(0) > 0x2e80 ? 11 : 6; }); w += 8; }
+      else if (/mm-lp/.test(k)) { w = 36; e = 15; } else if (/mm-pt/.test(k)) { w = 15; e = 15; }
+      else { r = /width:([\d.]+)px/.exec(h); w = r ? +r[1] : 20; e = 22; }
+      if (/\bra\b/.test(k)) x -= w; else if (/\bca\b/.test(k)) x -= w / 2;
+      return [x, y, x + w, y + e];
+    }
+    function shift(r, dx, dy) { return [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy]; }
+    // 弁の札: 一番近い字 1 つと、すぐ横の灯
+    function mine(v) {
+      var b = -1, d = 30, o = [];
+      ov.forEach(function (h, k) {
+        var r = rect(h); if (!r) return;
+        var dx = Math.max(r[0] - v.x, 0, v.x - r[2]), dy = Math.max(r[1] - v.y, 0, v.y - r[3]), z = Math.hypot(dx, dy);
+        if (/class="mm-(tag|note)/.test(h) && !/\b(sec|eq)\b/.test(h)) { if (z < d) { d = z; b = k; } } else if (/class="mm-(lp|pt)/.test(h) && z < 14) o.push(k);
+      });
+      if (b >= 0) o.push(b); return o;
+    }
+    function clash(A, own, v, nx, ny) {
+      var n = 0, hit = function (p, q, m) { return p[0] < q[2] - m && p[2] > q[0] + m && p[1] < q[3] - m && p[3] > q[1] + m; };
+      A.forEach(function (p, i) {
+        ov.forEach(function (h, k) { var r; if (own.indexOf(k) < 0 && (r = rect(h)) && hit(p, r, 1)) n++; });
+        if (i < A.length - 1) m.seg.forEach(function (g) { var w = g[4] / 2; if (hit(p, [Math.min(g[0], g[2]) - w, Math.min(g[1], g[3]) - w, Math.max(g[0], g[2]) + w, Math.max(g[1], g[3]) + w], 1)) n++; });
+        Object.keys(VAL).forEach(function (k) { var u = VAL[k]; if (u !== v && hit(p, [u.x - 11, u.y - 11, u.x + 11, u.y + 11], 1)) n++; });
+      });
+      return n;
+    }
+    function alignValves() {
+      ["h", "v"].forEach(function (dir) {
+        var a = dir === "h" ? "x" : "y", o = dir === "h" ? "y" : "x", ia = dir === "h" ? 0 : 1, V = Object.keys(VAL).map(function (k) { return VAL[k]; }).filter(function (v) { return v.dir === dir; }).sort(function (p, q) { return p[a] - q[a]; });
+        function room(v, t) {   // v を t へ動かせるか
+          var on = m.seg.some(function (g) { var lo = Math.min(g[ia], g[ia + 2]), hi = Math.max(g[ia], g[ia + 2]); return Math.abs(g[1 - ia] - v[o]) < 0.6 && Math.abs(g[3 - ia] - v[o]) < 0.6 && lo <= Math.min(v[a], t) - 13 && hi >= Math.max(v[a], t) + 13; });
+          if (!on) return false;
+          // 動いた先で、弁やその札が、ほかの字・窓・管に重なるなら動かさない
+          var nx = dir === "h" ? t : v.x, ny = dir === "h" ? v.y : t, own = mine(v);
+          if (t !== v[a] && clash(own.map(function (k) { return shift(rect(ov[k]), nx - v.x, ny - v.y); }).concat([[nx - 12, ny - 12, nx + 12, ny + 12]]), own, v, nx, ny) > clash(own.map(function (k) { return rect(ov[k]); }).concat([[v.x - 12, v.y - 12, v.x + 12, v.y + 12]]), own, v, v.x, v.y)) return false;
+          var lo = Math.min(v[a], t) - 22, hi = Math.max(v[a], t) + 22;
+          if (Object.keys(VAL).some(function (k) { var w = VAL[k]; return w !== v && Math.abs(w[o] - v[o]) < 22 && w[a] > lo && w[a] < hi; })) return false;
+          if (OBS.some(function (q) { return Math.abs(q[1 - ia] - v[o]) < q[2] + 8 && q[ia] > Math.min(v[a], t) - q[2] - 11 && q[ia] < Math.max(v[a], t) + q[2] + 11; })) return false;
+          return !m.seg.some(function (g) { return Math.abs(g[ia] - g[ia + 2]) < 0.6 && g[ia] > lo + 8 && g[ia] < hi - 8 && Math.min(g[1 - ia], g[3 - ia]) < v[o] + 4 && Math.max(g[1 - ia], g[3 - ia]) > v[o] - 4; });
+        }
+        for (var i = 0; i < V.length;) {
+          var G = [V[i]], j = i + 1; while (j < V.length && V[j][a] - V[i][a] <= 84) G.push(V[j++]);
+          i = j; if (G.length < 2) continue;
+          var n = {}, best = null; G.forEach(function (v) { n[v[a]] = (n[v[a]] || 0) + 1; });
+          Object.keys(n).forEach(function (t) { t = +t; var c = G.filter(function (v) { return v[a] === t || room(v, t); }).length + n[t] / 100; if (!best || c > best.c) best = { t: t, c: c }; });
+          G.forEach(function (v) {
+            var d = best.t - v[a]; if (!d || !room(v, best.t)) return;
+            var x = v.x, y = v.y, own = mine(v); v[a] = best.t;
+            L.tiles = L.tiles.replace('data-vt="' + v.id + '"', "data-vt=@"); L.tiles = L.tiles.replace(new RegExp('(data-vt=@[^>]*transform="translate\\()[^)]*'), "$1" + v.x + " " + v.y).replace("data-vt=@", 'data-vt="' + v.id + '"');
+            own.forEach(function (k) { ov[k] = ov[k].replace(/left:(-?[\d.]+)px;top:(-?[\d.]+)px/, function (m0, l, tp) { return "left:" + (+l + v.x - x) + "px;top:" + (+tp + v.y - y) + "px"; }); });
+          });
+        }
+      });
+    }
     m.html = function () {
-      joinArrows();
+      joinArrows(); alignValves();
+      // 弁・ポンプ・逆止弁に触れる向きの三角は描かない
+      var near = Object.keys(VAL).map(function (k) { return [VAL[k].x, VAL[k].y, 10]; }).concat(OBS);
+      m.arw = m.arw.filter(function (a) { return !near.some(function (q) { return Math.abs(a.x - q[0]) < q[2] + 9 && Math.abs(a.y - q[1]) < q[2] + 9; }); });
+      L.arrows = m.arw.map(function (a) { return a.s; }).join("");
       var sv = seams.map(function (x) { return '<path d="M' + x + " 0 V" + H + '" stroke="' + SEAM + '" stroke-width="1"/>'; }).join("");
       var screws = [0].concat(seams, [W]).map(function (x) {
         return [x - 7, x + 7].filter(function (q) { return q > 0 && q < W; }).map(function (q) {

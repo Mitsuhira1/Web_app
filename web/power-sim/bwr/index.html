@@ -88,8 +88,8 @@
   #feedSect>.secthead{margin-bottom:2px}#feedRows{justify-content:space-around}#crdRows{margin-left:auto;flex:none}
   body.ppstd #tgRows.pps-cells{column-gap:6px !important}
   #scramBox{position:relative;border:2px solid #3a3c3e;background:#8a8d8f;padding:17px 0 5px;display:flex;justify-content:center}
-  body.ppstd #scramGuard .azwell>button.half{width:58px !important;height:34px !important;padding:0 2px !important;font-size:12px !important;line-height:14px !important;white-space:normal !important}
-  #scramGuard .azwell{gap:6px}#scramResetRow{justify-content:flex-end}
+  body.ppstd #scramGuard .azwell>button.half{width:56px !important;min-width:0 !important;height:34px !important;padding:0 !important;font-size:10px !important;line-height:12px !important;white-space:normal !important}
+  #scramGuard{width:138px;--azw:138px;margin:0 auto}#scramGuard .azwell{gap:6px}#scramResetRow{justify-content:flex-end}
   body.ppstd :is(#rcicBtn,#hpcsBtn,#lpcsBtn,#slcBtn){width:82px !important}
   #diagView{flex:1;display:none;min-height:0}#diagWrap{flex:1;width:100%;height:100%;box-shadow:none !important}
   #stateInd .ind{width:70px;height:24px;line-height:22px;font-weight:700}
@@ -209,7 +209,7 @@
             <div class="cw cwv"><span class="tag g">駆動水圧</span><div class="win num" id="wCrdP">9.8 <small>MPa</small></div></div>
             <div class="cw cwv"><span class="tag g">蓄圧器</span><div class="win num" id="wAccP">10.5 <small>MPa</small></div></div>
             <div class="cw cwv"><span class="tag g">SDV 水位</span><div class="win num" id="wSdv">0 <small>%</small></div></div>
-            <div class="cw cwv"><span class="tag g">Xe-135</span><div class="win num" id="wXe">1.00 <small></small></div></div>
+            <div class="cw cwv"><span class="tag g">Xe-135</span><div class="win num" ><span id="wXe">1.00</span> <small>比</small></div></div>
           </div>
         </div>
       </div>
@@ -290,7 +290,7 @@
         <div class="fz">
           <span class="lab">現在 制御棒引抜</span><span class="dig"><span data-bv="suRodPct">45.0</span><span class="unit" data-nolang>%</span></span>
           <span class="lab">1/M 臨界予測位置</span><span class="dig"><span data-bv="suPred">----</span><span class="unit" data-nolang>%</span></span>
-          <span class="lab">1/M 現在値</span><span class="dig"><span data-bv="suInvM">-.---</span><span class="unit"></span></span>
+          <span class="lab">1/M 現在値</span><span class="dig"><span data-bv="suInvM">-.---</span><span class="unit">比</span></span>
           <span class="lab">保持 安定時間</span><span class="dig"><span data-bv="suHoldT">--</span><span class="unit" data-nolang>s</span></span>
         </div>
       </div>
@@ -474,11 +474,11 @@
    <div class="panel v-core">
         <div class="pttl"><span class="mp">炉心熱的余裕・ジェットポンプ</span><span class="tagplate">12-11</span></div>
         <div class="kv2col">
-          <div class="kv"><span class="lab">MCPR 余裕</span><span class="dig"><span data-bv="mcpr">1.48</span><span class="unit"></span></span></div>
+          <div class="kv"><span class="lab">MCPR 余裕</span><span class="dig"><span data-bv="mcpr">1.48</span><span class="unit">比</span></span></div>
           <div class="kv"><span class="lab">MLHGR</span><span class="dig"><span data-bv="mlhgr">36.2</span><span class="unit">kW/m</span></span></div>
           <div class="kv"><span class="lab">ロードライン</span><span class="dig"><span data-bv="rodLine">100</span><span class="unit">%</span></span></div>
           <div class="kv"><span class="lab">ボイド率</span><span class="dig"><span data-bv="voidPct">36.9</span><span class="unit">%</span></span></div>
-          <div class="kv"><span class="lab">ジェット M比</span><span class="dig"><span data-bv="jetM">2.02</span><span class="unit"></span></span></div>
+          <div class="kv"><span class="lab">ジェット M比</span><span class="dig"><span data-bv="jetM">2.02</span><span class="unit">比</span></span></div>
           <div class="kv"><span class="lab">ディフューザ ΔP</span><span class="dig"><span data-bv="jetDp">175</span><span class="unit">kPa</span></span></div>
         </div>
       </div>

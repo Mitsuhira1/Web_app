@@ -141,8 +141,11 @@
     return { h: y + rh, pos: pos };
   }
   // 部品の高さ・幅(M)を U 升の欄に詰める。見出し(.pttl)ごとに分け、同じ大きさの部品の並び(組)の順を入れ替えて一番低くなる詰め方を選ぶ(同じなら元の順)
+  // 部品の種類(同じ種類どうしを並べるため)
+  function kindOf(e) { return e.matches('.strip') ? 's' : e.matches('.ma') ? 'm' : e.matches('.syncwrap') ? 'd' : e.matches('.vc') && !e.querySelector('button') ? 'v' : e.querySelector('.pps-sel') || e.matches('.pps-sel') ? 'k' : e.querySelector('.pps-pistol,.pps-guard') ? 'p' : e.querySelector('button,.ind.sq') ? 'b' : e.querySelector('svg,canvas') ? 'd' : 'o'; }
+  var WT = 1;   // 段と列をそろえる重さ。列の高さに余りがある時は重くして並べ直す(layout)
   function arrange(M, U, tries, grow) {
-    var y = 0, pos = [], sec = [], rnd = 7;
+    var y = 0, pos = [], sec = [], rnd = 7, tidy = 0;
     M.forEach(function (m, i) { if (!sec.length || m.e.matches(HEAD)) sec.push([]); sec[sec.length - 1].push(i); });
     sec.forEach(function (S, n) {
       var head = M[S[0]].e.matches(HEAD) ? [S[0]] : [], runs = [], best = null;
@@ -150,14 +153,19 @@
         var r = runs[runs.length - 1];   // 記録紙は、すぐ上のペンの札と一緒に動かす
         if (r && (M[r[r.length - 1]].e.matches('.tleg,.mtpick') || (M[r[0]].w === M[i].w && Math.abs(M[r[0]].h - M[i].h) < 3))) r.push(i); else runs.push([i]);
       });
+      var kinds = [];
+      S.slice(head.length).forEach(function (i) { var m = M[i], t = kindOf(m.e), g = kinds.filter(function (K) { var q = M[K[0]]; return kindOf(q.e) === t && q.w === m.w && Math.abs(q.h - m.h) < 4; })[0]; if (g) g.push(i); else kinds.push([i]); });
+      kinds.forEach(function (K) { K.sort(function (a, b) { return a - b; }); });
       function tryIt(R) {
         var o = R.reduce(function (a, b) { return a.concat(b); }, head);
         [skyline, shelf].forEach(function (fn) {
-          var r = fn(M, U, o), ys = {}; o.forEach(function (i) { ys[r.pos[i][1]] = 1; }); r.s = r.h + 10 * Object.keys(ys).length;   // 同じくらい低いなら、上の端がそろう並べ方
+          var r = fn(M, U, o), ys = {}; o.forEach(function (i) { ys[r.pos[i][1]] = 1; }); r.s = r.h + 16 * Object.keys(ys).length;   // 同じくらい低いなら、上の端がそろう並べ方
           // 余った高さを受け持つ欄では、伸ばす物の下に何も置かない詰め方を選ぶ
           if (grow && n === sec.length - 1 && !o.some(function (i) { return M[i].e.matches(GR) && !under(M, r.pos, i); })) r.s += 1000;
           // 縦に 1 列に並べる組(data-col)。3 つの切替スイッチを上下にそろえるなど(2026-12-29)
           var cx = {}; o.forEach(function (i) { var c = M[i].e.getAttribute('data-col'); if (!c) return; if (cx[c] === undefined) cx[c] = r.pos[i][0]; else if (cx[c] !== r.pos[i][0]) r.s += 500; });
+          // 同じ種類・同じ大きさの部品は、横に並べられるだけ並べて、上の端をそろえる(段と列がそろう。2026-12-29 ユーザーの指示)
+          var q = 0; kinds.forEach(function (K) { var y = {}, x = {}; K.forEach(function (i) { y[r.pos[i][1]] = 1; x[r.pos[i][0]] = 1; }); var cap = Math.max(1, Math.floor(U / M[K[0]].w)); q += 34 * (Object.keys(y).length - Math.ceil(K.length / cap)) + 14 * (Object.keys(x).length - Math.min(cap, K.length)); }); r.q = q; r.s += WT * q;
           // 調節計どうし・切替スイッチどうしは、上の端をそろえる(段違いに食い違わせない)
           ['.ma', '.pps-sel'].forEach(function (q, n) {
             var A = o.filter(function (i) { return M[i].e.matches(q) || (n && M[i].e.querySelector(q)); });
@@ -168,20 +176,22 @@
       }
       tryIt(runs);
       tryIt(runs.slice().sort(function (a, b) { return M[b[0]].h - M[a[0]].h; })); tryIt(runs.slice().sort(function (a, b) { return M[b[0]].w - M[a[0]].w; }));
+      tryIt(kinds);
+      if (kinds.length > 1) for (var v = 0; v < tries; v++) { var R2 = kinds.slice(); for (var j2 = R2.length - 1; j2 > 0; j2--) { rnd = (rnd * 16807) % 2147483647; var k2 = rnd % (j2 + 1), x2 = R2[j2]; R2[j2] = R2[k2]; R2[k2] = x2; } tryIt(R2); }
       if (runs.length > 1) for (var t = 0; t < tries; t++) {
         var R = runs.slice(); for (var j = R.length - 1; j > 0; j--) { rnd = (rnd * 16807) % 2147483647; var k = rnd % (j + 1), x = R[j]; R[j] = R[k]; R[k] = x; }
         tryIt(R);
       }
       S.forEach(function (i) { pos[i] = [best.pos[i][0], best.pos[i][1] + y]; });
-      y += best.h + RG;
+      y += best.h + RG; tidy += best.q;
     });
     var Y = {}; pos.forEach(function (q) { Y[q[1]] = 1; });
-    return { h: y - RG, pos: pos, rows: Object.keys(Y).length };
+    return { h: y - RG, pos: pos, rows: Object.keys(Y).length, q: tidy };
   }
   function under(M, pos, i) { return M.some(function (m, j) { return j !== i && pos[j] && pos[j][1] > pos[i][1] && pos[j][0] < pos[i][0] + M[i].w && pos[i][0] < pos[j][0] + m.w; }); }
   // 並べた後の横の位置(px)で見た「下に物があるか」。1 段に 1 つだけの部品は左端に寄るので、升目の位置とは違うことがある
   function below(b, i) { return b.x.some(function (x, j) { return j !== i && b.pos[j][1] > b.pos[i][1] && x < b.x[i] + b.w[i] && b.x[i] < x + b.w[j]; }); }
-  var GR = '.tbox,.fcbox,.tsmimic,.t9,.logholder,.almhist-wrap,.evlog,#rec', ST = GR + ',.azt,.ma,.tiles,.annb,.almwrap,.anng', ROUND = '.sy,.gdials>div,.syncwrap,.cmap,.fcbox,.dialbox';   // ROUND = 幅で高さが変わる物   // 高さを伸ばしてよい物(記録紙・図・調節計・警報窓)/余った高さを受け持つ物
+  var GR = '.lvw,.tbox,.fcbox,.tsmimic,.t9,.logholder,.almhist-wrap,.evlog,#rec', ST = GR + ',.azt,.ma,.tiles,.annb,.almwrap,.anng', ROUND = '.sy,.gdials>div,.syncwrap,.cmap,.fcbox,.dialbox';   // ROUND = 幅で高さが変わる物   // 高さを伸ばしてよい物(記録紙・図・調節計・警報窓)/余った高さを受け持つ物
   function at(m, y, h) { put(m.e, 'grid-area', (y + 1) + '/1/span ' + h + '/2'); }
   // 横の位置と幅(px)。行の右に空きが残る時は、欄の右端までそろうように広げる。
   // 数字の窓と指示計(窓つき)は、欄の中で全部同じ割合で広げる(同じ欄の窓は同じ幅)。残りはボタン・灯・切替スイッチの組を広げる(同じ大きさの組は同じ幅)
@@ -243,21 +253,23 @@
       P.forEach(function (L, q) {
         var n = L.length, K = [].filter.call(q.children, function (c) { return c.offsetWidth && L.indexOf(c) < 0 && !(L.sub && L.sub.indexOf(c) >= 0) && getComputedStyle(c).position !== 'absolute'; });
         var one = !!L.sub || L[n - 1].offsetTop === L[0].offsetTop, c = one ? n : L.filter(function (e) { return e.offsetTop === L[0].offsetTop; }).length;
-        if (c * 2 > m.w) return;   // 升に入らない組は触らない
+        if (c * 2 > m.w && (!one || (pt + .01) * m.w < c * 50)) return;   // 升に入らない組は触らない(幅に入るなら、真ん中に寄せる)
         if (!L.sub && !K.every(function (c) { return c.offsetTop + c.offsetHeight <= L[0].offsetTop + 2 || c.offsetTop >= L[n - 1].offsetTop + L[n - 1].offsetHeight - 2; })) return;   // ボタンの横に別の物がある組は触らない
-        A.push([q, L, K, 2 * pt - G, c, Math.max(c, Math.floor(m.w / 2)), m.w % 2, one && n * 2 < m.w]);
+        var wide = one && (2 * pt > 66 || c * 2 > m.w);   // 広い欄では、押ボタンを離さず、札の真ん中に 50 の間で寄せる(2026-12-29 ユーザーの指摘「ラベルの真ん中にボタン寄せたうえで」)
+        A.push([q, L, K, wide ? 50 - G : 2 * pt - G, c, Math.max(c, Math.floor(m.w / 2)), m.w % 2, wide || one && n * 2 < m.w]);
       });
     });
     A.forEach(function (a) {
       own(a[0]); put(a[0], 'display', 'grid'); put(a[0], 'grid-template-columns', a[7] ? 'minmax(0,1fr) repeat(' + a[4] + ',' + a[3].toFixed(2) + 'px) minmax(0,1fr)' : 'repeat(' + a[5] + ',' + a[3].toFixed(2) + 'px)' + (a[6] ? ' minmax(0,1fr)' : '')); put(a[0], 'column-gap', G + 'px'); put(a[0], 'justify-content', 'start'); put(a[0], 'padding-left', '0'); put(a[0], 'padding-right', '0');
-      a[1].forEach(function (e, i) { own(e); e.__sq = 1; ['width', 'min-width', 'max-width'].forEach(function (k) { put(e, k, a[3].toFixed(2) + 'px'); }); if (a[1].sub) put(e, 'grid-row', 'var(--br,auto)'); put(e, 'margin-left', '0'); put(e, 'margin-right', '0'); put(e, 'grid-column', String(i % a[4] + (a[7] ? 2 : 1))); });
+      a[1].forEach(function (e, i) { own(e); e.__sq = 1; ['width', 'min-width', 'max-width'].forEach(function (k) { put(e, k, '40px'); }); put(e, 'justify-self', 'center');   // 面はどの欄でも 40×40。升の真ん中に置く(2026-12-29 ユーザーの指摘「ボタンの寸法もおかしい」)
+        if (a[1].sub) put(e, 'grid-row', 'var(--br,auto)'); put(e, 'margin-left', '0'); put(e, 'margin-right', '0'); put(e, 'grid-column', String(i % a[4] + (a[7] ? 2 : 1))); });
       a[2].forEach(function (e) { own(e); put(e, 'grid-column', '1/-1'); });
     });
   }
-  var NOSQ = '.ma,.pps-guard,.pps-pistol,.pps-sel,table,.anng,.almwrap,.repgrid,.reprow,.pttl,.azt,.tgb';
+  var NOSQ = '#trend9,.ma,.pps-guard,.pps-pistol,.pps-sel,table,.anng,.almwrap,.repgrid,.reprow,.pttl,.azt,.tgb';
   function place(p, M, b) {
     p.__b = b; justify(M, b);
-    put(p, 'grid-template-columns', 'minmax(0,1fr)');
+    put(p, 'grid-template-columns', 'minmax(0,1fr)'); put(p, '--pt', (b.W / b.u).toFixed(2) + 'px');
     M.forEach(function (m, i) { put(m.e, 'justify-self', 'start'); put(m.e, 'margin', '0 0 0 ' + b.x[i] + 'px'); put(m.e, 'width', b.w[i] + 'px'); at(m, b.pos[i][1], m.h); });
     squares(M, b);
     if (!document.body.classList.contains('sim-mobile')) [].forEach.call(p.querySelectorAll('.azt>.lab:not(.sv),.pps-npl,.b4m>.lab,.b4m .tn>.lab'), function (e) {   // 銘板の字が入り切らない時は、入る大きさまで詰める(1 行)
@@ -287,14 +299,17 @@
     var V = document.querySelector(C.views), src = C.src[cur], mob = document.body.classList.contains('sim-mobile');
     restore(); V.classList.toggle('b4', !!src); V.__n = F0.n;
     if (!src) { V.style.paddingTop = ''; return; }
-    var L = mob && C.order ? [{ u: 16, p: C.order[cur] }] : F0[cur].map(function (f) { return { u: f[0], p: f.slice(1) }; }), o = 1, used = [], br = breaks(V), W = V.clientWidth - 12;
+    var L = mob && C.order ? [{ u: 16, p: C.order[cur] }] : F0[cur].map(function (f, j) { return { u: f[0], p: f.slice(1), j: j }; }), o = 1, used = [], br = breaks(V), W = V.clientWidth - 12;
+    // 右の端を使っていない列は、列ごと幅を詰める(前に並べた時の結果。2026-12-29 ユーザーの指示「背景の盤切り詰めて」「すかすか」)
+    var SK = cur + '|' + F0.n + '|' + document.documentElement.lang, CUT = !mob && (SLIM[SK] || {}); if (!mob) L.forEach(function (c) { if (CUT[c.j]) c.u = CUT[c.j]; });
     var N = L.reduce(function (a, c) { return a + c.u; }, 0), pitch = PT = mob ? 24.5 : (W - L.length * (2 * PAD - G) - (L.length - 1) * 4) / N;
     [].forEach.call(br, function (b) { b.style.display = 'none'; });
     src.forEach(function (v) { root(v).classList.toggle('b4on', true); });
     var BH = mob ? 0 : band(V), TK = (C.top && C.top[cur]) || [];
     L.forEach(function (c, i) {
       if (i && !mob) { br[i - 1].style.display = ''; br[i - 1].style.order = o++; }
-      c.p.forEach(function (key) { if (TK.indexOf(key.replace(/\+$/, '')) > (mob ? 0 : -1)) return; var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; g = g && !!e.querySelector(GR); used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++); if (window.PPFill) PPFill.mount(e, key.replace(/\+$/, '')); });
+      c.p.forEach(function (key) { if (TK.indexOf(key.replace(/\+$/, '')) > (mob ? 0 : -1)) return; var g = /\+$/.test(key), e = find(cur, key.replace(/\+$/, '')); if (!e) return; g = g && !!e.querySelector(GR) || (!mob && !!e.querySelector('.lvw'));   // 水位計は、余った高さの分だけ縦に大きくする(2026-12-29 ユーザーの指示)
+        used.push({ e: own(e), c: c, g: g, last: i === L.length - 1 }); e.classList.toggle('b4p', true); put(e, 'order', o++); if (window.PPFill) PPFill.mount(e, key.replace(/\+$/, '')); });
     });
     // このタブの表に無い欄は出さない(ほかのタブに置いた欄)
     var D = [], done = new Set();   // 先に全部見てから、まとめて書く
@@ -320,16 +335,34 @@
         F.forEach(function (q) { d -= fill(q, 0, NS); });
         if (!F.some(function (q) { return q.g; })) F.slice().sort(function (a, b) { return (b.e.__xi || []).length - (a.e.__xi || []).length; }).forEach(function (q) { if (d >= 40) d -= fill(q, d, NS); });
       }
+      // 高さに余りのある列は、低く詰めるより、同じ種類の部品が段と列にそろう並べ方を選び直す
+      if (!mob) F.forEach(function (q) {
+        var M = q.e.__m, b = q.e.__b; if (!q.h || !M || M.length < 3 || !b.q || d < 6) return;
+        WT = 6; var b2 = arrange(M, b.u, 160, q.g); WT = 1; if (b2.q >= b.q || b2.h - b.h > d) return;
+        b2.u = b.u; b2.W = b.W; d -= b2.h - b.h; place(q.e, M, b2); q.h = b2.h + 2 * PAD;
+      });
+      // 余った高さは記録紙・図のある欄だけが受け持つ。ほかの欄は、中身の下で盤を切る(2026-12-29 ユーザーの指示「下余ってるなら背景の盤切り詰めて」)
       var g = F.filter(function (q) { return q.g; }), T1 = (g.length ? g : F.filter(function (q) { return q.h; }).slice(-1)), sum = T1.reduce(function (a, q) { return a + q.h; }, 0);
-      F.forEach(function (q) { if (q.h) stretch(q, T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
+      F.forEach(function (q) { if (q.h) stretch(q, g.length && T1.indexOf(q) >= 0 ? Math.floor(d * q.h / sum) : 0); });
     });
+    if (!mob && !SLIM[SK]) {
+      var cut = {}, any = 0;
+      L.forEach(function (c) {
+        var F = used.filter(function (q) { return q.c === c; }), R = 0;
+        if (!F.length || F.some(function (q) { return !q.h || !q.e.__m; })) return;
+        F.forEach(function (q) { q.e.__m.forEach(function (m, i) { if ((m.u === '*' || m.u < 0) && !m.e.matches(HEAD) && !m.e.matches(GR)) R = c.u;   // 幅いっぱいの表は、幅を切ると右が欠ける
+          if (m.u !== '*' && !(m.u < 0) && !m.e.matches(HEAD)) R = Math.max(R, q.e.__b.pos[i][0] + m.w); }); });
+        R = Math.max(R, 8); if (R < c.u) { cut[c.j] = R; any = 1; }
+      });
+      SLIM[SK] = cut; if (any) { layout(); return; }
+    }
     // 列が盤の高さに入りきらない時は、欄が次の列へこぼれて右の盤が画面の外へ出る。形の高さを足りない分だけ足して、盤ごと並べ直す(部品が増えた・言語で背が伸びた時)
     if (READY && !mob && avail > 0 && need > avail && (F0.__g = (F0.__g || 0) + 1) <= 4) { F0.h = Math.max(F0.h, F0.__h || 0) + Math.ceil(need - avail) + 1; setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 0); }
     if (window.PPFill) PPFill.tick(); V.__need = need; redraw(V); keep(V, br); watch();
   }
   function redraw(V) { [].forEach.call(V.querySelectorAll('canvas'), function (c) { if (c._re && c.offsetWidth) c._re(); }); }
   // 同じ大きさ・同じ言葉で前に並べたタブは、計算せずにその時の並びを戻す(部品の高さが違っていたら、watch が並べ直す)
-  var KEEP = {}, READY = false;
+  var KEEP = {}, READY = false, SLIM = {};
   function keyOf(V) { return [cur, F0.n, V.clientWidth, V.clientHeight, document.body.className.indexOf('sim-mobile'), document.documentElement.lang].join('|'); }
   function keep(V, br) {
     var seen = new Map(); set.forEach(function (q) { if (!seen.has(q[0])) seen.set(q[0], q[1]); });

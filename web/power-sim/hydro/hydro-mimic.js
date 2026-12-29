@@ -20,21 +20,21 @@
     // 導水路: 取水ゲート → 除塵スクリーン → サージタンク → 水圧鉄管の分岐
     p([[130, 92], [330, 92], [330, YS[2]], [398, YS[2]]], C.water, 8);
     p([[330, YS[0]], [398, YS[0]]], C.water, 8); p([[330, YS[1]], [398, YS[1]]], C.water, 8);
-    m.valve("ig", 158, 92, "h"); tag("取水ゲート", 158, 62, "ca");
-    m.box(190, 80, 22, 24, "#8d8f8a", 2); m.raw('<path d="M196 82 V102 M201 82 V102 M206 82 V102" stroke="' + m.INK + '" stroke-width="1.4"/>'); tag("除塵", 201, 112, "ca");
+    m.valve("ig", 170, 92, "h"); tag("取水ゲート", 170, 62, "ca");
+    m.box(200, 80, 22, 24, "#8d8f8a", 2); m.raw('<path d="M206 82 V102 M211 82 V102 M216 82 V102" stroke="' + m.INK + '" stroke-width="1.4"/>'); tag("除塵", 211, 112, "ca");
     p([[256, 92], [256, 70]], C.water, 8); m.box(236, 14, 40, 56, "#c8c5b5", 2.5); tag("サージタンク", 284, 14); dig("srg", "m", 284, 32, 84, 3, 1);
     m.dirLamp("gen1", 288, 92, "r", "a"); m.dirLamp("pmp1", 310, 92, "l", "b"); note("発電", 288, 108, "ca"); note("揚水", 310, 108, "ca");
     tag("水圧鉄管", 320, 190, "ra");
 
     // 地下発電所: 入口弁 → ポンプ水車。発電電動機は水車の真上(立軸)。放水路は水車の右から下池へ
     m.raw('<rect x="344" y="' + (YS[0] - 62) + '" width="196" height="' + (YS[2] - YS[0] + 86) + '" fill="none" stroke="#85877f" stroke-width="1.4" stroke-dasharray="7 5"/>');
-    tag("地下発電所", 536, YS[0] - 70, "ra");
+    tag("地下発電所", 536, YS[0] - 81, "ra");
     YS.forEach(function (y, k) {
       p([[430, y], [580, y]], C.cw, 7);
       m.raw('<path d="M414 ' + (y - 16) + ' V' + (y - 28) + '" stroke="' + m.INK + '" stroke-width="4"/>');
       m.raw('<circle cx="414" cy="' + y + '" r="16" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.4"/><circle cx="414" cy="' + y + '" r="5" fill="' + m.INK + '"/>');
       m.box(390, y - 46, 48, 18, "#c8c5b5", 2.2); note("GM", 414, y - 43, "ca");
-      m.valve("iv" + (k + 1), 366, y, "h"); note("入口弁", 366, y + 14, "ca");
+      m.valve("iv" + (k + 1), 366, y, "h"); note("入口弁", 366, y - 23, "ca");
       tag(["No.1-2", "No.3-4", "No.5-6"][k], 446, y - 46); m.lamp("u" + (k + 1), 502, y - 46); dig("mw" + (k + 1), "MW", 446, y - 29, 88, 4);
     });
     p([[580, YS[0]], [580, YS[2]]], C.cw, 8); p([[580, YS[1]], [616, YS[1]]], C.cw, 8); tag("放水路", 590, YS[2] - 14);
