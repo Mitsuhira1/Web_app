@@ -34,38 +34,21 @@ button[data-kw]{word-break:keep-all !important}
 .pps-sel .kl,.pps-sel .kr{touch-action:none;cursor:grab}
 .pps-sel .sk-h{transform-box:view-box;transform-origin:0 0}   /* 回る動き(目盛の手前で加速して止まる)は js/ctlsw.js が毎コマ角度を入れる */
 /* ピストル形の取っ手(運転のしかたを切り替えるスイッチ)。取っ手が長いので、板を少し高くする */
-.pps-sel.grip:is(#_,*):is(#_,*){height:73px}
-.pps-sel.grip .sk{overflow:visible}
-.pps-sel.grip .kl:is(#_,*):is(#_,*),.pps-sel.grip .kr:is(#_,*):is(#_,*){top:22px;height:50px;width:32px}   /* 長い取っ手の先まで、つかんで回せる */
+.pps-sel.grip:is(#_,*):is(#_,*){height:78px}
+.pps-sel.grip .sk{overflow:visible;top:47px}
+.pps-sel.grip .kl:is(#_,*):is(#_,*),.pps-sel.grip .kr:is(#_,*):is(#_,*){top:27px;height:50px;width:32px}   /* 長い取っ手の先まで、つかんで回せる */
 .pps-sel.grip .kl{left:calc(50% - 32px)}
 /* 押している間も、位置の名前は一切動かさない(汎用の押下ルールが transform を消して字がずれるのを防ぐ) */
 .pps-sel button.pl:is(#_,*):is(#_,*):active{transform:translate(-50%,-50%) !important}
 /* 選択中の字を囲む黄色い枠は出さない(汎用の :focus-visible のアンバー枠。選択位置はつまみの向きで分かる) */
 .pps-sel .pps-hit:is(#_,*):focus-visible{outline:none !important}
 /* ---------- 透明のカバー付きの角形押ボタン(TG 停止・MFT・GT トリップ。js/ctlsw.js の guard。開け閉めの動きは css/azcover.css) ---------- */
-.pps-guard{display:inline-flex;flex-direction:column;align-items:center;gap:11px;flex:none;vertical-align:middle}
+.pps-guard{display:inline-flex;flex-direction:column;align-items:center;gap:2px;flex:none;vertical-align:middle}
 .pps-guard .pps-npl{min-width:48px}
-.azguard.clear{--azw:48px;--azh:48px;--azd:5px;width:48px !important;height:48px !important;perspective:300px;perspective-origin:50% 0}   /* 開いたカバーはほぼ真横から見え、上の銘板にかぶらない */
-/* 開くと真上(90°)まで立つ。盤の正面から見ると縁だけが見え、上の銘板・欄の縁にかぶらない */
-.azguard.clear.open .azcover{transform:rotateX(90deg)}
-.azguard.clear.opening .azcover{animation:azOpenC .6s forwards}
-.azguard.clear.closing .azcover{animation:azCloseC .45s forwards}
-@keyframes azOpenC{0%{transform:rotateX(0);animation-timing-function:ease-out}12%{transform:rotateX(7deg);animation-timing-function:ease-in-out}72%{transform:rotateX(90deg);animation-timing-function:ease-out}84%{transform:rotateX(84deg);animation-timing-function:ease-in}100%{transform:rotateX(90deg)}}
-@keyframes azCloseC{0%{transform:rotateX(90deg);animation-timing-function:ease-in}74%{transform:rotateX(0);animation-timing-function:ease-out}86%{transform:rotateX(6deg);animation-timing-function:ease-in}100%{transform:rotateX(0)}}
-.azguard.clear .azwell{border-radius:2px;background:#111210;box-shadow:0 1px 0 rgba(255,255,255,.3)}
-.azguard.clear .azwell::before{inset:2px;border-color:#3c3d3a}
-/* カバーは色の無い透明な樹脂(赤い AZ-5・トリップ・スクラムのカバーと分ける) */
-.azguard.clear .azc-face{border-radius:3px;border:1px solid rgba(200,214,216,.6);
-  background:linear-gradient(150deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.07) 34%,rgba(255,255,255,0) 45%,rgba(255,255,255,.12) 92%),rgba(190,205,210,.07);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-.azguard.clear .azc-tab{width:14px;height:4px;margin-left:-7px;bottom:-2px;background:linear-gradient(180deg,#e04434,#9c1a10);border:1px solid #5a0f0a;border-top:none}
-.azguard.clear .azc-top,.azguard.clear .azc-bot{background:linear-gradient(0deg,rgba(225,235,238,.32),rgba(170,185,190,.42));border-left:1px solid rgba(200,214,216,.4);border-right:1px solid rgba(200,214,216,.4)}
-.azguard.clear .azc-l,.azguard.clear .azc-r{background:linear-gradient(90deg,rgba(150,165,170,.42),rgba(225,235,238,.3));border-top:1px solid rgba(200,214,216,.4);border-bottom:1px solid rgba(200,214,216,.4)}
-.azguard.clear .azc-rim{border:1.5px solid rgba(190,205,210,.55);border-radius:3px}
-.azguard.clear .azc-in{border-radius:3px;background:rgba(200,215,220,.10);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
-.azguard.clear .azhinge{left:5px;right:5px;top:-4px;height:4px;border-radius:2px}
-.azguard.clear .azhinge i{height:4px}
-.azguard.clear .azhinge::before,.azguard.clear .azhinge::after{display:none}
+.azguard.clear{--azw:48px;--azh:46px;--azd:4px;width:48px !important;height:46px !important}
+.azguard.clear .azcover{top:3px;height:41px}
+.azguard.clear .azc-tab{width:12px;margin-left:-6px;height:3px}
+.azguard.clear .azwell,.azguard.plain .azwell{padding-top:0;border-radius:2px}
 /* 中の押ボタン: 黒い枠(動かない)と赤い面(押すと面だけ沈む)。止まっている時(.on)は面が光る */
 button.pps-hit.gb:is(#_,*):is(#_,*){position:relative;display:block;flex:none;width:40px !important;height:40px !important;min-width:0 !important;margin:0;padding:3px !important;box-sizing:border-box;
   border:1px solid #000 !important;border-radius:0 !important;background:linear-gradient(180deg,#2b2c2a,#111210) !important;box-shadow:none !important;cursor:pointer;z-index:1}
@@ -75,9 +58,7 @@ button.pps-hit.gb>span{display:flex;align-items:center;justify-content:center;wi
 button.pps-hit.gb.on>span{background:linear-gradient(180deg,#ff6a50,#f0402a);color:#fff;box-shadow:inset 0 1px 0 #ffb09f,inset 0 -1px 0 #8e1a0c}
 button.pps-hit.gb.dn>span{box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
 /* ---------- カバー付き押ボタンの相方(カバー無し・土台と大きさは guard と同じ。js/ctlsw.js の mate。TG 復帰など) ---------- */
-.azguard.plain{--azw:48px;--azh:48px;width:48px !important;height:48px !important}
-.azguard.plain .azwell{border-radius:2px;background:#111210;box-shadow:0 1px 0 rgba(255,255,255,.3)}
-.azguard.plain .azwell::before{inset:2px;border-color:#3c3d3a}
+.azguard.plain{--azw:48px;--azh:46px;width:48px !important;height:46px !important}
 button.pps-hit.gb2:is(#_,*):is(#_,*){position:relative;display:block;flex:none;width:40px !important;height:40px !important;min-width:0 !important;margin:0;padding:3px !important;box-sizing:border-box;
   border:1px solid #000 !important;border-radius:0 !important;background:linear-gradient(180deg,#2b2c2a,#111210) !important;box-shadow:none !important;cursor:pointer;z-index:1}
 button.pps-hit.gb2>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:1px solid #3a382c;

@@ -101,7 +101,7 @@
       hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
       host.appendChild(hb); return hb;
     });
-    var CY = 42, RING = opt.grip ? 26 : 24;
+    var CY = opt.grip ? 47 : 42, RING = opt.grip ? 26 : 24;   // 取っ手は、上の名前が銘板に付かないように 5px 下げる(2026-12-29)
     function layout(seen) {
       if (seen !== true && !host.offsetWidth) return;
       // 名前の大きさと幅が前と同じなら、置き場所も同じ
@@ -110,7 +110,7 @@
         var w2 = Math.max.apply(null, hits.map(function (hb) { return hb.__wh ? hb.__wh[0] : hb.offsetWidth; }));
         if (opt.grip) {   // 長い取っ手は、名前を目盛の線の先(左右)へ離して置く(どちらを差しているか分かるように。2026-12-29 ユーザーの指摘)
           var dx = Math.min(host.offsetWidth / 2 - w2 / 2 - 2, 17 + w2 / 2);
-          hits.forEach(function (hb, i) { hb.style.left = "calc(50% " + (i ? "+ " : "- ") + dx + "px)"; hb.style.top = "15px"; }); return;
+          hits.forEach(function (hb, i) { hb.style.left = "calc(50% " + (i ? "+ " : "- ") + dx + "px)"; hb.style.top = "20px"; }); return;
         }
         hits.forEach(function (hb, i) { var e2 = (hb.firstChild.offsetWidth || 0) / 2 + 3; hb.style.left = "clamp(" + e2 + "px, calc(50% " + (i ? "+ " : "- ") + (w2 / 2 + 1) + "px), calc(100% - " + e2 + "px))"; hb.style.top = "11px"; });
         return;

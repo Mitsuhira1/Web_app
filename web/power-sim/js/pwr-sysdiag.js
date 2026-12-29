@@ -89,7 +89,7 @@
     m.raw('<path d="M60 184 V214 M78 184 V214 M96 184 V214 M50 184 H106" stroke="' + m.INK + '" stroke-width="2" fill="none"/>');
     vessel(24, 214, 108, 216, 18, 2.5);
     tag("RV-1", 78, 222, "eq ca");
-    [["mwt", "MWt", 4, 0, "熱出力"], ["fuelT", "°C", 4, 0, "燃料温度"], ["boron", "ppm", 4, 0, "ホウ素"], ["xe", "", 3, 2, "Xe-135"]].forEach(function (r, i) {
+    [["mwt", "MWt", 4, 0, "熱出力"], ["fuelT", "°C", 4, 0, "燃料温度"], ["boron", "ppm", 4, 0, "ホウ素"], ["xe", "比", 3, 2, "Xe-135"]].forEach(function (r, i) {
       note(r[4], 34, 242 + i * 43);
       dig(r[0], r[1], 32, 254 + i * 43, 92, r[2], r[3]);
     });

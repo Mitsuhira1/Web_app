@@ -243,7 +243,7 @@
     '<div style="display:flex;justify-content:space-between;align-items:center"><div class="pps-cells"><div><span class="lab">停止棒 選択</span><span class="brow b2"><button data-bact="rod-prev">前</button><button data-bact="rod-next">次</button></span></div>' +
     '<div data-u="3"><span class="lab">部分 落下</span><span class="brow b2"><button data-bact="rod-test" data-bo="rodT">試験</button></span></div>' +
     '<div data-u="3"><span class="lab">SDS1 復帰</span><span class="brow b2"><button data-bact="rst1">復帰</button></span></div></div>' +
-    '<div style="display:flex;align-items:center;gap:10px"><span class="lab">停止棒 番号</span><span class="dig"><span data-bv="rodN">1</span></span></div></div></div>';
+    '<div style="display:flex;align-items:center;gap:10px"><span class="lab">停止棒 番号</span><span class="dig"><span data-bv="rodN">1</span><span class="unit">番</span></span></div></div></div>';
   saf += ann('62-41', [['SDS1 作動', 'anA1'], ['SDS2 作動', 'anA2'], ['出力 高', 'anA3'], ['対数率 高', 'anA4'], ['1 次 圧力 高', 'anA5'], ['1 次 圧力 低', 'anA6'], ['1 次 流量 低', 'anA7'], ['SG 水位 低', 'anA8'], ['加圧器 水位 低', 'anA9'], ['ステップバック', 'anAA'], ['セットバック', 'anAB'], ['停止時冷却 運転', 'anAC']]) + '</div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('SDS2 (ガドリニウム注入 6 ノズル) 信号', '63-21') + aztbl(SD2) + '</div>';
   saf += '<div class="panel fix">' + ttl('SDS2 毒物注入', '63-22') + strip('63-23', '減速材の毒物', 'sds2', 0, 100, '%') +
@@ -353,6 +353,8 @@
     [].forEach.call(document.querySelectorAll('.c8v .slotinfo'), function (el) {
       var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + el.dataset.slot) || 'null'); } catch (e) { d = null; }
       el.textContent = d ? d.label : '空';
+      // 盤に字は出さない。保存のある枠は「読込」が点く(2026-12-29 ユーザーの指示「こういうとこに文字出すな」)
+      var lb = document.querySelector('[data-bact="slot-load-' + el.dataset.slot + '"]'); if (lb) { lb.classList.toggle('on', !!d); lb.setAttribute('aria-pressed', d ? 'true' : 'false'); }
     });
   }
   slotInfo();

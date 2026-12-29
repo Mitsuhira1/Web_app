@@ -517,12 +517,12 @@ html:is([lang="en"],[lang="ru"],[data-fl="en"],[data-fl="ru"]):not([data-fl="ja"
 #trend9 canvas{width:100%;height:100%;min-height:0;border:2px solid #171917;box-sizing:border-box;background:#f6f1df}
 /* 盤(スマホ以外)では 1 台のトレンド表示に 9 点。下のボタンで点ごとの量を切り替える */
 #trend9 .t9one,#trend9 .t9h>button>b{display:none}
-body:not(.sim-mobile) #trend9{display:grid;grid-template-columns:repeat(9,40px);grid-template-rows:minmax(0,1fr) 40px;gap:8px 0;justify-content:space-between}
+body:not(.sim-mobile) #trend9{display:grid;grid-template-columns:repeat(9,46px);grid-template-rows:minmax(0,1fr) 48px;gap:6px 0;padding:0 3px 2px;justify-content:space-between}
 body:not(.sim-mobile) #trend9 .t9one{display:block;grid-column:1/-1;order:-1;min-height:0;position:relative}
 body:not(.sim-mobile) #trend9 .t9one>canvas{position:absolute;inset:0;width:100%;height:100%}
 body:not(.sim-mobile) #trend9 :is(.t9c,.t9h){display:contents}
 body:not(.sim-mobile) #trend9 :is(.t9n,.t9l,.dig,.t9c>canvas){display:none}
-body:not(.sim-mobile) #trend9 .t9h>button:is(#_,*):is(#_,*){grid-row:2;grid-column:auto;display:flex !important;flex-direction:column;align-items:center;justify-content:center;width:40px !important;height:40px !important;min-width:0 !important;padding:0 !important;margin:0 !important;font-size:10px !important;line-height:12px !important}
+body:not(.sim-mobile) #trend9 .t9h>button:is(#_,*):is(#_,*){grid-row:2;grid-column:auto;display:flex !important;flex-direction:column;align-items:center;justify-content:center;place-self:center;width:42px !important;height:40px !important;min-width:0 !important;padding:0 !important;margin:0 !important;font-size:10px !important;line-height:12px !important}
 body:not(.sim-mobile) #trend9 .t9h>button>b{display:block}
 
 /* 主循環ポンプ(31-01)の見出しの振動の窓。2026-12-23 */

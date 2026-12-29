@@ -82,7 +82,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div style="display:flex;gap:6px;margin-top:4px">
             <span class="lab">定格</span><span class="dig" data-cells="4"><span data-bind="powerPct">75.0</span> <span class="unit">%</span></span>
             <span class="lab" style="align-self:center">ORM</span><span class="dig" style="flex:1;min-width:0"><span data-bind="orm">38.0</span> <span class="unit">本</span></span>
-            <span class="lab" style="align-self:center">Xe-135</span><span class="dig" style="flex:1;min-width:0" data-bind="xe">0.84</span>
+            <span class="lab" style="align-self:center">Xe-135</span><span class="dig" style="flex:1;min-width:0"><span data-bind="xe">0.84</span> <span class="unit">比</span></span>
             <span class="lab" style="align-self:center">棒位置</span><span class="dig" style="flex:1;min-width:0"><span data-bind="rodCm">420</span> <span class="unit">cm</span></span>
           </div>
         </div>
@@ -121,7 +121,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         </div>
         <div class="panel" style="flex:none">
           <div class="pttl"><span class="mp">SKALA</span> <span class="tagplate">SKALA</span></div>
-          <div class="kvg skala"><span class="lab">I-135</span><span class="dig"><span data-bind="iodine">0.95</span> <span class="unit"></span></span><span class="lab">崩壊熱</span><span class="dig"><span data-bind="decayPct">7.0</span> <span class="unit">%</span></span><span class="lab">燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span><span class="lab">駆動温度</span><span class="dig">68 <span class="unit">℃</span></span><span class="lab">CPS冷却水</span><span class="dig">42 <span class="unit">℃</span></span><span class="lab" data-nolang>LOG N</span><span class="dig" data-cells="4"><span data-v="logn">-6.00</span> <span class="unit"></span></span></div>
+          <div class="kvg skala"><span class="lab">I-135</span><span class="dig"><span data-bind="iodine">0.95</span> <span class="unit">比</span></span><span class="lab">崩壊熱</span><span class="dig"><span data-bind="decayPct">7.0</span> <span class="unit">%</span></span><span class="lab">燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span><span class="lab">駆動温度</span><span class="dig">68 <span class="unit">℃</span></span><span class="lab">CPS冷却水</span><span class="dig">42 <span class="unit">℃</span></span><span class="lab" data-nolang>LOG N</span><span class="dig" data-cells="4"><span data-v="logn">-6.00</span> <span class="unit">lg</span></span></div>
         </div>
       </div>
       <div class="col">
@@ -218,7 +218,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="panel">
           <div class="pttl"><span class="mp">燃料監視</span> <span class="tagplate">13-11</span></div>
           <div class="fz">
-            <span class="lab">チャンネル</span><span class="dig"><span data-v="selCh">--</span> <span class="unit"></span></span>
+            <span class="lab">チャンネル</span><span class="dig"><span data-v="selCh">--</span> <span class="unit">番</span></span>
             <span class="lab">燃焼度</span><span class="dig"><span data-v="selBurn">—</span> <span class="unit">MWd/kg</span></span>
             <span class="lab">残り反応度</span><span class="dig"><span data-v="selLeft">—</span> <span class="unit">%</span></span>
             <span class="lab">チャンネル出力</span><span class="dig"><span data-v="selPow">—</span> <span class="unit">MW</span></span>
@@ -229,7 +229,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="panel">
           <div class="pttl"><span class="mp">燃料交換機</span> <span class="tagplate">РЗМ</span></div>
           <div class="fz">
-            <div class="b4r"><div class="vg b41"><div class="vc"><span class="lab pps-npl">チャンネル</span><span class="dig"><span data-v="rzmCh">--</span> <span class="unit"></span></span></div></div><div class="pps-cells"><div><span class="lab">機内</span><span class="grow"><span class="ind sq" data-lens="wh" data-o="rzmEmpty">空</span><span class="ind sq" data-lens="wh" data-o="rzmNew">新燃料</span><span class="ind sq" data-lens="am" data-o="rzmSpent">使用 済み</span></span></div></div></div>
+            <div class="b4r"><div class="vg b41"><div class="vc"><span class="lab pps-npl">チャンネル</span><span class="dig"><span data-v="rzmCh">--</span> <span class="unit">番</span></span></div></div><div class="pps-cells"><div><span class="lab">機内</span><span class="grow"><span class="ind sq" data-lens="wh" data-o="rzmEmpty">空</span><span class="ind sq" data-lens="wh" data-o="rzmNew">新燃料</span><span class="ind sq" data-lens="am" data-o="rzmSpent">使用 済み</span></span></div></div></div>
             <div class="f4"><span class="stat" data-l="rzmIdle">待機</span><span class="stat" data-l="rzmConn">接続</span><span class="stat" data-l="rzmExt">抜取</span><span class="stat" data-l="rzmLoad">装荷</span></div>
             <div class="f4"><button id="rzmConnect" data-act="rzm-connect-0" data-dis="rzmConnect">接続</button><button data-act="rzm-extract" data-dis="rzmExtract">抜取</button><button data-act="rzm-load" data-dis="rzmLoad">装荷</button><button data-act="rzm-detach" data-dis="rzmDetach">離脱</button></div>
             
@@ -238,7 +238,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
         <div class="panel">
           <div class="pttl"><span class="mp">炉全体</span> <span class="tagplate">13-21</span></div>
           <div class="fz">
-            <div class="vc"><span class="lab pps-npl" data-en="AVG BURNUP" data-ru="СР. ВЫГОР.">平均燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span></div><div class="vc"><span class="lab pps-npl">燃焼度 余裕</span><span class="dig"><span data-v="margin">0</span> <span class="unit">%</span></span></div><div class="strip"><span class="nm"><span class="tno">13-24</span>出力分布 偏り</span><div class="bar" data-range="0.8,1.8"><div class="rz" style="left:60%;right:0"></div><div class="mk" data-m="peak"></div></div><span class="dig val"><span data-v="peak">0</span> <span class="unit"></span></span></div><span class="lab">燃焼度 反応度</span><span class="dig"><span data-v="burnPcm">0</span> <span class="unit">pcm</span></span><span class="lab">交換 回数</span><span class="dig"><span data-v="refuelToday">0</span> <span class="unit">体</span></span>
+            <div class="vc"><span class="lab pps-npl" data-en="AVG BURNUP" data-ru="СР. ВЫГОР.">平均燃焼度</span><span class="dig"><span data-v="avgBurn">0</span> <span class="unit">MWd/kg</span></span></div><div class="vc"><span class="lab pps-npl">燃焼度 余裕</span><span class="dig"><span data-v="margin">0</span> <span class="unit">%</span></span></div><div class="strip"><span class="nm"><span class="tno">13-24</span>出力分布 偏り</span><div class="bar" data-range="0.8,1.8"><div class="rz" style="left:60%;right:0"></div><div class="mk" data-m="peak"></div></div><span class="dig val"><span data-v="peak">0</span> <span class="unit">比</span></span></div><span class="lab">燃焼度 反応度</span><span class="dig"><span data-v="burnPcm">0</span> <span class="unit">pcm</span></span><span class="lab">交換 回数</span><span class="dig"><span data-v="refuelToday">0</span> <span class="unit">体</span></span>
           </div>
         </div>
       </div>
@@ -248,7 +248,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div style="display:flex;gap:10px;align-items:stretch;flex:1;min-height:0">
             <div class="fz" style="flex:1;min-width:0">
               <div class="b4r"><div class="pps-cells fzc"><div data-u="7"><span class="lab">熱出力補正</span><span class="brow b2"><button data-act="tcorr-on" data-o="tcorrOn">入</button><button data-act="tcorr-off" data-o="tcorrOff">切</button></span></div></div><div class="vg b41"><div class="vc" data-u="7"><span class="lab pps-npl">中性子束変化率</span><span class="dig"><span data-v="nrate">0</span> <span class="unit">%/s</span></span></div></div></div>
-              <div class="vc" data-u="7"><span class="lab pps-npl">中性子束</span><span class="dig"><span data-v="flux">0</span> <span class="unit">%</span></span></div><div class="vc" data-u="7"><span class="lab pps-npl">LOG N</span><span class="dig"><span data-v="logn">0</span> <span class="unit"></span></span></div>
+              <div class="vc" data-u="7"><span class="lab pps-npl">中性子束</span><span class="dig"><span data-v="flux">0</span> <span class="unit">%</span></span></div><div class="vc" data-u="7"><span class="lab pps-npl">LOG N</span><span class="dig"><span data-v="logn">0</span> <span class="unit">lg</span></span></div>
             </div>
             <div class="ma" data-ma="pset"></div>
           </div>
@@ -306,7 +306,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="prow"><span class="pn mw2">脱塩器 B</span><span class="ind sq" data-lens="rd" data-o="polBuse">使用</span><button data-act="pol-regen-B" data-o="polBregen">再生</button><span class="dig"><span data-v="polBcap">0</span> <span class="unit">%</span></span></div>
           </div>
           <div class="kvc"><div class="kv"><span class="lab">導電率</span><span class="dig"><span data-v="cond">0</span> <span class="unit">µS/cm</span></span></div>
-            <div class="kv"><span class="lab">pH</span><span class="dig"><span data-v="ph">0</span> <span class="unit"></span></span></div></div>
+            <div class="kv"><span class="lab">pH</span><span class="dig"><span data-v="ph">0</span> <span class="unit">pH</span></span></div></div>
         </div>
       </div>
       <div class="col">
@@ -336,7 +336,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="strip"><span class="nm"><span class="tno">44-05</span>加熱蒸気弁 開度</span><div class="bar" data-range="0,100"><div class="mk" data-m="daSt"></div></div><span class="dig val"><span data-v="daSt">0</span> <span class="unit">%</span></span></div>
         </div>
         <div class="panel">
-          <div class="pttl"><span class="mp">分離器 水位制御</span> <span class="tagplate">35-01</span></div>
+          <div class="pttl"><span class="mp" data-en="SEPARATOR LEVEL CTRL" data-ru="УРОВЕНЬ БС">分離器 水位制御</span> <span class="tagplate">35-01</span></div>
           <div class="b4r"><div class="lvsel pps-cells"><div><span class="lab">制御</span><span class="brow b2"><button data-act="lvl-1e" data-o="lvl1e">1 要素</button><button data-act="lvl-3e" data-o="lvl3e">3 要素</button></span></div>
             <div><span class="lab">弁</span><span class="brow b2"><button data-act="fv-startup" data-o="fvStartup">起動弁</button><button data-act="fv-main" data-o="fvMain">主弁</button></span></div></div><div class="vg b41"><div class="vc"><span class="lab pps-npl">水位設定</span><span class="dig"><span data-v="lvlSet">0</span> <span class="unit">mm</span></span></div><div class="vc"><span class="lab pps-npl">給水</span><span class="dig"><span data-v="feedTh">0</span> <span class="unit">t/h</span></span></div></div></div>
           <div class="b4s"><div class="vc"><span class="lab pps-npl">分離器水位</span><span class="dig"><span data-bind="levelMM">0</span> <span class="unit">mm</span></span></div><div class="vc"><span class="lab pps-npl">給水調節弁 開度</span><span class="dig"><span data-v="fvPos">0</span> <span class="unit">%</span></span></div></div>
@@ -453,7 +453,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="nz">
             <div class="b4r su4"><div class="sul"><div class="pps-cells nlc"><div><span class="lab">物理起動</span><span class="brow b2"><button data-act="su-on" data-o="suOn">入</button><button data-act="su-off" data-o="suOff">切</button></span></div><div><span class="lab">1/M</span><span class="brow b2"><button data-act="su-ref">基準</button><button data-act="su-rec" data-en="LOG" data-ru="ЗАП.">記録</button></span></div></div><div class="pps-cells nlc"><div><span class="lab">監視</span><span class="grow"><span class="ind sq" data-lens="am" data-o="suHold">保持点</span><span class="ind sq" data-lens="am" data-o="suDev">ECP 偏差</span><span class="ind sq" data-lens="wh" data-o="suAuto">自動 許可</span></span></div></div></div>
               <div class="vg b41"><div class="vc"><span class="lab pps-npl">ECP 基準</span><span class="dig"><span data-v="suEcpRef">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">ECP 現在</span><span class="dig"><span data-v="suEcpNow">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">保持 安定</span><span class="dig"><span data-v="suHoldT">--</span> <span class="unit" data-nolang>s</span></span></div></div>
-              <div class="vg b41"><div class="vc"><span class="lab pps-npl">1/M 予測臨界</span><span class="dig"><span data-v="suPred">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">1/M</span><span class="dig"><span data-v="suInvM">----</span> <span class="unit"></span></span></div></div></div>
+              <div class="vg b41"><div class="vc"><span class="lab pps-npl">1/M 予測臨界</span><span class="dig"><span data-v="suPred">----</span> <span class="unit" data-nolang>cm</span></span></div><div class="vc"><span class="lab pps-npl">1/M</span><span class="dig"><span data-v="suInvM">----</span> <span class="unit">比</span></span></div></div></div>
           </div>
         </div>
       </div>

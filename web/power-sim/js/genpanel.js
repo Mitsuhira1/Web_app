@@ -8,7 +8,7 @@
   var U = (/\/(pwr|bwr|steam|gtcc|bn800|candu6|vver1200|gthtr300)\//.exec(location.pathname) || [])[1] || 'rbmk';
   // [定格の出力 MW, 定格の電圧 kV]
   var R = { rbmk: [500, 20], pwr: [1150, 22], bwr: [1100, 22], steam: [600, 20], gtcc: [840, 22], bn800: [885, 24], candu6: [728, 24], vver1200: [1200, 24], gthtr300: [275, 21] }[U];
-  var X = 0.15, VG = 0.97, W = [['固定子電流', 'gpI', 'kA'], ['無効電力', 'gpQ', 'Mvar'], ['力率', 'gpF', '']], kv = 0;
+  var X = 0.15, VG = 0.97, W = [['固定子電流', 'gpI', 'kA'], ['無効電力', 'gpQ', 'Mvar'], ['力率', 'gpF', 'cosφ']], kv = 0;
   function calc(mw, v) {
     var p = mw / R[0], u = v / R[1]; if (!(p > 0.001) || !(u > 0.1)) return [0, 0, null];
     var s = Math.min(1, p * X / (u * VG)), q = (u * u - u * VG * Math.sqrt(1 - s * s)) / X, a = Math.sqrt(p * p + q * q);

@@ -28,7 +28,7 @@
 .mm .mm-d{position:absolute;display:inline-flex;align-items:center;justify-content:flex-end;background:#0b0e0b;color:#dce8c8;font-family:"SF Mono","Consolas","Menlo",monospace;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.25;height:22px;min-height:0;padding:1px 6px;box-sizing:border-box;margin:0;white-space:nowrap;text-align:right}
 .mm .mm-d .unit{display:inline;flex:none;width:auto;min-width:0;text-align:left;font-size:9px;margin-left:3px}
 /* 運転のランプ(赤=運転、緑=停止。回り上がり・惰性で回り下がる間は行き先の色が点滅) */
-.mm .mm-lp{position:absolute;display:flex;gap:3px}
+.mm .mm-lp{position:absolute;display:flex;gap:5px;padding-left:1px}
 .mm .mm-lp i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
 .mm .mm-lp .r{background:#5b3632}.mm .mm-lp .g{background:#33493a}
 .mm .mm-lp.on .r{background:#ff5236}.mm .mm-lp:not(.on) .g{background:#54ec72}
@@ -38,7 +38,7 @@
 @keyframes mmLpG{0%{background:#54ec72}50%{background:#33493a}}
 /* 単色パイロットランプ(火炎・着火・ヒータ・クラッチ等。固定色で点灯/消灯のみ) */
 .mm .mm-pt{position:absolute;display:block}
-.mm .mm-pt i{display:block;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
+.mm .mm-pt i{display:block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px #4a4e49,0 0 0 2.5px #151715}
 .mm .mm-pt.pt-a i{background:#5c4b2b}.mm .mm-pt.pt-a.on i{background:#ffaa26}
 .mm .mm-pt.pt-r i{background:#5b3632}.mm .mm-pt.pt-r.on i{background:#ff5236}
 .mm .mm-pt.pt-g i{background:#33493a}.mm .mm-pt.pt-g.on i{background:#54ec72}
@@ -164,7 +164,10 @@ body.sim-mobile #view-pipe .pp-console .pp-rbox{min-height:140px}
 /* 右の盤の幅は中身(調節弁の操作器の数と、条件の灯)で決まる。記録計が残りを使う */
 #view-pipe .pp-console .pp-rbody{flex-direction:row;align-items:stretch;justify-content:center;gap:10px}
 #view-pipe .pp-console .pp-indrow{display:grid;grid-template-columns:repeat(2,40px);gap:8px;align-content:center;justify-content:center;border-top:0;padding-top:0}
-#view-pipe .pp-console:not([class*="ma-n"]) .pp-indrow{grid-template-columns:repeat(3,40px);gap:14px}
+/* 右の盤: 調節計の並びの右に、灯を 3 列、その下に過トルクの復帰。上の端・左の端・列をそろえる(2026-12-29 ユーザーの指示) */
+#view-pipe .pp-console .pp-lside{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;flex:none}
+#view-pipe .pp-console .pp-lside .pp-indrow{grid-template-columns:repeat(3,40px);gap:10px;align-content:start;justify-content:start;padding:2px 0 0 2px}
+body:not(.sim-mobile) #view-pipe .pp-console:not([class*="ma-n"]) .pp-rbody{justify-content:flex-start}
 #view-pipe .pp-console .pp-cv.inline{flex-direction:column;justify-content:center;width:150px}
 #view-pipe .pp-console .pp-cv button{width:40px;height:40px}
 body.sim-mobile #view-pipe .pp-console .pp-rbody{flex-wrap:wrap}
@@ -193,9 +196,28 @@ body.sim-mobile #view-pipe .pp-console .ma-bank:is(#_,*){gap:1px !important}
 .mm .mm-em.nr>.bar:is(#_,*){--emc:3px;--emp:6px;background-image:linear-gradient(90deg,#2b2d2a 0 3px,transparent 3px calc(100% - 3px),#2b2d2a calc(100% - 3px)),linear-gradient(180deg,#3b3d3a 0 2px,transparent 2px calc(100% - 2px),#151614 calc(100% - 2px)),linear-gradient(180deg,#ddd8c4 0,#f0ebd9 26%,#eae4cf 100%) !important}
 .mm .mm-em.nr>.bar:is(#_,*)::before{display:none !important}
 .mm .mm-em>small{position:absolute;left:0;right:0;top:25px;text-align:center;font-family:"Power Panel Meiban","Power Panel Maru",sans-serif;font-size:8.5px;line-height:10px;color:#1b1e1b;white-space:nowrap}
-:root:not(.mcr) .mm .mm-em.nr>small{top:-10px;left:auto;right:0;font-size:7.5px}
 #sdMimic .mm-em:not(.nr)>small{left:100%;right:auto;top:7px;padding-left:4px}
 /* スマホの縦積み: 系統図は字が読める高さにし、横は指で送る(倍率は mimic.js の fitK) */
 body.sim-page.sim-mobile #simStage :is(#diaWrap,#diagWrap,#diagbox,#sdWrap):is(#_,*):is(#_,*){position:relative;width:100% !important;height:460px !important;min-height:0 !important;aspect-ratio:auto !important;flex:none !important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 body.sim-page.sim-mobile #simStage #view-pipe .pp-mwrap:is(#_,*):is(#_,*){height:290px !important;min-height:0;aspect-ratio:auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 body.sim-page.sim-mobile #simStage #view-pipe .pp-leg:is(#_,*):is(#_,*){flex-wrap:wrap;min-width:0;max-width:100%;flex:1 1 100%}
+
+/* 系統盤の下の盤の並べ方(2026-12-29 ユーザーの指摘「並べ直し」「ラベルの真ん中にボタン寄せたうえで」)。
+   灯・押ボタンは 40×40、間 10 の同じ升。計器と弁の名は銘板に入れる(盤の面に直に字を書かない) */
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside{align-items:stretch}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside>.pp-indrow:has(>:nth-child(7)){grid-template-columns:repeat(4,40px)}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside>.pp-indrow{padding:2px 2px 0}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside .pp-vsv{width:auto !important;min-width:92px;margin:0 !important;padding:0 !important;display:block !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside .pp-vsv>div{display:grid !important;grid-template-columns:minmax(0,1fr) !important;justify-items:center !important;gap:4px !important;width:100% !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside .pp-vsv .lab{justify-self:stretch !important;width:auto !important;text-align:center !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-lside .pp-vsv button{width:40px !important;min-width:40px !important;height:40px !important;margin:2px auto 0 !important;font-size:10px !important;padding:0 !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console :is(.pp-dl>.lab,.pp-cv.inline>.pn){display:block !important;width:102px !important;max-width:none !important;box-sizing:border-box !important;height:16px !important;line-height:14px !important;padding:0 2px !important;margin:0 !important;text-align:center !important;font-size:11px !important;letter-spacing:0 !important;color:#141614 !important;background:#ebe7d3 !important;border:1px solid #2c2e2b !important;border-radius:1px !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 0 rgba(0,0,0,.25) !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-dl :is(.dig,.pp-dw){width:102px !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-dl{gap:4px}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-console .pp-cv.inline{border:0 !important;background:none !important;box-shadow:none !important;justify-content:flex-start !important;align-items:center}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-ia .pp-iac{justify-content:flex-start;gap:12px;padding:0 2px}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-ia .pp-iac>.pps-cells{display:grid !important;grid-template-columns:repeat(2,90px) !important;gap:10px !important;margin:0 !important;padding:0 !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-ia .pp-iac>.pps-cells>div{display:grid !important;grid-template-columns:repeat(2,40px) !important;gap:5px 10px !important;width:90px !important;margin:0 !important;padding:0 !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-ia .pp-iac>.pps-cells>div>.mp{grid-column:1/-1 !important;width:auto !important;margin:0 -2px !important;text-align:center !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-ia .pp-iac>.pps-cells button{width:40px !important;min-width:40px !important;height:40px !important;margin:0 !important}
+body:not(.sim-mobile) #view-pipe:is(#_#_#_#_,*) .pp-ia .pp-indrow{display:grid !important;grid-template-columns:repeat(4,40px) !important;gap:10px !important;justify-content:start !important;padding:0 !important;margin:0 !important}

@@ -189,7 +189,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  <span class="dcs-lab">出力目標</span><div class="hwin num dcs-val"><span id="hSet">100.0</span><small>%</small></div>
  <span class="dcs-lab dcs-hide">時刻</span><div class="hwin num dcs-hide" id="hClock">00:00:00</div>
 </div>
-<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / PROTECTION / PRIMARY">核計装・保護・1次系</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / TURBINE">1次系・タービン</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
+<div id="tabs" class="dcs-r2"><button class="tabbtn on dcs-tab" data-view="main" data-dcs-en="MAIN CONTROL BOARD">主操作盤</button><button class="tabbtn dcs-tab" data-view="nis" data-dcs-en="NUCLEAR INSTRUMENTATION / PROTECTION / PRIMARY">核計装・保護・1次系</button><button class="tabbtn dcs-tab" data-view="pri" data-dcs-en="REACTOR COOLANT / TURBINE">1次系・タービン</button><button class="tabbtn dcs-tab" data-view="sys" data-dcs-en="SYSTEM BOARD">系統盤</button><button class="tabbtn dcs-tab" data-view="rec" data-dcs-en="RECORDS / MAINTENANCE">記録・保守</button><span class="dcs-note"><span class="tstat num" id="tabStat"></span></span></div><div class="dcs-r3"><b class="dcs-vname">主操作盤</b><span class="dcs-ven" data-nolang>MAIN CONTROL BOARD</span></div></div>
 
 <div id="mainTab" class="pps-scope"><div id="cols">
  <div>
@@ -198,10 +198,10 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
    <div class="phead"><span class="t">炉心 (燃料 163 体)</span><span class="tagno">11-11</span></div>
    <div class="cmap" data-u="6"><canvas id="coreMap" width="300" height="180"></canvas></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:5px">
-    <div><div class="lbl">出力 %</div><div class="dwin num" id="wPow">100.0</div></div>
-    <div><div class="lbl">周期 s</div><div class="dwin num" id="wPer">∞</div></div>
-    <div><div class="lbl">反応度 pcm</div><div class="dwin num" id="wRho">0</div></div>
-    <div><div class="lbl">H3BO3 g/kg</div><div class="dwin num" id="wB">4.00</div></div>
+    <div><div class="lbl">出力</div><div class="dwin num"><span id="wPow">100.0</span><small>%</small></div></div>
+    <div><div class="lbl">周期</div><div class="dwin num"><span id="wPer">∞</span><small>s</small></div></div>
+    <div><div class="lbl">反応度</div><div class="dwin num"><span id="wRho">0</span><small>pcm</small></div></div>
+    <div><div class="lbl">H3BO3</div><div class="dwin num"><span id="wB">4.00</span><small>g/kg</small></div></div>
    </div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
@@ -209,7 +209,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
    <div class="strip"><span class="nm">第1〜9群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG19"></div></div><div class="dwin num"><span id="barG19V">0</span><small>%</small></div></div>
    <div class="strip"><span class="nm">第10群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG10"></div></div><div class="dwin num"><span id="wG10">0</span><small>%</small></div></div>
    <div class="strip"><span class="nm">第11・12群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG1112"></div></div><div class="dwin num"><span id="barG1112V">0</span><small>%</small></div></div>
-   <div class="strip"><span class="nm">Xe 相対値</span><div class="bar" data-range="0,2.5"><div class="mk" id="barXe"></div></div><div class="dwin num"><span id="wXeV">0</span><small></small></div></div>
+   <div class="strip"><span class="nm">Xe 相対値</span><div class="bar" data-range="0,2.5"><div class="mk" id="barXe"></div></div><div class="dwin num"><span id="wXeV">0</span><small>比</small></div></div>
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
@@ -265,7 +265,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">加圧器 (1 次圧)</span><span class="tagno">33-01</span></div>
-  <div class="pps-cells winb"><div><span class="lbl">1 次圧</span><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><div class="dwin num" id="wP1">16.20</div></div></div>
+  <div class="pps-cells winb"><div><span class="lbl">1 次圧</span><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><div class="dwin num"><span id="wP1">16.20</span><small>MPa</small></div></div></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
