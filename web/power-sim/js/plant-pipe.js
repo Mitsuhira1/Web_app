@@ -4,6 +4,8 @@
   var T = {
     "核計装・Na系": ["NIS / SODIUM", "НФК / Na"], "タービン・Na系・安全系": ["TURBINE / Na / SAFETY", "ТУРБ. / Na / БЕЗОП."], "核計装・停止系・1次系": ["NIS / SDS / PRIMARY", "НФК / SDS / 1 КОНТ."], "核計装・保護・1次系": ["NIS / PROT / PRIMARY", "НФК / ЗАЩ. / 1 КОНТ."],
     "外部電源 喪失": ["OFFSITE PWR LOST", "ПОТЕРЯ ВНЕШ. ПИТ."], "ディーゼル 故障": ["DIESEL FAIL", "ОТКАЗ ДГ"], "排気HEPA 差圧高": ["EXH HEPA DP HI", "ΔP HEPA ВЫС."], "排気 放射線高": ["EXH RAD HI", "РАД. ВЫТЯЖ. В"], "非常用ディーゼル": ["EMERGENCY DIESELS", "АВАРИЙНЫЕ ДГ"], "排気 HEPA": ["EXHAUST HEPA", "HEPA ВЫТЯЖКИ"], "遮断器": ["BREAKER", "ВЫКЛ."], "速度設定": ["SPEED SET", "УСТ. ОБОР."], "負荷": ["LOAD", "НАГР."], "運転": ["RUN", "РАБ."], "受電": ["ON BUS", "НА ШИНЕ"], "差圧": ["DP", "ΔP"], "放射線": ["RADIATION", "РАД."], "排気ダンパ": ["EXH DAMPER", "ШИБЕР"], "バイパス弁": ["BYPASS V", "БАЙПАС"], "フィルタ": ["FILTER", "ФИЛЬТР"], "取替": ["CHG", "ЗАМ."],
+    "外部電源喪失": ["OFFSITE POWER LOST", "ПОТЕРЯ ВНЕШН. ПИТАНИЯ"], "外部電源 復旧": ["OFFSITE POWER RESTORED", "ВНЕШН. ПИТАНИЕ ВОССТ."], "安全系 順次起動 完了": ["SAFETY LOAD SEQUENCE DONE", "СТУПЕНЧАТЫЙ ПУСК ЗАВЕРШЁН"],
+    "排気 HEPA フィルタ 取替 開始": ["EXH HEPA FILTER CHANGE STARTED", "ЗАМЕНА ФИЛЬТРА HEPA НАЧАТА"], "排気 HEPA フィルタ 取替 完了": ["EXH HEPA FILTER CHANGED", "ФИЛЬТР HEPA ЗАМЕНЁН"], "排気 HEPA バイパス弁 自動 開 (差圧 高)": ["EXH HEPA BYPASS AUTO OPEN (DP HI)", "БАЙПАС HEPA АВТО ОТКР. (ΔP ВЫС.)"], "排気 HEPA フィルタ 目詰まり": ["EXH HEPA FILTER CLOGGED", "ФИЛЬТР HEPA ЗАБИТ"],
     "復水器 水位設定": ["HOTWELL LEVEL SET", "УР. КОНД. УСТ."], "脱気器 水位設定": ["DEAER LEVEL SET", "УР. ДЕАЭР. УСТ."], "脱気器 圧力設定": ["DEAER PRESS SET", "ДАВЛ. ДЕАЭР. УСТ."], "設定器・条件": ["SETTERS / CONDITIONS", "УСТАВКИ / УСЛОВИЯ"],
     "MSIV 開": ["MSIV OPEN", "БЗОК ОТКР."],
     "流量": ["FLOW", "РАСХОД"], "第1〜9群 引抜": ["GR 1-9 OUT", "ГР. 1-9 ВЫВОД"], "第10群 引抜": ["GR 10 OUT", "ГР. 10 ВЫВОД"], "第11・12群 引抜": ["GR 11/12 OUT", "ГР. 11/12 ВЫВОД"],
@@ -15,6 +17,10 @@
     "再生器から": ["FROM RECUP", "ОТ РЕКУП."], "1次系へ": ["TO PRIMARY", "К 1 КОНТ."], "1次系から": ["FROM PRIMARY", "ОТ 1 КОНТ."], "炉容器冷却パネル": ["VCS PANEL", "ПАНЕЛЬ VCS"]
   };
   window.PPPipeLang = function () {
+    // 非常用ディーゼル・排気 HEPA の事象記録 (js/plants/edg47.js・hepa47.js)
+    if (window.PPS_PAGE_LANG && PPS_PAGE_LANG.re && !PPS_PAGE_LANG._dg) { PPS_PAGE_LANG._dg = 1; PPS_PAGE_LANG.re.push(
+      [/^非常用ディーゼル DG-(\d) (自動起動|起動失敗|起動|停止)$/, function (m, n, k) { return 'DIESEL DG-' + n + ' ' + { '自動起動': 'AUTO START', '起動失敗': 'FAILED TO START', '起動': 'START', '停止': 'STOP' }[k]; }, function (m, n, k) { return 'ДГ-' + n + ' ' + { '自動起動': 'АВТОПУСК', '起動失敗': 'ОТКАЗ ПУСКА', '起動': 'ПУСК', '停止': 'СТОП' }[k]; }],
+      [/^非常用母線 受電 \(ディーゼル (\d) 台\)$/, function (m, n) { return 'SAFETY BUS ON DIESELS (' + n + ')'; }, function (m, n) { return 'СЕКЦИИ НАДЁЖН. ПИТ. ОТ ДГ (' + n + ')'; }]); }
     if (window.PPS_PAGE_LANG) Object.keys(T).forEach(function (k) { if (!PPS_PAGE_LANG.t[k]) PPS_PAGE_LANG.t[k] = T[k]; });
     else if (typeof I18N !== "undefined") Object.keys(T).forEach(function (k) {
       if (I18N[k] == null) I18N[k] = T[k][0];
