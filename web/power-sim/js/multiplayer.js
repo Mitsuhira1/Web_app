@@ -173,18 +173,43 @@ function describeCmd(cmd) {
  *   leave() / dissolve()
  *   listPublic()
  * ===================================================================== */
+var NET_TIMEOUT_MS = 15000;
+function withTimeout(promise, ms, msg) {
+  var t = 0;
+  return Promise.race([
+    Promise.resolve(promise).finally(function () { if (t) clearTimeout(t); }),
+    new Promise(function (_, reject) {
+      t = setTimeout(function () { reject(new Error(msg || L("接続がタイムアウトしました（通信環境を確認してください）", "Connection timed out. Check your network."))); }, ms || NET_TIMEOUT_MS);
+    })
+  ]);
+}
+function friendlyNetErr(e) {
+  var raw = String((e && (e.message || e.code)) || e || "");
+  if (/タイムアウト|timed out/i.test(raw)) return raw;
+  if (/auth\/unauthorized-domain/i.test(raw)) return L("このドメイン（" + (typeof location !== "undefined" ? (location.hostname || location.protocol) : "") + "）は Firebase 認証で未承認です。Firebase コンソール → Authentication → 設定 → 承認済みドメイン に追加してください。", "This domain is not authorized in Firebase Auth.");
+  if (/auth\/operation-not-allowed|admin-restricted-operation/i.test(raw)) return L("Firebase の匿名認証が無効です（Firebase コンソールで匿名ログインを有効にしてください）。", "Anonymous authentication is disabled in Firebase Console.");
+  if (/Failed to fetch dynamically imported module|NetworkError|ERR_TUNNEL|ERR_INTERNET|Failed to fetch/i.test(raw)) return L("Firebase への接続に失敗しました（ネットワークまたは通信制限を確認してください）。", "Could not reach Firebase. Check your network or firewall.");
+  if (/permission[_ ]denied|PERMISSION_DENIED/i.test(raw)) return L("Firebase の読み書き権限がありません（Database Rules または認証状態を確認してください）。", "Firebase permission denied. Check Database Rules or auth state.");
+  return raw || L("通信エラーが発生しました", "Network error");
+}
+
 function FirebaseTransport() {
   var S = null; // sdk refs
   var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null;
-  var isPublicRoom = false, lastPubSig = "";
+  var isPublicRoom = false, lastPubSig = "", pubRegistered = false, pubErrCb = null;
 
   async function load() {
     if (S) return S;
-    var mods = await Promise.all([
-      import(FB_CDN + "/firebase-app.js"),
-      import(FB_CDN + "/firebase-auth.js"),
-      import(FB_CDN + "/firebase-database.js")
-    ]);
+    var mods;
+    try {
+      mods = await withTimeout(Promise.all([
+        import(FB_CDN + "/firebase-app.js"),
+        import(FB_CDN + "/firebase-auth.js"),
+        import(FB_CDN + "/firebase-database.js")
+      ]), NET_TIMEOUT_MS, L("Firebase SDK の読み込みがタイムアウトしました（通信環境を確認してください）", "Loading Firebase SDK timed out."));
+    } catch (eLoad) {
+      throw new Error(friendlyNetErr(eLoad));
+    }
     var appMod = mods[0], authMod = mods[1], dbMod = mods[2];
     var app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FB_CONFIG);
     var auth;
@@ -209,26 +234,34 @@ function FirebaseTransport() {
     if (includeCreated) { obj.roomId = code; obj.hostUid = uid; obj.createdAt = S.m.serverTimestamp(); }
     return { sig: hostName + "|" + count + "|" + phase, obj: obj };
   }
+  function reportPubErr(msg) {
+    if (pubErrCb) { try { pubErrCb(msg); } catch (e) {} }
+  }
 
   return {
     kind: "firebase",
     get uid() { return uid; },
+    onPublicError: function (cb) { pubErrCb = cb; },
     async connect() {
       await load();
+      try {
+        if (S.auth.authStateReady) await withTimeout(S.auth.authStateReady(), NET_TIMEOUT_MS);
+      } catch (eReady) {}
       if (S.auth.currentUser) { uid = S.auth.currentUser.uid; return uid; }
       try {
-        var cred = await S.a.signInAnonymously(S.auth);
+        var cred = await withTimeout(S.a.signInAnonymously(S.auth), NET_TIMEOUT_MS, L("Firebase 匿名認証がタイムアウトしました", "Firebase anonymous sign-in timed out."));
         uid = cred.user.uid; return uid;
       } catch (e) {
-        if (e && e.code === "auth/unauthorized-domain") {
-          throw new Error("このドメイン（" + (typeof location !== "undefined" ? (location.hostname || location.protocol) : "") + "）は Firebase 認証で未承認です。Firebase コンソール → Authentication → 設定 → 承認済みドメイン に追加してください。");
+        if (e && (e.code === "auth/unauthorized-domain" || e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation")) {
+          throw new Error(friendlyNetErr(e));
         }
         // file:// 等で永続化が使えない場合は inMemory で再試行（あそび箱方式）
         try {
           await S.a.setPersistence(S.auth, S.a.inMemoryPersistence);
-          var c2 = await S.a.signInAnonymously(S.auth);
+          var c2 = await withTimeout(S.a.signInAnonymously(S.auth), NET_TIMEOUT_MS);
+          console.warn("[MP] inMemoryPersistence で匿名ログインしました（画面遷移で uid が変わる場合があります）");
           uid = c2.user.uid; return uid;
-        } catch (e2) { throw e2; }
+        } catch (e2) { throw new Error(friendlyNetErr(e2)); }
       }
     },
     async createRoom(roomObj) {
@@ -240,53 +273,95 @@ function FirebaseTransport() {
         if (tried[cand]) continue;
         tried[cand] = 1;
         try {
-          var snap = await m.get(m.ref(d, ROOT + "/" + cand));
+          var snap = await withTimeout(m.get(m.ref(d, ROOT + "/" + cand)), NET_TIMEOUT_MS);
           if (!snap.exists()) { code = cand; break; }
           var ex = snap.val();
           if (roomIdle(ex, now)) {
             try {
               await m.remove(m.ref(d, PUB_ROOT + "/" + cand)).catch(function () {});
-              await m.remove(m.ref(d, ROOT + "/" + cand));
+              await withTimeout(m.remove(m.ref(d, ROOT + "/" + cand)), NET_TIMEOUT_MS);
               code = cand; break;
             } catch (eDel) {}
           }
         } catch (eGet) {
-          throw eGet;
+          throw new Error(friendlyNetErr(eGet));
         }
       }
-      if (!code) throw new Error("空いているルームコードが見つかりませんでした");
+      if (!code) throw new Error(L("空いているルームコードが見つかりませんでした", "No free room code was found."));
       isPublicRoom = !!roomObj.isPublic;
-      lastPubSig = "";
+      lastPubSig = ""; pubRegistered = false;
       roomObj.roomId = code; roomObj.hostUid = uid; roomObj.createdAt = m.serverTimestamp();
-      await m.set(m.ref(d, ROOT + "/" + code), roomObj);
+      try {
+        await withTimeout(m.set(m.ref(d, ROOT + "/" + code), roomObj), NET_TIMEOUT_MS);
+      } catch (eCreate) {
+        throw new Error(friendlyNetErr(eCreate));
+      }
       if (isPublicRoom) {
         var hp = roomObj.players && roomObj.players[uid];
         var pay = pubPayload({ hostName: hp && hp.name, count: 1, phase: (roomObj.state && roomObj.state.phase) || "lobby" }, true);
-        try { await m.set(P(code), pay.obj); lastPubSig = pay.sig; } catch (ePub) {}
+        try {
+          await withTimeout(m.set(P(code), pay.obj), NET_TIMEOUT_MS);
+          lastPubSig = pay.sig; pubRegistered = true; reportPubErr("");
+        } catch (ePub) {
+          pubRegistered = false; lastPubSig = "";
+          console.warn("[MP] publicRooms 登録失敗:", ePub);
+          reportPubErr(L("公開ルーム一覧への登録に失敗しました（ルームコードでの参加は可能です）: ", "Failed to register public room (direct code join still works): ") + friendlyNetErr(ePub));
+        }
       }
       return code;
     },
     async syncPublicRoom(meta) {
       if (!S || !isPublicRoom || !code || !uid) return;
-      var pay = pubPayload(meta, false);
-      if (pay.sig === lastPubSig) return;
+      var needFull = !pubRegistered;
+      var pay = pubPayload(meta, needFull);
+      if (!needFull && pay.sig === lastPubSig) return;
       lastPubSig = pay.sig;
-      try { await S.m.update(P(code), pay.obj); } catch (e) { lastPubSig = ""; }
+      try {
+        if (needFull) await S.m.set(P(code), pay.obj);
+        else await S.m.update(P(code), pay.obj);
+        pubRegistered = true;
+        reportPubErr("");
+      } catch (e) {
+        // update 失敗時（未登録・削除済み等）は必須項目付きで set 再試行
+        if (!needFull) {
+          try {
+            var fullPay = pubPayload(meta, true);
+            await S.m.set(P(code), fullPay.obj);
+            pubRegistered = true; lastPubSig = fullPay.sig; reportPubErr("");
+            return;
+          } catch (e2) { e = e2; }
+        }
+        pubRegistered = false; lastPubSig = "";
+        console.warn("[MP] publicRooms 同期失敗:", e);
+        reportPubErr(L("公開ルーム一覧の更新に失敗しました: ", "Failed to update public room listing: ") + friendlyNetErr(e));
+      }
     },
     async restorePublicRoom(meta) {
       if (!S || !isPublicRoom || !code || !uid) return;
       var pay = pubPayload(meta, true);
       lastPubSig = pay.sig;
-      try { await S.m.set(P(code), pay.obj); } catch (e) { lastPubSig = ""; }
+      try {
+        await S.m.set(P(code), pay.obj);
+        pubRegistered = true; reportPubErr("");
+      } catch (e) {
+        pubRegistered = false; lastPubSig = "";
+        console.warn("[MP] publicRooms 復元失敗:", e);
+        reportPubErr(L("公開ルーム一覧の再登録に失敗しました: ", "Failed to re-register public room: ") + friendlyNetErr(e));
+      }
     },
     async joinRoom(codeIn) {
       code = String(codeIn || "").trim();
-      if (!/^\d{4}$/.test(code)) throw new Error("4桁の数字を入力してください");
-      var snap = await S.m.get(R(""));
-      if (!snap.exists()) throw new Error("部屋「" + code + "」が見つかりません");
+      if (!/^\d{4}$/.test(code)) throw new Error(L("4桁の数字を入力してください", "Enter a 4-digit room code."));
+      var snap;
+      try {
+        snap = await withTimeout(S.m.get(R("")), NET_TIMEOUT_MS);
+      } catch (eGet) {
+        throw new Error(friendlyNetErr(eGet));
+      }
+      if (!snap.exists()) throw new Error(L("部屋「" + code + "」が見つかりません", "Room " + code + " was not found."));
       var room = snap.val() || {}; room.players = people(room.players);
-      if (room.createdAt && Date.now() - room.createdAt >= ROOM_TTL_MS) throw new Error("部屋「" + code + "」は有効期限（3時間）が切れています");
-      isPublicRoom = !!room.isPublic; lastPubSig = "";
+      if (room.createdAt && Date.now() - room.createdAt >= ROOM_TTL_MS) throw new Error(L("部屋「" + code + "」は有効期限（3時間）が切れています", "Room " + code + " has expired (3 hours)."));
+      isPublicRoom = !!room.isPublic; lastPubSig = ""; pubRegistered = false;
       return room;
     },
     async resume(codeIn) { return this.joinRoom(codeIn); },
@@ -301,7 +376,7 @@ function FirebaseTransport() {
       for (var i = 0; i < codes.length; i++) {
         var c = codes[i]; if (!/^\d{4}$/.test(c)) continue;
         try {
-          var sn = await S.m.get(S.m.ref(S.db, ROOT + "/" + c));
+          var sn = await withTimeout(S.m.get(S.m.ref(S.db, ROOT + "/" + c)), NET_TIMEOUT_MS);
           if (!sn.exists()) { out[c] = "gone"; continue; }
           if (!roomIdle(sn.val(), now)) { out[c] = "alive"; continue; }
           await S.m.remove(S.m.ref(S.db, ROOT + "/" + c));
@@ -329,7 +404,8 @@ function FirebaseTransport() {
     async writeCursor(data) { await S.m.set(R("cursors/" + uid), data); },
     watch: function (cbs) {
       var m = S.m;
-      var add = function (path, cb) { var u = m.onValue(R(path), function (s) { cb(s.val()); }, function () {}); unsubs.push(u); };
+      var onErr = function (path) { return function (err) { console.warn("[MP] watch error (" + path + "):", err); if (cbs.onError) cbs.onError(path, err); }; };
+      var add = function (path, cb) { var u = m.onValue(R(path), function (s) { cb(s.val()); }, onErr(path)); unsubs.push(u); };
       add("players", function (v) { cbs.onPlayers && cbs.onPlayers(people(v)); });
       add("state", function (v) { cbs.onState && cbs.onState(v || {}); });
       add("cursors", function (v) { cbs.onCursors && cbs.onCursors(v || {}); });
@@ -339,17 +415,20 @@ function FirebaseTransport() {
       var u2 = m.onValue(R("hostUid"), function (s) {
         if (started && !s.exists()) { cbs.onRoomGone && cbs.onRoomGone(); }
         if (s.exists()) { started = true; cbs.onHost && cbs.onHost(s.val()); }
-      }, function () {});
+      }, onErr("hostUid"));
       unsubs.push(u2);
-      var u3 = m.onValue(m.ref(S.db, ".info/connected"), function (s) { cbs.onConnected && cbs.onConnected(s.val() === true); });
+      var u3 = m.onValue(m.ref(S.db, ".info/connected"), function (s) { cbs.onConnected && cbs.onConnected(s.val() === true); }, onErr(".info/connected"));
       unsubs.push(u3);
     },
-    watchActions: function (cb) {
+    watchActions: function (cb, onErr) {
       var m = S.m;
       if (actUnsub) { try { actUnsub(); } catch (e) {} }
       actUnsub = m.onChildAdded(R("actions"), function (s) {
-        var v = s.val(); m.remove(R("actions/" + s.key)).catch(function () {});
+        var v = s.val(); m.remove(R("actions/" + s.key)).catch(function (eRm) { console.warn("[MP] action remove failed:", eRm); });
         if (v) cb(v);
+      }, function (err) {
+        console.warn("[MP] watchActions error:", err);
+        if (onErr) onErr(err);
       });
     },
     unwatchActions: function () { if (actUnsub) { try { actUnsub(); } catch (e) {} } actUnsub = null; },
@@ -370,26 +449,27 @@ function FirebaseTransport() {
       offAll(); this.unwatchActions();
       await cancelDcs();
       if (code && uid) {
-        try { await S.m.remove(R("players/" + uid)); } catch (e) {}
-        try { await S.m.remove(R("cursors/" + uid)); } catch (e) {}
+        try { await S.m.remove(R("players/" + uid)); } catch (e) { console.warn("[MP] leave players remove:", e); }
+        try { await S.m.remove(R("cursors/" + uid)); } catch (e) { console.warn("[MP] leave cursors remove:", e); }
       }
-      code = null; started = false; isPublicRoom = false; lastPubSig = "";
+      code = null; started = false; isPublicRoom = false; lastPubSig = ""; pubRegistered = false;
     },
     async dissolve() {
       var c = code, wasPub = isPublicRoom;
       offAll(); this.unwatchActions();
       await cancelDcs();
-      code = null; started = false; isPublicRoom = false; lastPubSig = "";
+      code = null; started = false; isPublicRoom = false; lastPubSig = ""; pubRegistered = false;
       if (c) {
-        if (wasPub) { try { await S.m.remove(S.m.ref(S.db, PUB_ROOT + "/" + c)); } catch (e) {} }
-        try { await S.m.remove(S.m.ref(S.db, ROOT + "/" + c)); } catch (e) {}
+        if (wasPub) { try { await S.m.remove(S.m.ref(S.db, PUB_ROOT + "/" + c)); } catch (e) { console.warn("[MP] dissolve publicRooms remove:", e); } }
+        try { await S.m.remove(S.m.ref(S.db, ROOT + "/" + c)); } catch (e) { console.warn("[MP] dissolve room remove:", e); }
       }
     },
     async listPublic() {
-      await load();
+      if (!uid) await this.connect();
+      else await load();
       var out = [], now = Date.now();
       try {
-        var psnap = await S.m.get(S.m.ref(S.db, PUB_ROOT));
+        var psnap = await withTimeout(S.m.get(S.m.ref(S.db, PUB_ROOT)), NET_TIMEOUT_MS);
         if (psnap.exists()) {
           var pall = psnap.val() || {};
           Object.keys(pall).forEach(function (k) {
@@ -404,18 +484,22 @@ function FirebaseTransport() {
         }
       } catch (ePub) {
         // 旧 Rules（publicRooms 未定義）環境向けフォールバック
-        if (!ePub || !/permission/i.test(String(ePub.message || ePub.code || ""))) throw ePub;
-        var snap = await S.m.get(S.m.ref(S.db, ROOT));
-        if (snap.exists()) {
-          var all = snap.val() || {};
-          Object.keys(all).forEach(function (k) {
-            var r = all[k]; if (!r || !r.isPublic) return;
-            if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return;
-            var ps = Object.values(people(r.players)).filter(function (p) { return p && !p.offline; });
-            if (!ps.length) return;
-            var host = ps.filter(function (p) { return p.uid === r.hostUid; })[0] || ps[0];
-            out.push({ code: k, hostName: safeName(host && host.name, "ホスト"), count: ps.length, phase: (r.state && r.state.phase) || "lobby" });
-          });
+        if (!ePub || !/permission/i.test(String(ePub.message || ePub.code || ""))) throw new Error(friendlyNetErr(ePub));
+        try {
+          var snap = await withTimeout(S.m.get(S.m.ref(S.db, ROOT)), NET_TIMEOUT_MS);
+          if (snap.exists()) {
+            var all = snap.val() || {};
+            Object.keys(all).forEach(function (k) {
+              var r = all[k]; if (!r || !r.isPublic) return;
+              if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return;
+              var ps = Object.values(people(r.players)).filter(function (p) { return p && !p.offline; });
+              if (!ps.length) return;
+              var host = ps.filter(function (p) { return p.uid === r.hostUid; })[0] || ps[0];
+              out.push({ code: k, hostName: safeName(host && host.name, "ホスト"), count: ps.length, phase: (r.state && r.state.phase) || "lobby" });
+            });
+          }
+        } catch (eFb) {
+          throw new Error(friendlyNetErr(ePub));
         }
       }
       out.sort(function (a, b) { return a.code < b.code ? -1 : 1; });
@@ -438,6 +522,7 @@ function LocalTransport(luid) {
   var store = null, watchers = {}, childWatchers = {}, cbsRef = null;
   var lastSeen = {}, lastHostSeen = 0, started = false, hbTimer = null, joinResolve = null, dissolved = false, saveT = 0, lastHostVal = null;
   var DIR_KEY = "pps-mp-dir-v1", STORE_KEY = "pps-mp-store-";
+  var LOCAL_DIR_FRESH_MS = 30000, LOCAL_ALIVE_MS = 15000;
 
   function dirRead() { try { return JSON.parse(localStorage.getItem(DIR_KEY) || "{}"); } catch (e) { return {}; } }
   function dirWrite(codeKey, entry) { var d = dirRead(); if (entry) d[codeKey] = entry; else delete d[codeKey]; try { localStorage.setItem(DIR_KEY, JSON.stringify(d)); } catch (e) {} }
@@ -515,7 +600,7 @@ function LocalTransport(luid) {
       if (isHost) { var p2 = getPath("players/" + m.from); if (p2 && !p2.offline) apply("update", "players/" + m.from, { offline: true, offlineAt: Date.now() }); }
       return;
     }
-    if (m.t === "apply" && m.path === "hostUid" && m.from === hostUid) { apply(m.op, m.path, m.val, m.key, true); return; }
+    if (m.t === "apply" && m.path === "hostUid" && m.from === hostUid) { lastHostSeen = Date.now(); apply(m.op, m.path, m.val, m.key, true); return; }
     if (m.t === "takeover" && !isHost) {   // ホストがいなくなり、別のタブがホストになった
       hostUid = m.from; lastHostSeen = Date.now(); if (store) { store.hostUid = m.from; fireWatchers(); } return;
     }
@@ -523,7 +608,7 @@ function LocalTransport(luid) {
       if (m.t === "hello") { bc.postMessage({ t: "dump", code: code, from: uid, to: m.from, store: clone(store) }); return; }
       if (m.t === "req") { if (guestWritable(m.op, m.path, m.from)) apply(m.op, m.path, m.val, m.key); return; }
       if (m.t === "leave") { apply("remove", "players/" + m.from); apply("remove", "cursors/" + m.from); return; }
-      if (m.t === "takeover") { isHost = false; hostUid = m.from; if (store) { store.hostUid = m.from; fireWatchers(); } return; }
+      if (m.t === "takeover") { isHost = false; hostUid = m.from; lastHostSeen = Date.now(); if (store) { store.hostUid = m.from; fireWatchers(); } return; }
     } else {
       if (m.t === "dump" && m.to === uid) {
         store = m.store || {}; hostUid = m.from; started = true; lastHostSeen = Date.now();
@@ -531,7 +616,7 @@ function LocalTransport(luid) {
         if (joinResolve) { var r = joinResolve; joinResolve = null; r(clone(store)); }
         return;
       }
-      if (m.t === "apply" && m.from === hostUid) { apply(m.op, m.path, m.val, m.key, true); return; }
+      if (m.t === "apply" && m.from === hostUid) { lastHostSeen = Date.now(); apply(m.op, m.path, m.val, m.key, true); return; }
       if (m.t === "dissolved" && m.from === hostUid) { dissolved = true; try { localStorage.removeItem(STORE_KEY + code); } catch (e) {} if (cbsRef && cbsRef.onRoomGone) cbsRef.onRoomGone(); return; }
     }
   }
@@ -544,8 +629,8 @@ function LocalTransport(luid) {
         var now = Date.now(), ps = getPath("players") || {};
         Object.keys(ps).forEach(function (u) {
           if (u === uid) return;
-          if (lastSeen[u] && now - lastSeen[u] > 6000 && !ps[u].offline) apply("update", "players/" + u, { offline: true, offlineAt: lastSeen[u] });
-          if (!lastSeen[u] && !ps[u].offline && now - (ps[u].joinedAt || 0) > 8000) { lastSeen[u] = now - 1; }
+          if (lastSeen[u] && now - lastSeen[u] > LOCAL_ALIVE_MS && !ps[u].offline) apply("update", "players/" + u, { offline: true, offlineAt: lastSeen[u] });
+          if (!lastSeen[u] && !ps[u].offline && now - (ps[u].joinedAt || 0) > LOCAL_ALIVE_MS) { lastSeen[u] = now - 1; }
         });
         var d = dirRead(), e = d[code] || {};
         e.hostUid = uid; e.updatedAt = now; e.phase = (getPath("state") || {}).phase || "lobby"; e.count = Object.keys(getPath("players") || {}).length;
@@ -564,7 +649,7 @@ function LocalTransport(luid) {
         return await new Promise(function (resolve, reject) {
           joinResolve = resolve;
           bc.postMessage({ t: "hello", code: code, from: uid });
-          setTimeout(function () { if (joinResolve) { joinResolve = null; reject(new Error("ホストから応答がありませんでした")); } }, 1500);
+          setTimeout(function () { if (joinResolve) { joinResolve = null; reject(new Error(L("ホストから応答がありませんでした", "No response from the host."))); } }, 1500);
         });
       } catch (e) { if (Date.now() > until) throw e; }
     }
@@ -573,15 +658,15 @@ function LocalTransport(luid) {
   return {
     kind: "local",
     get uid() { return uid; },
-    isHostAlive: function () { return isHost || (Date.now() - lastHostSeen < 7000); },
+    isHostAlive: function () { return isHost || (Date.now() - lastHostSeen < LOCAL_ALIVE_MS); },
     hostSilentMs: function () { return isHost ? 0 : Date.now() - lastHostSeen; },
-    isAlive: function (u) { return u === uid || Date.now() - (lastSeen[u] || 0) < 7000; },
-    async connect() { if (!bc) throw new Error("BroadcastChannel が使えないブラウザです"); bc.onmessage = onMsg; return uid; },
+    isAlive: function (u) { return u === uid || Date.now() - (lastSeen[u] || 0) < LOCAL_ALIVE_MS; },
+    async connect() { if (!bc) throw new Error(L("BroadcastChannel が使えないブラウザです", "BroadcastChannel is not available in this browser.")); bc.onmessage = onMsg; return uid; },
     async createRoom(roomObj) {
       var d = dirRead(), now = Date.now();
       code = null;
-      for (var i = 0; i < 80 && !code; i++) { var c = randomRoomCode(); var e = d[c]; if (!e || now - (e.updatedAt || 0) > 8000) code = c; }
-      if (!code) throw new Error("空いているルームコードが見つかりませんでした");
+      for (var i = 0; i < 80 && !code; i++) { var c = randomRoomCode(); var e = d[c]; if (!e || now - (e.updatedAt || 0) > LOCAL_DIR_FRESH_MS) code = c; }
+      if (!code) throw new Error(L("空いているルームコードが見つかりませんでした", "No free room code was found."));
       isHost = true; hostUid = uid; started = true; dissolved = false;
       store = clone(roomObj); store.roomId = code; store.hostUid = uid; store.createdAt = now; lastHostVal = uid;
       dirWrite(code, { hostUid: uid, hostName: (roomObj.players && roomObj.players[uid] && roomObj.players[uid].name) || "ホスト", isPublic: !!roomObj.isPublic, phase: "lobby", updatedAt: now, count: 1 });
@@ -593,9 +678,9 @@ function LocalTransport(luid) {
     async restorePublicRoom() {},
     async joinRoom(codeIn) {
       code = String(codeIn || "").trim();
-      if (!/^\d{4}$/.test(code)) throw new Error("4桁の数字を入力してください");
+      if (!/^\d{4}$/.test(code)) throw new Error(L("4桁の数字を入力してください", "Enter a 4-digit room code."));
       var d = dirRead(), e = d[code];
-      if (!e || Date.now() - (e.updatedAt || 0) > 8000) throw new Error("ルーム「" + code + "」が見つかりません（同じブラウザでホストが開いている必要があります）");
+      if (!e || Date.now() - (e.updatedAt || 0) > LOCAL_DIR_FRESH_MS) throw new Error(L("ルーム「" + code + "」が見つかりません（同じブラウザでホストが開いている必要があります）", "Room " + code + " was not found (host must be open in the same browser)."));
       isHost = false; hostUid = e.hostUid; dissolved = false;
       startHeartbeat();
       return await hello(4000);
@@ -607,14 +692,15 @@ function LocalTransport(luid) {
       try { saved = JSON.parse(localStorage.getItem(STORE_KEY + code) || "null"); } catch (x) {}
       if (e && e.hostUid === uid && saved) {
         store = saved; isHost = true; hostUid = uid; started = true; dissolved = false; lastHostVal = uid; lastHostSeen = Date.now();
+        e.updatedAt = Date.now(); dirWrite(code, e);
         startHeartbeat();
         bc.postMessage({ t: "takeover", code: code, from: uid });
         return clone(store);
       }
-      if (!e) throw new Error("ルーム「" + code + "」が見つかりません");
+      if (!e) throw new Error(L("ルーム「" + code + "」が見つかりません", "Room " + code + " was not found."));
       isHost = false; hostUid = e.hostUid; dissolved = false;
       startHeartbeat();
-      try { return await hello(Date.now() - (e.updatedAt || 0) > 8000 ? 3000 : 10000); }
+      try { return await hello(Date.now() - (e.updatedAt || 0) > LOCAL_DIR_FRESH_MS ? 3000 : 10000); }
       catch (err) {
         // ホストの画面が無い(閉じた・移っている途中で止まった): 写しが残っていれば、それを持ってホストになる
         if (saved) { store = saved; started = true; lastHostVal = saved.hostUid; return clone(store); }
@@ -625,7 +711,7 @@ function LocalTransport(luid) {
       if (isHost) { apply("set", "hostUid", u); return; }
       if (u !== uid) return;
       // ホストがいない: 自分がホストになる(手元の写しを使う)
-      if (!store) throw new Error("ルームの中身がありません");
+      if (!store) throw new Error(L("ルームの中身がありません", "Room state is missing."));
       store.hostUid = uid; becomeHostLocal(); lastHostVal = null;
       bc.postMessage({ t: "takeover", code: code, from: uid });
       fireWatchers();
@@ -672,7 +758,8 @@ function LocalTransport(luid) {
     },
     async listPublic() {
       var d = dirRead(), now = Date.now(), out = [];
-      Object.keys(d).forEach(function (k) { var e = d[k]; if (e && e.isPublic && now - (e.updatedAt || 0) < 8000) out.push({ code: k, hostName: e.hostName || "ホスト", count: e.count || 1, phase: e.phase || "lobby" }); });
+      Object.keys(d).forEach(function (k) { var e = d[k]; if (e && e.isPublic && now - (e.updatedAt || 0) < LOCAL_DIR_FRESH_MS) out.push({ code: k, hostName: safeName(e.hostName, "ホスト"), count: e.count || 1, phase: e.phase || "lobby" }); });
+      out.sort(function (a, b) { return a.code < b.code ? -1 : 1; });
       return out;
     }
   };
@@ -715,16 +802,26 @@ function fillSnapFromTemplate(tpl, v) {
   }
   if (Array.isArray(tpl)) {
     var arr = null;
-    if (Array.isArray(v)) arr = v;
+    if (Array.isArray(v)) arr = v.slice();
     else if (v && typeof v === "object") {
       var keys = Object.keys(v).filter(function (k) { return /^\d+$/.test(k); }).sort(function (a, b) { return Number(a) - Number(b); });
-      if (keys.length) arr = keys.map(function (k) { return v[k]; });
+      if (keys.length) {
+        var maxIdx = Number(keys[keys.length - 1]);
+        arr = new Array(Math.max(maxIdx + 1, tpl.length));
+        keys.forEach(function (k) { arr[Number(k)] = v[k]; });
+      }
     }
     if (!arr) return JSON.parse(JSON.stringify(tpl));
     if (!tpl.length) return arr;
     var et = tpl[0];
     if (et && typeof et === "object") {
-      return arr.map(function (item) { return (item && typeof item === "object" && !Array.isArray(item)) ? fillSnapFromTemplate(et, item) : item; });
+      var len = Math.max(arr.length, tpl.length);
+      var outA = new Array(len);
+      for (var ai = 0; ai < len; ai++) {
+        var item = arr[ai], tItem = ai < tpl.length ? tpl[ai] : et;
+        outA[ai] = (item && typeof item === "object" && !Array.isArray(item)) ? fillSnapFromTemplate(tItem, item) : JSON.parse(JSON.stringify(tItem));
+      }
+      return outA;
     }
     return arr;
   }
@@ -996,18 +1093,47 @@ function nextSlot(players) { var used = {}; Object.values(players || {}).forEach
 function onlineCount() {
   return Math.max(1, Math.min(6, Object.values(MP.players || {}).filter(function (p) { return p && !p.offline; }).length || 1));
 }
-function sessSave() { if (MP.code && MP.transport) sessSet({ code: MP.code, trans: MP.transport.kind, luid: MP.transport.kind === "local" ? MP.uid : null }); }
+function sessSave() { if (MP.code && MP.transport) sessSet({ code: MP.code, trans: MP.transport.kind, luid: MP.transport.kind === "local" ? MP.uid : null, name: MP.name || "" }); }
 function notifyChange() { try { window.dispatchEvent(new CustomEvent("pps-mp-change", { detail: { active: MP.active, code: MP.code } })); } catch (e) {} }
+var lastNetErrAt = 0;
+function reportNetErr(ctx, err, showUi) {
+  console.warn("[MP] " + ctx + ":", err);
+  if (!showUi) return;
+  var now = Date.now();
+  if (now - lastNetErrAt < 2500) return;
+  lastNetErrAt = now;
+  var msg = friendlyNetErr(err);
+  if (MP.phase === "playing") mpNote(ctx + ": " + msg);
+  else setErr("#mpLobbyErr", ctx + ": " + msg);
+}
+function sendActionSafe(cmd) {
+  if (!MP.transport) return;
+  Promise.resolve(MP.transport.pushAction(cmd)).catch(function (e) {
+    reportNetErr(L("操作の送信に失敗", "Action send failed"), e, true);
+  });
+}
 async function enterRoomCommon() {
   MP.active = true; MP.phase = "lobby"; MP.lastSeq = -1; MP.lastEpoch = 0; MP.snapErr = ""; MP.snapErrCount = 0; MP.connected = true; MP.lastPresenceHeal = 0; MP.snapTemplate = null; noteDirty = false;
   MP.roomPhase = null; MP.seenSelf = false; MP.leaving = false;
   var disconnectedOnce = false;
   sessSave();
+  if (MP.transport && MP.transport.onPublicError) {
+    MP.transport.onPublicError(function (msg) {
+      if (msg) { if (MP.phase === "playing") mpNote(msg); else setErr("#mpLobbyErr", msg); }
+      else if (MP.phase !== "playing") setErr("#mpLobbyErr", "");
+    });
+  }
   if (MP.transport.kind === "firebase") { mineSet(MP.code, Date.now()); MP.lastTouch = 0; touchRoom(); setTimeout(function () { sweepMine(MP.transport); }, 5000); }
   var en = $("#mpEntry"); if (en) en.classList.remove("act");
   var mb = $("#mpBtn"); if (mb) { mb.classList.add("mp-on"); mb.textContent = "MP " + MP.code; }
-  MP.transport.updatePlayer({ pg: myPage(), offline: null, offlineAt: null }).catch(function () {});
+  MP.transport.updatePlayer({ pg: myPage(), offline: null, offlineAt: null }).catch(function (e) { console.warn("[MP] updatePlayer(enter):", e); });
   MP.transport.watch({
+    onError: function (path, err) {
+      var msg = friendlyNetErr(err);
+      MP.snapErr = path + ": " + msg;
+      renderMembers();
+      reportNetErr(L("同期エラー (" + path + ")", "Sync error (" + path + ")"), err, true);
+    },
     onPlayers: function (v) {
       if (window.PPRodHold && MP.players && Object.keys(MP.players).some(function (u) { return u !== MP.uid && !MP.players[u].offline && (!(v || {})[u] || v[u].offline); })) PPRodHold.drop();   // 押したまま抜けた人の分を離す
       MP.players = v || {};
@@ -1019,7 +1145,7 @@ async function enterRoomCommon() {
         if (me.offline && MP.connected && MP.transport && Date.now() - MP.lastPresenceHeal > 3000) {
           MP.lastPresenceHeal = Date.now();
           MP.transport.registerDisconnect(MP.isHost);
-          MP.transport.updatePlayer({ offline: null, offlineAt: null }).catch(function () {});
+          MP.transport.updatePlayer({ offline: null, offlineAt: null }).catch(function (e) { console.warn("[MP] presence heal:", e); });
         }
       } else if (MP.seenSelf && !MP.leaving) {   // ホストに外された
         var t = MP.transport; mineSet(MP.code, null); sessClear(); sessionEnded(L("ホストがあなたをルームから外しました。", "The host removed you from the room.")); if (t) t.leave().catch(function () {});
@@ -1067,7 +1193,7 @@ async function enterRoomCommon() {
             publishSnap();
           }
         }
-        MP.transport.updatePlayer({ offline: null, offlineAt: null, pg: myPage() }).catch(function () {});
+        MP.transport.updatePlayer({ offline: null, offlineAt: null, pg: myPage() }).catch(function (e) { console.warn("[MP] updatePlayer(reconnect):", e); });
       }
     }
   });
@@ -1099,9 +1225,19 @@ function go(url) { MP.leaving = true; flushSave(); setTimeout(function () { loca
 
 async function connectWith(opt) {
   MP.name = safeName(opt.name, "プレイヤー");
-  try { localStorage.setItem("pps-mp-name", MP.name); } catch (e) {}
-  if (window.PPSProfile && String(opt.name || "").trim()) window.PPSProfile.setName(MP.name);
-  if (!MP.transport) { MP.transport = makeTransport(opt.trans === "local" ? "local" : "firebase", opt.luid); MP.uid = await MP.transport.connect(); }
+  if (!opt.resume) {
+    try { localStorage.setItem("pps-mp-name", MP.name); } catch (e) {}
+    if (window.PPSProfile && String(opt.name || "").trim()) window.PPSProfile.setName(MP.name);
+  }
+  if (!MP.transport) {
+    MP.transport = makeTransport(opt.trans === "local" ? "local" : "firebase", opt.luid);
+    if (MP.transport.onPublicError) {
+      MP.transport.onPublicError(function (msg) {
+        if (msg) { if (MP.phase === "playing") mpNote(msg); else setErr("#mpLobbyErr", msg); }
+      });
+    }
+    MP.uid = await MP.transport.connect();
+  }
 }
 async function createRoomWith(opt) {
   await connectWith(opt);
@@ -1123,8 +1259,12 @@ async function joinRoomWith(codeIn, opt) {
   var room = opt.resume && MP.transport.resume ? await MP.transport.resume(codeIn) : await MP.transport.joinRoom(codeIn);
   MP.code = String(codeIn).trim(); MP.hostUid = room.hostUid || null; MP.isHost = MP.hostUid === MP.uid; MP.fresh = !opt.resume;
   var players = room.players || {};
-  if (players[MP.uid]) { /* 入り直し: 名前とアイコンは今のプロフィールにそろえる */ var upd = { name: MP.name, pg: myPage() }; if (myIcon()) upd.icon = myIcon(); MP.transport.updatePlayer(upd).catch(function () {}); MP.role = players[MP.uid].role || "observer"; }
-  else {
+  if (players[MP.uid]) {
+    if (opt.resume && players[MP.uid].name && !opt.tabName) MP.name = safeName(players[MP.uid].name, MP.name);
+    var upd = { name: MP.name, pg: myPage() }; if (myIcon()) upd.icon = myIcon();
+    MP.transport.updatePlayer(upd).catch(function (e) { console.warn("[MP] updatePlayer(rejoin):", e); });
+    MP.role = players[MP.uid].role || "observer";
+  } else {
     if (opt.resume) throw new Error(L("ルームから外れています", "You are no longer in the room"));
     var slot = nextSlot(players);
     if (slot < 0) throw new Error(L("ルームが満員です（最大6人）", "The room is full (6 max)"));
@@ -1148,8 +1288,10 @@ async function doJoin(codeIn) {
 async function resumeSession() {
   var ss = sessGet(); if (!ss || MP.active) return false;
   MP.code = ss.code;
-  var nm = ""; try { nm = (window.PPSProfile && window.PPSProfile.get().name) || localStorage.getItem("pps-mp-name") || ""; } catch (e) {}
-  try { await joinRoomWith(ss.code, { name: nm, trans: ss.trans, luid: ss.luid, resume: true }); return true; }
+  var tabName = ss.name ? safeName(ss.name, "") : "";
+  var nm = tabName;
+  if (!nm) { try { nm = (window.PPSProfile && window.PPSProfile.get().name) || localStorage.getItem("pps-mp-name") || ""; } catch (e) {} }
+  try { await joinRoomWith(ss.code, { name: nm, tabName: !!tabName, trans: ss.trans, luid: ss.luid, resume: true }); return true; }
   catch (e) {
     console.warn("[MP] ルームに戻れなかった:", e);
     if (ss.trans !== "local" && /見つかりません|有効期限/.test(String(e && e.message || e))) mineSet(ss.code, null);
@@ -1235,7 +1377,7 @@ function roleTake() {
   var q = MP.roomState && MP.roomState.roleSet;
   if (!q || q.u !== MP.uid || !ROLES[q.r] || q.n === roleSeen || !MP.transport || (q.p && MP.roomState.phase === "playing")) return;
   roleSeen = q.n; if (MP.role === q.r) return;
-  MP.transport.updatePlayer({ role: q.r }).then(function () { if (MP.phase === "playing") mpNote("ロールが" + roleName(q.r) + "に変わりました"); }, function () {});
+  MP.transport.updatePlayer({ role: q.r }).then(function () { if (MP.phase === "playing") mpNote("ロールが" + roleName(q.r) + "に変わりました"); }, function (e) { reportNetErr(L("ロール変更の反映に失敗", "Failed to update role"), e, true); });
 }
 /* ホストが運転の号機の画面にいない(運転中にメニューへ戻った・画面を閉じた後に別の画面で開いた):
  * その号機の画面にいる人へホストを渡す。いなければロビーに戻す */
@@ -1244,8 +1386,8 @@ function lobbyState() { roleReset(); return { phase: "lobby", roleSet: null, sna
 function hostAway() {
   if (!MP.isHost || MP.roomPhase !== "playing") return;
   var c = pickHost(true);
-  if (c) MP.transport.setHost(c).catch(function () {});
-  else MP.transport.updateRoomState(lobbyState()).catch(function () {});
+  if (c) MP.transport.setHost(c).catch(function (e) { reportNetErr(L("ホスト譲渡に失敗", "Failed to pass host"), e, false); });
+  else MP.transport.updateRoomState(lobbyState()).catch(function (e) { reportNetErr(L("ロビー復帰の同期に失敗", "Failed to return room to lobby"), e, false); });
 }
 function alive(p) {
   if (!p || p.offline) return false;
@@ -1281,7 +1423,9 @@ function hostRun() {
   MP.seq = 0; MP.sentBase = null;
   MP.snapErr = ""; MP.snapErrCount = 0;
   if (window.PPSettle) PPSettle();
-  MP.transport.watchActions(onGuestAction);
+  MP.transport.watchActions(onGuestAction, function (err) {
+    reportNetErr(L("操作受信エラー", "Action watch error"), err, true);
+  });
   if (MP.transport && MP.transport.syncPublicRoom) MP.transport.syncPublicRoom({ hostName: MP.name, count: onlineCount(), phase: "playing" });
   publishSnap();
   if (MP.snapTimer) clearInterval(MP.snapTimer);
@@ -1656,11 +1800,11 @@ async function doLeave() {
   if (MP.isHost) {
     var c = pickHost(false);
     if (!c) { return doDissolve(); }
-    try { await t.setHost(c); } catch (e) {}
+    try { await t.setHost(c); } catch (e) { console.warn("[MP] leave setHost failed:", e); }
   }
   sessClear();
   exitToSolo();
-  try { await t.leave(); } catch (e) {}
+  try { await t.leave(); } catch (e) { console.warn("[MP] leave failed:", e); }
 }
 async function doDissolve() {
   var t = MP.transport;
@@ -1668,7 +1812,7 @@ async function doDissolve() {
   if (MP.code) mineSet(MP.code, null);
   sessClear();
   exitToSolo();
-  if (t) { try { await t.dissolve(); } catch (e) {} }
+  if (t) { try { await t.dissolve(); } catch (e) { console.warn("[MP] dissolve failed:", e); } }
 }
 
 /* ---------- ロビー / メンバー描画 ---------- */
@@ -1682,8 +1826,13 @@ function drawSlots(slots, cells) {
     var sel = n.querySelector("[data-role-sel]"); if (!sel) return;
     sel.addEventListener("change", function () {
       setErr("#mpLobbyErr", "");
+      var prevRole = MP.role;
       MP.role = sel.value;   // 当直長も含めて、同じ役割を何人でも選べる(2026-12-26 ユーザーの指示)
-      MP.transport.updatePlayer({ role: sel.value }).catch(function () {});
+      MP.transport.updatePlayer({ role: sel.value }).catch(function (e) {
+        MP.role = prevRole;
+        reportNetErr(L("ロール変更に失敗", "Role change failed"), e, true);
+        renderLobby();
+      });
       sel.blur();
     });
     sel.addEventListener("blur", function () { setTimeout(renderLobby, 0); });
@@ -1778,7 +1927,7 @@ function trimLog(path, v, keep) {
 function touchRoom() {
   if (!MP.active || !MP.transport || !MP.transport.touch || Date.now() - (MP.lastTouch || 0) < ALIVE_MS) return;
   MP.lastTouch = Date.now(); if (MP.code) mineSet(MP.code, Date.now());
-  MP.transport.touch().catch(function () {});
+  MP.transport.touch().catch(function (e) { console.warn("[MP] touchRoom failed:", e); });
 }
 /* このブラウザで入った部屋のうち、10 分以上ここから触っていない物を調べ、使われていなければ消す */
 var sweeping = false;
@@ -1829,7 +1978,9 @@ function flushNote() {
   noteDirty = false;
   if (!MP.transport || MP.role === "observer") return;
   var ta = $("#mpNote"); if (!ta) return;
-  MP.transport.setNote({ text: String(ta.value || "").slice(0, 2000), by: safeName(MP.name, "プレイヤー"), at: Date.now() });
+  Promise.resolve(MP.transport.setNote({ text: String(ta.value || "").slice(0, 2000), by: safeName(MP.name, "プレイヤー"), at: Date.now() })).catch(function (e) {
+    reportNetErr(L("引き継ぎメモの保存に失敗", "Failed to save note"), e, true);
+  });
 }
 function renderNote(v) {
   var ta = $("#mpNote"); if (!ta) return;
@@ -1849,7 +2000,9 @@ function sendChat(text, stamp) {
   if (MP.role === "observer") return;
   var msg = String(text).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200);
   if (!msg) return;
-  MP.transport.pushChat({ uid: MP.uid, name: safeName(MP.name, "プレイヤー"), text: msg, stamp: !!stamp, at: Date.now() });
+  Promise.resolve(MP.transport.pushChat({ uid: MP.uid, name: safeName(MP.name, "プレイヤー"), text: msg, stamp: !!stamp, at: Date.now() })).catch(function (e) {
+    reportNetErr(L("チャットの送信に失敗", "Failed to send chat"), e, true);
+  });
 }
 
 /* ---------- カーソル共有 ---------- */
@@ -2100,13 +2253,13 @@ function setupPlantIntercept(ph) {
   var down = null;
   // 設定器(下げ・上げ): 押し始めと長押しの繰り返しを、参加者の側で数えて 1 目ずつ送る(2026-12-27。離した知らせが遅れて届くと、ホストの盤で押しっぱなしになり行き過ぎた)
   var rep = 0;
-  function spSend(el, ev, q) { var c = ph.cmdFor(el, ev, 1); if (!c || !canIDo(c)) return false; if (q) c.q = 1; c.uid = MP.uid; MP.transport.pushAction(c); return true; }
+  function spSend(el, ev, q) { var c = ph.cmdFor(el, ev, 1); if (!c || !canIDo(c)) return false; if (q) c.q = 1; c.uid = MP.uid; sendActionSafe(c); return true; }
   function spStop() { clearTimeout(rep); rep = 0; }
   function spDown(el) {
     spStop(); if (el.disabled || !spSend(el, "tap")) return;
     rep = setTimeout(function again() { if (!MP.active || MP.isHost || !spSend(el, "click", 1)) { rep = 0; return; } rep = setTimeout(again, 100); }, 450);
   }
-  function lostDown() { if (!down || MP.isHost || !MP.active || !MP.transport) return; var c = ph.cmdFor(down, "pc", 0); down = null; if (c) { c.uid = MP.uid; MP.transport.pushAction(c); } }   // 押したまま別の窓へ移った時も、離したことにする
+  function lostDown() { if (!down || MP.isHost || !MP.active || !MP.transport) return; var c = ph.cmdFor(down, "pc", 0); down = null; if (c) { c.uid = MP.uid; sendActionSafe(c); } }   // 押したまま別の窓へ移った時も、離したことにする
   addEventListener("blur", lostDown);
   addEventListener("blur", spStop); document.addEventListener("visibilitychange", function () { if (document.hidden) spStop(); });
   var MAP = { pointerdown: "pd", pointerup: "pu", pointercancel: "pc", pointerleave: "pl", click: "click" };
@@ -2135,7 +2288,7 @@ function setupPlantIntercept(ph) {
     if (type === "pointerdown") down = el;
     if (type === "pointerup" || type === "pointercancel" || type === "pointerleave") down = null;
     if (!canIDo(cmd)) { if (type === "click") denyNote(); return; }
-    cmd.uid = MP.uid; MP.transport.pushAction(cmd);
+    cmd.uid = MP.uid; sendActionSafe(cmd);
   }
   Object.keys(MAP).forEach(function (type) { document.addEventListener(type, function (e) { on(type, e); }, true); });
 }
@@ -2170,7 +2323,7 @@ function setupIntercept() {
     else if (ic) cmd = { kind: "ic", ic: ic.dataset.ic };
     if (!cmd) return;
     e.preventDefault(); e.stopPropagation();
-    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; if (ab && ab.__rep) cmd.q = 1; MP.transport.pushAction(cmd); }
+    if (canIDo(cmd)) { if (cmd.kind === "scale") { MP.scaleHold = { v: cmd.value, till: Date.now() + 3000 }; $$("[data-scale]").forEach(function (b) { b.classList.toggle("sel", b === sc); }); } cmd.uid = MP.uid; if (ab && ab.__rep) cmd.q = 1; sendActionSafe(cmd); }
     else denyNote();
   }, true);
 }
@@ -2290,20 +2443,26 @@ function bindUI() {
   })();
   $("#mpCreate").addEventListener("click", doCreate);
   $("#mpJoin").addEventListener("click", function () { doJoin($("#mpCode").value); });
+  var entryPubSeq = 0;
   $("#mpPubRefresh").addEventListener("click", async function () {
-    var list = $("#mpPubList"); list.innerHTML = '<div class="mp-mini">取得中…</div>';
+    var reqId = ++entryPubSeq;
+    var list = $("#mpPubList"); list.innerHTML = '<div class="mp-mini">' + esc(L("取得中…", "Loading...")) + "</div>";
     try {
-      var kind = $("#mpTrans").value;
-      var t = makeTransport(kind); if (kind === "firebase") await t.connect();
+      var kind = $("#mpTrans").value === "local" ? "local" : "firebase";
+      var t = makeTransport(kind);
       var rooms = await t.listPublic();
-      list.innerHTML = rooms.length ? "" : '<div class="mp-mini">公開ルームはありません。</div>';
+      if (reqId !== entryPubSeq) return;
+      list.innerHTML = rooms.length ? "" : '<div class="mp-mini">' + esc(L("公開ルームはありません。", "No public rooms.")) + "</div>";
       rooms.forEach(function (r) {
         var d = document.createElement("div"); d.className = "mp-pub";
         d.innerHTML = "<span><b>" + esc(r.code) + "</b> " + esc(r.hostName) + "</span><span>" + r.count + "人 / " + (r.phase === "playing" ? "運転中" : "ロビー") + "</span>";
-        d.addEventListener("click", function () { MP.transport = t; MP.uid = t.uid; doJoin(r.code); });
+        d.addEventListener("click", function () { if (kind === "firebase") { MP.transport = t; MP.uid = t.uid; } doJoin(r.code); });
         list.appendChild(d);
       });
-    } catch (e) { list.innerHTML = '<div class="mp-mini">取得に失敗しました: ' + esc(e && e.message || e) + "</div>"; }
+    } catch (e) {
+      if (reqId !== entryPubSeq) return;
+      list.innerHTML = '<div class="mp-mini">' + esc(L("取得に失敗しました: ", "Failed to fetch: ") + friendlyNetErr(e)) + "</div>";
+    }
   });
   $("#mpLeave").addEventListener("click", doLeave);
   $("#mpDissolve").addEventListener("click", doDissolve);
@@ -2339,9 +2498,15 @@ function init() {
   // 言葉を替えたら、ロビーの文を描き直す
   new MutationObserver(function () { if (MP.active) { renderLobby(); renderMembers(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-plang"] });
   // メニュー(js/menu.js)から使う入口
+  var pubFbTr = null;
   window.PPSMP = {
     create: function (opt) { return createRoomWith(opt || {}).catch(function (e) { MP.transport = null; throw e; }); },
     join: function (code, opt) { return joinRoomWith(code, opt || {}).catch(function (e) { MP.transport = null; throw e; }); },
+    listPublic: function (trans) {
+      if (trans === "local") return LocalTransport().listPublic();
+      if (!pubFbTr) pubFbTr = FirebaseTransport();
+      return pubFbTr.listPublic().catch(function (e) { pubFbTr = null; throw e; });
+    },
     active: function () { return MP.active; },
     code: function () { return MP.code; },
     leave: doLeave, dissolve: doDissolve,
@@ -2356,7 +2521,7 @@ function init() {
       var cmd = { kind: "act", act: String(act) };
       if (!canIDo(cmd)) { denyNote(); return true; }
       if (q) cmd.q = 1;
-      cmd.uid = MP.uid; MP.transport.pushAction(cmd); return true;
+      cmd.uid = MP.uid; sendActionSafe(cmd); return true;
     },
     info: function () { return { active: MP.active, code: MP.code, isHost: MP.isHost, hostUid: MP.hostUid, uid: MP.uid, phase: MP.roomPhase, plant: MP.active ? roomPlant() : null, players: clone(MP.players) }; }
   };

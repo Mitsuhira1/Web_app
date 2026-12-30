@@ -57,6 +57,24 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-30 / Antigravity / 発電所シミュレータ(power-sim): マルチプレイ調査で確定した Firebase・Local 欠陥の全面修正(公開 2026-12-30)
+- なぜ: 2026-12-30 マルチプレイ調査報告に対するユーザーの指示「これを直して」。
+- **Firebase 経路の信頼性・エラー可視化・共通化(`web/power-sim/js/multiplayer.js`・`web/power-sim/js/menu.js`)**:
+  - `FirebaseTransport.connect()` で `authStateReady()` を待ってから `currentUser` 判定・匿名ログインを行うよう修正(画面遷移時の匿名 uid 変化による `resumeSession` 失敗を防止)。
+  - `withTimeout`(15秒)を SDK 読み込み・認証・部屋作成/参加/取得・公開一覧取得に適用し、到達不能時に `mpBusy` や「取得中…」で無言固着する欠陥を解消。
+  - 公開ルーム登録(`publicRooms`)の無言失敗を廃止し、登録失敗時はロビーへ警告表示＋以後の `syncPublicRoom` で未登録/更新失敗時に必須項目(`roomId`/`hostUid`/`createdAt`)付き `set` で自動再試行。
+  - `window.PPSMP.listPublic(trans)` を新設し、メニュー(`js/menu.js`)の重複 `loadFb()`／公開一覧取得を撤去して単一実装へ統一(フォールバック・タイムアウト・連打競合防止 `pubReqSeq`・日本語整形エラー `friendlyNetErr` を共通化)。
+  - `watch` / `watchActions` の空エラーコールバック、およびゲスト `pushAction`(`sendActionSafe`)・チャット・引き継ぎメモ・ロール変更・退出/解散/aliveAt の無言失敗を解消し、ログ記録と UI 通知(スロットル付き)を追加。
+  - ホストによるゲストのロール変更は 2026-12-28 ユーザー指示の正規機能のため維持。
+- **Local 方式の不安定さ・同期エラー修正(`web/power-sim/js/multiplayer.js`・`web/power-sim/js/rbmk-ui.js`)**:
+  - `fillSnapFromTemplate` の疎な数値キー配列復元を修正し、`rbmk-ui.js` の `bs.pol[k]` をガードしてゲスト開始直後の `applySnapshot failed: ... reading 'regen'` を解消。
+  - `LocalTransport` の公開一覧鮮度判定を `8000ms → 30000ms`、生存判定を `7000ms → 15000ms` に緩和し、`apply` 受信時も `lastHostSeen` を更新して背景タブ遅延による部屋消失・誤引き継ぎ競合を抑制。
+  - タブ単位の `sessionStorage`(`pps-mp-sess`)に `name` を保存し、盤面遷移後の `resumeSession` で共有 `localStorage` によるホスト名/ゲスト名の上書き重複を防止。
+- **確かめた**:
+  - `node -c` で `multiplayer.js`・`menu.js`・`rbmk-ui.js` 構文 OK。
+  - Chromium(Playwright)で Firebase 遮断時のエラー日本語整形＆`mpBusy` 復帰、および Local 2タブ E2E(公開ルーム作成→一覧更新→参加→ロール変更→運転開始→盤面遷移後の名前保持→同期エラー0件→時刻同期→解散)全 12 項目 PASS(0 failures)。
+- **確かめていない**: 実 Firebase 環境での匿名認証・RTDB Rules 疎通・実機 2 端末同期(この VM 環境は gstatic/Firebase へブラウザ到達不可)。
+
 ### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 拡大縮小の滑らか化(3D/2D)と人生すごろく進行不能バグ修正(公開)
 - ユーザーの指示: 「拡大縮小も滑らかにしてほしいのと、人生すごろくで進行不能のバグがある」。
 - **拡大縮小・移動の滑らか化**:
@@ -84,6 +102,7 @@
     - 人生すごろく回帰テスト: `ev: []` 中断(`Bug #1`)・モーダル中設定変更＋退出後再開始(`Bug #2/#4`)・通信PC `#sidenote` 無しフォールバック(`Bug #3`)すべて合格。
     - 人生すごろく完走テスト: PC 4人CPU＋15手目リロード再開(76手完走)・スマホ 390×844 4人CPU(80手完走)・PC 6人交代(78手完走)・標準設定(カットイン＋カーソル＋アニメ有効 16手連続進行)すべて停止・エラー0。
 - **確かめていないこと**: 実機(Edge・iPhone/Android実機)でのピンチ/ホイール操作感、実Firebase上の2端末通信対戦での人生すごろく完走、公開後のキャッシュ切替。
+
 
 ### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 更新済み全ゲーム(3D盤面21種・カード机17種)の動作アニメーション滑らか化(公開・規則は不変)
 - ユーザーの指示: 「更新済みのゲームについて、動作時のアニメーションがギガギガなので、めっちゃ滑らかに動くようにして」。見た目(木目・石・ガラス屈折・影・AO・トランプ絵柄)を落とさず、3D描画エンジン・各3D盤面のジオメトリ/CPU処理・カード机のDOMアニメーションを全面的に最適化した(`core/` の規則は一切変更なし)。
