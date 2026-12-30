@@ -3,6 +3,7 @@
   "use strict";
   var T = {
     "核計装・Na系": ["NIS / SODIUM", "НФК / Na"], "タービン・Na系・安全系": ["TURBINE / Na / SAFETY", "ТУРБ. / Na / БЕЗОП."], "核計装・停止系・1次系": ["NIS / SDS / PRIMARY", "НФК / SDS / 1 КОНТ."], "核計装・保護・1次系": ["NIS / PROT / PRIMARY", "НФК / ЗАЩ. / 1 КОНТ."],
+    "復水器 水位設定": ["HOTWELL LEVEL SET", "УР. КОНД. УСТ."], "脱気器 水位設定": ["DEAER LEVEL SET", "УР. ДЕАЭР. УСТ."], "脱気器 圧力設定": ["DEAER PRESS SET", "ДАВЛ. ДЕАЭР. УСТ."], "設定器・条件": ["SETTERS / CONDITIONS", "УСТАВКИ / УСЛОВИЯ"],
     "MSIV 開": ["MSIV OPEN", "БЗОК ОТКР."],
     "流量": ["FLOW", "РАСХОД"], "第1〜9群 引抜": ["GR 1-9 OUT", "ГР. 1-9 ВЫВОД"], "第10群 引抜": ["GR 10 OUT", "ГР. 10 ВЫВОД"], "第11・12群 引抜": ["GR 11/12 OUT", "ГР. 11/12 ВЫВОД"],
     "1次系・タービン発電機": ["PRIMARY / TURBINE GEN", "1 КОНТ. / ТУРБОГЕН."], "1次系・タービン": ["PRIMARY / TURBINE", "1 КОНТ. / ТУРБИНА"], "1次・2次系・安全系": ["PRI / SEC / SAFETY", "1/2 КОНТ. / БЕЗОП."], "運炭・燃焼・排煙処理": ["COAL / COMBUSTION / AQCS", "ТОПЛИВО / ГОРЕНИЕ / ГАЗООЧ."], "ボイラ・給水・タービン": ["BOILER / FEED / TURBINE", "КОТЁЛ / ПВ / ТУРБИНА"], "核計装・炉心": ["NIS / CORE", "НФК / А.З."], "核計装・炉心・給水": ["NIS / CORE / FEED", "НФК / А.З. / ПВ"], "タービン・復水・安全系": ["TURBINE / COND / SAFETY", "ТУРБ. / КОНД. / БЕЗОП."], "HRSG・ST・電源": ["HRSG / ST / POWER", "КУ / ПТ / ПИТАНИЕ"], "水路・ポンプ水車": ["WATERWAY / PUMP-TURBINE", "ВОДОВОД / НАСОС-ТУРБ."], "固定子電流": ["STATOR CURR", "ТОК СТАТОРА"], "無効電力": ["REACTIVE PWR", "РЕАКТ. МОЩН."], "力率": ["PWR FACTOR", "COS φ"], "運転台数": ["RUNNING", "В РАБОТЕ"], "動作": ["TRIP", "СРАБ."], "反射体側 挿入": ["REFL ROD INS", "СТ. ОТРАЖ. ВВОД"], "RSS 注入": ["RSS INJ", "ВВОД RSS"], "Xe 相対値": ["Xe REL", "Xe ОТН."], "ПАЗ 挿入": ["ПАЗ INS", "ПАЗ ВВОД"], "LZC 水位": ["LZC LVL", "УР. LZC"], "調整棒 挿入": ["ADJ ROD INS", "РЕГ. СТ. ВВОД"], "MCA 挿入": ["MCA INS", "MCA ВВОД"], "SDS1 挿入": ["SDS1 INS", "SDS1 ВВОД"], "SDS2 挿入": ["SDS2 INS", "SDS2 ВВОД"], "SG水位": ["SG LVL", "УР. ПГ"], "サプレッションプールから": ["FROM S/P", "ИЗ ББ"], "案内羽根 開度": ["GUIDE VANE", "НАПР. АППАРАТ"], "放水路": ["TAILRACE", "ОТВОД. КАНАЛ"],
@@ -141,7 +142,7 @@
   function buildRight(P) {
     if (P.right) return '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.rightTitle) + '</span> <span class="tagplate">' + esc(P.rightPlate) + "</span></div>" + P.right(DEF.digCls || "dwin num", function (u) { return "<small>" + u + "</small>"; }) + "</div>";
     var ma = maOf(P), lps = P.lamps || [];
-    var rTitle = ma.length ? (lps.length ? "調節弁・条件" : "調節弁") : "運転条件";
+    var rTitle = P.maTitle ? P.maTitle : ma.length ? (lps.length ? "調節弁・条件" : "調節弁") : "運転条件";
     var rPlate = P.rightPlate || P.plate.replace(/1$/, "5");
     var lHtml = lps.length ? '<div class="pp-indrow indp">' + lps.map(function (l) {
       return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";

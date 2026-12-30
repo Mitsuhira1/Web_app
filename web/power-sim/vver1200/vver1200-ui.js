@@ -217,7 +217,6 @@
   PPSMA.sim(function () { return window.vverSim && window.vverSim(); });
   PPPut.blockSound(window.vverSim);
   PPSMA.opt({ dig: 'dwin num' });
-  PPOps47.condSp('v9', function () { return window.__v9bop; }, 0.69, '53-3');
   function avg(a) { return (a[0] + a[1] + a[2] + a[3]) / 4; }
   PPSMA.add({ id: 'v9ps', kind: 'sp', name: '出力目標', tag: '13-12', lo: 0, hi: 104, labels: [0, 50, 100], unit: '%', dec: 1, cells: 4,
     sp: function (s) { return s.powerSet * 100; }, pv: function (s) { return s.getState().powerFrac * 100; },

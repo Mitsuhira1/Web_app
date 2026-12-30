@@ -226,7 +226,7 @@
         lamps: [["msvOp", "元弁 全開", "rd"], ["sgAll", "SG 3基開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["msv", "msByp", "msDrn", "sgSt1", "sgSt2", "sgSt3", "sgFw1", "sgFw2", "sgFw3", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent"] },
-      { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: ["b7hws", "b7das", "b7dps"], seams: [428, 868],
+      { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: ["b7hws", "b7das", "b7dps"], maTitle: "設定器・条件", seams: [428, 868],
         dials: [
           ["vac", "復水器真空", { max: 100, major: 20, minor: 4, div: 1, unit: "kPa" }, "kPa", 3, 1],
           ["rpm", "タービン回転", { max: 4000, major: 1000, minor: 5, div: 1000, unit: "rpm" }, "rpm", 4],

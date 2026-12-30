@@ -546,7 +546,6 @@
   PPSMA.sim(function () { return window.__b7sim && window.__b7sim(); });
   PPPut.blockSound(window.bn800Sim);
   PPSMA.opt({ dig: 'dwin num' });
-  PPOps47.condSp('b7', function () { return window.__b7bop; }, 0.69, '53-3');
   PPSMA.add({ id: 'b7fw', name: '給水調節弁', tag: '37-11', auto: true, stroke: 20, ramp: 40,
     get: function (s) { return s.feedValve; }, set: function (s, v) { s.feedValve = Math.max(0, Math.min(1, v)); },
     isAuto: function (s) { return s.feedAuto; }, setAuto: function (s, on) { s.feedAuto = !!on; } });

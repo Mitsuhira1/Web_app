@@ -62,4 +62,7 @@
       [1, 10, 100].forEach(function (c) { O['ct_' + c] = s.ct === c; }); O.syOn = !!sim.syncOn; O.syOff = !sim.syncOn;
     }
   };
+  [['BN800', 'b7', '__b7bop', 0.69], ['CANDU6', 'c8', '__c8bop', 0.46], ['VVER1200', 'v9', '__v9bop', 0.69]].forEach(function (a) {
+    if (window['PowerPlantSim' + a[0]]) PPOps47.condSp(a[1], function () { return window[a[2]]; }, a[3], '53-3');
+  });
 })();
