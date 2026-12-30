@@ -48,6 +48,7 @@
     cwSim = sim; cwLast = !!sim.cwOn;
     sim.bopA = { cp: !fc.state.cp.some(function (c) { return c.run; }), hw: fc.state.hw.level < -200, da: fc.state.da.level < 1.0 };
     sim.cwRun = sim.cwOn ? fc.state.cond.cw.map(function (c) { return !!c.run; }) : null;
+    if (sim.loopLost || sim._fhas && sim._fhas('sbo')) fc.state.cp.forEach(function (c) { c.run = false; });   // 外部電源・全交流電源喪失: 復水ポンプも止まる
     var drv = window.PPDrive ? PPDrive.begin(M, PPDrive.DEV.m710) : null;   // 起動・開閉の途中の補機(js/drive.js)
     if (S().pvPos) fc.state.cond.vbOpen = S().pvPos('vb') > 0.1;
     var r = fc.step(dt, { sim: sim, bypCp: !!sim.byp.cp, cwGuard: true, steamFlowTph: Math.max(0, stTph - (S().drnFlow || 0) * 3.6), feedFlowTph: fwTph, auxSt: M.auxSt, bypassFlowTph: 0 });
