@@ -270,7 +270,7 @@
     '</div><div class="tbox"><canvas id="b7trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="b7ev"></div></div>' +
     PPFix.html(ttl, '4号機 BN-800') +
-    PPOps47.ilk(ttl) + '</div></div></div>';
+    PPOps47.ilk(ttl) + PPOps47.dg(ttl) + PPOps47.vent(ttl) + '</div></div></div>';
 
   /* 古い中身を置き換える (古い更新処理は外れた要素を書くだけで害はない) */
   /* ---- 欄の割り付け(列ごとに上から。js/pack.js) ---- */

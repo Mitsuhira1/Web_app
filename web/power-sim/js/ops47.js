@@ -21,9 +21,25 @@
         '<div class="pps-cells"><div><span class="lab">1/M</span><span class="brow b2"><button data-bact="su-ref">基準</button><button data-bact="su-rec">記録</button></span></div>' +
         '<div><span class="lab">計数時間</span><span class="brow b3"><button data-bact="ctime-1" data-bo="ct_1">1 s</button><button data-bact="ctime-10" data-bo="ct_10">10 s</button><button data-bact="ctime-100" data-bo="ct_100">100 s</button></span></div></div></div>';
     },
+    // 非常用ディーゼル(61-21)と排気 HEPA(61-31)。計算は js/plants/edg47.js・hepa47.js (2026-12-30)
+    dg: function (ttl) {
+      var n = api().Simulator.prototype.EDG.n, h = '', i;
+      function d(k, u) { return '<span class="dig w92"><span data-bv="' + k + '">0</span><span class="unit">' + u + '</span></span>'; }
+      for (i = 1; i <= n; i++) h += '<span class="lab">DG-' + i + '</span><span class="brow b2"><button data-bact="dg-start-' + i + '" data-lens="rd" data-bo="dg' + i + 'On">起動</button><button data-bact="dg-stop-' + i + '" data-lens="gn" data-bo="dg' + i + 'Off">停止</button></span>' +
+        '<span class="ind sq" data-lens="rd" data-bo="dg' + i + 'Brk">受電</span>' + d('dg' + i + 'R', 'rpm') + d('dg' + i + 'L', '%') + '<span class="brow b2"><button data-bact="dg-dn-' + i + '">下げ</button><button data-bact="dg-up-' + i + '">上げ</button></span>';
+      return '<div class="panel fix">' + ttl('非常用ディーゼル', '61-21') + '<div class="dg47" data-u="23"><span></span><span class="lab">運転</span><span class="lab">遮断器</span><span class="lab">回転数</span><span class="lab">負荷</span><span class="lab">速度設定</span>' + h + '</div></div>';
+    },
+    vent: function (ttl) {
+      function b(n, x, y) { return '<div><span class="lab">' + n + '</span><span class="brow b2"><button data-bact="vent-' + x[0] + '" data-lens="rd" data-bo="' + x[1] + '">開</button><button data-bact="vent-' + y[0] + '" data-lens="gn" data-bo="' + y[1] + '">閉</button></span></div>'; }
+      function w(n, k, u) { return '<div class="kv"><span class="lab">' + n + '</span><span class="dig w104"><span data-bv="' + k + '">0</span><span class="unit">' + u + '</span></span></div>'; }
+      return '<div class="panel fix">' + ttl('排気 HEPA', '61-31') + '<div class="fz">' + w('差圧', 'veDp', 'kPa') + w('放射線', 'veRad', 'mSv/h') + '</div><div class="pps-cells">' +
+        b('排気ダンパ', ['open', 'veO'], ['close', 'veC']) + b('バイパス弁', ['bypOpen', 'veBO'], ['bypClose', 'veBC']) + '<div><span class="lab">フィルタ</span><button data-bact="vent-change" data-lens="am" data-bo="veCh">取替</button></div></div></div>';
+    },
     sync: '<div><span class="lab">同期検定</span><span class="brow b2"><button data-bact="sync-off" data-bo="syOff">切</button><button data-bact="sync-on" data-bo="syOn">入</button></span></div>',
     act: function (sim, a, x) {
       var m, s = sim.su;
+      if ((m = /^dg-(start|stop|up|dn)-(\d)$/.exec(a))) { if (m[1] === 'up' || m[1] === 'dn') { sim.edgSet(+m[2] - 1, m[1] === 'up' ? 1 : -1); return true; } return sim.edgCmd(+m[2] - 1, m[1] === 'start') || true; }
+      if ((m = /^vent-(open|close|bypOpen|bypClose|change)$/.exec(a))) return sim.ventCmd(m[1]) || true;
       if ((m = /^byp-([a-z0-9]+)-(on|off)$/.exec(a))) { sim.bypass65(m[1], m[2] === 'on'); return true; }
       if (a === 'sync-on' || a === 'sync-off') { sim.syncOn = a === 'sync-on'; return true; }
       if ((m = /^ctime-(1|10|100)$/.exec(a))) { s.ct = +m[1]; s.g = 0; s.mu = 0; return true; }
@@ -57,6 +73,8 @@
       V.suInv = s.ref > 0 && s.cps > 0 ? fm(Math.min(9.999, s.ref / s.cps), 3) : '----';
       var p = null; if (n > 1) { var a = n - 1, b = n - 2, dy = s.y[b] - s.y[a]; if (dy > 1e-4) p = s.x[a] + s.y[a] * (s.x[a] - s.x[b]) / dy; }
       V.suPred = p !== null && Math.abs(p) < 9999 ? fm(p, dec) : '----';
+      (sim.edg || []).forEach(function (g, i) { var k = 'dg' + (i + 1); V[k + 'R'] = g.rpm.toFixed(0); V[k + 'L'] = g.loadPct.toFixed(0); if (O) { O[k + 'On'] = g.run; O[k + 'Off'] = !g.run; O[k + 'Brk'] = g.brk; } });
+      var q = sim.vent; if (q) { V.veDp = q.dp.toFixed(2); V.veRad = q.rad.toFixed(1); if (O) { O.veO = q.open; O.veC = !q.open; O.veBO = q.byp; O.veBC = !q.byp; O.veCh = q.left > 0 || q.bad; } }
       if (!O) return;
       defs().forEach(function (d) { O['byp_' + d[0] + '_on'] = !!sim.byp[d[0]]; O['byp_' + d[0] + '_off'] = !sim.byp[d[0]]; });
       [1, 10, 100].forEach(function (c) { O['ct_' + c] = s.ct === c; }); O.syOn = !!sim.syncOn; O.syOff = !sim.syncOn;

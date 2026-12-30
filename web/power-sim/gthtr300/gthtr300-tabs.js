@@ -163,7 +163,7 @@
     '</div><div class="tbox"><canvas id="c8trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="c8ev"></div></div>' +
     PPFix.html(ttl, '7号機 GTHTR300') +
-    PPOps47.ilk(ttl) + '</div></div></div>';
+    PPOps47.ilk(ttl) + PPOps47.dg(ttl) + PPOps47.vent(ttl) + '</div></div></div>';
 
   /* ---- 欄の割り付け(列ごとに上から。js/pack.js) ---- */
   var LAYOUT = {
