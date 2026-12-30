@@ -139,7 +139,7 @@ export function drawn(w, d, px, draw, o = {}) {
 export const flat = (w, d) => { const n = w > 40 ? 10 : 1, g = new THREE.PlaneGeometry(w, d, n, n); /* 大きい卓は細かく分ける(1 枚の大きい三角だと、奥行きの誤差で上の布が隠れる) */ g.rotateX(-Math.PI / 2); return g; };
 
 // ------------------------------------------------------------ 描画器(1 つだけ)
-let R = null, canvas = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null, whole = true;
+let R = null, canvas = null, baseCanvas = null, baseCtx = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null, whole = true, camDirty = false;
 export const failed = () => broken;
 function fail(e) { if (broken) return; broken = true; console.warn('[table3d]', e && e.message); leave(); try { if (S.screen === 'play') drawPlay(true); } catch (x) {} }
 function dirty() { need = true; if (!raf && cur) raf = requestAnimationFrame(frame); }
@@ -273,25 +273,133 @@ function layout(force) {
   camera.near = Math.max(.5, d - 30); camera.far = d + 80; camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); cur.region = g;
   // 卓の板: 1 枚の絵が、画面の幅と同じくらいになるように(盤の大きさの単位は場面ごとに違うので、ここでそろえる)
   if (cur.desk) { const px = Math.min(1250, Math.max(g.W, g.H) * 1.08) * cur.desk.s, r = cur.desk.w / (px * 2 * Math.tan(camera.fov * Math.PI / 360) * d / g.h); for (const t of cur.desk.maps) t.repeat.set(r, r); }
-  lens(); place();
+  clearPreview(); cur.baseOk = false; cur.baseDirty = false; cur.zSnap = null;
+  cur.zGoal = cur.zPending = null; cur.zFast = false; clearTimeout(cur.zSettle); cur.zSettle = 0;
+  lens(false); place();
+}
+function ensureBase() {
+  if (!baseCanvas) { baseCanvas = document.createElement('canvas'); baseCanvas.className = 't3base'; baseCanvas.setAttribute('aria-hidden', 'true'); baseCtx = baseCanvas.getContext('2d'); }
+  if (stageEl && baseCanvas.parentElement !== stageEl) stageEl.prepend(baseCanvas);
+  return baseCanvas;
+}
+function clearPreview() {
+  if (canvas) { canvas.style.transform = ''; canvas.style.visibility = ''; }
+  if (baseCanvas) { baseCanvas.style.display = 'none'; baseCanvas.style.transform = ''; }
+  if (stageEl) stageEl.classList.remove('t3zlive');
+}
+function snapBase(t) {
+  if (!t.def.zoom || !canvas || !canvas.width || !canvas.height) return;
+  const bc = ensureBase();
+  if (bc.width !== canvas.width || bc.height !== canvas.height) { bc.width = canvas.width; bc.height = canvas.height; }
+  baseCtx.drawImage(canvas, 0, 0); t.baseOk = true; t.baseDirty = false;
+}
+function previewZoom(t) {
+  const g = t.region, z = t.lens || { k: 1, x: 0, y: 0 }, z0 = t.zSnap;
+  if (!g || !z0) return false;
+  const s = z.k / z0.k, tx = g.x * (1 - s) + s * z0.x - z.x, ty = g.y * (1 - s) + s * z0.y - z.y;
+  const covers = tx <= .5 && ty <= .5 && tx + s * g.W >= g.W - .5 && ty + s * g.H >= g.H - .5;
+  if (covers) {
+    if (baseCanvas) { baseCanvas.style.display = 'none'; baseCanvas.style.transform = ''; }
+    canvas.style.visibility = '';
+    canvas.style.transform = Math.abs(s - 1) < 1e-4 && Math.abs(tx) < .05 && Math.abs(ty) < .05 ? '' : `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+    if (stageEl) stageEl.classList.add('t3zlive');
+    return true;
+  }
+  if (t.baseOk && !t.baseDirty) {
+    const bs = z.k, btx = g.x * (1 - bs) - z.x, bty = g.y * (1 - bs) - z.y, bc = ensureBase();
+    bc.style.display = 'block';
+    bc.style.transform = Math.abs(bs - 1) < 1e-4 && Math.abs(btx) < .05 && Math.abs(bty) < .05 ? '' : `translate3d(${btx.toFixed(2)}px,${bty.toFixed(2)}px,0) scale(${bs.toFixed(5)})`;
+    canvas.style.visibility = 'hidden'; canvas.style.transform = '';
+    if (stageEl) stageEl.classList.add('t3zlive');
+    return true;
+  }
+  return false;
 }
 /** 拡大(def.zoom = いちばん大きい倍率。無い場面はいつも 1 倍)。z = { k: 倍率, x, y: 拡大した絵の中の、枠の左上 } */
-function lens() { whole = true; const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); if (cur.def.moved && cur.lens) cur.def.moved(); }
-/** 点(画面の px)を動かさずに k 倍にする */
-function zoomTo(k, cx, cy, from) { const z = cur.lens || (cur.lens = { k: 1, x: 0, y: 0 }), s = from || z, g = cur.region, r = stageEl.getBoundingClientRect(), u = r.width / stageEl.offsetWidth || 1, mx = (cx - r.left) / u - g.x, my = (cy - r.top) / u - g.y; k = clamp(k, 1, cur.def.zoom); const q = k / s.k; Object.assign(z, { x: (mx + s.x) * q - (from ? from.mx : mx), y: (my + s.y) * q - (from ? from.my : my), k }); if (k < 1.02) Object.assign(z, { k: 1, x: 0, y: 0 }); lens(); place(); dirty(); }
+function clampLens(t, k, x, y) {
+  const g = t.region; k = clamp(k, 1, t.def.zoom);
+  if (k < 1.015) return { k: 1, x: 0, y: 0 };
+  return { k, x: clamp(x, 0, g.w * (k - 1)), y: clamp(y, 0, g.h * (k - 1)) };
+}
+function lens(isZoom = false) {
+  if (isZoom) camDirty = true; else whole = true;
+  const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 };
+  if (z.k <= 1.001) { z.k = 1; z.x = 0; z.y = 0; } else { z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); }
+  camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01);
+  if (cur.def.moved && cur.lens) cur.def.moved();
+}
+function markZoomLive(t) {
+  t.zFast = true; clearTimeout(t.zSettle);
+  t.zSettle = setTimeout(() => {
+    t.zSettle = 0; if (!t.zFast) return;
+    if (t.zGrab || t.zGoal) { markZoomLive(t); return; }
+    t.zFast = false; if (cur === t) { camDirty = true; dirty(); }
+  }, 95);
+}
+function stepZoom(t, now) {
+  if (!t.def.zoom || !t.region) return false;
+  if (t.zPending) {
+    const p = t.zPending; t.zPending = null;
+    t.lens = clampLens(t, p.k, p.x, p.y); t.zLast = 0;
+    lens(true); place(); return false;
+  }
+  if (!t.zGoal) return false;
+  const z = t.lens || (t.lens = { k: 1, x: 0, y: 0 }), g = t.zGoal;
+  const dt = t.zLast ? Math.min(.05, Math.max(.004, (now - t.zLast) / 1000)) : 1 / 60; t.zLast = now;
+  const a = 1 - Math.exp(-dt * 18);
+  z.k += (g.k - z.k) * a; z.x += (g.x - z.x) * a; z.y += (g.y - z.y) * a;
+  const done = Math.abs(z.k - g.k) < .0015 && Math.abs(z.x - g.x) < .25 && Math.abs(z.y - g.y) < .25;
+  if (done) {
+    Object.assign(z, clampLens(t, g.k, g.x, g.y)); t.zGoal = null; t.zLast = 0;
+    lens(true); place(); markZoomLive(t); return false;
+  }
+  lens(true); place(); return true;
+}
 /** ホイール・2 本指で拡大、ドラッグ・1 本指で動かす(拡大している時) */
 function zooming(root, t, moved) {
   root.style.touchAction = 'none'; const pts = new Map(); let base = null, pan = null;
-  root.onwheel = (e) => { if (e.target.closest('[data-noz]')) return; e.preventDefault(); zoomTo((t.lens ? t.lens.k : 1) * Math.exp(-clamp(e.deltaY, -240, 240) * .0016), e.clientX, e.clientY); };
   const mid2 = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(12, Math.hypot(a.x - b.x, a.y - b.y)) }; };
   const local = (x, y) => { const r = stageEl.getBoundingClientRect(), u = r.width / stageEl.offsetWidth || 1; return [(x - r.left) / u - t.region.x, (y - r.top) / u - t.region.y, u]; };
+  const curLens = () => t.zPending || t.lens || { k: 1, x: 0, y: 0 };
+  root.onwheel = (e) => {
+    if (e.target.closest('[data-noz]') || !t.region) return; e.preventDefault();
+    let dy = e.deltaY; if (e.deltaMode === 1) dy *= 24; else if (e.deltaMode === 2) dy *= 240;
+    const s = t.zGoal || curLens(), [mx, my] = local(e.clientX, e.clientY);
+    const inst = e.ctrlKey || (typeof S !== 'undefined' && S.set && S.set.reduce);
+    const k = clamp(s.k * Math.exp(-clamp(dy, -240, 240) * (e.ctrlKey ? .008 : .0017)), 1, t.def.zoom), q = k / s.k;
+    const target = clampLens(t, k, (mx + s.x) * q - mx, (my + s.y) * q - my);
+    if (inst) { t.zGoal = null; t.zPending = target; } else { t.zPending = null; t.zGoal = target; }
+    markZoomLive(t); dirty();
+  };
   root.addEventListener('pointerdown', (e) => {
-    if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('[data-noz]')) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const z = t.lens || { k: 1, x: 0, y: 0 };
-    if (pts.size === 2) { const m = mid2(), [mx, my] = local(m.x, m.y); base = { k: z.k, x: z.x, y: z.y, d: m.d, mx, my }; pan = null; moved(); } else if (pts.size === 1) pan = { x: e.clientX, y: e.clientY, zx: z.x, zy: z.y, on: false };
+    if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('[data-noz]') || !t.region) return;
+    t.zGoal = null; t.zLast = 0; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const z = curLens();
+    if (pts.size === 2) { const m = mid2(), [mx, my] = local(m.x, m.y); base = { k: z.k, x: z.x, y: z.y, d: m.d, mx, my }; pan = null; t.zGrab = true; moved(); }
+    else if (pts.size === 1) pan = { x: e.clientX, y: e.clientY, zx: z.x, zy: z.y, k: z.k, on: false };
     if (pts.size > 1 && pts.live) return; pts.live = true;
-    const mv = (ev) => { if (!pts.has(ev.pointerId) || !root.isConnected) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (base && pts.size === 2) { const m = mid2(); zoomTo2(base, m); ev.preventDefault(); return; } if (pan && t.lens && t.lens.k > 1.01) { const u = local(0, 0)[2], dx = (ev.clientX - pan.x) / u, dy = (ev.clientY - pan.y) / u; if (!pan.on && Math.hypot(dx, dy) < 6) return; pan.on = true; moved(); root.style.cursor = 'grabbing'; t.lens.x = pan.zx - dx; t.lens.y = pan.zy - dy; lens(); place(); dirty(); ev.preventDefault(); } };
-    const zoomTo2 = (s, m) => { const [mx, my] = local(m.x, m.y), z2 = t.lens || (t.lens = { k: 1, x: 0, y: 0 }), k = clamp(s.k * m.d / s.d, 1, t.def.zoom), q = k / s.k; Object.assign(z2, { k, x: (s.mx + s.x) * q - mx, y: (s.my + s.y) * q - my }); lens(); place(); dirty(); };
-    const up = (ev) => { pts.delete(ev.pointerId); if (pts.size < 2) base = null; if (pts.size) { pan = null; return; } pts.live = false; pan = null; root.style.cursor = ''; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    const mv = (ev) => {
+      if (!pts.has(ev.pointerId) || !root.isConnected) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (base && pts.size === 2) {
+        const m = mid2(), [mx, my] = local(m.x, m.y), k = clamp(base.k * m.d / base.d, 1, t.def.zoom), q = k / base.k;
+        t.zGrab = true; t.zPending = clampLens(t, k, (base.mx + base.x) * q - mx, (base.my + base.y) * q - my);
+        markZoomLive(t); dirty(); ev.preventDefault(); return;
+      }
+      if (pan && pan.k > 1.01) {
+        const u = local(0, 0)[2], dx = (ev.clientX - pan.x) / u, dy = (ev.clientY - pan.y) / u;
+        if (!pan.on && Math.hypot(dx, dy) < 6) return;
+        pan.on = true; t.zGrab = true; moved(); root.style.cursor = 'grabbing';
+        t.zPending = clampLens(t, pan.k, pan.zx - dx, pan.zy - dy);
+        markZoomLive(t); dirty(); ev.preventDefault();
+      }
+    };
+    const up = (ev) => {
+      pts.delete(ev.pointerId); if (pts.size < 2) base = null;
+      if (pts.size) { pan = null; return; }
+      pts.live = false; pan = null; t.zGrab = false; root.style.cursor = '';
+      if (t.zFast) markZoomLive(t);
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    };
     addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
 }
@@ -325,11 +433,32 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 
 // ------------------------------------------------------------ 1 コマ
 function frame() {
-  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
-  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole; whole = false;
-  const k = R.getPixelRatio(), ms = light ? 2 : (k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
-  const drew = draw(R, cur, camera, { whole: w, lite: light, ao: !light && L.ao, samples: ms });
-  const more = live || need || ex || fx || dragging; pace(now, more, drew && !w); if (more || probe) raf = requestAnimationFrame(frame);
+  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
+  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
+  const fast = !w && !!cur.zFast, anim = !!(live || ex || fx || dragging);
+  let drew = false;
+  if (cur.def.zoom && fast && !anim) {
+    if (!previewZoom(cur)) {
+      const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }, k = R.getPixelRatio(), ms = light ? 2 : (k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
+      clearPreview();
+      camera.setViewOffset(g.w, g.h, -g.x, -g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      draw(R, cur, camera, { whole: false, camOnly: true, lite: light, ao: !light && L.ao, fast: true, samples: ms });
+      snapBase(cur); cur.zSnap = { k: 1, x: 0, y: 0 };
+      camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      previewZoom(cur);
+    }
+  } else {
+    clearPreview();
+    const k = R.getPixelRatio(), ms = light ? 2 : (k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
+    drew = draw(R, cur, camera, { whole: w, camOnly: cm && !w, lite: light, ao: !light && L.ao, fast, samples: ms });
+    if (cur.def.zoom && drew) {
+      const z = cur.lens || { k: 1, x: 0, y: 0 };
+      cur.zSnap = { k: z.k, x: z.x, y: z.y };
+      if (z.k <= 1.001) snapBase(cur);
+      else if (stat.moved > 0) cur.baseDirty = true;
+    }
+  }
+  const more = zLive || live || need || ex || fx || dragging; pace(now, more, drew && !w && !cm); if (more || probe) raf = requestAnimationFrame(frame);
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
 const LV = [{ px: 2.6e6, ms: 4, ao: true }, { px: 1.6e6, ms: 2, ao: true }, { px: 1.1e6, ms: 2, ao: true }, { px: .8e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
@@ -353,7 +482,7 @@ export function show(def, A) {
   const st = document.querySelector('.stage'); if (!st) return null;
   if (stageEl !== st || canvas.parentElement !== st) { if (stageEl) ro.disconnect(); stageEl = st; st.prepend(canvas); st.classList.add('t3on'); ro.observe(st); lastFit = ''; }
   if (st.dataset.t3 !== def.name) { st.dataset.t3 = def.name; const [a, b] = def.ink || ['#2b2118', '#5b4a37']; st.style.setProperty('--t3ink', a); st.style.setProperty('--t3sub', b); st.style.setProperty('--t3bg', def.bg || '#54392a'); }
-  if (cur !== t) { cur = t; lastFit = ''; whole = true; R.setClearColor(t.bg); }
+  if (cur !== t) { clearPreview(); cur = t; t.baseOk = false; t.zSnap = null; lastFit = ''; whole = true; camDirty = false; R.setClearColor(t.bg); }
   const w = document.querySelector('#boardwrap'); t.port = shapeNow() === 'v'; // 縦長の画面(取った駒は盤の上下へ)
   t.shape = shapeNow();
   return t;
@@ -365,9 +494,10 @@ export function board(t, A, html, onTap, o = {}) {
   t.A = A; t.drag = o.drag || null; layout(); place(); pointer(root, t); ro.observe(root); dirty();
 }
 export function leave() {
-  if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; for (const o of cache.values()) disposeTable(o); cache.clear();
+  if (raf) cancelAnimationFrame(raf); raf = 0; clearPreview(); if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (baseCanvas) baseCanvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; camDirty = false; for (const o of cache.values()) disposeTable(o); cache.clear();
 }
 function disposeTable(t) {
+  clearTimeout(t.zSettle); t.zSettle = 0; t.zFast = false; t.zGrab = false; t.zGoal = t.zPending = null; t.baseOk = false; t.baseDirty = false; t.zSnap = null;
   dropCache(t);
   t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose(); if (cur === t) cur = null;
 }

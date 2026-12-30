@@ -161,11 +161,32 @@ const minesGame=(()=>{
   bd.style.setProperty('--cw',cw+'px');bd.style.setProperty('--cg',cg+'px');bd.classList.add('px');bd._crisp=key;
  }
  // ホイール(トラックパッド)は止まってから並べ直す
- function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),90);}
- function resetZoom(){Z.s=1;Z.x=0;Z.y=0;applyZoom();}
- function zoomAt(s1,px,py,anchor){ // px,py: 盤の枠の中心からの位置(CSS の px) / anchor: 画面の座標(並べ直しの後もこの点のマスを動かさない)
+ let zGoal=null,zRaf=0,zLast=0,zPending=false;
+ function stopZoomAnim(){if(zRaf){cancelAnimationFrame(zRaf);zRaf=0;}zGoal=null;zLast=0;zPending=false;}
+ function commitSoon(){clearTimeout(commitTimer);commitTimer=setTimeout(()=>applyZoom(false),110);}
+ function resetZoom(){stopZoomAnim();Z.s=1;Z.x=0;Z.y=0;applyZoom();}
+ function stepZoom(now){
+  zRaf=0;
+  if(zPending){zPending=false;applyZoom(true);}
+  if(!zGoal)return;
+  const dt=zLast?Math.min(.05,Math.max(.004,(now-zLast)/1000)):1/60;zLast=now;
+  const a=1-Math.exp(-dt*18);
+  Z.s+=(zGoal.s-Z.s)*a;Z.x+=(zGoal.x-Z.x)*a;Z.y+=(zGoal.y-Z.y)*a;
+  if(Math.abs(Z.s-zGoal.s)<.002&&Math.abs(Z.x-zGoal.x)<.3&&Math.abs(Z.y-zGoal.y)<.3){
+   Z.s=zGoal.s;Z.x=zGoal.x;Z.y=zGoal.y;if(Z.s<=1.005){Z.s=1;Z.x=0;Z.y=0;}
+   zGoal=null;zLast=0;applyZoom(true);commitSoon();return;
+  }
+  applyZoom(true);zRaf=requestAnimationFrame(stepZoom);
+ }
+ function zoomAt(s1,px,py,anchor,instant=false){ // px,py: 盤の枠の中心からの位置(CSS の px) / anchor: 画面の座標(並べ直しの後もこの点のマスを動かさない)
   Z.anchor=anchor||null;
-  s1=Math.max(1,Math.min(MAX_SCALE,s1));const k=s1/Z.s;Z.x=px-(px-Z.x)*k;Z.y=py-(py-Z.y)*k;Z.s=s1;if(s1===1){Z.x=0;Z.y=0;}applyZoom(true);commitSoon();
+  const base=zGoal||Z;
+  s1=Math.max(1,Math.min(MAX_SCALE,s1));const k=s1/base.s;
+  const gx=s1<=1.01?0:px-(px-base.x)*k,gy=s1<=1.01?0:py-(py-base.y)*k,gs=s1<=1.01?1:s1;
+  if(instant||(typeof S!=='undefined'&&S.set?.reduce)){
+   zGoal=null;zLast=0;Z.s=gs;Z.x=gx;Z.y=gy;zPending=true;if(!zRaf)zRaf=requestAnimationFrame(stepZoom);commitSoon();return;
+  }
+  clearTimeout(commitTimer);zGoal={s:gs,x:gx,y:gy};if(!zRaf){zLast=0;zRaf=requestAnimationFrame(stepZoom);}
  }
  // 盤の枠に操作を付ける。onLong(マスの要素) は長押し(旗)。
  function mountZoom(onLong,onChord){
@@ -184,7 +205,10 @@ const minesGame=(()=>{
   };
   wrap.addEventListener('wheel',e=>{
    // ホイール(ctrl+ホイール・トラックパッドのつまみも同じ)で拡大・縮小。動かす時はドラッグ
-   e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);zoomAt(Z.s*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*(e.ctrlKey?.01:.0018)),px,py,[e.clientX,e.clientY]);
+   e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);
+   let dy=e.deltaY;if(e.deltaMode===1)dy*=24;else if(e.deltaMode===2)dy*=240;
+   const baseS=(zGoal||Z).s;
+   zoomAt(baseS*Math.exp(-Math.max(-180,Math.min(180,dy))*(e.ctrlKey?.008:.0018)),px,py,[e.clientX,e.clientY],e.ctrlKey);
   },{passive:false});
   wrap.addEventListener('gesturestart',e=>e.preventDefault());
   // まとめて開く: 数字を中クリック / 左右のボタンを同時に押す(押している間に出る「開く」「旗」は打ち消す)
@@ -208,20 +232,21 @@ const minesGame=(()=>{
    if(pinch&&pts.size>=2){
     const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),[mx,my]=rel((a[0]+b[0])/2,(a[1]+b[1])/2);
     const s1=Math.max(1,Math.min(MAX_SCALE,pinch.s*d/pinch.d)),k=s1/pinch.s;
-    Z.s=s1;Z.x=mx-(pinch.mx-pinch.x)*k;Z.y=my-(pinch.my-pinch.y)*k;if(s1===1){Z.x=0;Z.y=0;}applyZoom(true);
+    Z.s=s1;Z.x=mx-(pinch.mx-pinch.x)*k;Z.y=my-(pinch.my-pinch.y)*k;if(s1===1){Z.x=0;Z.y=0;}zPending=true;if(!zRaf)zRaf=requestAnimationFrame(stepZoom);
    }else if(drag){
     const dx=e.clientX-drag.cx,dy=e.clientY-drag.cy;
     if(!drag.moved&&Math.hypot(dx,dy)>8){drag.moved=true;clearLong();}
-    if(drag.moved&&Z.s>1){Z.x=drag.x+dx;Z.y=drag.y+dy;applyZoom(true);}
+    if(drag.moved&&Z.s>1){Z.x=drag.x+dx;Z.y=drag.y+dy;zPending=true;if(!zRaf)zRaf=requestAnimationFrame(stepZoom);}
    }
   };
   const up=e=>{
    if(!pts.delete(e.pointerId))return;clearLong();
    if(pinch||drag?.moved)suppressUntil=performance.now()+200;
-   if(pts.size<2&&pinch){pinch=null;applyZoom(false);}else if(!pts.size&&drag?.moved)applyZoom(false);if(!pts.size){drag=null;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);}
+   if(pts.size<2&&pinch){pinch=null;stopZoomAnim();applyZoom(false);}else if(!pts.size&&drag?.moved){stopZoomAnim();applyZoom(false);}if(!pts.size){drag=null;removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);}
   };
   wrap.addEventListener('pointerdown',e=>{
    if(e.button>0)return;
+   stopZoomAnim();
    // 長押し・ドラッグの後に止めるのは「その指を離した時のクリック」だけ。新しく触れたら止めない(QA5: 長押しの直後に別のマスを押しても開かなかった)
    if(!pts.size)suppressUntil=0;
    pts.set(e.pointerId,[e.clientX,e.clientY]);

@@ -424,7 +424,7 @@ async function resume(s) {
 }
 // resumed: 途中から再開した時は、配る・対局開始などの「盤を組み立てる演出」を出さず、すぐ途中の盤を見せる
 async function enterPlay(resumed = false) {
-  busy = false; yachtCutJust = false; stopConcurrent();
+  busy = false; animUntil = 0; cutBusy = 0; yachtCutJust = false; stopConcurrent();
   S.chatOpen = false; S.chatUnread = 0;
   // 同時進行のゲームは通信対戦では止める。ただしルーレットは、みんなで同時に賭ける
   concurrent = (online && !isSoloIdleMatch() && cur.id !== 'roulette') ? false : await call('isConcurrent', h); S.screen = 'play'; S.modal = null;
@@ -440,6 +440,7 @@ async function enterPlay(resumed = false) {
 function leavePlay() {
   // やめる時の残り時間を、続きの記録に入れておく(QA TIME-01)
   try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
+  window.RENDER.life?.leave?.(); animUntil = 0; cutBusy = 0;
   sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
@@ -663,7 +664,13 @@ async function cpuTurn(my, opts = {}) {
     busy = false; cpuTurnKey = ''; drawPlay(); return;
   }
   busy = true; drawPlay();
-  for (let k = 0; k < 200; k++) { const lag = Math.max(animUntil, cutBusy) - performance.now(); if (lag <= 0 && !cutQ.length) break; await new Promise((r) => setTimeout(r, Math.min(Math.max(lag, 60), 200))); if (my !== token) return; }
+  for (let k = 0; k < 600; k++) {
+    if (modalPause()) { k--; await new Promise((r) => setTimeout(r, 200)); if (my !== token) return; continue; }
+    const lag = Math.max(animUntil, cutBusy) - performance.now();
+    if (lag <= 0 && !cutQ.length) break;
+    await new Promise((r) => setTimeout(r, Math.min(Math.max(lag, 60), 200)));
+    if (my !== token) return;
+  }
   if (my !== token) return;
   if (auto && (!online || !view || view.outcome || view.toMove !== forSeat || !isSeatAutoCpu(forSeat))) {
     busy = false; cpuTurnKey = ''; drawPlay(); return refresh();
@@ -675,7 +682,9 @@ async function cpuTurn(my, opts = {}) {
     if (online) { const hw = await callW('restoreMatch', mainCore.matchRecord(h)); mv = await callW('cpuChoose', hw, THINK[lvl], auto ? 1 : null); await callW('dropMatch', hw); }
     else mv = await callW('cpuChoose', h, THINK[lvl]);
   } catch (e) {
-    busy = false; cpuTurnKey = ''; drawPlay(); return;
+    console.warn('[cpuTurn]', e);
+    if (my === token && view && !view.outcome && view.legal && view.legal.length) mv = view.legal[0];
+    else { busy = false; cpuTurnKey = ''; drawPlay(); return; }
   }
   if (my !== token) return;
   const choice = cpuPaceChoice();
@@ -2035,8 +2044,9 @@ function render() {
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
   if (S.screen !== 'play') window.T3D?.leave();
-  if (lastScreen === 'play' && S.screen !== 'play' && cur?.id === 'roulette') {
-    window.RENDER.roulette?.leave?.();
+  if (lastScreen === 'play' && S.screen !== 'play') {
+    if (cur?.id === 'roulette') window.RENDER.roulette?.leave?.();
+    if (cur?.id === 'life') window.RENDER.life?.leave?.();
     animUntil = 0;
   }
   if (!['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen)) document.querySelectorAll('.rcur.live').forEach(e=>e.remove());

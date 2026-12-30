@@ -140,7 +140,10 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 
 /* ---- 立体の盤の画面(js/boards/table3d.mjs): 卓・畳・布は .stage の一番後ろの canvas。盤の上には、押す所の透明なボタンだけを重ねる */
 .stage.t3on{isolation:isolate}
-.t3bg{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:-1;display:block;pointer-events:none}
+.stage.t3on.t3zlive{overflow:hidden}
+.t3bg{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:-1;display:block;pointer-events:none;transform-origin:0 0}
+.t3base{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:-2;display:none;pointer-events:none;transform-origin:0 0;will-change:transform}
+.stage.t3on.t3zlive .t3bg{will-change:transform}
 .stage.t3on .stagehead h2,.stage.t3on .mp-top,.stage.t3on .mp-top h2{color:var(--t3ink)}
 .stage.t3on .stagehead span,.stage.t3on .dimtxt,.stage.t3on .clockbar,.stage.t3on .mp-info,.stage.t3on .mp-top #hround{color:var(--t3sub)}
 .stage.t3on .stagehead .hchip,.stage.t3on .stagehead .myturn{color:#2b2118}

@@ -64,7 +64,7 @@ function make(n) {
       case 'stock': ask(s, { t: 'stock', opts: t.opts }); return true;
       case 'startup': ask(s, { t: 'startup', cost: t.cost, mul: t.mul }); return true;
       case 'duel': ask(s, { t: 'duel', n: t.n, opts: others(s, i) }); return true;
-      case 'job': ask(s, { t: 'job', opts: offer(s, t.pool, 3) }); return true;
+      case 'job': { const o = offer(s, t.pool, 3), o2 = o.length ? o : offer(s, -1, 3); if (o2.length) { ask(s, { t: 'job', opts: o2 }); return true; } break; }
       case 'jobchange': { const o = offer(s, -1, 2); if (o.length) { ask(s, { t: 'jobchange', opts: o }); return true; } break; }
       case 'wedding': ask(s, { t: 'wedding' }); return true;
       case 'house': if (HOUSES.some((_, h) => !s.players.some((q) => q.house === h))) { ask(s, { t: 'house' }); return true; } break;
@@ -190,7 +190,7 @@ function choose(r, s, seat, level, rng) {
     case 'road1': return M_CHOOSE + (x < .6 ? 1 : 0);
     case 'road2': { const rich = Math.max(...s.players.map((q) => q.money)); return M_CHOOSE + (p.kids >= 2 ? (x < .7 ? 1 : 0) : p.money < rich * .7 ? (x < .7 ? 0 : 1) : x < .5 ? 0 : 1); }
     case 'job': return best((m) => jobWorth(a.opts[m - M_CHOOSE], s.n));
-    case 'jobchange': return best((m) => (m === M_NO ? jobWorth(p.job, s.n) * .5 : jobWorth(a.opts[m - M_CHOOSE], s.n) * .5));
+    case 'jobchange': return best((m) => (m === M_NO ? (p.job >= 0 ? jobWorth(p.job, s.n) * .5 : 0) : jobWorth(a.opts[m - M_CHOOSE], s.n) * .5));
     case 'wedding': return M_CHOOSE + (x < .68 ? 0 : 1);
     case 'house': return best((m) => { if (m === M_NO) return 0; const h = m - M_CHOOSE, pr = housePrice(p, h), old = p.house >= 0 ? HOUSES[p.house].price : 0, have = p.money + old, debt = Math.max(0, Math.ceil((pr - have) / LOAN)); return HOUSES[h].price * 1.36 - pr - old * .36 - debt * INTEREST * (p.pos > FORK ? 3 : 6); });
     case 'bet': return M_CHOOSE + (L.length > 1 && x < .75 ? (L.length > 2 && x < .3 ? 2 : 1) : 0);

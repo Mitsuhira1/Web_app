@@ -73,7 +73,7 @@ function renderShadowList(R, t, sh, rt, list, clear) {
   }
 }
 /** 場面を片付ける時に影の控えも消す */
-export function dropCache(t) { if (t && t._sc) { if (t._sc.rt) t._sc.rt.dispose(); t._sc = null; } }
+export function dropCache(t) { if (t) { t._shReady = false; if (t._sc) { if (t._sc.rt) t._sc.rt.dispose(); t._sc = null; } } }
 /** 返り値 true = 影の控えで更新済み、false = Three.js 本体の全更新に任せる */
 function updateShadow(R, t, camera, c, whole) {
   const sh = t.key && t.key.shadow, map = sh && sh.map;
@@ -142,11 +142,11 @@ function reach(r, geo, mat, cast) {
     spot(r, X, Y, Z, aoPx); if (cast && LD.y < -.01) { const k = Math.max(0, (Y - floorY) / -LD.y); spot(r, X + LD.x * k, Y + LD.y * k, Z + LD.z * k, softPx); }
   }
 }
-/** 変わった所の四角のリスト。null = 全部描く。shadow = 影の絵も作り直すか */
-function changes(t, camera, W, H, all) {
-  let s = snaps.get(t); if (!s) { snaps.set(t, s = new Snap()); all = true; } const stamp = ++s.n, out = [], movCasters = new Set(), remCasters = new Set(), newCasters = new Set(), allCasters = []; let shadow = false, moved = 0; wide = false; W2 = W / 2; H2 = H / 2;
+/** 変わった所の四角のリスト。null = 全部描く。shadow = 影の絵も作り直すか。camOnly = カメラの拡大・移動だけ(影絵は動いた物だけ更新) */
+function changes(t, camera, W, H, all, camOnly = false) {
+  let s = snaps.get(t); if (!s) { snaps.set(t, s = new Snap()); all = true; camOnly = false; } const stamp = ++s.n, out = [], movCasters = new Set(), remCasters = new Set(), newCasters = new Set(), allCasters = []; let shadow = false, moved = 0; wide = false; W2 = W / 2; H2 = H / 2;
   t.scene.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); LD.copy(t.key.target.position).sub(t.key.position).normalize();
-  if (all || t.floorY == null) { let y = 1e9; t.scene.traverse((o) => { if (!o.isMesh || !o.receiveShadow) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, e = o.matrixWorld.elements; for (let i = 0; i < 8; i++) y = Math.min(y, e[1] * (i & 1 ? b.max.x : b.min.x) + e[5] * (i & 2 ? b.max.y : b.min.y) + e[9] * (i & 4 ? b.max.z : b.min.z) + e[13]); }); t.floorY = y < 1e8 ? y : 0; }
+  if ((all && !camOnly) || t.floorY == null) { let y = 1e9; t.scene.traverse((o) => { if (!o.isMesh || !o.receiveShadow) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, e = o.matrixWorld.elements; for (let i = 0; i < 8; i++) y = Math.min(y, e[1] * (i & 1 ? b.max.x : b.min.x) + e[5] * (i & 2 ? b.max.y : b.min.y) + e[9] * (i & 4 ? b.max.z : b.min.z) + e[13]); }); t.floorY = y < 1e8 ? y : 0; }
   floorY = t.floorY; const pad = (t.def.reach || 0) * H; aoPx = (t.def.finish === false ? 2 : ((t.def.finish || {}).r ?? .045) * H + 6) + pad; softPx = Math.max(6, H * .014) + pad;
   t.scene.traverseVisible((o) => {
     if (!o.isMesh && !o.isSprite && !o.isPoints && !o.isLine) return; read(o); let q = s.m.get(o); const e = o.matrixWorld.elements; let diff = false, fresh = false;
@@ -161,19 +161,19 @@ function changes(t, camera, W, H, all) {
     }
     if (!diff && !all) return; const r = q.r.slice(); q.k.set(K); q.e.set(e); flatBox(q.r); spotFull = false;
     if (o.isMesh) { if (posChanged && o.geometry) o.geometry.computeBoundingBox(); reach(q.r, o.geometry, o.matrixWorld, o.castShadow); q.full = spotFull; } else { wide = true; q.full = true; }
-    if (o.castShadow || wasCast) { shadow = true; if (o.castShadow) { movCasters.add(o); if (fresh) newCasters.add(o); } else remCasters.add(o); }
+    if ((diff || !camOnly) && (o.castShadow || wasCast)) { shadow = true; if (o.castShadow) { movCasters.add(o); if (fresh) newCasters.add(o); } else remCasters.add(o); }
     if (!all) { out.push([Math.min(r[0], q.r[0]), Math.min(r[1], q.r[1]), Math.max(r[2], q.r[2]), Math.max(r[3], q.r[3])]); }
   });
-  for (const [o, q] of s.m) if (q.n !== stamp) { if (q.n === stamp - 1) moved++; if (q.n === stamp - 1 && !all) { if (o.isInstancedMesh) { if (q.inst) for (const b of q.inst.box) if (b) out.push(b); } else out.push(q.r); if (q.k[15] === 1 || o.castShadow) { shadow = true; remCasters.add(o); } } if (!o.parent || q.n < stamp - 900) s.m.delete(o); }
-  stat.moved = moved; return { rects: all || wide ? null : join(out, W, H), shadow: shadow || !!all, snap: s, stamp, movCasters, remCasters, newCasters, allCasters };
+  for (const [o, q] of s.m) if (q.n !== stamp) { if (q.n === stamp - 1) { moved++; if (q.k[15] === 1 || o.castShadow) { shadow = true; remCasters.add(o); } } if (q.n === stamp - 1 && !all) { if (o.isInstancedMesh) { if (q.inst) for (const b of q.inst.box) if (b) out.push(b); } else out.push(q.r); } if (!o.parent || q.n < stamp - 900) s.m.delete(o); }
+  stat.moved = moved; return { rects: all || wide ? null : join(out, W, H), shadow: shadow || (!!all && !camOnly), snap: s, stamp, movCasters, remCasters, newCasters, allCasters };
 }
 // たくさん並べる部品(InstancedMesh)は、1 個ずつ比べる
 function inst(o, q, out, diff, all) {
   const A = o.instanceMatrix.array, C = o.instanceColor && o.instanceColor.array, n = o.count; q.moved = false; if (!q.inst) { q.inst = { a: new Float32Array(A.length), c: C ? new Float32Array(C.length) : null, n: 0, v: -1, box: [], full: [] }; diff = true; } const I = q.inst;
   const ver = o.instanceMatrix.version + (o.instanceColor ? o.instanceColor.version * 1e4 : 0); if (!diff && !all && I.v === ver && I.n === n) return; if (C && !I.c) I.c = new Float32Array(C.length);
   for (let i = 0; i < Math.max(n, I.n); i++) {
-    let d = diff || all || i >= n || i >= I.n; if (!d) for (let k = i * 16; k < i * 16 + 16; k++) if (A[k] !== I.a[k]) { d = true; break; } if (!d && C) for (let k = i * 3; k < i * 3 + 3; k++) if (C[k] !== I.c[k]) { d = true; break; }
-    if (!d) continue; q.moved = true; const old = i < I.n ? I.box[i] : null; let b = null; spotFull = false; if (i < n) { im.fromArray(A, i * 16).premultiply(o.matrixWorld); reach(b = flatBox([0, 0, 0, 0]), o.geometry, im, o.castShadow); } I.box[i] = b; I.full[i] = spotFull; if (!all) { if (old) out.push(old); if (b) out.push(b); }
+    let ch = diff || i >= n || i >= I.n; if (!ch) for (let k = i * 16; k < i * 16 + 16; k++) if (A[k] !== I.a[k]) { ch = true; break; } if (!ch && C) for (let k = i * 3; k < i * 3 + 3; k++) if (C[k] !== I.c[k]) { ch = true; break; }
+    if (!ch && !all) continue; if (ch) q.moved = true; const old = i < I.n ? I.box[i] : null; let b = null; spotFull = false; if (i < n) { im.fromArray(A, i * 16).premultiply(o.matrixWorld); reach(b = flatBox([0, 0, 0, 0]), o.geometry, im, o.castShadow); } I.box[i] = b; I.full[i] = spotFull; if (!all) { if (old) out.push(old); if (b) out.push(b); }
   }
   // まとめて外せるように、全インスタンスを囲う画面の範囲を q.r へ
   flatBox(q.r); q.full = false;
@@ -208,20 +208,22 @@ function uncull() { for (let i = 0; i < culled.length; i++) culled[i].layers.ena
 // ------------------------------------------------------------ 1 コマ
 export const stat = { frames: 0, full: 0, px: 0, rects: 0, moved: 0 }; // tools/table3d/check_partial.cjs が読む
 const scissor = (R, r, W, H) => { const k = R.getPixelRatio(); if (!r) { R.setScissorTest(false); return; } R.setScissorTest(true); R.setScissor((r[0] + .01) / k, (r[1] + .01) / k, (r[2] + .02) / k, (r[3] + .02) / k); };
-/** 変わった所だけ描く。何も変わっていなければ描かない。whole = 全部描き直す(大きさ・見る向き・素材が変わった) */
-export function draw(R, t, camera, { whole = false, lite = false, ao = true, samples = 4 } = {}) {
+/** 変わった所だけ描く。何も変わっていなければ描かない。whole = 全部描き直す(大きさ・見る向き・素材が変わった)。camOnly = 拡大・移動だけ(影絵は再利用) */
+export function draw(R, t, camera, { whole = false, camOnly = false, lite = false, ao = true, fast = false, samples = 4 } = {}) {
   R.getDrawingBufferSize(size); const W = size.x, H = size.y; if (FW !== W || FH !== H || FS !== samples) whole = true; target(W, H, samples);
-  const c = changes(t, camera, W, H, whole || !own); if (c.rects && !c.rects.length) { if (c.shadow) { t.lateShadow = true; if (t._sc) t._sc.valid = false; } return false; }
+  const canSkipSh = camOnly && !whole && own && !!t._shReady && !!(t.key && t.key.shadow && t.key.shadow.map);
+  const c = changes(t, camera, W, H, whole || camOnly || !own, canSkipSh); if (c.rects && !c.rects.length) { if (c.shadow) { t.lateShadow = true; if (t._sc) t._sc.valid = false; } return false; }
   let needFullShadow = false;
-  if (c.shadow || t.lateShadow) { needFullShadow = !updateShadow(R, t, camera, c, whole || !own || t.lateShadow); t.lateShadow = false; }
+  if (c.shadow || t.lateShadow || !canSkipSh && (whole || !t._shReady)) { needFullShadow = !updateShadow(R, t, camera, c, whole || !own || t.lateShadow || !t._shReady); t.lateShadow = false; t._shReady = true; }
+  else R.shadowMap.needsUpdate = false;
   const list = c.rects || [null], f = t.def.finish, pad = Math.ceil((t.def.reach || 0) * H) + 8;
   for (let i = 0; i < list.length; i++) {
     const r = list[i];
-    if (!(needFullShadow && i === 0)) cullRect(c.snap, c.stamp, r, pad);
+    if (!(needFullShadow && i === 0)) cullRect(c.snap, c.stamp, r || (camOnly ? [0, 0, W, H] : null), pad);
     try {
       if (t.def.under) t.def.under(R, t, camera, lite, r ? [r] : null, W, H);
       R.setRenderTarget(null); scissor(R, r, W, H); R.render(t.scene, camera);
-      if (ao && f !== false) finish(R, t.scene, camera, t.region, f, r);
+      if (ao && f !== false) finish(R, t.scene, camera, t.region, f, r, fast);
     } finally { uncull(); }
   }
   scissor(R, null); if (!present(c.rects || [[0, 0, W, H]])) return draw(R, t, camera, { whole: true, lite, ao, samples }); stat.frames++; if (!c.rects) stat.full++; stat.rects += list.length; stat.px += c.rects ? c.rects.reduce((n, r) => n + r[2] * r[3], 0) : W * H; return true;

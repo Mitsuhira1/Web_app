@@ -57,6 +57,34 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 拡大縮小の滑らか化(3D/2D)と人生すごろく進行不能バグ修正(公開)
+- ユーザーの指示: 「拡大縮小も滑らかにしてほしいのと、人生すごろくで進行不能のバグがある」。
+- **拡大縮小・移動の滑らか化**:
+  - 3D盤面(`js/boards/table3d.mjs`・`t3-draw.mjs`・`t3-post.mjs`・`css/board3d.css`):
+    - 拡大・移動中に毎フレーム2048×2048影マップと画面全体SSAOを再描画していたボトルネックを解消(`camOnly` で静的影を再利用＋画面外カリング、`finish(..., fast)` で操作中のSSAOを省略)。
+    - さらに操作中(アニメーション非稼働時)は2層GPU合成プレビュー(`.t3bg` と1倍背景 `.t3base` への `translate3d`/`scale`、`.stage.t3on.t3zlive` でクリップ)で60fps描画し、操作停止の約95ms後に1回だけ鮮明な4×MSAA＋フルSSAOのWebGL描画へ無段切替する方式を導入。
+    - マウスホイールは指数減衰補間(`stepZoom`、カーソル位置を数学的に無ズレ固定)で滑らかに拡大縮小、`ctrlKey` トラックパッドピンチ・1本指パン・2本指ピンチは1:1追従を維持しつつ `rAF` 集約(`QM9` 準拠)。
+  - マインスイーパー(`js/mines.js`): ホイール拡大の指数減衰補間(`stepZoom`・`deltaMode` 正規化)とピンチ/パンの `rAF` 集約を追加(`S.set.reduce`・`ctrlKey` ピンチは即時追従)。
+- **人生すごろくの進行不能バグ修正**:
+  - `js/boards/life.mjs`:
+    1. アニメーション(`st.run`)が次の手(`!same`)で中断された際、特にイベント配列が空(`b.ev = []`：「買わない」「転職しない」「かけない」「やめておく」の5種)の手で `st.pending = true` と `animUntil`(+200秒)が解除されず全ボタンが永久無効化する致命的デッドロックを修正(`!same`・新規対局・`!running && !fresh` 時に必ず解除、`leaveLife` を `window.RENDER.life.leave` に登録)。
+    2. 通信対戦のPC画面で `#sidenote` が存在せず「回す」「借用書を返す」「おたすけカード」UIが丸ごと出なくなる進行不能を修正(`A.mob || !document.getElementById('sidenote')` で `#acts` へ描画し `handSheet` でカード使用可能に)。
+    3. 「アニメーションの省略」設定時に `SPEED()` が `0.006〜0.015` になることで `Math.max(.2, A.speed)` が `animUntil` を6〜10秒に縮めてしまい、CPUが手番途中で割り込んで進行不能を誘発する不具合を `Math.max(.001, A.speed)` で修正。
+    4. `fresh` 判定を `moves === st.moves + 1` に厳密化、`start()` 終了処理の `curA` 参照と `stage.finish/sync` の `try/catch` 保護、`sleep()` の `NaN` ガード、`perk`・`leavePanel` の null ガード、クリック捕捉の重複登録防止と `.lf-panel` 通過対応を追加。
+  - `js/app.js`: `enterPlay()`/`leavePlay()`/`render()` 退出時に `animUntil = 0`・`cutBusy = 0` と `window.RENDER.life?.leave?.()` を実行して200秒タイマー残留を防止。`cpuTurn()` 待機ループで `modalPause()` 中に上限カウントを消費しないようにし(非一時停止上限200→600)、`cpuChoose` 例外時は合法手先頭へフォールバックしてCPU停止を防止。
+  - `core/games/life.mjs`: 防御的ガード(`job` 候補空時の全プールフォールバックと `jobchange` AIの `p.job >= 0` ガード。通常ルールの挙動は不変)。
+- **キャッシュ・文書**: `web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261230-1` に更新、`docs/PORTING_TODO.md`・`docs/CHECKLIST_PENDING.md` を更新。
+- **確かめたこと**:
+  - 変更した全8 JS/MJSファイルの `node --check`、`node tools/tests/test_css_no_big_has.mjs`、`node tools/tests/test_life_core.mjs`(300局・25,758手)すべてエラー0。
+  - `tools/table3d/check_partial.cjs`: `life`・`mancala`・`chess`・`reversi`(DPR1)および `life`・`mancala`(DPR2)すべて `bad: 0`。
+  - Playwright 検証(エラー0):
+    - 3D PC 拡大/移動(`life` 1280×800): ホイール34段階の滑らか補間(カーソルズレ 0.0049)・拡大中/パン中WebGL再描画0回(停止後1回鮮明描画)・`panAvgMs: 208.8→16.5ms`・`panMaxMs: 2051.2→16.8ms`(60fps固定)・拡大中のルーレット当たり判定OK・操作中/停止後の画面比較スクリーンショット目視確認(ズレ・継ぎ目・サイドバーはみ出し無し)。
+    - 3D スマホ 2本指ピンチ(`life` 390×844): 倍率 `2.500` の1:1追従・`pinchAvgMs: 14.9ms`・`max 19.0ms`。
+    - 2D マインスイーパー: ホイール26段階の滑らか補間＋停止後鮮明レイアウト反映。
+    - 人生すごろく回帰テスト: `ev: []` 中断(`Bug #1`)・モーダル中設定変更＋退出後再開始(`Bug #2/#4`)・通信PC `#sidenote` 無しフォールバック(`Bug #3`)すべて合格。
+    - 人生すごろく完走テスト: PC 4人CPU＋15手目リロード再開(76手完走)・スマホ 390×844 4人CPU(80手完走)・PC 6人交代(78手完走)・標準設定(カットイン＋カーソル＋アニメ有効 16手連続進行)すべて停止・エラー0。
+- **確かめていないこと**: 実機(Edge・iPhone/Android実機)でのピンチ/ホイール操作感、実Firebase上の2端末通信対戦での人生すごろく完走、公開後のキャッシュ切替。
+
 ### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 更新済み全ゲーム(3D盤面21種・カード机17種)の動作アニメーション滑らか化(公開・規則は不変)
 - ユーザーの指示: 「更新済みのゲームについて、動作時のアニメーションがギガギガなので、めっちゃ滑らかに動くようにして」。見た目(木目・石・ガラス屈折・影・AO・トランプ絵柄)を落とさず、3D描画エンジン・各3D盤面のジオメトリ/CPU処理・カード机のDOMアニメーションを全面的に最適化した(`core/` の規則は一切変更なし)。
 - **3D描画エンジン(`t3-draw.mjs`・`t3-post.mjs`・`table3d.mjs`・`t3-parts.mjs`)**:

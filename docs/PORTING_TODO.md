@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-30 拡大縮小の滑らか化と人生すごろく進行不能バグ修正(Antigravity、pc-firebase。通常ルールの挙動は不変)
+- 拡大縮小の滑らか化: `js/boards/table3d.mjs`・`t3-draw.mjs`・`t3-post.mjs`・`css/board3d.css`(3D盤面: `camOnly` 影再利用＋画面外カリング、2層GPU合成プレビュー `.t3base`/`.t3bg`＋停止後95msの鮮明WebGL切替、ホイール指数減衰補間、ピンチ/パンの1:1追従＋rAF集約)・`js/mines.js`(2Dホイール指数減衰補間＋ピンチ/パンrAF集約)。
+- 人生すごろく進行不能修正: `js/boards/life.mjs`(`st.pending`/`animUntil` の中断・新規対局・退出時の確実な解除と `leaveLife`、通信PCの `#sidenote` 不在時 `#acts` フォールバック、`reduce` 設定時の `animUntil` 短縮修正、`fresh` 判定厳密化と null/`NaN` ガード)・`js/app.js`(`enterPlay`/`leavePlay`/`render` の `animUntil`・`life.leave` 掃除、`cpuTurn` のモーダル一時停止中カウント停止と `cpuChoose` 例外フォールバック)・`core/games/life.mjs`(防御的ガード: `job` 候補空時の全プールフォールバックと `jobchange` AIの `p.job >= 0` ガード。通常局面では同一動作)。他版へ人生すごろくや立体盤を移植する時は必ず含める。
+
 ## 2026-12-30 更新済み全ゲームのアニメーション滑らか化(Antigravity、pc-firebase。規則は不変)
 - 3D描画エンジン: `js/boards/t3-draw.mjs`(2.5万三角以上の盤面向け静的影マップキャッシュ＋動的駒のみ上書き、描画矩形外メッシュの画面空間カリング)・`t3-post.mjs`(SSAO 20→12タップ＋2パス分離バイラテラルブラー)・`table3d.mjs`(木目シェーダ `dFdx/dFdy` 化・HiDPI 2x MSAA・自動段階調整改善)・`t3-parts.mjs`(大理石シェーダと共通部品の軽量化)。
 - 3D各盤面: `t3-mancala.mjs`(石グロウの差分更新＋`UnsignedByteType`)・`t3-dice.mjs`/`t3-backgammon.mjs`/`t3-liars.mjs`(革縫い目の `BoxGeometry` 化)・`t3-stones.mjs`/`t3-hex.mjs`(飾り石の軽量化＋`castShadow=false`)・`t3-life.mjs`(紙吹雪キャッシュ共有＋ルーレットブラー軽量化)・ほか `t3-chess`/`t3-chinese`/`t3-quarto`/`t3-quoridor`/`t3-hare`/`t3-ludo`/`t3-connect`/`t3-hit`/`life-models` の過剰分割整理。
