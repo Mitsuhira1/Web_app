@@ -6,6 +6,11 @@
 
 ---
 
+## 2026-12-30 再チェック後半対応: バックギャモン・チャイニーズチェッカー初級CPU改善(Antigravity、pc-firebase。規則は不変)
+- **`web/pc-firebase/core/asobi-pc-core.mjs` を直接修正(Kotlinから再ビルドすると消える所なので要注意)**:
+  - バックギャモン(`Backgammon$brain$lambda` `case 0`): `softPick(rng, seqs, 6.0, Backgammon$brain$lambda$lambda(seat))`(`simple=true` でブロット未評価→500手超バー往復ループ)を `softPick(rng, seqs, 4.5, Backgammon$brain$lambda$lambda_0(seat))` へ変更。
+  - チャイニーズチェッカー(`ChineseCheckers$Companion$brain$lambda` `case 0`): `softPick` 温度 `1.6 → 0.95` に調整し後退・迷走を抑制。Kotlin元の `Backgammon.kt`・`ChineseCheckers.kt` がある環境で再ビルドする際は同じ変更を入れること。
+
 ## 2026-12-30 再チェック所見3件の修正(`isReady`・ヒット＆ブロー開始クリック不能・コリドール遅延)(Antigravity、pc-firebase。規則は不変)
 - 3D `isReady` ページエラー: `js/vendor/three.module.js`(`compileAsync` 内 `checkMaterialsReady` に `! program ||` ガード追加)・`js/boards/table3d.mjs`(`disposeTable` で `prime` 完了前の材質破棄を `priming.finally` へ遅延、`t.disposed` ガード追加)。
 - ヒット＆ブロー開始直後クリック不能: `js/app.js`(「対局開始」カットインへ `soft: true, _tok` 追加、`enterPlay`/`leavePlay`/`end()` で `.cutting` と `#cutlayer` を即時掃除、`keepCut` から `.out` を除外)・`js/boards/t3-hit.mjs`(`render()` の `if (fresh)` 早期 `continue` 内で3D数字札の `p.cell` が `null` のまま抜けていた不具合を修正)。
