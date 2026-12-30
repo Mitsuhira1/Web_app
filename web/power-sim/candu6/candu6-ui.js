@@ -38,7 +38,7 @@
     ['LZC_HI', 'ゾーン水位 高'], ['LZC_LO', 'ゾーン水位 低'], ['XE_OVR', '調整棒 引抜中'], ['SETBACK', 'セットバック'],
     ['STEPBACK', 'ステップバック'], ['TG_TRIP', 'TG トリップ'], ['SDS1', 'SDS1 作動'], ['SDS2', 'SDS2 作動'],
     ['VAC_LO', '復水器真空 低'],
-    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['CP_STOP', '復水ポンプ 停止'], ['HW_LO', 'ホットウェル 水位低'], ['DA_LO', '脱気器 水位低'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['SDC_OVERPRESS', 'SDC 過圧'], ['HTP_DAMAGE', '1次ポンプ 破損'], ['FWP_DAMAGE', '給水ポンプ 破損']
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['PUMP_GUARD', 'ポンプ 異常'], ['CP_STOP', '復水ポンプ 停止'], ['HW_LO', 'ホットウェル 水位低'], ['DA_LO', '脱気器 水位低'], ['GRID_LOST', '外部電源 喪失'], ['DG_FAIL', 'ディーゼル 故障'], ['VE_DP', '排気HEPA 差圧高'], ['VE_RAD', '排気 放射線高'], ['WATER_HAMMER', '主蒸気管 水撃'], ['MS_THERM', '主蒸気管 熱応力'], ['SDC_OVERPRESS', 'SDC 過圧'], ['HTP_DAMAGE', '1次ポンプ 破損'], ['FWP_DAMAGE', '給水ポンプ 破損']
   ];
   var HEAVY = { ROP: 1, LOGRATE: 1, SDS1: 1, SDS2: 1, HT_P_LO: 1, STEPBACK: 1, LRV: 1, HTP_DAMAGE: 1, FWP_DAMAGE: 1 };
   var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)

@@ -197,6 +197,9 @@
       for (id in g) if (g[id].broken || g[id].cavWarn || g[id].deadWarn || g[id].rev) w = true;
       if (this._fill && this._fill.bind) w = true;
       a.PUMP_GUARD = w;
+      // 4〜7号機: 外部電源・非常用ディーゼル (edg47.js) と排気 HEPA (hepa47.js)
+      if (this.edg && this.EDG) { var me = this; a.GRID_LOST = !!this.loopLost; a.DG_FAIL = !!this.loopLost && this.t - (this._lostT || 0) > this.EDG.up + 5 && this.edg.some(function (g) { return !g.brk; }); }
+      if (this.vent) { a.VE_DP = this.vent.dp > 2.0; a.VE_RAD = this.vent.rad > 1; }
       var b = this.bopA; if (b) { a.CP_STOP = b.cp; a.HW_LO = b.hw; a.DA_LO = b.da; }   // 復水系(号機の *-tabs.js が毎回入れる)
     };
 

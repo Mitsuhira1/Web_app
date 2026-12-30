@@ -38,7 +38,7 @@
       if (!this.edg) this.edg = mk(c.n);
       var me = this, lost = !!(has && (has.call(this, 'grid.loss') || has.call(this, 'sbo'))), sbo = !!(has && has.call(this, 'sbo')), bad = sbo ? c.n : this._edgBad(), t0 = this.t, i, on;
       if (lost && !this.loopLost) {
-        this.loopLost = true; this._loopT = this.t; this._edgOk = false;
+        this.loopLost = true; this._loopT = this._lostT = this.t; this._edgOk = false;
         if (!sbo) { this._event('GRID', '外部電源喪失'); S.hit(this, '外部電源喪失'); }
         this.edg.forEach(function (g, k) { if (k >= bad && !g.run) { g.run = true; me._event('EDG', '非常用ディーゼル DG-' + (k + 1) + ' 自動起動'); } else if (k < bad && !sbo) me._event('EDG', '非常用ディーゼル DG-' + (k + 1) + ' 起動失敗'); });
       } else if (!lost && this.loopLost) { this.loopLost = false; this._acDead = false; this.acLost = false; this._edgOk = false; this._event('GRID', '外部電源 復旧'); }
