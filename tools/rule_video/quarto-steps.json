@@ -1,0 +1,88 @@
+{
+  "id": "quarto",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|quarto||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "winLine": null,
+      "outcome": null
+    },
+    "2": {
+      "rec": "v1|quarto||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "phase": "pick",
+          "m": 2
+        },
+        {
+          "seat": 1,
+          "phase": "place",
+          "m": 5
+        }
+      ],
+      "winLine": null,
+      "outcome": null
+    },
+    "3": {
+      "rec": "v1|quarto||H1:あなた,C1:CPU|1|2,5,9",
+      "startMoves": 3,
+      "live": [
+        {
+          "seat": 0,
+          "phase": "place",
+          "m": 6
+        },
+        {
+          "seat": 0,
+          "phase": "pick",
+          "m": 4
+        }
+      ],
+      "winLine": null,
+      "outcome": null
+    },
+    "4": {
+      "rec": "v1|quarto||H1:あなた,C1:CPU|1|2,0,7,1,10,2,0,12",
+      "startMoves": 8,
+      "live": [
+        {
+          "seat": 0,
+          "phase": "pick",
+          "m": 1
+        },
+        {
+          "seat": 1,
+          "phase": "place",
+          "m": 3
+        }
+      ],
+      "winLine": null,
+      "outcome": null
+    },
+    "5": {
+      "rec": "v1|quarto||H1:あなた,C1:CPU|1|1,0,3,5,13,10,15",
+      "startMoves": 7,
+      "live": [
+        {
+          "seat": 0,
+          "phase": "place",
+          "m": 15
+        }
+      ],
+      "winLine": [
+        0,
+        5,
+        10,
+        15
+      ],
+      "outcome": {
+        "winner": 0,
+        "reason": ""
+      }
+    }
+  }
+}

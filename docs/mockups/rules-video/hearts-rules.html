@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ルール動画：6ニムト</title>
+<title>ルール動画：ハーツ</title>
 <style>
   :root{ --ink:#3a2c18; --sub:#8a7a5c; --line:#e3d7bd; --gold:#b5851c; --bg:#f6efdd; --panel:#fffdf6; }
   *{ box-sizing:border-box; }
@@ -31,12 +31,12 @@
 </head>
 <body>
 <div class="dlg">
-  <h1>6ニムト の遊び方</h1>
+  <h1>ハーツ の遊び方</h1>
   <p class="lead">ステップを選ぶと、実際の盤面の短い動画で説明します。</p>
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="ht-step1-v3.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="ht-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -69,10 +69,13 @@
 </div>
 <script>
   const STEPS = [
-{ t: "1. 交換", d: "各ラウンドの最初に、手札から3枚選んで隣の人へ渡します（渡す向きはラウンドごとに変わります）。♠Qや高いハートなど、危ない札を手放すチャンスです。", src: "ht-step1-v3.mp4" },
-{ t: "2. トリック", d: "リード（最初に出た札）と同じマークがあれば必ず出します。そのマークの中で一番大きい札を出した人が、場の4枚を取ります。", src: "ht-step2.mp4" },
-{ t: "3. ♠Qと点数", d: "取った札のうちハートは1枚1点、♠Qは13点の失点です。点数を取らないように立ち回りましょう。", src: "ht-step3.mp4" }
-];
+    { t: "1. 何をするゲーム？", d: "ハートは1枚1点、♠のQは13点のマイナス点になります。点数をなるべく取らないように戦い、だれかが100点以上になった時に合計がいちばん少ない人の勝ちです。", src: "ht-v3-step1.mp4" },
+    { t: "2. はじめに3枚渡す", d: "各ラウンドの最初に、手札から3枚選んで隣の人へ渡します。♠のQや大きいハートなど、危ない札を手放すチャンスです（渡す向きはラウンドごとに変わります）。", src: "ht-v3-step2.mp4" },
+    { t: "3. 最初のトリック", d: "1回目は♣の2を持っている人から始めます。最初に出た札と同じマークがあれば必ず出し、そのマークでいちばん大きい札を出した人が場の4枚を取ります。", src: "ht-v3-step3.mp4" },
+    { t: "4. ♠のQは13点", d: "最初に出たマークが手札にない時は、どの札でも捨てられます。♠のQをほかの人に押しつけると、取った人に13点が入ります。", src: "ht-v3-step4.mp4" },
+    { t: "5. ハートは1枚1点・ハート解禁", d: "ハートを取ると1枚につき1点です。だれかがハートを1枚捨てたあと（ハートブレイク）は、次の回からハートを先に出せるようになります。", src: "ht-v3-step5.mp4" },
+    { t: "6. ラウンド終了と点数", d: "13回のトリックが終わると1ラウンド終了で、取った点数が合計に加わります。だれかが100点以上になるまでラウンドをくり返し、合計がいちばん少ない人が勝ちです。", src: "ht-v3-step6.mp4" },
+  ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');
   const cap = document.getElementById('cap');

@@ -9,10 +9,11 @@ const src = textOnly ? docs : path.resolve(process.argv[2] || 'docs/mockups/rule
 const out = path.join(__dirname, '..', 'web', 'pc-firebase');
 const dest = path.join(out, 'assets', 'rule-steps');
 // tools/rule_video で録り直したゲーム。文面は docs/mockups/rules-video の見本、動画は録画の道具が assets/rule-steps に直接書いた物を使う(消さない・上書きしない)
-const REMADE = new Set(['mancala', 'daifugo', 'shogi', 'reversi', 'skull', 'coyote', 'battleship', 'take6', 'incangold', 'memory', 'yacht', 'life', 'chinese', 'go', 'backgammon', 'gogo', 'gomoku', 'morris', 'chess', 'checkers']);
+const REMADE = new Set(['mancala', 'daifugo', 'shogi', 'reversi', 'skull', 'coyote', 'battleship', 'take6', 'incangold', 'memory', 'yacht', 'life', 'chinese', 'go', 'backgammon', 'gogo', 'gomoku', 'morris', 'chess', 'checkers', 'hex', 'quarto', 'quoridor', 'hitblow', 'liarsdice', 'hearts', 'war', 'sevens', 'uno', 'oldmaid']);
+const DOC_FILE = { mahjong: 'mj', uno: 'ohno', holdem: 'texas', mineVersus: 'mine-versus' };
 const stepsOf = (h, f) => { const m = /const STEPS = (\[[\s\S]*?\]);\s*\n/.exec(h); if (!m) throw new Error(f + ': STEPS なし'); return vm.runInNewContext(m[1]).map((s) => ({ t: s.t, d: s.d, src: s.src })); };
 const keep = new Set();
-for (const id of REMADE) stepsOf(fs.readFileSync(path.join(docs, id + '-rules.html'), 'utf8'), id).forEach((s) => keep.add(s.src));
+for (const id of REMADE) stepsOf(fs.readFileSync(path.join(docs, (DOC_FILE[id] || id) + '-rules.html'), 'utf8'), id).forEach((s) => keep.add(s.src));
 if (!textOnly) { // 取り込み済みの動画は毎回作り直す(旧版を残さない)。録り直した物だけ残す
   fs.mkdirSync(dest, { recursive: true });
   for (const f of fs.readdirSync(dest)) if (!keep.has(f)) fs.rmSync(path.join(dest, f));

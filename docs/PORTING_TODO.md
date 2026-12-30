@@ -6,6 +6,17 @@
 
 ---
 
+## 2026-12-30 更新済み全ゲームのアニメーション滑らか化(Antigravity、pc-firebase。規則は不変)
+- 3D描画エンジン: `js/boards/t3-draw.mjs`(2.5万三角以上の盤面向け静的影マップキャッシュ＋動的駒のみ上書き、描画矩形外メッシュの画面空間カリング)・`t3-post.mjs`(SSAO 20→12タップ＋2パス分離バイラテラルブラー)・`table3d.mjs`(木目シェーダ `dFdx/dFdy` 化・HiDPI 2x MSAA・自動段階調整改善)・`t3-parts.mjs`(大理石シェーダと共通部品の軽量化)。
+- 3D各盤面: `t3-mancala.mjs`(石グロウの差分更新＋`UnsignedByteType`)・`t3-dice.mjs`/`t3-backgammon.mjs`/`t3-liars.mjs`(革縫い目の `BoxGeometry` 化)・`t3-stones.mjs`/`t3-hex.mjs`(飾り石の軽量化＋`castShadow=false`)・`t3-life.mjs`(紙吹雪キャッシュ共有＋ルーレットブラー軽量化)・ほか `t3-chess`/`t3-chinese`/`t3-quarto`/`t3-quoridor`/`t3-hare`/`t3-ludo`/`t3-connect`/`t3-hit`/`life-models` の過剰分割整理。
+- カード机: `js/boards/desk.js`(`poseCtx`/`measure` バッチ計測・`DocumentFragment` 一括挿入・`translate3d`＋一時 `will-change`・補間緻密化)・`fly.js`/`table.js`/`twelve.js`/`extra.js`(読取り先行のバッチ化とGPU合成)・`css/desk.css`/`css/app.css`(一時オーバーレイのGPUヒント)。他版へ立体盤やカード机を移植する時は一緒に入れる。
+
+## 2026-12-30 ルール動画第3弾B-1(カード机5ゲーム・28本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: ハーツ(`ht-v3-step1..6`、新カード机・3枚交換/♣2開始/♠Q+13点/ハートブレイク/ラウンド精算、見本HTMLの旧「6ニムト」誤記も修正)・戦争(`war-v4-step1..5`、新カード机・1段戦争6枚獲得/山札尽き再補充/52枚全取り、見本HTMLの旧「6ニムト」誤記も修正)・7ならべ(`sv-v4-step1..5`、旧6本のうち7のとなりと列の両はしをstep2に統合して5本へ整理・パス回数表示/4回目失格と手札展開/上がり)・Oh, No!(`oh-v3-step1..7`、旧9本のうちスキップ+リバースをstep4、ワイルド+色選択シート++4をstep6に統合して7本へ整理・Oh, No!宣言と上がり)・ババ抜き(`om-v3-step1..5`、step3に「手札を混ぜる」実演を追加・上がり/残り2人決着、見本HTMLの旧「6ニムト」誤記も修正)。
+
+## 2026-12-30 ルール動画第3弾A-2(3D盤面残り5ゲーム・26本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: ヘックス(`hx-v3-step1..5`、標準9×9盤面で録画・補足文更新)・クアルト(`qt-v3-step1..5`、見本HTMLの旧「6ニムト」誤記も修正)・コリドール(`qd-v3-step1..6`、壁を置く・壁で回り道をstep3に統合して6本へ整理・step2「進めるマスに点が出ます」)・ヒット＆ブロー(`hb-v3-step1..5`、step2「数字の札で4桁をならべ」)・ライアーズダイス(`ld-v3-step1..5`、step2「宣言はふきだしと右の欄に出て」・ダウト開封とワイルド「1」点灯を実演)。
+
 ## 2026-12-29 ルール動画第3弾A-1(3D盤面5ゲーム・31本)(Antigravity、pc-firebase。規則は不変)
 - ルール動画・文面: 5五将棋(`gg-v3-step1..6`、step2「行けるマスが光ります」)・五目ならべ(`gm-v3-step1..5`、縦・斜め5並びを統合して5本へ整理)・ナインメンズモリス(`mr-v3-step1..7`)・チェス(`ch-v4-step1..7`、チェックとチェックメイトを最終7本目へ移動)・チェッカー(`ck-v3-step1..6`、キングになる・キングの動きをstep5に統合して6本へ整理)。
 

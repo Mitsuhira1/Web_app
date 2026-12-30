@@ -35,8 +35,8 @@ const def = {
 };
 /** 席のコップと敷物(色は席ごと) */
 function setOf(t, seat) {
-  const i = seat % LEA.length; if (t.sets[i]) return t.sets[i]; const [c, trim] = LEA[i], g = new THREE.Group(), k = K.cup(CR, CH, { color: c, trim }); k.rotation.x = Math.PI; k.position.y = CH; g.add(k); const rb = CR * .84; T.mesh(T.lathe([[rb - .5, -.012], [rb - .46, -.03], [rb - .42, -.012]], 48), t.lea(1, 1, trim), { parent: k, cast: false });
-  const p = t.piece(g, 'cup', { foot: 4.3, blobOp: .55 }), pad = new THREE.Group(); T.mesh(T.lathe([[2.42, 0], [2.42, .03], [2.38, .05], [0, .05]], 64), t.lea(1.4, 1.4, trim), { parent: pad, cast: false }); const st = T.drawn(5, 5, 70, (q) => { q.strokeStyle = '#dcc08c'; q.lineWidth = .045; q.lineCap = 'round'; q.setLineDash([.16, .13]); q.beginPath(); q.arc(0, 0, 2.2, 0, 7); q.stroke(); }); st.position.y = .054; pad.add(st); t.add(pad); t.applyEnv(pad);
+  const i = seat % LEA.length; if (t.sets[i]) return t.sets[i]; const [c, trim] = LEA[i], g = new THREE.Group(), k = K.cup(CR, CH, { color: c, trim }); k.rotation.x = Math.PI; k.position.y = CH; g.add(k); const rb = CR * .84; T.mesh(T.lathe([[rb - .5, -.012], [rb - .46, -.03], [rb - .42, -.012]], 28), t.lea(1, 1, trim), { parent: k, cast: false });
+  const p = t.piece(g, 'cup', { foot: 4.3, blobOp: .55 }), pad = new THREE.Group(); T.mesh(T.lathe([[2.42, 0], [2.42, .03], [2.38, .05], [0, .05]], 40), t.lea(1.4, 1.4, trim), { parent: pad, cast: false }); const st = T.drawn(5, 5, 70, (q) => { q.strokeStyle = '#dcc08c'; q.lineWidth = .045; q.lineCap = 'round'; q.setLineDash([.16, .13]); q.beginPath(); q.arc(0, 0, 2.2, 0, 7); q.stroke(); }); st.position.y = .054; pad.add(st); t.add(pad); t.applyEnv(pad);
   return (t.sets[i] = { cup: p, pad, dice: [] });
 }
 function diceOf(t, s, n, m = 1) { while (s.dice.length < n) { const p = t.piece(K.die(t.sk), 'die', { foot: 1.22, blobOp: .5 }); s.dice.push(p); } s.dice.forEach((p, i) => { if (i >= n) { p.g.visible = false; t.ground(p); } }); return s.dice.slice(0, n).map((p) => { p.rest = H * m; p.g.scale.setScalar(m); return p; }); }

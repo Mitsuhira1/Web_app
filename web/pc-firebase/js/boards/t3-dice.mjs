@@ -9,9 +9,9 @@ let G = null;
 /** 目のくぼみ: 下の縁が明るく、上の縁が暗い、丸く彫った跡の絵 */
 function pipTex(c, lo, hi) { const s = 96, k = document.createElement('canvas'); k.width = k.height = s; const g = k.getContext('2d'), r = s / 2; g.fillStyle = c; g.beginPath(); g.arc(r, r, r - 1.5, 0, 7); g.fill(); const a = g.createLinearGradient(0, 0, s, s); a.addColorStop(0, lo); a.addColorStop(.5, c); a.addColorStop(1, hi); g.fillStyle = a; g.beginPath(); g.arc(r, r, r - 3, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(r, r, r * .66, 0, 7); g.fill(); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function geos() {
-  if (G) return G; const n = 14, H = .5, r = .13, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nn = g.attributes.normal, a = V(0, 0, 0), b = V(0, 0, 0);
+  if (G) return G; const n = 8, H = .5, r = .13, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nn = g.attributes.normal, a = V(0, 0, 0), b = V(0, 0, 0);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); b.copy(a).clampScalar(-(H - r), H - r); a.sub(b).normalize(); b.addScaledVector(a, r); p.setXYZ(i, b.x, b.y, b.z); nn.setXYZ(i, a.x, a.y, a.z); }
-  const red = [], ink = []; for (const v of [1, 2, 3, 4, 5, 6]) { const q = upQ(v).invert(); for (const [x, z] of PIP[v]) { const c = new THREE.CircleGeometry(v === 1 ? .165 : .098, 26); c.rotateX(-Math.PI / 2); c.translate(x * .255, H + .0025, z * .255); c.applyQuaternion(q); (v === 1 ? red : ink).push(c); } }
+  const red = [], ink = []; for (const v of [1, 2, 3, 4, 5, 6]) { const q = upQ(v).invert(); for (const [x, z] of PIP[v]) { const c = new THREE.CircleGeometry(v === 1 ? .165 : .098, 14); c.rotateX(-Math.PI / 2); c.translate(x * .255, H + .0025, z * .255); c.applyQuaternion(q); (v === 1 ? red : ink).push(c); } }
   return (G = { body: g, red: T.merge(red), ink: T.merge(ink) });
 }
 /** 色の組。場面を作り直すたびに作る(材質は場面と一緒に捨てられる) */
@@ -26,12 +26,12 @@ export const drop = () => { G = null; };
 /** 革のコップ。口が上、底が y = 0。r = 口の半径、h = 高さ */
 export function cup(r = 1.3, h = 2.7, { color = '#8a4b2a', trim = '#5d2f1a', felt = '#2c2a33', thread = '#e8d3a4' } = {}) {
   const g = new THREE.Group(), rb = r * .84, lea = (c) => T.phy({ map: T.tex('leather', { rep: [3.2, 1.1] }), normalMap: T.tex('leather-n', { color: false, rep: [3.2, 1.1] }), normalScale: new THREE.Vector2(.7, .7), color: c, roughness: .5, clearcoat: .22, clearcoatRoughness: .4 }), at = (y) => rb + (r - rb) * y / h;
-  T.mesh(T.lathe(T.curve([[rb - .081, 0], [rb - .08, 0, 'c'], [rb, .06], [at(h * .5), h * .5], [r, h - .1], [r + .01, h - .03], [r - .05, h + .015], [r - .12, h - .03], [r - .14, h - .12, 'c']]), 64), lea(color), { parent: g });
-  T.mesh(T.lathe([[r - .14, h - .1], [r - .15, h - .11], [rb - .12, .2], [rb - .13, .19], [0, .19]], 48), T.std({ map: T.tex('felt', { rep: [3, 1.4] }), color: felt, roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }), { parent: g });
-  { const c = new THREE.CircleGeometry(rb - .08, 48), u = c.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .55 + .2, u.getY(i) * .55 * 1.6 + .1); c.rotateX(Math.PI / 2); const m = lea(color); T.mesh(c, m, { parent: g }); } // 底の円い革(回して作ると、模様が放射状にのびる)
+  T.mesh(T.lathe(T.curve([[rb - .081, 0], [rb - .08, 0, 'c'], [rb, .06], [at(h * .5), h * .5], [r, h - .1], [r + .01, h - .03], [r - .05, h + .015], [r - .12, h - .03], [r - .14, h - .12, 'c']], 3), 36), lea(color), { parent: g });
+  T.mesh(T.lathe([[r - .14, h - .1], [r - .15, h - .11], [rb - .12, .2], [rb - .13, .19], [0, .19]], 32), T.std({ map: T.tex('felt', { rep: [3, 1.4] }), color: felt, roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }), { parent: g });
+  { const c = new THREE.CircleGeometry(rb - .08, 32), u = c.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .55 + .2, u.getY(i) * .55 * 1.6 + .1); c.rotateX(Math.PI / 2); const m = lea(color); T.mesh(c, m, { parent: g }); } // 底の円い革(回して作ると、模様が放射状にのびる)
   // 口と底の帯、縫い目
-  const band = (y0, y1) => T.mesh(T.lathe([[at(y0) - .02, y0], [at(y0) + .035, y0 + .02], [at(y0) + .045, y0 + .05], [at(y1) + .045, y1 - .05], [at(y1) + .035, y1 - .02], [at(y1) - .02, y1]], 64), lea(trim), { parent: g }); band(h - .62, h - .2); band(.12, .5);
-  const st = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.016, .1, 3, 6).rotateZ(Math.PI / 2), T.std({ color: thread, roughness: .85 }), 44 * 4), o = new THREE.Object3D(); let k = 0; for (const y of [h - .56, h - .26, .18, .44]) for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, R = at(y) + .046; o.position.set(Math.sin(a) * R, y, Math.cos(a) * R); o.rotation.set(0, a, 0); o.updateMatrix(); st.setMatrixAt(k++, o.matrix); } st.castShadow = false; st.receiveShadow = true; g.add(st);
+  const band = (y0, y1) => T.mesh(T.lathe([[at(y0) - .02, y0], [at(y0) + .035, y0 + .02], [at(y0) + .045, y0 + .05], [at(y1) + .045, y1 - .05], [at(y1) + .035, y1 - .02], [at(y1) - .02, y1]], 36), lea(trim), { parent: g }); band(h - .62, h - .2); band(.12, .5);
+  const st = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, .026, .026), T.std({ color: thread, roughness: .85 }), 44 * 4), o = new THREE.Object3D(); let k = 0; for (const y of [h - .56, h - .26, .18, .44]) for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, R = at(y) + .046; o.position.set(Math.sin(a) * R, y, Math.cos(a) * R); o.rotation.set(0, a, 0); o.updateMatrix(); st.setMatrixAt(k++, o.matrix); } st.castShadow = false; st.receiveShadow = true; g.add(st);
   g.userData.size = { r, h, rb }; return g;
 }
 

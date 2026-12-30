@@ -17,15 +17,15 @@ let WG = null, PG = null, WM = null, PM = [], BR = null;
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new THREE.Color(c); for (let i = 0; i < n; i++) q.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }, swap = (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); return g; };
 /** 壁: 楓の板。上の面に、くるみの線と真ん中の鋲の象嵌(2 マスぶんの真ん中が分かる)。木目は長い方へ */
 const wallGeo = () => WG || (WG = (() => {
-  const b = swap(T.loft(T.rounded(T.rectPts(WL, WT), .035, 5), [{ y: 0, d: .02 }, { y: .03, d: 0 }, { y: WH - .05, d: 0 }, { y: WH - .028, d: .005, a: .4 }, { y: WH - .008, d: .018, a: 1 }, { y: WH, d: .034, a: 1.57 }], { uvs: .42 })), t = WH + .0025, w = .014;
-  const l = P.inlay([[[-.82, -w], [-.07, -w], [-.07, w], [-.82, w]], [[.07, -w], [.82, -w], [.82, w], [.07, w]], ...[[0, .038]].map(([x, r]) => T.circlePts(r, 20).map(([a, c]) => [x + a, c]))], { y: t, uvs: .3 });
+  const b = swap(T.loft(T.rounded(T.rectPts(WL, WT), .035, 3), [{ y: 0, d: .02 }, { y: .03, d: 0 }, { y: WH - .05, d: 0 }, { y: WH - .028, d: .005, a: .4 }, { y: WH - .008, d: .018, a: 1 }, { y: WH, d: .034, a: 1.57 }], { uvs: .42 })), t = WH + .0025, w = .014;
+  const l = P.inlay([[[-.82, -w], [-.07, -w], [-.07, w], [-.82, w]], [[.07, -w], [.82, -w], [.82, w], [.07, w]], ...[[0, .038]].map(([x, r]) => T.circlePts(r, 14).map(([a, c]) => [x + a, c]))], { y: t, uvs: .3 });
   const g = T.merge([b, l]), nb = b.attributes.position.count, c = paint(g, '#ffffff').attributes.color; const q = new THREE.Color('#5a3018'); for (let i = nb; i < c.count; i++) q.toArray(c.array, i * 3); return g;
 })());
 /** コマ: ろくろで引いた、色漆の木。すそと首に真ちゅうの輪 */
 function pawnGeo() {
-  if (PG) return PG; const head = [], r = .222, y = .9; for (let i = 0; i <= 20; i++) { const a = -Math.PI * .31 + Math.PI * .81 * i / 20; head.push([Math.cos(a) * r, y + Math.sin(a) * r]); }
-  const ring = (R, h, t) => T.lathe(Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + i / 12 * Math.PI; return [R + Math.cos(a) * t, h + Math.sin(a) * t]; }), 48);
-  return PG = { body: T.lathe([...T.curve([[0, 0], [.3, 0, 'c'], [.325, .02], [.33, .05], [.318, .085], [.29, .1, 'c'], [.285, .13], [.268, .165], [.232, .215], [.19, .30], [.16, .42], [.145, .56], [.142, .63, 'c'], [.18, .645], [.192, .665], [.176, .69, 'c']], 6), ...head], 56), gold: T.merge([ring(.292, .112, .02), ring(.146, .625, .021)]) };
+  if (PG) return PG; const head = [], r = .222, y = .9; for (let i = 0; i <= 12; i++) { const a = -Math.PI * .31 + Math.PI * .81 * i / 12; head.push([Math.cos(a) * r, y + Math.sin(a) * r]); }
+  const ring = (R, h, t) => T.lathe(Array.from({ length: 9 }, (_, i) => { const a = -Math.PI / 2 + i / 8 * Math.PI; return [R + Math.cos(a) * t, h + Math.sin(a) * t]; }), 24);
+  return PG = { body: T.lathe([...T.curve([[0, 0], [.3, 0, 'c'], [.325, .02], [.33, .05], [.318, .085], [.29, .1, 'c'], [.285, .13], [.268, .165], [.232, .215], [.19, .30], [.16, .42], [.145, .56], [.142, .63, 'c'], [.18, .645], [.192, .665], [.176, .69, 'c']], 3), ...head], 32), gold: T.merge([ring(.292, .112, .02), ring(.146, .625, .021)]) };
 }
 const pawnMat = (s) => PM[s] || (PM[s] = P.dyed(COL[s], { roughness: .26, clearcoat: 1, clearcoatRoughness: .06 }));
 const pawn = (s) => { const g = new THREE.Group(), G = pawnGeo(); T.mesh(G.body, pawnMat(s), { parent: g }); T.mesh(G.gold, BR || (BR = P.brass()), { parent: g }); return g; };
@@ -38,7 +38,7 @@ const def = {
     P.oakTable(sc, TB, { off: [-.14, .40] }); WM = T.phy({ map: T.tex('maple'), color: '#fffaf0', vertexColors: true, roughness: .36, clearcoat: .4, clearcoatRoughness: .2, emissive: '#c08a58', emissiveIntensity: .42, emissiveMap: T.tex('maple') });
     // 溝の底・マス(81 枚。寄せ木の 16 枚から選び、向きを変える)
     sc.add(T.mesh(T.flat(9.2, 9.2), wood('walnut', '#3c2820', { roughness: .85, clearcoat: 0 }), { at: [0, -GD, 0], cast: false }));
-    const g = T.slab(T.rectPts(CW, CW), .05, -GD, 0, .03, { seg: 5, base: false }), all = [], pos = g.attributes.position; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+    const g = T.slab(T.rectPts(CW, CW), .05, -GD, 0, .03, { seg: 3, base: false }), all = [], pos = g.attributes.position; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
       const c = g.clone(), u = c.attributes.uv, k = Math.floor(T.rnd(x * 11 + y * 5 + 2) * 8), mid = x === 4 && y === 4, lt = !((x + y) % 2), v = mid ? 15 : lt ? 8 + k % 7 : k, f = mid ? 0 : lt ? (T.rnd(x + y * 13) < .5 ? 2 : 0) : Math.floor(T.rnd(x * 3 + y * 7) * 4);
       for (let i = 0; i < u.count; i++) { let a = pos.getX(i) / CW, b = pos.getZ(i) / CW; for (let q = 0; q < f; q++) [a, b] = [-b, a]; u.setXY(i, (v % 4 + .5 + a * .992) / 4, 1 - (Math.floor(v / 4) + .5 + b * .992) / 4); } c.translate(x - 4, 0, y - 4); all.push(c); }
     sc.add(T.mesh(T.merge(all), wood('yosegi', '#fff6ea', { roughness: .34, clearcoat: .5, clearcoatRoughness: .16 })));

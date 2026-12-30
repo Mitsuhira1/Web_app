@@ -1,0 +1,244 @@
+{
+  "id": "liarsdice",
+  "seed": "2",
+  "steps": {
+    "1": {
+      "rec": "v1|liarsdice||H1:あなた,C1:CPU,C1:CPU,C1:CPU|2|",
+      "startMoves": 0,
+      "live": [],
+      "lastRound": null,
+      "diceCounts": [
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    "2": {
+      "rec": "v1|liarsdice||H1:あなた,C1:CPU,C1:CPU,C1:CPU|2|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 143,
+          "qty": 4,
+          "face": 3
+        },
+        {
+          "seat": 1,
+          "m": 153,
+          "qty": 5,
+          "face": 3
+        },
+        {
+          "seat": 2,
+          "m": 155,
+          "qty": 5,
+          "face": 5
+        }
+      ],
+      "lastRound": null,
+      "diceCounts": [
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    "3": {
+      "rec": "v1|liarsdice||H1:あなた,C1:CPU,C1:CPU,C1:CPU|2|154,164,174,184",
+      "startMoves": 4,
+      "live": [
+        {
+          "seat": 0,
+          "m": 0,
+          "qty": 0,
+          "face": 0
+        }
+      ],
+      "lastRound": {
+        "roundNo": 1,
+        "allDice": [
+          [
+            1,
+            2,
+            3,
+            3,
+            5
+          ],
+          [
+            1,
+            1,
+            2,
+            3,
+            6
+          ],
+          [
+            1,
+            2,
+            4,
+            5,
+            6
+          ],
+          [
+            2,
+            4,
+            5,
+            5,
+            6
+          ]
+        ],
+        "bid": {
+          "qty": 8,
+          "face": 4
+        },
+        "bidder": 3,
+        "caller": 0,
+        "action": "doubt",
+        "actualCount": 6,
+        "callerSuccess": true,
+        "losers": [
+          3
+        ],
+        "gained": -1,
+        "eliminated": []
+      },
+      "diceCounts": [
+        5,
+        5,
+        5,
+        4
+      ]
+    },
+    "4": {
+      "rec": "v1|liarsdice||H1:あなた,C1:CPU,C1:CPU,C1:CPU|2|145,155,165,175",
+      "startMoves": 4,
+      "live": [
+        {
+          "seat": 0,
+          "m": 0,
+          "qty": 0,
+          "face": 0
+        }
+      ],
+      "lastRound": {
+        "roundNo": 1,
+        "allDice": [
+          [
+            1,
+            2,
+            3,
+            3,
+            5
+          ],
+          [
+            1,
+            1,
+            2,
+            3,
+            6
+          ],
+          [
+            1,
+            2,
+            4,
+            5,
+            6
+          ],
+          [
+            2,
+            4,
+            5,
+            5,
+            6
+          ]
+        ],
+        "bid": {
+          "qty": 7,
+          "face": 5
+        },
+        "bidder": 3,
+        "caller": 0,
+        "action": "doubt",
+        "actualCount": 8,
+        "callerSuccess": false,
+        "losers": [
+          0
+        ],
+        "gained": -1,
+        "eliminated": []
+      },
+      "diceCounts": [
+        4,
+        5,
+        5,
+        5
+      ]
+    },
+    "5": {
+      "rec": "v1|liarsdice||H1:あなた,C1:CPU,C1:CPU,C1:CPU|2|134,144,154,164",
+      "startMoves": 4,
+      "live": [
+        {
+          "seat": 0,
+          "m": 0,
+          "qty": 0,
+          "face": 0
+        }
+      ],
+      "lastRound": {
+        "roundNo": 1,
+        "allDice": [
+          [
+            1,
+            2,
+            3,
+            3,
+            5
+          ],
+          [
+            1,
+            1,
+            2,
+            3,
+            6
+          ],
+          [
+            1,
+            2,
+            4,
+            5,
+            6
+          ],
+          [
+            2,
+            4,
+            5,
+            5,
+            6
+          ]
+        ],
+        "bid": {
+          "qty": 6,
+          "face": 4
+        },
+        "bidder": 3,
+        "caller": 0,
+        "action": "doubt",
+        "actualCount": 6,
+        "callerSuccess": false,
+        "losers": [
+          0
+        ],
+        "gained": -1,
+        "eliminated": []
+      },
+      "diceCounts": [
+        4,
+        5,
+        5,
+        5
+      ]
+    }
+  }
+}

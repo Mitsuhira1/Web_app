@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ルール動画：6ニムト</title>
+<title>ルール動画：ババ抜き</title>
 <style>
   :root{ --ink:#3a2c18; --sub:#8a7a5c; --line:#e3d7bd; --gold:#b5851c; --bg:#f6efdd; --panel:#fffdf6; }
   *{ box-sizing:border-box; }
@@ -31,12 +31,12 @@
 </head>
 <body>
 <div class="dlg">
-  <h1>6ニムト の遊び方</h1>
+  <h1>ババ抜き の遊び方</h1>
   <p class="lead">ステップを選ぶと、実際の盤面の短い動画で説明します。</p>
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="om-step1-v2.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="om-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -66,10 +66,12 @@
 </div>
 <script>
   const STEPS = [
-{ t: "1. 引く", d: "自分の番になったら、隣の人の裏向きの手札から好きな1枚を引きます。引いた札は自分の手札に加わります。", src: "om-step1-v2.mp4" },
-{ t: "2. ペアを捨てる", d: "引いた札が自分の手札とペア（同じ数字）になれば、その2枚を捨てられます。手札が0枚になった人から上がりです。", src: "om-step2.mp4" },
-{ t: "3. 勝敗", d: "全員が上がると、最後にババ（ジョーカー）を1枚だけ持っていた人の負けです。", src: "om-step3.mp4" }
-];
+    { t: "1. 何をするゲーム？", d: "隣の人の裏向きの札を1枚ずつ引き合い、同じ数字のペアを捨てていきます。手札がなくなった人から上がりで、最後にババ（ジョーカー）が残った人の負けです。", src: "om-v3-step1.mp4" },
+    { t: "2. 札を引いてペアを捨てる", d: "相手の裏向きの札から1枚選んで引きます。手札と同じ数字がそろうと、ペアの2枚は自動で捨てられます。", src: "om-v3-step2.mp4" },
+    { t: "3. ペアにならない時・手札を混ぜる", d: "自分の番に「手札を混ぜる」で並び順を変えられます。引いた札と同じ数字が手札になければ、ペアにならず手札に残ります。", src: "om-v3-step3.mp4" },
+    { t: "4. 上がり", d: "最後の1枚を引かれて手札が0枚になると上がりです。上がった人はその場で抜け、残りの人で引き合いを続けます。", src: "om-v3-step4.mp4" },
+    { t: "5. おしまいと勝ち負け", d: "最後の2人になったら、ババ以外を引いてペアにできれば上がりです。最後にババ（ジョーカー）だけが残った人の負けになります。", src: "om-v3-step5.mp4" },
+  ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');
   const cap = document.getElementById('cap');

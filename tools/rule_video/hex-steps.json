@@ -1,0 +1,95 @@
+{
+  "id": "hex",
+  "rule": "size=9",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|hex|size=9|H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "win": [],
+      "outcome": null
+    },
+    "2": {
+      "rec": "v1|hex|size=9|H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 40
+        },
+        {
+          "seat": 1,
+          "m": 31
+        },
+        {
+          "seat": 0,
+          "m": 49
+        }
+      ],
+      "win": [],
+      "outcome": null
+    },
+    "3": {
+      "rec": "v1|hex|size=9|H1:あなた,C1:CPU|1|40,38",
+      "startMoves": 2,
+      "live": [
+        {
+          "seat": 0,
+          "m": 49
+        },
+        {
+          "seat": 1,
+          "m": 37
+        },
+        {
+          "seat": 0,
+          "m": 32
+        }
+      ],
+      "win": [],
+      "outcome": null
+    },
+    "4": {
+      "rec": "v1|hex|size=9|H1:あなた,C1:CPU|1|13,36,22,37,58,38,67",
+      "startMoves": 7,
+      "live": [
+        {
+          "seat": 1,
+          "m": 39
+        },
+        {
+          "seat": 0,
+          "m": 40
+        }
+      ],
+      "win": [],
+      "outcome": null
+    },
+    "5": {
+      "rec": "v1|hex|size=9|H1:あなた,C1:CPU|1|5,28,14,29,22,30,31,50,40,51,57,52,66,24,75,25",
+      "startMoves": 16,
+      "live": [
+        {
+          "seat": 0,
+          "m": 49
+        }
+      ],
+      "win": [
+        75,
+        66,
+        57,
+        49,
+        40,
+        31,
+        22,
+        14,
+        5
+      ],
+      "outcome": {
+        "winner": 0,
+        "reason": ""
+      }
+    }
+  }
+}

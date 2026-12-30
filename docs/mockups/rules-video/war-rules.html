@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ルール動画：6ニムト</title>
+<title>ルール動画：戦争</title>
 <style>
   :root{ --ink:#3a2c18; --sub:#8a7a5c; --line:#e3d7bd; --gold:#b5851c; --bg:#f6efdd; --panel:#fffdf6; }
   *{ box-sizing:border-box; }
@@ -31,12 +31,12 @@
 </head>
 <body>
 <div class="dlg">
-  <h1>6ニムト の遊び方</h1>
+  <h1>戦争 の遊び方</h1>
   <p class="lead">ステップを選ぶと、実際の盤面の短い動画で説明します。</p>
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="war-step1-v3.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="war-v4-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -68,10 +68,12 @@
 </div>
 <script>
   const STEPS = [
-{ t: "1. カードを出す", d: "2人に同じ枚数ずつ裏向きに配り、「札を出す」で両者が同時に1枚ずつ表に出します。数字の大きい方が、場の札を全部取ります。Aが一番強い札です。", src: "war-step1-v3.mp4" },
-{ t: "2. 戦争（あいこ）", d: "同じ数字が出たら「戦争」です。両者が伏せ札を置いてから、もう1枚ずつ出して比べます。勝った方が、積み上がった場の札を全部総取りします。", src: "war-step2.mp4" },
-{ t: "3. 勝敗", d: "取った札は獲得札になり、山札が尽きたら獲得札をシャッフルして山札に戻します。相手の札を全部取った人の勝ちです（26戦ルールでは、26戦して獲得枚数の多い方が勝ち）。", src: "war-step3-v2.mp4" }
-];
+    { t: "1. 何をするゲーム？", d: "2人で山札から1枚ずつ出し合い、強い札を出した方が場の札を取ります。2がいちばん弱くAがいちばん強く、相手の札を全部取った人の勝ちです。", src: "war-v4-step1.mp4" },
+    { t: "2. 札を出して比べる", d: "自分の番になったら山札を押して1枚出します。マークは関係なく、数字の大きい方が勝ち、場の2枚を獲得札にします。", src: "war-v4-step2.mp4" },
+    { t: "3. 同じ数字で「戦争」", d: "同じ数字が出ると「戦争」です。1枚ずつ裏向きに伏せてから、もう1枚ずつ出して比べます。勝った方が場にたまった札を全部取ります。", src: "war-v4-step3.mp4" },
+    { t: "4. 山札が尽きたら", d: "山札が0枚になっても、獲得札があれば自動で混ぜて新しい山札になり、そのまま勝負を続けられます。", src: "war-v4-step4.mp4" },
+    { t: "5. おしまいと勝ち負け", d: "相手の山札と獲得札をすべて取り切れば勝ちです。戦争の途中で出す札が足りなくなった場合も負けになります。", src: "war-v4-step5.mp4" },
+  ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');
   const cap = document.getElementById('cap');

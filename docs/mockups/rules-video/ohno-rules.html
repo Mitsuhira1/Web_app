@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="ohno-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="oh-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -78,9 +78,13 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 同じ色・数字の札を出す", d: "緑5の捨て札に、赤5を出します。同じ色か同じ数字・記号の札を出せます。", src: "ohno-step1.mp4" },
-    { t: "2. 出せない時は山札から引く", d: "出せる札がない時は山札から青6を1枚引きます。出せないので「PASS」でパスします。引いた札は手札に残ります。", src: "ohno-step2-v2.mp4" },
-    { t: "3. 「Oh, No!」を宣言して上がる", d: "手札2枚になったら、出す前に「Oh, No!」を宣言します。青7を出して残り1枚になりました。", src: "ohno-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "4人で場の札に合う札を順番に出していき、手札をいちばん早く0枚にした人の勝ちです。", src: "oh-v3-step1.mp4" },
+    { t: "2. 同じ色・同じ数字の札を出す", d: "場の札と同じ色か、同じ数字・記号の札を選んで「出す」を押します。同じ数字なら違う色でも出せて、場の色が変わります。", src: "oh-v3-step2.mp4" },
+    { t: "3. 出せない時は引く・パス", d: "出せる札がない時は、山札を押して1枚引きます。引いた札も出せなければ「PASS」を押して次の人へ回します。", src: "oh-v3-step3.mp4" },
+    { t: "4. スキップとリバース", d: "「スキップ」は次の人の番を1回飛ばします。「リバース」は番が回る向きを逆にします（2人の時はスキップと同じです）。", src: "oh-v3-step4.mp4" },
+    { t: "5. +2（ドロー2）", d: "「+2」を出すと、次の人は山札から2枚引き、その人の番も1回飛ばされます。", src: "oh-v3-step5.mp4" },
+    { t: "6. ワイルドと+4", d: "「ワイルド」はいつでも出せて好きな色に変えられます。「+4」は色を変えて次の人に4枚引かせますが、いまの色の札を持っていない時だけ出せます。", src: "oh-v3-step6.mp4" },
+    { t: "7. 「Oh, No!」宣言と上がり", d: "残り2枚で札を出す前に、必ず「Oh, No!」を押してから出します。最後に残った1枚を出し切れば上がりで勝ちです。", src: "oh-v3-step7.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

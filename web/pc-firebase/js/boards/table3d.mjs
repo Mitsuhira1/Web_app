@@ -5,7 +5,7 @@
  * - 変わった時だけ描く(動きが無い間は描かない)。時計は performance.now()(js/modal-pause.js が、窓を開いている間は止める)。
  * - ゲームごとの場面は js/boards/t3-*.mjs。つなぎは js/boards/t3-ui.js。 */
 import * as THREE from '../vendor/three.module.js';
-import { draw, hook, one, stat } from './t3-draw.mjs';
+import { draw, dropCache, hook, one, stat } from './t3-draw.mjs';
 import { prep } from './t3-post.mjs';
 export { THREE, stat };
 const DIR = new URL('../../assets/table3d/', import.meta.url).href;
@@ -68,7 +68,7 @@ function skin(m, o, fin) {
       vec3 rp = vRp * rK.x; float ra = rn(rp * 5. + 7.) - .5, rb = rgrain(rp, rK.y) - .5; diffuseColor.rgb *= 1. + ra * .16 + rb * .13;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + ra * .26 - rb * .22, .2, 1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 rs = -vViewPosition, sx = dFdx(rs), sy = dFdy(rs), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1) * faceDirection, h0 = rb, hx = rgrain(rp + dFdx(rp), rK.y) - .5, hy = rgrain(rp + dFdy(rp), rK.y) - .5; normal = normalize(abs(de) * normal - sign(de) * ((hx - h0) * r1 + (hy - h0) * r2) * .0042); }`);
+      { vec3 rs = -vViewPosition, sx = dFdx(rs), sy = dFdy(rs), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1) * faceDirection; normal = normalize(abs(de) * normal - sign(de) * (dFdx(rb) * r1 + dFdy(rb) * r2) * .0042); }`);
   }; m.customProgramCacheKey = () => 'paint'; return m;
 }
 const made = (K, d, o) => { const { fin, grain, bumpScale, ...q } = o; return skin(new K(Object.assign(d, q)), o, fin); };
@@ -326,11 +326,13 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 // ------------------------------------------------------------ 1 コマ
 function frame() {
   raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
-  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole; whole = false; const drew = draw(R, cur, camera, { whole: w, lite: light, ao: !light && L.ao, samples: light ? 2 : L.ms });
+  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole; whole = false;
+  const k = R.getPixelRatio(), ms = light ? 2 : (k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
+  const drew = draw(R, cur, camera, { whole: w, lite: light, ao: !light && L.ao, samples: ms });
   const more = live || need || ex || fx || dragging; pace(now, more, drew && !w); if (more || probe) raf = requestAnimationFrame(frame);
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
-const LV = [{ px: 4.2e6, ms: 4, ao: true }, { px: 2.1e6, ms: 4, ao: true }, { px: 1.3e6, ms: 2, ao: true }, { px: .9e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
+const LV = [{ px: 2.6e6, ms: 4, ao: true }, { px: 1.6e6, ms: 2, ao: true }, { px: 1.1e6, ms: 2, ao: true }, { px: .8e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
 let lv = 0, last = 0, probe = 0; const keep = () => { try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
 try { const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { }
 const gaps = [], idle = [], mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
@@ -338,9 +340,10 @@ function pace(now, more, drew) {
   const d = now - last; last = now; if (window.__t3fix) return;
   if (probe) { // 何も描かないコマの間かくと比べる(電池の節約などで、もともと 1 秒 30 コマの画面もある)
     if (drew || more) { probe = 0; idle.length = 0; return; } if (d < 200) idle.push(d); if (--probe) return;
-    const a = mid(gaps), b = mid(idle) || 16.7; gaps.length = idle.length = 0; if (a > b * 1.5 && lv < LV.length - 1) { lv++; keep(); layout(true); } return;
+    const a = mid(gaps), b = mid(idle) || 16.7; gaps.length = idle.length = 0;
+    if (a > b * 1.45 && lv < LV.length - 1) { lv = Math.min(LV.length - 1, lv + (a > b * 2.4 ? 2 : 1)); keep(); layout(true); } return;
   }
-  if (drew && d < 200) { gaps.push(d); if (gaps.length > 60) gaps.shift(); } if (!more && gaps.length >= 24 && !lite() && lv < LV.length - 1 && mid(gaps) > 22) probe = 10;
+  if (drew && d < 200) { gaps.push(d); if (gaps.length > 40) gaps.shift(); } if (!more && gaps.length >= 12 && !lite() && lv < LV.length - 1 && mid(gaps) > 21) probe = 6;
 }
 /** 場面を画面に出す。html = 押す所、onTap = 今までの 2D の盤と同じ形 */
 let cache = new Map();
@@ -365,6 +368,7 @@ export function leave() {
   if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; for (const o of cache.values()) disposeTable(o); cache.clear();
 }
 function disposeTable(t) {
+  dropCache(t);
   t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose(); if (cur === t) cur = null;
 }
 /** 素材の読み込みを待つ。def.need() が素材を頼む */

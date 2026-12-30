@@ -9,9 +9,9 @@ const EDGE = [[0, 1], [0, 2], [0, 3], [1, 2], [2, 3], [1, 4], [2, 5], [3, 6], [1
 
 /** 盤の面: 点のまわりは四角の板に円い穴(1 枚の面に穴を多くあけると欠けるので、分けて張る) */
 function faces() {
-  const up = (g) => { g.rotateX(-Math.PI / 2); return g; }, full = [], sh = (hole) => { const s = new THREE.Shape(T.rectPts(1, RZ).map(([x, z]) => new THREE.Vector2(x, z))); if (hole) { const h = new THREE.Path(); h.absarc(0, 0, HOLE + .035, 0, Math.PI * 2, true); s.holes.push(h); } return up(new THREE.ShapeGeometry(s, 40)); }, a = sh(true), b = sh(false);
+  const up = (g) => { g.rotateX(-Math.PI / 2); return g; }, full = [], sh = (hole) => { const s = new THREE.Shape(T.rectPts(1, RZ).map(([x, z]) => new THREE.Vector2(x, z))); if (hole) { const h = new THREE.Path(); h.absarc(0, 0, HOLE + .035, 0, Math.PI * 2, true); s.holes.push(h); } return up(new THREE.ShapeGeometry(s, 24)); }, a = sh(true), b = sh(false);
   for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) { const g = (XX.some((x, i) => x === c && YY[i] === r) ? a : b).clone(); g.translate(c - 2, 0, (r - 1) * RZ); full.push(g); }
-  const pit = T.lathe([[0, -DEEP], [HOLE - .05, -DEEP], [HOLE - .025, -DEEP + .004], [HOLE - .008, -DEEP + .018], [HOLE, -.014], [HOLE + .012, -.004], [HOLE + .035, 0]].reverse(), 48), pits = XX.map((_, i) => { const g = pit.clone(), p = pos(i); g.translate(p.x, 0, p.z); return g; });
+  const pit = T.lathe([[0, -DEEP], [HOLE - .05, -DEEP], [HOLE - .025, -DEEP + .004], [HOLE - .008, -DEEP + .018], [HOLE, -.014], [HOLE + .012, -.004], [HOLE + .035, 0]].reverse(), 28), pits = XX.map((_, i) => { const g = pit.clone(), p = pos(i); g.translate(p.x, 0, p.z); return g; });
   const wood = (g) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * .17 + .5, p.getZ(i) * .17 + .4); return g; }; return [wood(T.merge(full)), wood(T.merge(pits))];
 }
 /** 線の象嵌と、四隅の焼き印(左 = 猟犬の足あと、右 = ウサギの足あと) */
@@ -29,15 +29,15 @@ function paint() {
   });
 }
 // ------------------------------------------------------------ 駒
-const ball = (r, s, at, rot) => { const g = new THREE.SphereGeometry(r, 28, 20); g.scale(...s); if (rot) { g.rotateX(rot[0]); g.rotateZ(rot[2] || 0); g.rotateY(rot[1] || 0); } g.translate(...at); return g; };
+const ball = (r, s, at, rot) => { const g = new THREE.SphereGeometry(r, 16, 12); g.scale(...s); if (rot) { g.rotateX(rot[0]); g.rotateZ(rot[2] || 0); g.rotateY(rot[1] || 0); } g.translate(...at); return g; };
 let KIT = null;
 function kit() {
   if (KIT) return KIT; const lac = (c, r = .34, k = .45) => T.phy({ color: c, roughness: r, clearcoat: k, clearcoatRoughness: .22 }), m = { dog: lac('#2c2522'), tan: lac('#b97a40', .42, .3), red: lac('#b8322a', .4, .4), ink: lac('#0d0b0b', .16, .8), white: lac('#f4ede0', .4, .35), pink: lac('#e2a49b', .5, .2), eye: lac('#fbf6ea', .3, .5) }, all = (l) => T.merge(l);
   // 猟犬: おすわりの形。胸・足先・鼻先・眉が茶色、垂れ耳、赤い首輪
-  const body = T.lathe(T.curve([[0, 0], [.205, 0, 'c'], [.232, .018], [.238, .07], [.222, .2], [.176, .33], [.13, .43], [.1, .5], [0, .52]], 6), 40), dogB = { dog: all([body, ball(.075, [1, .8, 1.35], [-.15, .06, .13]), ball(.075, [1, .8, 1.35], [.15, .06, .13]), ball(.034, [1, 1, 3.1], [0, .13, -.27], [-.75, 0, 0])]), tan: all([ball(.12, [.86, 1.5, .55], [0, .27, .135], [-.32, 0, 0]), ball(.05, [1, .72, 1.45], [-.078, .036, .235]), ball(.05, [1, .72, 1.45], [.078, .036, .235])]) }, col = new THREE.TorusGeometry(.128, .026, 12, 36); col.rotateX(Math.PI / 2 - .12); col.translate(0, .43, .004); dogB.red = col;
+  const body = T.lathe(T.curve([[0, 0], [.205, 0, 'c'], [.232, .018], [.238, .07], [.222, .2], [.176, .33], [.13, .43], [.1, .5], [0, .52]], 3), 26), dogB = { dog: all([body, ball(.075, [1, .8, 1.35], [-.15, .06, .13]), ball(.075, [1, .8, 1.35], [.15, .06, .13]), ball(.034, [1, 1, 3.1], [0, .13, -.27], [-.75, 0, 0])]), tan: all([ball(.12, [.86, 1.5, .55], [0, .27, .135], [-.32, 0, 0]), ball(.05, [1, .72, 1.45], [-.078, .036, .235]), ball(.05, [1, .72, 1.45], [.078, .036, .235])]) }, col = new THREE.TorusGeometry(.128, .026, 8, 22); col.rotateX(Math.PI / 2 - .12); col.translate(0, .43, .004); dogB.red = col;
   const dogH = { dog: all([ball(.172, [1, .94, 1.02], [0, .075, 0])]), tan: all([ball(.094, [.92, .74, 1.3], [0, .035, .165]), ball(.024, [1.15, .8, .8], [-.062, .182, .122]), ball(.024, [1.15, .8, .8], [.062, .182, .122])]), eye: all([ball(.034, [1, 1.1, .7], [-.068, .125, .142]), ball(.034, [1, 1.1, .7], [.068, .125, .142])]), ink: all([ball(.036, [1.2, .85, .9], [0, .072, .282]), ball(.021, [1, 1.1, .8], [-.066, .128, .163]), ball(.021, [1, 1.1, .8], [.066, .128, .163])]) }, dogE = { dog: ball(.1, [.42, 1.28, .82], [.022, -.1, .01], [0, 0, .16]) };
   // ウサギ: 丸い体、長い耳、しっぽ
-  const hb = T.lathe(T.curve([[0, 0], [.2, 0, 'c'], [.228, .02], [.238, .09], [.218, .22], [.16, .33], [.1, .39], [0, .41]], 6), 40), harB = { white: all([hb, ball(.082, [1, .78, 1.5], [-.15, .06, .13]), ball(.082, [1, .78, 1.5], [.15, .06, .13]), ball(.046, [1, .8, 1.2], [-.062, .13, .2]), ball(.046, [1, .8, 1.2], [.062, .13, .2]), ball(.078, [1, 1, 1], [0, .13, -.245])]) };
+  const hb = T.lathe(T.curve([[0, 0], [.2, 0, 'c'], [.228, .02], [.238, .09], [.218, .22], [.16, .33], [.1, .39], [0, .41]], 3), 26), harB = { white: all([hb, ball(.082, [1, .78, 1.5], [-.15, .06, .13]), ball(.082, [1, .78, 1.5], [.15, .06, .13]), ball(.046, [1, .8, 1.2], [-.062, .13, .2]), ball(.046, [1, .8, 1.2], [.062, .13, .2]), ball(.078, [1, 1, 1], [0, .13, -.245])]) };
   const harH = { white: all([ball(.182, [1, .92, 1], [0, .08, 0]), ball(.06, [1.35, .85, .9], [0, .035, .142])]), pink: ball(.022, [1.3, .85, .9], [0, .07, .196]), ink: all([ball(.027, [1, 1.25, .8], [-.082, .122, .142]), ball(.027, [1, 1.25, .8], [.082, .122, .142])]) }, harE = { white: ball(.1, [.6, 2.05, .34], [0, .19, 0]), pink: ball(.1, [.36, 1.6, .2], [0, .19, .022]) };
   return KIT = { m, dog: { b: dogB, h: dogH, e: dogE, hy: .5, tilt: -.36, ear: [.142, .15, -.01], er: [0, .42] }, hare: { b: harB, h: harH, e: harE, hy: .375, tilt: -.3, ear: [.074, .2, -.03], er: [-.2, .2] } };
 }

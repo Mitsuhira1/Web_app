@@ -20,7 +20,7 @@ html.pcimg .pcard:is(.f,.back){border-radius:calc(var(--w)*.062)}
 html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 
 /* 札が浮いている間の影(desk.js の glide。濃さだけ動かす) */
-.lift{position:absolute;inset:0;border-radius:inherit;box-shadow:0 14px 16px rgba(24,10,2,.34);opacity:0;pointer-events:none}
+.lift{position:absolute;inset:0;border-radius:inherit;box-shadow:0 14px 16px rgba(24,10,2,.34);opacity:0;pointer-events:none;will-change:opacity}
 .turning-card>.lift{visibility:visible}
 
 /* ---- 敷物 */
@@ -72,7 +72,8 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .play-screen:not(.mp) .stage.desk .m2 .pinfo{top:71%}
 /* ---- 配る */
 .deal-layer{position:absolute;inset:0;z-index:30;pointer-events:none}
-.deal-card{position:absolute;transform-origin:50% 50%}
+.deal-card{position:absolute;transform-origin:50% 50%;will-change:transform,opacity;contain:layout style}
+.fly-copy{will-change:transform,opacity;contain:layout style}
 .deal-card>.pc,.deal-card>.pcard{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;transform:none!important;aspect-ratio:auto}
 .back-face{transform:rotateY(180deg)}
 /* 出せない札は、暗くしすぎない */

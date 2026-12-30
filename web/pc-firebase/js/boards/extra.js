@@ -30,13 +30,20 @@
     });
     A.drag({ src: '[data-card]', dst: '[data-tgt]', drop: (sEl, dEl) => { const o = (mine.get(+sEl.dataset.card) || []).find(([t]) => t === +dEl.dataset.tgt); if (o) { A.sel = null; A.play(o[1]); } } });
     if (was.size && !A.reduce) {
-      const wr = document.getElementById('boardwrap'), stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
+      const wr = document.getElementById('boardwrap'), wrR = wr.getBoundingClientRect(), wrBox = { s: wrR, z: wrR.width / (wr.offsetWidth || wrR.width) || 1 };
+      const stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
+      const topJobs = [], handJobs = [];
       b.tops.forEach((c, i) => {
         const el = wr.querySelector(`[data-tgt="${i}"]`), from = was.get(c.c); if (!el || tops0[i] === c.c || tops0[i] == null) return;
-        const u = was.get(tops0[i]); if (u) { const d = FLY.copy(wr, prevTops.html[i], u); d.style.zIndex = 0; d.firstElementChild.style.cssText = `margin:0;width:100%;--w:${u.width}px`; setTimeout(() => d.remove(), 300 * A.speed); }
-        const at = FLY.arc(el, from || stacks[i ? 0 : 1], A, { ms: 300, h: 14, grow: .05, bounce: 0 }); A.land(at - 20);
+        const to = el.getBoundingClientRect(), z = to.width / (el.offsetWidth || el.clientWidth || to.width) || 1;
+        topJobs.push({ i, el, from: from || stacks[i ? 0 : 1], u: was.get(tops0[i]), to, z });
       });
-      [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (el) FLY.arc(el, w || st, A, { ms: 240, h: w ? 0 : 8, grow: 0, bounce: 0, delay: w ? 0 : 120 }); }); });
+      [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (!el) return; const to = el.getBoundingClientRect(), z = to.width / (el.offsetWidth || el.clientWidth || to.width) || 1; handJobs.push({ el, from: w || st, w, to, z }); }); });
+      for (const j of topJobs) {
+        if (j.u) { const d = FLY.copy(wr, prevTops.html[j.i], j.u, wrBox); d.style.zIndex = 0; d.firstElementChild.style.cssText = `margin:0;width:100%;--w:${j.u.width}px`; setTimeout(() => d.remove(), 300 * A.speed); }
+        const at = FLY.arc(j.el, j.from, A, { ms: 300, h: 14, grow: .05, bounce: 0, to: j.to, z: j.z }); A.land(at - 20);
+      }
+      for (const j of handJobs) FLY.arc(j.el, j.from, A, { ms: 240, h: j.w ? 0 : 8, grow: 0, bounce: 0, delay: j.w ? 0 : 120, to: j.to, z: j.z });
     }
     prevTops = { h: A.handle, t: b.tops.map((c) => c.c), html: b.tops.map((c) => cardHtml(c, '', 'big')) };
     A.acts([{ label: '台札を替える', move: reset ?? -1, enabled: reset != null }]);
@@ -112,7 +119,7 @@
     const g = document.createElement('div'); g.innerHTML = html;
     const el = g.firstElementChild;
     el.removeAttribute('data-cid'); el.removeAttribute('data-src'); el.removeAttribute('data-wid'); el.classList.remove('tap', 'on', 'dragsrc');
-    Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 30, pointerEvents: 'none' });
+    Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 30, pointerEvents: 'none', willChange: 'transform, opacity' });
     // CSS の変数は Object.assign では入らない(入らないと字・マークが既定の小さい札の大きさになり、着いた時に大きさが飛ぶ)
     el.style.setProperty('--w', r.width + 'px');
     document.body.appendChild(el);
@@ -123,15 +130,15 @@
   // o.deal: 山札から配った札(スパイダー)、o.reveal: 新しく表になった列の札をめくる
   let solFlying = [];
   function solLand() { const f = solFlying; solFlying = []; f.forEach((x) => x()); }
-  function solFly(A, e, from, ms, delay, rot, flip) {
-    const r = e.getBoundingClientRect();
+  function solFly(A, e, from, ms, delay, rot, flip, preR) {
+    const r = preR || e.getBoundingClientRect();
     const el = solFloat(e.outerHTML, r);
     el.style.zIndex = 40 + solFlying.length;
     e.style.visibility = 'hidden';
     let done = false;
     const land = () => { if (done) return; done = true; e.style.visibility = ''; el.remove(); };
     solFlying.push(land);
-    el.animate([{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px)${rot ? ` rotate(${rot}deg)` : ''}` }, { transform: 'none' }], { duration: ms, delay, easing: rot || ms < 200 * A.speed ? 'cubic-bezier(.22,.9,.3,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = land;
+    el.animate([{ transform: `translate3d(${(from.left - r.left).toFixed(2)}px,${(from.top - r.top).toFixed(2)}px,0)${rot ? ` rotate(${rot}deg)` : ''}` }, { transform: 'translate3d(0,0,0)' }], { duration: ms, delay, easing: rot || ms < 200 * A.speed ? 'cubic-bezier(.22,.9,.3,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = land;
     // 配る札は、山札を離れる時に表へ返す(それまでは山札の裏に隠れている)
     if (flip) { if (delay) { el.style.visibility = 'hidden'; setTimeout(() => { if (!done) { el.style.visibility = ''; A.flipCard(el, 260, 'pcard'); } }, delay); } else A.flipCard(el, 260, 'pcard'); }
   }
@@ -139,6 +146,7 @@
     const drop = A.takeDrop ? A.takeDrop() : null;
     if (A.reduce) return;
     const dropMap = new Map(((drop && drop.items) || []).filter((i) => i.cid != null).map((i) => [+i.cid, i.rect]));
+    const flyJobs = [], flips = [];
     let longest = 0, k = 0;
     document.querySelectorAll('#boardwrap [data-cid]').forEach((e) => {
       if (e.hasAttribute('data-wid')) return;
@@ -146,10 +154,10 @@
       if (!from) {
         if (o.deal && snap.stock && e.closest('.spile')) {
           const delay = (k++) * 45 * A.speed, ms = 280 * A.speed;
-          solFly(A, e, snap.stock, ms, delay, 0, true);
+          flyJobs.push([e, snap.stock, ms, delay, 0, true, e.getBoundingClientRect()]);
           longest = Math.max(longest, delay + ms);
         } else if (o.reveal && snap.cid.size && e.closest('.spile')) {
-          A.flipCard(e, 240, 'pcard');
+          flips.push(e);
           longest = Math.max(longest, 240 * A.speed);
         }
         return;
@@ -158,9 +166,11 @@
       if (!d && Math.hypot(from.left - r.left, from.top - r.top) <= 4) return;
       // ドラッグで置いた札は短く収め、クリック・ダブルクリックで動かした札はスーッと飛ぶ様子が見える長さにする
       const ms = (d ? 170 : 360) * A.speed;
-      solFly(A, e, from, ms, 0, d ? drop.rot || 0 : 0, false);
+      flyJobs.push([e, from, ms, 0, d ? drop.rot || 0 : 0, false, r]);
       longest = Math.max(longest, ms);
     });
+    for (const e of flips) A.flipCard(e, 240, 'pcard');
+    for (const [e, from, ms, delay, rot, flip, r] of flyJobs) solFly(A, e, from, ms, delay, rot, flip, r);
     if (longest) A.anim(longest / A.speed + 20);
     return drop;
   }
@@ -217,19 +227,21 @@
     // 捨て札が流れ、山札から引いた札は表を返しながら手前に重なる。
     if (!A.reduce && (snap.wid.size || vis.length)) {
       const now = new Set(vis.map((c) => c.c));
-      document.querySelectorAll('#boardwrap .waste [data-wid]').forEach((e) => { const id = +e.dataset.wid, r = e.getBoundingClientRect(), o = snap.wid.get(id);
-        if (o && (o.r.left !== r.left)) e.animate([{ transform: `translate(${o.r.left - r.left}px,${o.r.top - r.top}px)` }, { transform: 'none' }], { duration: 220 * A.speed, easing: 'ease-out' });
+      const wJobs = [...document.querySelectorAll('#boardwrap .waste [data-wid]')].map((e) => [e, +e.dataset.wid, e.getBoundingClientRect()]);
+      for (const [e, id, r] of wJobs) {
+        const o = snap.wid.get(id);
+        if (o && (o.r.left !== r.left)) e.animate([{ transform: `translate3d(${(o.r.left - r.left).toFixed(2)}px,${(o.r.top - r.top).toFixed(2)}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 220 * A.speed, easing: 'ease-out' });
         // 山札から引いて捨て札が増えた時だけ山札から飛ばす。捨て札を出して下から見えてきた札は動かさない
         else if (!o && snap.stock && !snap.cid.has(id) && b.wasteN > solPrevWasteN) {
           A.flipCard(e,260,'pcard');
-          e.animate([{transform:`translate(${snap.stock.left-r.left}px,${snap.stock.top-r.top}px)`}, {transform:'none'}],
+          e.animate([{transform:`translate3d(${(snap.stock.left-r.left).toFixed(2)}px,${(snap.stock.top-r.top).toFixed(2)}px,0)`}, {transform:'translate3d(0,0,0)'}],
             {duration:260*A.speed,easing:'cubic-bezier(.3,.8,.4,1)'});
         }
-      });
+      }
       // 見えている 3 枚から押し出された札だけを薄く消す(出した札は行き先へすべるので消さない)
       for (const [id, o] of snap.wid) if (!now.has(id) && !document.querySelector(`#boardwrap [data-cid="${id}"]`)) {
         const el = solFloat(o.html, o.r);
-        el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-o.r.width * .4}px)` }], { duration: 280 * A.speed, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
+        el.animate([{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: `translate3d(${(-o.r.width * .4).toFixed(2)}px,0,0)` }], { duration: 280 * A.speed, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
       }
       if (vis.length && [...snap.wid.keys()].join() !== vis.map((c) => c.c).join()) A.anim(300);
     }

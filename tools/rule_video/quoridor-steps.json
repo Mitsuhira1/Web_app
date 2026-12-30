@@ -1,0 +1,73 @@
+{
+  "id": "quoridor",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|quoridor||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "outcome": null
+    },
+    "2": {
+      "rec": "v1|quoridor||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 67
+        },
+        {
+          "seat": 1,
+          "m": 13
+        }
+      ],
+      "outcome": null
+    },
+    "3": {
+      "rec": "v1|quoridor||H1:あなた,C1:CPU|1|67,13",
+      "startMoves": 2,
+      "live": [
+        {
+          "seat": 0,
+          "m": 122
+        },
+        {
+          "seat": 1,
+          "m": 12
+        }
+      ],
+      "outcome": null
+    },
+    "4": {
+      "rec": "v1|quoridor||H1:あなた,C1:CPU|1|154,3,67,2,58,1,100,0",
+      "startMoves": 8,
+      "live": [],
+      "outcome": null
+    },
+    "5": {
+      "rec": "v1|quoridor||H1:あなた,C1:CPU|1|67,13,58,22,49,31,212,40",
+      "startMoves": 8,
+      "live": [
+        {
+          "seat": 0,
+          "m": 31
+        }
+      ],
+      "outcome": null
+    },
+    "6": {
+      "rec": "v1|quoridor||H1:あなた,C1:CPU|1|67,13,58,22,49,21,40,30,31,39,22,48,13,57",
+      "startMoves": 14,
+      "live": [
+        {
+          "seat": 0,
+          "m": 4
+        }
+      ],
+      "outcome": {
+        "winner": 0,
+        "reason": "1番がゴールに到達しました"
+      }
+    }
+  }
+}

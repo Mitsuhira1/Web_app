@@ -10,12 +10,12 @@ const colX = (c) => (c - 2.5) * PITCH;
 export const WELLS = Array.from({ length: 14 }, (_, i) => { const s = i === 6 || i === 13; return { s, x: s ? (i === 6 ? XS : -XS) : colX(i < 6 ? i : 12 - i), z: s ? 0 : i < 6 ? ZP : -ZP, R: s ? RS : RP, L: s ? LS : LP, D: s ? DS : DP }; });
 // ---- 穴の形: 真ん中の線からの距離 d での底の高さ
 const deep = (w, d) => { const Ri = w.R - F; if (d >= w.R) return 0; if (d > Ri) { const e = (w.R - d) / F; return -F * (1 - Math.sqrt(Math.max(0, 1 - e * e))) * .999; } return -F - (w.D - F) * Math.pow(1 - Math.pow(d / Ri, 2.7), .72); };
-const stadium = (w, n = 20) => { const o = []; for (const sg of [1, -1]) for (let i = 0; i <= n; i++) { const a = (sg > 0 ? 0 : Math.PI) + i / n * Math.PI; o.push([w.x + Math.cos(a) * w.R, w.z + sg * w.L + Math.sin(a) * w.R, Math.cos(a), Math.sin(a)]); } return o; };
+const stadium = (w, n = 14) => { const o = []; for (const sg of [1, -1]) for (let i = 0; i <= n; i++) { const a = (sg > 0 ? 0 : Math.PI) + i / n * Math.PI; o.push([w.x + Math.cos(a) * w.R, w.z + sg * w.L + Math.sin(a) * w.R, Math.cos(a), Math.sin(a)]); } return o; };
 const UV = .115;
 function bowls() {
   const pos = [], nor = [], uv = [], col = [], idx = [];
   for (const w of WELLS) {
-    const o = stadium(w), N = o.length, ds = [0]; for (let k = 1; k <= 5; k++) ds.push(F * (1 - Math.cos(k / 5 * Math.PI / 2)) + (k === 5 ? .0005 : 0)); for (let k = 1; k <= 18; k++) ds.push(F + (w.R - F) * Math.pow(k / 18, 1.35)); const at = pos.length / 3;
+    const o = stadium(w), N = o.length, ds = [0]; for (let k = 1; k <= 3; k++) ds.push(F * (1 - Math.cos(k / 3 * Math.PI / 2)) + (k === 3 ? .0005 : 0)); for (let k = 1; k <= 10; k++) ds.push(F + (w.R - F) * Math.pow(k / 10, 1.35)); const at = pos.length / 3;
     ds.forEach((d) => { const r = w.R - d, y = deep(w, r), e = .004, sl = (deep(w, Math.min(w.R, r + e)) - deep(w, Math.max(0, r - e))) / (Math.min(w.R, r + e) - Math.max(0, r - e)), l = Math.hypot(sl, 1), ao = 1 - .42 * Math.pow(Math.min(1, -y / w.D), .8);
       for (const [x, z, nx, nz] of o) { const X = x - nx * d, Zz = z - nz * d; pos.push(X, y, Zz); nor.push(-nx * sl / l, 1 / l, -nz * sl / l); uv.push(Zz * UV + .2, X * UV + .31); col.push(ao, ao * .985, ao * .96); } });
     for (let k = 0; k < ds.length - 1; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = at + k * N + i, b = at + k * N + j, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
@@ -29,7 +29,7 @@ function bowls() {
 const HUES = [[.14, .42, .94], [.95, .16, .17], [.16, .74, .30], [1., .74, .14], [.62, .28, .90], [.26, .86, .95], [.93, .98, .97], [1., .48, .13]]; // RY × 2 の厚みを通った光の色
 const hueOf = (id) => Math.floor(T.rnd(id * 3.7 + 1.3) * HUES.length);
 function gem(k) {
-  const g = new THREE.SphereGeometry(1, 34, 22), p = g.attributes.position, a = V(0, 0, 0);
+  const g = new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position, a = V(0, 0, 0);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); const t = Math.atan2(a.z, a.x), h = Math.hypot(a.x, a.z), m = 1 + h * (.022 * Math.sin(t * 2 + k * 2.1) + .012 * Math.sin(t * 3 + k * 4.7)); p.setXYZ(i, a.x * RX * m, a.y * RY, a.z * RX * m); }
   g.computeVertexNormals(); return g;
 }
@@ -55,7 +55,7 @@ function tint(c) { return new THREE.ShaderMaterial({ uniforms: { uK: { value: V(
 let BACK = null; const bsz = new THREE.Vector2();
 /** 石のうしろの景色を先に描く */
 function behind(R, t, cam, lite, rects, W, H) {
-  if (!t.stones || !t.stones.length) return; R.getDrawingBufferSize(bsz).multiplyScalar(lite ? .4 : .6).floor(); if (!BACK) BACK = new THREE.WebGLRenderTarget(bsz.x, bsz.y, { type: THREE.HalfFloatType }); else if (BACK.width !== bsz.x || BACK.height !== bsz.y) BACK.setSize(bsz.x, bsz.y);
+  if (!t.stones || !t.stones.length) return; R.getDrawingBufferSize(bsz).multiplyScalar(lite ? .4 : .6).floor(); if (!BACK) BACK = new THREE.WebGLRenderTarget(bsz.x, bsz.y); else if (BACK.width !== bsz.x || BACK.height !== bsz.y) BACK.setSize(bsz.x, bsz.y);
   const swap = (a) => { for (const p of t.stones) if (p) { p.g.children[0].visible = a; p.g.children[1].visible = !a; } for (const m of t.nums || []) if (m && m.material.map) m.visible = a && m.userData.on; };
   uB.value = null; swap(false); const kx = BACK.width / W, ky = BACK.height / H; for (const r of rects || [null]) { BACK.scissorTest = !!r; if (r) BACK.scissor.set(Math.floor(r[0] * kx), Math.floor(r[1] * ky), Math.ceil(r[2] * kx) + 1, Math.ceil(r[3] * ky) + 1); R.setRenderTarget(BACK); R.render(t.scene, cam); } R.setRenderTarget(null); swap(true); uB.value = BACK.texture; uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
 }
@@ -68,9 +68,27 @@ function glowMesh() {
 }
 const gc = new THREE.Color();
 function glows(t) {
-  if (!t.stones || !GLOW) return; let n = 0; for (const [id, p] of t.stones.entries()) { if (!p || !p.g.visible || n >= 60) continue; const o = p.g.position; let k = RY; gp.copy(o); for (let q = 0; q < 6; q++) { gp.copy(o).addScaledVector(KL, k); k += (gp.y - floorAt(gp.x, gp.z)) * .8; } gp.copy(o).addScaledVector(KL, k); const y = floorAt(gp.x, gp.z), e = .02; gn.set(floorAt(gp.x - e, gp.z) - floorAt(gp.x + e, gp.z), 2 * e, floorAt(gp.x, gp.z - e) - floorAt(gp.x, gp.z + e)); if (gn.y < .35 * Math.hypot(gn.x, gn.z)) gn.set(0, 1, 0); gn.normalize();
-    const f = Math.max(0, 1 - (k - RY) * 1.5); if (f <= 0) continue; gp.y = y; gp.addScaledVector(gn, .006); gq.setFromUnitVectors(T.Y, gn); gs.setScalar(RX * 1.75 * (1 + (k - RY) * .5)); gm.compose(gp, gq, gs); GLOW.setMatrixAt(n, gm); const h = HUES[hueOf(id)]; GLOW.setColorAt(n, gc.setRGB(h[0], h[1], h[2]).multiplyScalar(.5 * f)); n++; }
-  GLOW.count = n; GLOW.instanceMatrix.needsUpdate = true; if (GLOW.instanceColor) GLOW.instanceColor.needsUpdate = true;
+  if (!t.stones || !GLOW) return;
+  const n = Math.min(60, t.stones.length), fl = flip ? 1 : 0;
+  if (!t._gp || t._gp.g !== GLOW) t._gp = { g: GLOW, a: new Float32Array(60 * 4).fill(NaN), fl: -1, n: -1 };
+  const P0 = t._gp, force = P0.fl !== fl || P0.n !== n;
+  let dirty = force;
+  for (let id = 0; id < n; id++) {
+    const p = t.stones[id], vis = p && p.g.visible ? 1 : 0, o = vis ? p.g.position : g0, k4 = id * 4;
+    if (!force && P0.a[k4] === vis && (!vis || (P0.a[k4 + 1] === o.x && P0.a[k4 + 2] === o.y && P0.a[k4 + 3] === o.z))) continue;
+    P0.a[k4] = vis; P0.a[k4 + 1] = o.x; P0.a[k4 + 2] = o.y; P0.a[k4 + 3] = o.z; dirty = true;
+    let f = 0;
+    if (vis) {
+      let k = RY; gp.copy(o); for (let q = 0; q < 6; q++) { gp.copy(o).addScaledVector(KL, k); k += (gp.y - floorAt(gp.x, gp.z)) * .8; } gp.copy(o).addScaledVector(KL, k);
+      const y = floorAt(gp.x, gp.z), e = .02; gn.set(floorAt(gp.x - e, gp.z) - floorAt(gp.x + e, gp.z), 2 * e, floorAt(gp.x, gp.z - e) - floorAt(gp.x, gp.z + e)); if (gn.y < .35 * Math.hypot(gn.x, gn.z)) gn.set(0, 1, 0); gn.normalize();
+      f = Math.max(0, 1 - (k - RY) * 1.5);
+      if (f > 0) { gp.y = y; gp.addScaledVector(gn, .006); gq.setFromUnitVectors(T.Y, gn); gs.setScalar(RX * 1.75 * (1 + (k - RY) * .5)); gm.compose(gp, gq, gs); }
+    }
+    if (f <= 0) gm.makeScale(0, 0, 0);
+    GLOW.setMatrixAt(id, gm); const h = HUES[hueOf(id)]; GLOW.setColorAt(id, gc.setRGB(h[0], h[1], h[2]).multiplyScalar(.5 * f));
+  }
+  P0.fl = fl; P0.n = n; GLOW.count = n;
+  if (dirty) { GLOW.instanceMatrix.needsUpdate = true; if (GLOW.instanceColor) GLOW.instanceColor.needsUpdate = true; }
 }
 let GEMS = null; const MATS = new Map();
 
@@ -101,7 +119,7 @@ const RIM = [[-.016, -.014], [-.012, .008], [-.002, .02], [.014, .026], [.034, .
 const rimGeo = new Map();
 /** 縁の金具と同じ形。up = 面から浮かせる量、out = 外へ広げる量 */
 function rimOf(w, up = 0, out = 0) {
-  const k = [w.R, up, out].join(); if (rimGeo.has(k)) return rimGeo.get(k); const o = stadium({ ...w, x: 0, z: 0 }, 26), N = o.length, pos = [], nor = [], idx = [], M = RIM.length;
+  const k = [w.R, up, out].join(); if (rimGeo.has(k)) return rimGeo.get(k); const o = stadium({ ...w, x: 0, z: 0 }, 18), N = o.length, pos = [], nor = [], idx = [], M = RIM.length;
   RIM.forEach(([d, y], q) => { const a = RIM[Math.max(0, q - 1)], b = RIM[Math.min(M - 1, q + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nd = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, D = d + (q > M / 2 ? out : 0); for (const [x, z, nx, nz] of o) { pos.push(x + nx * (D + nd * up), y + ny * up, z + nz * (D + nd * up)); nor.push(nx * nd, ny, nz * nd); } });
   for (let q = 0; q < M - 1; q++) for (let i = 0; i < N; i++) { const n = (i + 1) % N, a = q * N + i, b = q * N + n, c = a + N, d = b + N; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); rimGeo.set(k, g); return g;

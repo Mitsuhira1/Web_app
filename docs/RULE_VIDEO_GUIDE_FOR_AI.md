@@ -209,6 +209,16 @@ ffmpeg -v error -y -ss 12 -i out.mp4 -frames:v 1 -vf scale=960:-1 one.png
 | ナインメンズモリス(morris) | 公開済み(2026-12-29・新3D盤面) | mr-v3-step1〜7(7 本) | `tools/rule_video/morris.cjs`(局面 `morris-plan.mjs`) |
 | チェス(chess) | 公開済み(2026-12-29・新3D盤面) | ch-v4-step1〜7(7 本) | `tools/rule_video/chess.cjs`(局面 `chess-plan.mjs`) |
 | チェッカー(checkers) | 公開済み(2026-12-29・新3D盤面) | ck-v3-step1〜6(6 本) | `tools/rule_video/checkers.cjs`(局面 `checkers-plan.mjs`) |
+| ヘックス(hex) | 作成済み・未公開(2026-12-30・新3D 9×9盤面) | hx-v3-step1〜5(5 本) | `tools/rule_video/hex.cjs`(局面 `hex-plan.mjs`) |
+| クアルト(quarto) | 作成済み・未公開(2026-12-30・新3D盤面) | qt-v3-step1〜5(5 本) | `tools/rule_video/quarto.cjs`(局面 `quarto-plan.mjs`) |
+| コリドール(quoridor) | 作成済み・未公開(2026-12-30・新3D盤面) | qd-v3-step1〜6(6 本) | `tools/rule_video/quoridor.cjs`(局面 `quoridor-plan.mjs`) |
+| ヒット＆ブロー(hitblow) | 作成済み・未公開(2026-12-30・新3D盤面) | hb-v3-step1〜5(5 本) | `tools/rule_video/hitblow.cjs`(局面 `hitblow-plan.mjs`) |
+| ライアーズダイス(liarsdice) | 作成済み・未公開(2026-12-30・新3D盤面) | ld-v3-step1〜5(5 本) | `tools/rule_video/liarsdice.cjs`(局面 `liarsdice-plan.mjs`) |
+| ハーツ(hearts) | 作成済み・未公開(2026-12-30・新カード机) | ht-v3-step1〜6(6 本) | `tools/rule_video/hearts.cjs`(局面 `hearts-plan.mjs`) |
+| 戦争(war) | 作成済み・未公開(2026-12-30・新カード机) | war-v4-step1〜5(5 本) | `tools/rule_video/war.cjs`(局面 `war-plan.mjs`) |
+| 7ならべ(sevens) | 作成済み・未公開(2026-12-30・新カード机) | sv-v4-step1〜5(5 本) | `tools/rule_video/sevens.cjs`(局面 `sevens-plan.mjs`) |
+| Oh, No!(uno) | 作成済み・未公開(2026-12-30・新カード机) | oh-v3-step1〜7(7 本) | `tools/rule_video/uno.cjs`(局面 `uno-plan.mjs`) |
+| ババ抜き(oldmaid) | 作成済み・未公開(2026-12-30・新カード机) | om-v3-step1〜5(5 本) | `tools/rule_video/oldmaid.cjs`(局面 `oldmaid-plan.mjs`) |
 | ほか | `docs/RULE_VIDEO_STATUS.md`・`docs/UPDATED_GAMES.md` を見る | | |
 
 まだ旧版のままのゲーム(`js/rules-steps.js` の ID): ludo(△)・mahjong
