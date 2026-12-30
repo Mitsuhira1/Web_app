@@ -449,13 +449,14 @@
 
       // ホットウェル水位 (-400 .. +400 mm)
       if (fc.hw.auto) {
-        fc.hw.valve = clamp(0.15 + (-fc.hw.level) / 400, 0, 1);
+        fc.hw.valve = clamp(0.15 + ((fc.hw.set || 0) - fc.hw.level) / 400, 0, 1);
       }
       var cstTot = fc.cst[0] + fc.cst[1];
       // cfg.hwLow: 低い時に絞る方だけ (8号機)。cfg.hwCtl: ホットウェルの水位が高い時は復水貯蔵タンクへ戻し、低い時は脱気器へ送る量を絞る (復水ポンプが空引きで止まらないように)
       var hwGuard = cfg.hwCtl || cfg.hwLow ? clamp((fc.hw.level + 330) / 60, 0, 1) : 1;
-      if (cfg.hwCtl && fc.hw.auto && fc.hw.level > 60 && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
-        var rejTph = clamp((fc.hw.level - 60) / 150, 0, 1) * 0.35 * flowRatedTph;
+      var hwRej = 60 + (fc.hw.set || 0);   // 復水貯蔵タンクへ戻し始める水位 (水位設定より 60 mm 上)
+      if (cfg.hwCtl && fc.hw.auto && fc.hw.level > hwRej && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
+        var rejTph = clamp((fc.hw.level - hwRej) / 150, 0, 1) * 0.35 * flowRatedTph;
         fc.hw.level -= rejTph * hr * 1.4; fc.cst[0] = clamp(fc.cst[0] + rejTph * 0.5 * hr / 1500, 0, 1); fc.cst[1] = clamp(fc.cst[1] + rejTph * 0.5 * hr / 1500, 0, 1);
       }
       var muInTph = (cstTot > 0.05) ? fc.hw.valve * 400 : 0;
@@ -499,8 +500,8 @@
 
       // 脱気器 (DA)
       if (hasDA) {
-        if (fc.da.lvAuto) fc.da.lvValve = clamp(0.48 + (2.10 - fc.da.level) * 0.55, 0, 1);
-        if (fc.da.stAuto) fc.da.stValve = clamp(0.50 + (daRatedP - fc.da.press) * 0.9, 0, 1);
+        if (fc.da.lvAuto) fc.da.lvValve = clamp((cfg.daFF ? feedTph / (flowRatedTph * 1.35) : 0.48) + ((fc.da.set == null ? 2.10 : fc.da.set) - fc.da.level) * 0.55, 0, 1);
+        if (fc.da.stAuto) { var dps = fc.da.pset == null ? daRatedP : fc.da.pset; fc.da.stValve = clamp(0.50 + (dps - daRatedP) / (daRatedP * 1.55) + (dps - fc.da.press) * 0.9, 0, 1); }   // 2 項目: 設定を変えた分の弁開度の持ち上げ
         // 脱気器 水位 高 (2.9 m) で水位調整弁を自動で閉める。2.85 m まで下がれば戻す (1号機と同じ 2026-12-16)
         if (fc.da.level >= 2.9) fc.da._hiClose = true; else if (fc.da.level < 2.85) fc.da._hiClose = false;
         if (fc.da._hiClose) fc.da.lvValve = 0;

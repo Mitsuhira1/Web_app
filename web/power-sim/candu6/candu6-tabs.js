@@ -13,7 +13,7 @@
   var RATED_TPH = 1030 * 3.6;
 
   /* ---------------- モデル ---------------- */
-  var fc = window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true });
+  var fc = window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true, daFF: true });
   function initM(cold) { return {
     lube: { run: !cold, p: cold ? 0 : 0.15 }, ehc: { run: !cold, p: cold ? 0 : 11.0 },
     drainOpen: cold, auxSt: !cold, gland: { run: !cold, p: cold ? 0 : 0.03 },
@@ -24,7 +24,7 @@
   Object.defineProperty(M, 'fc', { get: function () { return fc.state; } });
   if (window.PPDrive) PPDrive.wrap(M);
   // 初期条件を選び直した時は、補機も新しい計算の状態に合わせて初めの状態に戻す
-  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true }).serialize()); }
+  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.46, hwCtl: true, daFF: true }).serialize()); }
   var cwSim = null, cwLast = false;
   function feedEngine(sim, r) {
     sim.cwN = fc.state.cond.cw.reduce(function (n, c) { return n + (window.PPDrive ? PPDrive.f(c, 'run') : +c.run); }, 0);   // 台数の代わりに回転の合計

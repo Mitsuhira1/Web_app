@@ -31,6 +31,19 @@
       if (a === 'su-rec') { if (!(s.ref > 0)) return '先に基準を押す'; if (!(s.cps > 0)) return '計数率が範囲外'; s.x.push(x); s.y.push(s.ref / s.cps); if (s.x.length > 12) { s.x.splice(1, 1); s.y.splice(1, 1); } return true; }
       return null;
     },
+    // 配管操作「復水・循環水」の設定器(4〜6号機。2026-12-30): 復水器 水位・脱気器 水位・脱気器 圧力。設定は復水の計算 (js/bop-common.js の fc) に置く
+    condSp: function (px, bopOf, pRated, tag) {
+      if (!window.PPSMA) return;
+      function F() { var b = bopOf(), f = b && b.fc; return f ? f.state || f : null; }
+      function mk(id, name, no, lo, hi, unit, dec, cells, sgn, get, put, pv, st) {
+        function go(d) { var f = F(); if (f) put(f, Math.max(lo, Math.min(hi, Math.round((get(f) + d * st) * 100) / 100))); }
+        PPSMA.add({ id: px + id, kind: 'sp', name: name, tag: tag + no, lo: lo, hi: hi, unit: unit, dec: dec, sgn: sgn, cells: cells,
+          sp: function () { var f = F(); return f ? get(f) : 0; }, pv: function () { var f = F(); return f ? pv(f) : NaN; }, dn: function () { go(-1); }, up: function () { go(1); } });
+      }
+      mk('hws', '復水器 水位設定', '1', -200, 200, 'mm', 0, 4, true, function (f) { return f.hw.set || 0; }, function (f, v) { f.hw.set = v; }, function (f) { return f.hw.level; }, 10);
+      mk('das', '脱気器 水位設定', '2', 1.5, 2.7, 'm', 2, 3, false, function (f) { return f.da.set == null ? 2.1 : f.da.set; }, function (f, v) { f.da.set = v; }, function (f) { return f.da.level; }, 0.05);
+      mk('dps', '脱気器 圧力設定', '3', 0.3, 0.9, 'MPa', 2, 3, false, function (f) { return f.da.pset == null ? pRated : f.da.pset; }, function (f, v) { f.da.pset = v; }, function (f) { return f.da.press; }, 0.01);
+    },
     // cps: 今の計数率(検出器の範囲の外は 0)。選んだ計数時間ごとに、数えた個数から出し直す
     step: function (sim, dt, cps) {
       var s = sim.su; if (!s || !(dt > 0)) return;

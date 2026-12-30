@@ -15,7 +15,7 @@
   var RATED_TPH = 876 * 3.6;
 
   /* ---------------- モデル ---------------- */
-  var fc = window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.69 });
+  var fc = window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.69, hwCtl: true, daFF: true });
   function initM(cold) { return {
     ct: [{ on: !cold, o2: 3, flow: 0 }, { on: !cold, o2: 3, flow: 0 }, { on: !cold, o2: 3, flow: 0 }, { on: !cold, o2: 3, flow: 0 }],   // 0: 1次, 1–3: 2次ループ
     heat: { pri: true, sec: true },
@@ -29,7 +29,7 @@
   Object.defineProperty(M, 'fc', { get: function () { return fc.state; } });
   if (window.PPDrive) PPDrive.wrap(M);
   // 初期条件を選び直した時は、補機も新しい計算の状態に合わせて初めの状態に戻す
-  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.69 }).serialize()); }
+  function resetAux(sim) { cold = !!(sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); if (window.PPDrive) PPDrive.reset(M); fc.restore(window.PPBopCommon.createFeedCond({ flowRatedTph: RATED_TPH, cpCount: 3, cpRated: 2, cwCount: 3, cwRated: 2, cold: cold, daRatedP: 0.69, hwCtl: true, daFF: true }).serialize()); }
   var msg = '';
   function note(t) { msg = t; var el = $('b7note'); if (el) el.textContent = t; }
 

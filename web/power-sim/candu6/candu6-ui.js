@@ -218,6 +218,7 @@
   PPSMA.sim(window.__c8sim);
   PPPut.blockSound(window.candu6Sim);
   PPSMA.opt({ dig: 'dwin num' });
+  PPOps47.condSp('c8', function () { return window.__c8bop; }, 0.46, '53-3');
   function avg(a) { return (a[0] + a[1] + a[2] + a[3]) / 4; }
   PPSMA.add({ id: 'c8ps', kind: 'sp', name: '出力目標', tag: '13-12', lo: 0, hi: 100, labels: [0, 50, 100], unit: '%', dec: 1, cells: 4,
     sp: function (s) { return s.powerSet * 100; }, pv: function (s) { return s.getState().powerFrac * 100; },

@@ -211,7 +211,7 @@
         lamps: [["p1Run", "1次循環", "rd"], ["p2Run", "2次循環", "rd"], ["naOk", "Na温正常", "gn"], ["ahxOn", "AHX 稼働", "am"], ["azAct", "АЗ 作動", "rd"]],
         rightTitle: "Na 弁操作・条件", rightPlate: "31-25",
         secValves: ["na2Iso1", "na2Iso2", "na2Iso3", "naDrn1", "naDrn2", "naDrn3", "ahxV1", "ahxV2", "arSupV", "arVntV"] },
-      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["b7fw", "b7tv", "b7bk"], seams: [436, 864],
+      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["b7fw", "b7tv", "b7bk", "b7bp"], seams: [436, 864],
         dials: [
           ["msp", "主蒸気圧", { max: 16, major: 4, minor: 4, div: 1, unit: "MPa" }, "MPa", 4, 2],
           ["mst", "主蒸気温度", { max: 600, major: 100, minor: 5, div: 1, unit: "℃" }, "℃", 3],
@@ -226,7 +226,7 @@
         lamps: [["msvOp", "元弁 全開", "rd"], ["sgAll", "SG 3基開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["msv", "msByp", "msDrn", "sgSt1", "sgSt2", "sgSt3", "sgFw1", "sgFw2", "sgFw3", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent"] },
-      { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: [], seams: [428, 868],
+      { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: ["b7hws", "b7das", "b7dps"], seams: [428, 868],
         dials: [
           ["vac", "復水器真空", { max: 100, major: 20, minor: 4, div: 1, unit: "kPa" }, "kPa", 3, 1],
           ["rpm", "タービン回転", { max: 4000, major: 1000, minor: 5, div: 1000, unit: "rpm" }, "rpm", 4],

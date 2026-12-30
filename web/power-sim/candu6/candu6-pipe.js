@@ -195,7 +195,7 @@
         lamps: [["htpRun", "HTP 運転", "rd"], ["sdcOp", "SDC 開通", "am"], ["sdcBlk", "SDC 過圧", "rd"], ["gssOn", "保証停止", "gn"], ["sds1T", "SDS1 作動", "rd"]],
         rightTitle: "1次重水 弁操作", rightPlate: "31-25",
         secValves: ["htpS1", "htpD1", "htpS2", "htpD2", "htpS3", "htpD3", "htpS4", "htpD4", "pzIso", "bldIso", "sdcIn", "sdcOut", "modPur"] },
-      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["c8cd", "c8ld"], seams: [420, 858],
+      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["c8cd", "c8bp", "c8ld"], seams: [420, 858],
         dials: [
           ["msp", "主蒸気圧", { max: 6, major: 1, minor: 5, div: 1, unit: "MPa" }, "MPa", 4, 2],
           ["msf", "主蒸気流量", { max: 5000, major: 1000, minor: 5, div: 1000, unit: "t/h" }, "t/h", 4],
@@ -210,7 +210,7 @@
         lamps: [["msAll", "MSIV 全開", "rd"], ["fivAll", "FIV 全開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["msiv1", "msiv2", "msiv3", "msiv4", "msByp", "msDrn", "fiv1", "fiv2", "fiv3", "fiv4", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent"] },
-      { name: "復水・循環水・SDS2", short: "復水・CW・SDS2", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondSds, ma: [], seams: [432, 862],
+      { name: "復水・循環水・SDS2", short: "復水・CW・SDS2", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondSds, ma: ["c8hws", "c8das", "c8dps"], seams: [432, 862],
         dials: [
           ["vac", "復水器真空", { max: 100, major: 20, minor: 4, div: 1, unit: "kPa" }, "kPa", 3, 1],
           ["rpm", "タービン回転", { max: 2000, major: 500, minor: 5, div: 1, unit: "rpm" }, "rpm", 4],
