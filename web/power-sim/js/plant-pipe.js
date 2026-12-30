@@ -175,7 +175,7 @@
       }).join("") + "</div></div>";
 
     var recPanel = "";
-    if (P.rec && P.rec.series && nMa < 5) {
+    if (P.rec && P.rec.series && nMa < (P.recN || 5)) {
       recPanel = '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.rec.title || "系統 記録計") + '</span> <span class="tagplate">' + esc(P.rec.plate || P.plate.replace(/1$/, "9")) + '</span></div>'
         + '<div class="pp-rleg">' + P.rec.series.map(function (s, si) { return '<span><i style="background:' + s[4] + '">' + (si + 1) + "</i>" + esc(s[1]) + "</span>"; }).join("") + '</div>'
         + '<div class="pp-rbox"><canvas class="pp-rec-cv"></canvas></div></div>';
