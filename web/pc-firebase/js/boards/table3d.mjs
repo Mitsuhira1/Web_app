@@ -498,8 +498,15 @@ export function leave() {
 }
 function disposeTable(t) {
   clearTimeout(t.zSettle); t.zSettle = 0; t.zFast = false; t.zGrab = false; t.zGoal = t.zPending = null; t.baseOk = false; t.baseDirty = false; t.zSnap = null;
-  dropCache(t);
-  t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose(); if (cur === t) cur = null;
+  t.disposed = true;
+  if (cur === t) cur = null;
+  const finishDispose = () => {
+    if (t._disposedDone) return; t._disposedDone = true;
+    dropCache(t);
+    t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose();
+  };
+  if (t.priming && !t._primed) t.priming.finally(finishDispose);
+  else finishDispose();
 }
 /** 素材の読み込みを待つ。def.need() が素材を頼む */
 export async function ready(def) { if (!boot()) return false; if (def.need) def.need(); await loaded(); if (broken) return false; if (!cur && !cache.has(def.name)) { try { for (const o of cache.values()) disposeTable(o); cache.clear(); const t = new Table(def); cache.set(def.name, t); await prime(t); } catch (e) { console.warn('[table3d] 用意', e && e.message); } } return !broken; }
@@ -507,7 +514,7 @@ export async function ready(def) { if (!boot()) return false; if (def.need) def.
 function prime(t) {
   if (t.priming) return t.priming; const g = new THREE.Group(); for (const [k, o] of [['can', { shape: 'spot' }], ['last', {}], ['sel', {}], ['win', { shape: 'spot' }]]) g.add(mark(k, V(0, -99, 0), o)); g.add(t.blob(.01)); t.scene.traverse((m) => { if (m.isInstancedMesh) { const q = new THREE.Mesh(m.geometry, m.material); q.receiveShadow = m.receiveShadow; g.add(q); } }); /* たくさん並べた物は、1 個で動く時の分も */ t.scene.add(g);
   t.scene.traverse((m) => { for (const a of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) { one(a); for (const k of ['map', 'normalMap', 'bumpMap', 'alphaMap', 'roughnessMap']) if (a[k] && a[k].image && (a[k].image.complete ?? true)) R.initTexture(a[k]); } });
-  const cap = new Promise((r) => setTimeout(r, 6000)); return t.priming = Promise.race([Promise.all([R.compileAsync(t.scene, camera), prep(R)]), cap]).catch(() => {}).then(() => { g.removeFromParent(); t.ok = true; redraw(); });
+  const cap = new Promise((r) => setTimeout(r, 6000)); return t.priming = Promise.race([Promise.all([R.compileAsync(t.scene, camera), prep(R)]), cap]).catch(() => {}).then(() => { t._primed = true; g.removeFromParent(); if (t.disposed) return; t.ok = true; redraw(); });
 }
 /** ほかの準備(書体など)も、場面を作る前に待つ */
 export const wait = (p) => { waits.push(p); };

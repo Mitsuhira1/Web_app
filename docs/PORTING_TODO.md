@@ -6,6 +6,11 @@
 
 ---
 
+## 2026-12-30 再チェック所見3件の修正(`isReady`・ヒット＆ブロー開始クリック不能・コリドール遅延)(Antigravity、pc-firebase。規則は不変)
+- 3D `isReady` ページエラー: `js/vendor/three.module.js`(`compileAsync` 内 `checkMaterialsReady` に `! program ||` ガード追加)・`js/boards/table3d.mjs`(`disposeTable` で `prime` 完了前の材質破棄を `priming.finally` へ遅延、`t.disposed` ガード追加)。
+- ヒット＆ブロー開始直後クリック不能: `js/app.js`(「対局開始」カットインへ `soft: true, _tok` 追加、`enterPlay`/`leavePlay`/`end()` で `.cutting` と `#cutlayer` を即時掃除、`keepCut` から `.out` を除外)・`js/boards/t3-hit.mjs`(`render()` の `if (fresh)` 早期 `continue` 内で3D数字札の `p.cell` が `null` のまま抜けていた不具合を修正)。
+- コリドール遅延(CPU・計算速度のみ、合法手集合は100%同一): `core/games/quoridor.mjs`(`lv === 0` 初級CPUの壁/移動バランス改善と、`legalMovesFor` の基準最短経路による壁BFS枝刈り `wallBlocksPath`)。他版へ立体盤・コリドールを移植する時は含める。
+
 ## 2026-12-30 拡大縮小の滑らか化と人生すごろく進行不能バグ修正(Antigravity、pc-firebase。通常ルールの挙動は不変)
 - 拡大縮小の滑らか化: `js/boards/table3d.mjs`・`t3-draw.mjs`・`t3-post.mjs`・`css/board3d.css`(3D盤面: `camOnly` 影再利用＋画面外カリング、2層GPU合成プレビュー `.t3base`/`.t3bg`＋停止後95msの鮮明WebGL切替、ホイール指数減衰補間、ピンチ/パンの1:1追従＋rAF集約)・`js/mines.js`(2Dホイール指数減衰補間＋ピンチ/パンrAF集約)。
 - 人生すごろく進行不能修正: `js/boards/life.mjs`(`st.pending`/`animUntil` の中断・新規対局・退出時の確実な解除と `leaveLife`、通信PCの `#sidenote` 不在時 `#acts` フォールバック、`reduce` 設定時の `animUntil` 短縮修正、`fresh` 判定厳密化と null/`NaN` ガード)・`js/app.js`(`enterPlay`/`leavePlay`/`render` の `animUntil`・`life.leave` 掃除、`cpuTurn` のモーダル一時停止中カウント停止と `cpuChoose` 例外フォールバック)・`core/games/life.mjs`(防御的ガード: `job` 候補空時の全プールフォールバックと `jobchange` AIの `p.job >= 0` ガード。通常局面では同一動作)。他版へ人生すごろくや立体盤を移植する時は必ず含める。

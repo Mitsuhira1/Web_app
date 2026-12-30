@@ -425,6 +425,7 @@ async function resume(s) {
 // resumed: 途中から再開した時は、配る・対局開始などの「盤を組み立てる演出」を出さず、すぐ途中の盤を見せる
 async function enterPlay(resumed = false) {
   busy = false; animUntil = 0; cutBusy = 0; yachtCutJust = false; stopConcurrent();
+  clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
   S.chatOpen = false; S.chatUnread = 0;
   // 同時進行のゲームは通信対戦では止める。ただしルーレットは、みんなで同時に賭ける
   concurrent = (online && !isSoloIdleMatch() && cur.id !== 'roulette') ? false : await call('isConcurrent', h); S.screen = 'play'; S.modal = null;
@@ -434,13 +435,16 @@ async function enterPlay(resumed = false) {
   const fresh = !resumed && (!view || !view.moves);
   dealPending = SHUFFLE_GAMES.has(cur.id) && fresh && (!online || isSoloIdleMatch()) ? 1 : 0;
   if (SHUFFLE_GAMES.has(cur.id) && fresh) transientAudio.later(sfxShuffle, 250);
-  if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200 }), 150);
+  const myTok = token;
+  if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }), 150);
   refresh();
 }
 function leavePlay() {
   // やめる時の残り時間を、続きの記録に入れておく(QA TIME-01)
   try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   window.RENDER.life?.leave?.(); animUntil = 0; cutBusy = 0;
+  clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
+  const cl = $('#cutlayer'); if (cl) cl.innerHTML = '';
   sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
@@ -1691,7 +1695,7 @@ function cut(c) {
   const who = c.who;
   o.innerHTML = `<button class="cutin ${c.tone} f-${font} ${who && c.sub ? 'tall' : ''} ${c.soft ? 'soft' : ''}" aria-label="閉じる" tabindex="-1"><span class="veil"></span><span class="band"></span><span class="txt">${who ? `<span class="who">${who.av || ''}${esc(who.name)}</span>` : ''}<span class="mainl" style="font-size:min(${who || c.sub ? 12 : 17}cqh,${(82 / len).toFixed(1)}cqw)">${esc(c.text)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`;
   const el = o.firstChild; let done = false;
-  const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 280); if (c.onEnd) try { c.onEnd(); } catch (e) {} };
+  const end = () => { if (done) return; done = true; clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); el.classList.add('out'); setTimeout(() => el.remove(), 280); if (c.onEnd) try { c.onEnd(); } catch (e) {} };
   const timer = setTimeout(end, c.ms * SPEED());
   // 押したら閉じる(「閉じる」のボタンなのに閉じなかった QA5)。後ろの盤へは渡さない
   el.addEventListener('click', (e) => { e.stopPropagation(); if (done) return; clearTimeout(timer); cutBusy = Math.min(cutBusy, performance.now() + 300); clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); end(); });
@@ -2069,7 +2073,7 @@ function render() {
   const oldMain = $('.main'), keepTop = oldMain && lastScreen === S.screen ? oldMain.scrollTop : null;
   const oldBody = $('.setupbody'), keepBody = oldBody && lastScreen === S.screen ? oldBody.scrollTop : null;
   // 出ているカットインは、描き直しで消さない(クリックで飛ばされないように)
-  const keepCut = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && $('#cutlayer') && $('#cutlayer').firstChild ? $('#cutlayer').firstChild : null;
+  const keepCut = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && $('#cutlayer') && $('#cutlayer').firstChild && !$('#cutlayer').firstChild.classList?.contains('out') ? $('#cutlayer').firstChild : null;
   const mpSnap = MOBUI.snap();
   app.innerHTML = (screens[S.screen] || menu)(); MARKS();
   if (keepCut && $('#cutlayer')) $('#cutlayer').appendChild(keepCut);

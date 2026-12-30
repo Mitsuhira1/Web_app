@@ -1,4 +1,4 @@
-import { brainLevel, rngInt, withView } from './_utils.mjs';
+import { brainLevel, rngFloat, rngInt, withView } from './_utils.mjs';
 
 /**
  * コリドール (Quoridor) — 2〜4人用ボードゲーム (9×9マス)
@@ -254,15 +254,56 @@ export const QUORIDOR_SPEC = {
       return true;
     }
 
+    function wallBlocksPath(path, x, y, vertical) {
+      if (!path) return true;
+      for (let i = 0; i + 1 < path.length; i++) {
+        const a = path[i], b = path[i + 1];
+        const ax = a % 9, ay = (a - ax) / 9, bx = b % 9, by = (b - bx) / 9;
+        if (vertical) {
+          if (ay === by && Math.min(ax, bx) === x && (ay === y || ay === y + 1)) return true;
+        } else {
+          if (ax === bx && Math.min(ay, by) === y && (ax === x || ax === x + 1)) return true;
+        }
+      }
+      return false;
+    }
+
     function legalMovesFor(s) {
       if (s.reason) return [];
       const seat = s.turn;
       const moves = pawnDestinations(s, seat);
       if (s.wallsLeft[seat] > 0) {
+        // 現在全員の最短経路を1回だけ求め、仮置き壁がその経路の辺を遮らない席は到達可能が保証されるのでBFSを省略
+        const basePaths = Array.from({ length: s.n }, (_, seat2) => bfsPath(s, seat2));
+        const h = s.hWalls;
+        const v = s.vWalls;
+        const fastWallLegal = (x, y, vertical) => {
+          if (vertical) {
+            if (wallAt(v, x, y) || wallAt(h, x, y)) return false;
+            if (y > 0 && wallAt(v, x, y - 1)) return false;
+            if (y < 7 && wallAt(v, x, y + 1)) return false;
+          } else {
+            if (wallAt(h, x, y) || wallAt(v, x, y)) return false;
+            if (x > 0 && wallAt(h, x - 1, y)) return false;
+            if (x < 7 && wallAt(h, x + 1, y)) return false;
+          }
+          let needCheck = false;
+          for (let seat2 = 0; seat2 < s.n; seat2++) {
+            if (wallBlocksPath(basePaths[seat2], x, y, vertical)) { needCheck = true; break; }
+          }
+          if (!needCheck) return true;
+          if (vertical) v[y][x] = true; else h[y][x] = true;
+          let ok = true;
+          for (let seat2 = 0; seat2 < s.n; seat2++) {
+            if (wallBlocksPath(basePaths[seat2], x, y, vertical) && quoridorPathLength(s, seat2) < 0) { ok = false; break; }
+          }
+          if (vertical) v[y][x] = false; else h[y][x] = false;
+          return ok;
+        };
         for (let y = 0; y < 8; y++) {
           for (let x = 0; x < 8; x++) {
-            if (wallLegal(s, seat, x, y, false)) moves.push(QUORIDOR_WALL_BASE + (y * 8 + x) * 2);
-            if (wallLegal(s, seat, x, y, true)) moves.push(QUORIDOR_WALL_BASE + (y * 8 + x) * 2 + 1);
+            if (fastWallLegal(x, y, false)) moves.push(QUORIDOR_WALL_BASE + (y * 8 + x) * 2);
+            if (fastWallLegal(x, y, true)) moves.push(QUORIDOR_WALL_BASE + (y * 8 + x) * 2 + 1);
           }
         }
       }
@@ -367,6 +408,18 @@ export const QUORIDOR_SPEC = {
       };
 
       if (lv === 0) {
+        // 初級: 壁候補(最大128)とコマ移動(2〜4)を一様ランダムに引くと壁を使い切るまで動かず
+        // 数百手かかるため、基本はゴール方向へ進みつつ時々寄り道・壁置きをする初級らしい動きにする
+        if (wallMoves.length > 0 && rngFloat(rng) < 0.15) {
+          return wallMoves[rngInt(rng, wallMoves.length)];
+        }
+        if (pawnMoves.length > 0) {
+          if (rngFloat(rng) < 0.65) {
+            const adv = bestAdvance();
+            if (adv >= 0) return adv;
+          }
+          return pawnMoves[rngInt(rng, pawnMoves.length)];
+        }
         return legal[rngInt(rng, legal.length)];
       }
       if (wallMoves.length === 0) {

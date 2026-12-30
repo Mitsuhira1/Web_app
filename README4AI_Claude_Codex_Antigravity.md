@@ -57,6 +57,26 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 再チェック所見3件の修正(`isReady`エラー・ヒット＆ブロー開始時クリック不能・コリドール初級遅延、公開)
+- ユーザーの指示: 全60ゲーム再チェック中間結果で挙がった3件(`Cannot read properties of undefined (reading 'isReady')`・ヒット＆ブロー開始直後の `SPAN.veil` 残留と実カーソルクリック不能・コリドールの初級CPU遅延)を修正(人生すごろくの黒い四角は更新前データのため直前の公開で修正済み)。
+- **1. Three.js `compileAsync` の `isReady` ページエラー修正**:
+  - `web/pc-firebase/js/vendor/three.module.js`: `KHR_parallel_shader_compile` 対応ブラウザでの `compileAsync()` 内 `checkMaterialsReady()` に `! program ||` ガードを追加し、`currentProgram` 未生成・破棄済み材質で `undefined.isReady()` が投げられないように修正。
+  - `web/pc-firebase/js/boards/table3d.mjs`: `disposeTable(t)` が `prime(t)`(`compileAsync`) 完了前に材質・ジオメトリを破棄すると非同期ポーリングと競合するため、`t.disposed` フラグ＋`t.priming.finally(finishDispose)` で破棄を遅延させ、`prime(t)` 完了時に破棄済みなら `t.ok = true; redraw();` をスキップするよう修正。
+- **2. ヒット＆ブロー開始直後のクリック不能(`SPAN.veil` 残留＋3D数字札の `p.cell` 未設定)修正**:
+  - `web/pc-firebase/js/app.js`: 対局開始の「対局開始」カットインに `soft: true, _tok: myTok` を付与し(`pointer-events: none`＋最初の手で即消去)、`enterPlay()`/`leavePlay()` で `cut._t`・`.cutting`・`#cutlayer` を確実に掃除。さらに `cut()` の `end()` でフェードアウト開始と同時に `.cutting` を外し、`render()` の `keepCut` 判定から `.out`(退場中)を除外。
+  - `web/pc-firebase/js/boards/t3-hit.mjs`: もう一つの根本原因として、`render()` 内の `if (fresh)` 早期 `continue` が手前(123行)で `p.cell = null` にしたまま3D数字札(`tl0..tl9`)のクリック当たり判定 `p.cell = w.cell` を代入せずに抜けていた不具合を修正(初回描画および「アニメーションの省略」ON時の毎描画で実カーソルクリックが一切効かずキーボード入力だけ通る状態だった)。他の全 `t3-*.mjs` 盤面に同パターンが無いことも確認。
+- **3. コリドールの進行遅延修正(規則・合法手は100%不変)**:
+  - `web/pc-firebase/core/games/quoridor.mjs`:
+    - `lv === 0`(初級CPU)が全合法手(壁最大128手 vs コマ移動2〜4手)から一様ランダムに選んでいたため、最初に壁を10枚使い切った上で数百手のランダムウォークになっていた原因を修正(壁15%、コマ移動時は65%で最短前進 `bestAdvance()`・35%でランダム移動)。
+    - `legalMovesFor(s)` で各席の基準最短経路 `bfsPath` を1回求め、その経路を遮らない壁候補はBFSを省略する枝刈り(`wallBlocksPath`)を追加し、中級/上級も含め合法手生成を約4倍高速化。
+- **キャッシュ・文書**: `web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261230-2` に更新、`docs/PORTING_TODO.md`・`docs/CHECKLIST_PENDING.md` を更新。
+- **確かめたこと**:
+  - 変更した全6 JS/MJSファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` がエラー0で通過。
+  - `tools/table3d/check_partial.cjs`: `hitblow`(42f)・`quoridor`(30f) とも `bad: 0`。
+  - コリドール合法手一致検証(2人/4人・12シード・429局面): 枝刈り版 `legalMoves` と全探索ブルートフォースの壁合法手集合が `mismatches: 0`(100%一致)。AIベンチマーク(各20局): 初級 `平均249.3手(400手上限未完2局)→24.4手(最大44手・未完0)`・中級/上級とも約4.0〜4.1倍高速化(平均手数不変)。
+  - Playwright検証(エラー0): ヒット＆ブロー(カットインON 2回＋アニメ省略ON)で開始直後の実カーソルクリック(`1234` 入力→「決定」有効化→手進行)全合格、6ゲーム(`life`/`gogo`/`morris`/`go`/`liarsdice`/`quoridor`)の高速切替で `pageerror: 0`、コリドール初級(CPU手番「短い」)が14手・6.7秒で自然終了。
+- **確かめていないこと**: 実機(Edge・Chrome等 `KHR_parallel_shader_compile` 対応GPU・スマホ実機)での最終体感確認、公開後のSWキャッシュ切替。
+
 ### 2026-12-30 / Antigravity / 発電所シミュレータ(power-sim): マルチプレイ調査で確定した Firebase・Local 欠陥の全面修正(公開 2026-12-30)
 - なぜ: 2026-12-30 マルチプレイ調査報告に対するユーザーの指示「これを直して」。
 - **Firebase 経路の信頼性・エラー可視化・共通化(`web/power-sim/js/multiplayer.js`・`web/power-sim/js/menu.js`)**:
