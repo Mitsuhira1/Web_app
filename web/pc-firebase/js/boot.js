@@ -1,4 +1,13 @@
-// 起動時の調査用オプション(?nofx・?diag)と起動失敗時の復旧表示(CSP のため index.html から外出し)
+// 起動時の調査用オプション(?nofx・?diag・?demo=1)と起動失敗時の復旧表示(CSP のため index.html から外出し)
+// ルール説明のライブ描画デモ(?demo=1): localStorage/sessionStorage・通信・音を一切使わずに 1280×720 で盤面だけ動かす
+(function () {
+  if (!/[?&]demo=1(?:&|$)/.test(location.search)) return;
+  window.__DEMO__ = true;
+  window.__t3fix = 1;
+  var pm = location.search.match(/[?&]px=([0-9.]+)/);
+  if (pm) { var px = parseFloat(pm[1]); if (px > 0 && px <= 2) window.__t3px = px; }
+  document.documentElement.classList.add('demo-mode');
+})();
 // 調査用: ?nofx … 画面のフィルターを止める。nofx=bunyo(ぶにょぶにょの絵だけ)/nofx=svg(SVG のフィルターだけ)/nofx=css(CSS のフィルターだけ)/nofx(全部)
 (function () {
   var m = location.search.match(/[?&]nofx(=(\w+))?/); if (!m) return;

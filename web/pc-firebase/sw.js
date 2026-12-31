@@ -1,7 +1,10 @@
 // PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
 // 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
-const CACHE = "asobipcfb-20261230-3";
+const CACHE = "asobipcfb-20261230-4";
 const FILES = [
+"./js/rule-demo-host.js",
+"./js/rule-demo-runner.js",
+"./js/rule-demo-data.js",
 "./css/desk.css",
 "./css/life.css",
 "./js/boards/desk.js",

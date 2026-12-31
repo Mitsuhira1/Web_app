@@ -19,6 +19,7 @@
   const OVERLAY = '#sheetwrap, .modal, #toast, .toast, .padcfg, #padcursor';
   const held = new Set();
   const want = () => {
+    if (window.__DEMO__) return !!window.__demoPaused;
     try {
       if (typeof S === 'undefined' || !PLAY.test(S.screen)) return false;
       if (typeof online !== 'undefined' && online) return false;
@@ -27,6 +28,7 @@
     } catch (e) { return false; }
   };
   const inOverlay = (a) => {
+    if (window.__DEMO__) return false;
     const t = a.effect && a.effect.target;
     return !!(t && t.closest && t.closest(OVERLAY));
   };
@@ -51,4 +53,5 @@
   new MutationObserver(sync).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(sync, 120);
   window.__modalPaused = () => paused;
+  window.__demoSyncPause = sync;
 })();

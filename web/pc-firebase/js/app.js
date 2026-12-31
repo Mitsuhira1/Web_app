@@ -18,6 +18,7 @@ try {
   let wOk = false; wReadyP.then(() => (wOk = true)); setTimeout(() => { if (!wOk) workerFail(); }, 6000);
 } catch (e) { setTimeout(workerFail, 0); }
 const callT = async (fn, ...args) => {
+  if (window.__DEMO__ && fn === 'cpuChoose' && window.__demoCpuChoose) return { r: await window.__demoCpuChoose(...args), ms: 1 };
   await wReadyP;
   if (noWorker) { await coreReady; const t0 = performance.now(); return { r: mainCore[fn](...args), ms: performance.now() - t0 }; }
   return new Promise((resolve, reject) => { const id = wseq++; wpend.set(id, { resolve, reject, fn, args }); worker.postMessage({ id, fn, args }); });
@@ -32,6 +33,10 @@ const whenIdle = (fn, ms) => setTimeout(() => (window.requestIdleCallback ? requ
 // ルールの文(330KB)は、開いた時に読む(手が空いた時に先に読んでおく)
 let ruleStepsLoad = null;
 const loadRuleSteps = () => ruleStepsLoad || (ruleStepsLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rules-steps.js'; s.onload = () => ok(); s.onerror = () => { ruleStepsLoad = null; s.remove(); ok(); }; document.head.appendChild(s); }));
+// ライブ描画ルール説明(試作: リバーシ・ハーツ)。該当ゲームのルールを開いた時だけ読む
+const RULE_DEMO_GAMES = new Set(['reversi', 'hearts']);
+let ruleDemoHostLoad = null;
+const loadRuleDemoHost = () => ruleDemoHostLoad || (ruleDemoHostLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rule-demo-host.js'; s.onload = () => ok(true); s.onerror = () => { ruleDemoHostLoad = null; s.remove(); ok(false); }; document.head.appendChild(s); }));
 let online = false;
 // 通信対戦の対局は画面と同じスレッド(mainCore)にあるので、対局の番号を使う関数はここに入れる(1 つ入れ忘れて、通信対戦だけ盤が出なかったことがある 2026-12-02)
 const ONLINE_FNS = new Set(['viewJson', 'matchRecord', 'isConcurrent', 'cpuSeats', 'cpuChooseSeat']);
@@ -388,7 +393,7 @@ const turnedBoard = () => mode === 'pass' && !!(pcfg && pcfg.rotate) && ROTATE_G
 async function startMatch(forceSeat, again = false) {
   passResume = false;
   const prevCfg = again && pcfg && cur && cur.id === S.setup.id ? JSON.parse(JSON.stringify(pcfg)) : null;
-  pendingClock = null; try { sessionStorage.removeItem('asobi-clock'); } catch (e) {}
+  pendingClock = null; if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; stopClock();
   { const p = $('#result'); if (p) p.hidden = true; }
   const g = cur = gInfo(S.setup.id); const c = pcfg = prevCfg || cfg(g.id);
@@ -408,11 +413,11 @@ async function startMatch(forceSeat, again = false) {
 async function resume(s) {
   cur = gInfo(s.id); if (!cur) return;
   pendingClock = s.clock || null;
-  try { const c = JSON.parse(sessionStorage.getItem('asobi-clock') || 'null'); if (c && c.id === s.id && c.moves >= s.moves) pendingClock = c; } catch (e) {}
+  if (!window.__DEMO__) try { const c = JSON.parse(sessionStorage.getItem('asobi-clock') || 'null'); if (c && c.id === s.id && c.moves >= s.moves) pendingClock = c; } catch (e) {}
   S.setup = { id: s.id, online: false }; pcfg = Object.assign(cfg(s.id), s.cfg || {});
   online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; mode = s.mode || 'cpu';
   passResume = mode === 'pass';
-  try { const sv = JSON.parse(localStorage.getItem('asobi-sel') || 'null'); selRestore = sv && sv.id === s.id ? sv : null; } catch (e) { selRestore = null; }
+  if (!window.__DEMO__) try { const sv = JSON.parse(localStorage.getItem('asobi-sel') || 'null'); selRestore = sv && sv.id === s.id ? sv : null; } catch (e) { selRestore = null; } else selRestore = null;
   h = await callW('restoreMatch', s.rec);
   if (h < 0) { // 規則を作り直したゲーム(人生すごろくなど)の前の記録は、もう続けられない。一覧に残すと何度押しても開けないので、外す
     store.set('saved', store.get('saved', []).filter((x) => x.id !== s.id)); if (S.screen === 'menu') render();
@@ -430,8 +435,8 @@ async function enterPlay(resumed = false) {
   // 同時進行のゲームは通信対戦では止める。ただしルーレットは、みんなで同時に賭ける
   concurrent = (online && !isSoloIdleMatch() && cur.id !== 'roulette') ? false : await call('isConcurrent', h); S.screen = 'play'; S.modal = null;
   // リロードした時に、この対局へ戻れるように覚えておく(通信対戦は部屋に入り直して戻る)
-  try { if (!online) sessionStorage.setItem('asobi-play', cur.id); else sessionStorage.removeItem('asobi-play'); } catch (e) {}
-  bgCtx(); render();
+  if (!window.__DEMO__) try { if (!online) sessionStorage.setItem('asobi-play', cur.id); else sessionStorage.removeItem('asobi-play'); } catch (e) {}
+  if (!window.__DEMO__) bgCtx(); render();
   const fresh = !resumed && (!view || !view.moves);
   dealPending = SHUFFLE_GAMES.has(cur.id) && fresh && (!online || isSoloIdleMatch()) ? 1 : 0;
   if (SHUFFLE_GAMES.has(cur.id) && fresh) transientAudio.later(sfxShuffle, 250);
@@ -441,11 +446,11 @@ async function enterPlay(resumed = false) {
 }
 function leavePlay() {
   // やめる時の残り時間を、続きの記録に入れておく(QA TIME-01)
-  try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
+  if (!window.__DEMO__) try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   window.RENDER.life?.leave?.(); animUntil = 0; cutBusy = 0;
   clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
   const cl = $('#cutlayer'); if (cl) cl.innerHTML = '';
-  sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
+  sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
@@ -1052,7 +1057,7 @@ function drawPlay(force) {
     else $('#boardwrap').innerHTML = '<div class="empty">この盤はまだ描けません</div>';
   }
   actBox.style.minHeight = '';
-  if (!online && cur && DRAFT_SEL.has(cur.id) && typeof lastRecord === 'string' && lastRecord) { try { localStorage.setItem('asobi-sel', JSON.stringify({ id: cur.id, r: lastRecord, seat: mySeat, sel: sel ?? null })); } catch (e) {} }
+  if (!window.__DEMO__ && !online && cur && DRAFT_SEL.has(cur.id) && typeof lastRecord === 'string' && lastRecord) { try { localStorage.setItem('asobi-sel', JSON.stringify({ id: cur.id, r: lastRecord, seat: mySeat, sel: sel ?? null })); } catch (e) {} }
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
   drawClock();
@@ -1395,7 +1400,7 @@ function startClock(my) {
     const left = Math.max(0, Math.ceil(clock.ms / 1000 - 1e-6));
     if (left === clock.left) return;
     clock.left = left;
-    try { sessionStorage.setItem('asobi-clock', JSON.stringify(Object.assign({ id: cur.id }, clockSave()))); } catch (e) {}
+    if (!window.__DEMO__) try { sessionStorage.setItem('asobi-clock', JSON.stringify(Object.assign({ id: cur.id }, clockSave()))); } catch (e) {}
     if (clock.left > 0 && clock.left <= 5) sfx.play(clock.left <= 3 ? 'COUNT_LAST' : 'COUNT');
     drawClock();
     if (clock.left <= 0) {
@@ -1474,6 +1479,7 @@ function unrecordStat() {
 // 結果
 let resultShown = -1, yachtCutJust = false;
 function showResult() {
+  if (window.__DEMO__ && window.__demoHoldResult) { window.__demoResultPending = () => showResult(); return; }
   const o = view.outcome;
   const pass = mode === 'pass' && view.seats.filter((s) => s.human).length >= 2;
   const solo = view.seats.length === 1;
@@ -1987,6 +1993,7 @@ function rulesModal() {
   return `<div class="modal"><button class="mback" data-mback aria-label="閉じる"></button><div class="mbox wide" role="dialog" aria-label="ルール"><div class="mhd"><h3>${esc(gInfo(S.rulesId).name)}のルール</h3><button class="btn gold" data-mclose style="height:38px;width:110px">完了</button></div><div class="mbody rules" id="rulesbody">読み込んでいます…</div></div></div>`;
 }
 async function fillRules() {
+  window.RULE_DEMO_HOST?.destroy?.();
   const b = $('#rulesbody'); if (!b) return;
   const id = S.rulesId;
   // 1 つのゲームに 2 種類の説明がある物(ソリティア=クロンダイク/スパイダー、マインスイーパー=ふつう/対戦)は、上の切り替えで選ぶ
@@ -1998,32 +2005,54 @@ async function fillRules() {
   const vkey = tabs ? ((S.ruleVar || {})[id] || ctxVar || tabs[0][0]) : id;
   if (!window.RULE_STEPS) { await loadRuleSteps(); if (!b.isConnected || S.rulesId !== id) return; }
   const vs = window.RULE_STEPS && window.RULE_STEPS[vkey];
-  if (vs) return fillRuleSteps(b, vs, tabs && `<div class="seg rs-tabs">${tabs.map(([k, n]) => `<button type="button" data-rvar="${k}" aria-pressed="${k === vkey}">${n}</button>`).join('')}</div>`, id);
+  if (vs) return fillRuleSteps(b, vs, tabs && `<div class="seg rs-tabs">${tabs.map(([k, n]) => `<button type="button" data-rvar="${k}" aria-pressed="${k === vkey}">${n}</button>`).join('')}</div>`, id, vkey);
   const secs = EXTRA_GAME_RULES[id] || JSON.parse(await callW('rulesJson', id));
   b.innerHTML = secs.length ? RULES.html(id, secs) : '<p>ルールの説明はまだありません</p>';
   RULES.start(b);
 }
-// 動画つきのルール(上段: 左にステップ・右に動画。終わったら次のステップへ。下に 補足 → ローカルルール → コツ)。文面は js/rules-steps.js
+// 動画つきのルール(上段: 左にステップ・右に動画またはライブ描画。終わったら次のステップへ。下に 補足 → ローカルルール → コツ)。文面は js/rules-steps.js
 const RULE_VARIANTS = { solitaire: [['solitaire', 'クロンダイク'], ['spider', 'スパイダー']], mine: [['mine', 'ふつう'], ['mineVersus', '対戦']] };
-function fillRuleSteps(b, vs, tabsHtml = '', gid = '') {
+function fillRuleSteps(b, vs, tabsHtml = '', gid = '', vkey = '') {
   const reduce = document.documentElement.classList.contains('reduce');
+  const demoKey = vkey || gid;
+  const useLive = !window.__DEMO__ && RULE_DEMO_GAMES.has(demoKey) && !/[?&]novideo-demo\b/.test(location.search);
   b.innerHTML = `${tabsHtml}<div class="rs-top"><div class="rs-steps">${vs.steps.map((s, i) => `<button type="button" class="rs-step" data-rstep="${i}" aria-pressed="${i === 0}"><b>${esc(s.t)}</b><span>${esc(MOBUI.say(gid, s.d))}</span></button>`).join('')}</div>
-    <div class="rs-stage"><video class="rs-vid" muted playsinline controls preload="auto"></video></div></div>
+    <div class="rs-stage">${useLive ? '' : '<video class="rs-vid" muted playsinline controls preload="auto"></video>'}</div></div>
     ${vs.secs.map((c) => `<section class="rs-sec${c.h === 'コツ' ? ' tip' : ''}"><h4>${esc(c.h)}</h4><div class="rs-body">${MOBUI.say(gid, c.html)}</div></section>`).join('')}`;
-  const v = b.querySelector('.rs-vid'), btns = [...b.querySelectorAll('[data-rstep]')];
-  const play = (i, auto = true) => {
-    btns.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i)));
-    v.dataset.i = i; v.src = 'assets/rule-steps/' + vs.steps[i].src;
-    b.querySelector('.rs-top').classList.remove('rs-novid'); // 前の動画が読めなかった後も、次の動画は試す(QA PC-VIDEO-01)
-    if (auto && !reduce) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
-  };
-  btns.forEach((x, i) => { x.onclick = () => play(i); });
+  const btns = [...b.querySelectorAll('[data-rstep]')];
   b.querySelectorAll('[data-rvar]').forEach((x) => { x.onclick = () => { (S.ruleVar = S.ruleVar || {})[gid] = x.dataset.rvar; fillRules(); }; });
-  v.addEventListener('ended', () => { const n = +v.dataset.i + 1; if (n < vs.steps.length) play(n); });
-  // 動画を読み込めない時(オフラインなど)は、動画の欄を消して、ステップの文だけの説明にする
-  v.addEventListener('error', () => { b.querySelector('.rs-top').classList.add('rs-novid'); });
-  v.addEventListener('loadeddata', () => { b.querySelector('.rs-top').classList.remove('rs-novid'); });
-  play(0);
+  const mountVideo = () => {
+    if (!b.isConnected) return;
+    const stage = b.querySelector('.rs-stage'); if (!stage) return;
+    stage.classList.remove('rs-extcap');
+    if (!stage.querySelector('.rs-vid')) stage.innerHTML = '<video class="rs-vid" muted playsinline controls preload="auto"></video>';
+    const v = stage.querySelector('.rs-vid');
+    const play = (i, auto = true) => {
+      btns.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i)));
+      v.dataset.i = i; v.src = 'assets/rule-steps/' + vs.steps[i].src;
+      b.querySelector('.rs-top').classList.remove('rs-novid'); // 前の動画が読めなかった後も、次の動画は試す(QA PC-VIDEO-01)
+      if (auto && !reduce) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    };
+    btns.forEach((x, i) => { x.onclick = () => play(i); });
+    v.addEventListener('ended', () => { const n = +v.dataset.i + 1; if (n < vs.steps.length) play(n); });
+    // 動画を読み込めない時(オフラインなど)は、動画の欄を消して、ステップの文だけの説明にする
+    v.addEventListener('error', () => { b.querySelector('.rs-top').classList.add('rs-novid'); });
+    v.addEventListener('loadeddata', () => { b.querySelector('.rs-top').classList.remove('rs-novid'); });
+    play(0);
+  };
+  if (useLive) {
+    loadRuleDemoHost().then((ok) => {
+      if (!b.isConnected || S.modal !== 'rules' || S.rulesId !== gid) return;
+      const stage = b.querySelector('.rs-stage');
+      if (ok && window.RULE_DEMO_HOST && stage) {
+        window.RULE_DEMO_HOST.mount(stage, { gameId: demoKey, steps: vs.steps, btns, reduce, onFallback: mountVideo });
+      } else {
+        mountVideo();
+      }
+    });
+    return;
+  }
+  mountVideo();
 }
 function listModal() {
   if (MOBUI.on()) return MOBUI.drawer(/shogi|gogo|chess/.test(cur.id) ? '駒の一覧' : '役の一覧', 'listbody');
@@ -2045,6 +2074,7 @@ let lastModal = null, mpKey = '';
 let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
 function render() {
+  window.RULE_DEMO_HOST?.destroy?.();
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
   if (S.screen !== 'play') window.T3D?.leave();
@@ -2851,6 +2881,13 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     CAT.push({id:'munage',name:'胸毛絶体絶命',intro:'大砲の中の胸毛のおっさん。順にボタンを押し、点火スイッチを押した人が飛ばしてしまう。',players:'2〜6人',category:'BOARD',options:[]});
     CAT.push({id:'wolf',name:'人狼',intro:'話し合いと投票で、村に潜む人狼を探そう。',players:'3〜6人',category:'BOARD',options:[]});
     sfx.enabled = S.set.sound;
+    if (window.__DEMO__) {
+      if (S.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = S.theme;
+      const loadScript = (src) => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ng; document.head.appendChild(s); });
+      await loadScript('js/rule-demo-data.js');
+      await loadScript('js/rule-demo-runner.js');
+      return;
+    }
     S.screen = store.get('firstDone', false) ? 'menu' : 'first';
     render();
     // プレイ中にリロードした時は、元の画面に戻る

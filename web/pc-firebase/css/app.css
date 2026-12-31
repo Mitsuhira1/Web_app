@@ -3243,6 +3243,30 @@ html,body{overscroll-behavior-y:none}
 
 .rs-tabs{display:inline-flex;margin:0 0 12px}
 .rs-tabs button{padding:6px 18px}
+/* ライブ描画ルール再生(js/rule-demo-host.js) */
+.rs-live{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#1e1812;cursor:pointer;user-select:none;-webkit-user-select:none}
+.rs-live-frame{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none;background:#1e1812}
+.rs-live-veil{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(28,22,16,.84);color:#f5ebd8;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.rs-live.is-loading .rs-live-veil{opacity:1}
+.rs-live-spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(245,235,216,.25);border-top-color:var(--gold,#e0ad4a);animation:rsSpin .85s linear infinite}
+@keyframes rsSpin{to{transform:rotate(360deg)}}
+.rs-live-bigplay{position:absolute;left:50%;top:50%;z-index:2;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(24,18,12,.76);color:#fff;border:2px solid rgba(255,255,255,.72);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.88);pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.rs-live-bigplay svg{width:26px;height:26px;margin-left:2px}
+.rs-live.is-paused:not(.is-loading) .rs-live-bigplay{opacity:1;transform:scale(1)}
+.rs-live-bar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;gap:6px;padding:12px 10px 7px;background:linear-gradient(transparent,rgba(18,13,9,.72));color:#fff;opacity:.78;transition:opacity .18s ease}
+.rs-live:hover .rs-live-bar,.rs-live.is-paused .rs-live-bar{opacity:1}
+.rs-ctl{width:28px;height:28px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.rs-ctl:hover{background:rgba(255,255,255,.3)}
+.rs-ctl svg{width:16px;height:16px}
+.rs-prog{flex:1;height:5px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden}
+.rs-prog-fill{display:block;width:0;height:100%;border-radius:999px;background:var(--gold,#e0ad4a);transition:width .12s linear}
+.rs-badge{font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:999px;background:rgba(31,155,255,.32);border:1px solid rgba(110,192,255,.55);color:#eaf6ff;white-space:nowrap;flex:none}
+.rs-live-cap{display:none;margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);border-left:4px solid #1F9BFF;background:var(--surface);color:var(--ink);font-size:13.5px;line-height:1.5;font-weight:700;min-height:42px;box-sizing:border-box;opacity:.35;transition:opacity .18s ease}
+.rs-live-cap.on{opacity:1}
+.rs-live-cap em{font-style:normal;color:#D9541A;font-weight:900}
+.rs-stage.rs-extcap .rs-live-cap{display:block}
+html.demo-mode,html.demo-mode body{overflow:hidden!important;background:#1e1812!important}
+html.demo-mode .play-settings{display:none!important}
 /* ---- ゲームパッドのキーコンフィグ ---- */
 /* 入口ボタン(設定画面の下部バー: ルールと進む/スタートの間) */
 .padentry{flex:none;width:44px;padding:0;border-radius:50%}

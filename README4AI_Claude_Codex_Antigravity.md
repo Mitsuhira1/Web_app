@@ -57,6 +57,26 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-31(JST)/ Antigravity(Gemini) / あそび箱: ルール説明のライブ描画化 試作(リバーシ3D・ハーツカード机、公開)
+- ユーザーの指示: 「ルール動画を、動画でなく、描画の仕組みを使って容量を大幅に削減することは可能？」「まずは試作してみて。上手く行けばスマホ版でも行けるよね」。
+- **方式(本編と完全分離された `?demo=1` iframe 再生 + 宣言的JSON台本、CSP完全準拠・eval不使用)**:
+  - 3D代表「リバーシ(6ステップ)」とカード机代表「ハーツ(6ステップ)」を、MP4動画ではなくアプリ本体の盤面描画＋注釈オーバーレイでリアルタイム再生する試作を実装(既存のMP4は試作段階のため未削除。失敗時は自動でMP4 `<video>` へフォールバック)。
+  - **容量比較**: 2ゲーム分のMP4 `10.8 MB`(リバーシ 4.1MB + ハーツ 6.7MB)に対し、宣言的データ `js/rule-demo-data.js` は **`14 KB`**(共通再生エンジン `rule-demo-host.js` 7.5KB + `rule-demo-runner.js` 20KB を含めても計 41.5KB、データ単体で約 **99.9%削減**)。
+  - **スマホ対応**: `1280×720` の仮想盤面を16:9枠へ滑らか縮小表示しつつ、`window.__t3px` で3D解像度を実機物理画素に自動制限(スマホDPR2で `658×503` 程度に抑えGPU負荷を軽減)。さらに幅520px未満のスマホでは、iframe内の小さい側板字幕を隠して盤面直下にネイティブ文字サイズの字幕欄(`.rs-live-cap`)を表示し、MP4動画以上に読みやすくした。対局中の下引き出しドロワー(`.modal.mp-sheet`)でも動作確認済み。
+  - **隔離・安全解放**: `?demo=1` 内では `localStorage`/`sessionStorage`・音・SW登録・`beforeunload`・Firebaseに一切触れず、`modal-pause.js` 連動で一時停止/再開を実現。モーダル閉鎖・ステップ切替・画面遷移時に `T3D.core.destroy()`(WebGL解放)と `worker.terminate()` を確実に実行しリークを防止。
+- **変更・追加ファイル**:
+  - 新規: `web/pc-firebase/js/rule-demo-data.js`・`rule-demo-runner.js`・`rule-demo-host.js`
+  - 変更: `web/pc-firebase/js/boot.js`・`state.js`・`modal-pause.js`・`pwa.js`・`mob-play.js`・`boards/table3d.mjs`・`app.js`・`css/app.css`・`sw.js`(`CACHE` → `asobipcfb-20261230-4`)
+- **確かめたこと**:
+  - 変更・追加した全11ファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` エラー0。
+  - Playwright(PC 1280×800・スマホ 390×844 DPR2、ページエラー0):
+    - ハーツ全6ステップ(`ended: [0,1,2,3,4,5]`・100.3s)およびリバーシ全6ステップ(`ended: [0,1,2,3,4,5]`・85.2s)の自動送り通し完走・エラー0・MP4フォールバック未発生。
+    - 一時停止/再開で進捗バー・盤面アニメが完全停止・復帰すること、ステップ任意切替が高速に動くこと。
+    - リバーシ実対局中にルールを開き閉じた後、iframe数0・親対局の `sessionStorage`/`view.moves` が無傷で次の一手をそのまま打てること。
+    - スマホ(390×844)のメニュー内ルール(リバーシ)と対局中下ドロワー(ハーツ)で横はみ出し0・外部字幕表示・閉鎖後iframe0、およびPC/スマホ計8枚のスクリーンショット目視確認。
+    - 非対象ゲーム(将棋)は従来通り `<video>` で再生されること。
+- **確かめていないこと**: 実機(Edge・iPhone Safari・Android Chrome・Android WebView)での初回表示待ち時間と発熱/メモリ体感、公開後のSWキャッシュ切替。
+
 ### 2026-12-31 / Antigravity / 発電所シミュレータ(power-sim): Firebase 接続タイムアウトの根本原因(CSP による Long-Polling 遮断＋`previous_websocket_failure` 固着)を修正(公開 2026-12-31)
 - なぜ: `141974f` 公開後もユーザー環境で「接続がタイムアウトしました（通信環境を確認してください）」が出る指摘を受け、実 Firebase (`elecsim-921c5`) に対して CSP 有効のまま実機相当検証を実施して根本原因を特定。
 - **根本原因**:

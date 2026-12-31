@@ -249,7 +249,7 @@
       }
     }
     if (was && !drawn && s.drawer) { // 閉じる時は、引き出しの絵だけを下(横向きは右)へ滑らせて消す
-      const g = s.drawer; g.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch (e) {} });
+      const g = s.drawer; g.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch (e) {} }); g.querySelectorAll('iframe.rs-live-frame').forEach((f) => f.remove());
       g.classList.remove('pop'); g.classList.add('bye'); g.setAttribute('inert', ''); g.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id')); document.body.appendChild(g);
       const end = land() ? 'translateX(100%)' : 'translateY(100%)';
       const a = g.querySelector('.mbox').animate([{ transform: land() ? 'none' : `translateY(${from}px)` }, { transform: end }], { duration: 200, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });

@@ -1,0 +1,489 @@
+/* ルール説明のライブ描画ランナー(index.html?demo=1 の iframe 内でのみ読み込む)。
+ * 親画面(rule-demo-host.js)と postMessage で通信し、アプリ本体の盤面描画＋注釈オーバーレイで
+ * ステップ単位の再生・一時停止・再開・再再生・クリーン解放を行う。 */
+'use strict';
+(() => {
+  if (!window.__DEMO__) return;
+
+  const AC = '#1F9BFF', AC_DARK = '#0B6FC2', NG = '#E8432E';
+  const ABORT = Symbol('demo-abort');
+  let runId = 0;
+  let capMode = 'side'; // 'side' (PC: 側板内に表示) | 'external' (スマホ: 親画面の下欄にネイティブ文字で表示)
+  let currentCapHtml = null;
+  let cpuQ = [], hold = true, one = false;
+  let progTimer = 0, progStart = 0, progEst = 12000;
+
+  const post = (msg) => {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, location.origin); } catch (e) {}
+  };
+
+  // ---- 注釈オーバーレイ (#tut)
+  const css = `
+  #tut{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font-family:"Zen Maru Gothic",sans-serif;transition:opacity 240ms ease}
+  #tut.hide{opacity:0}
+  #tut svg{position:absolute;left:0;top:0;overflow:visible}
+  .tut-fade{opacity:0;transition:opacity 360ms ease,transform 360ms cubic-bezier(.2,.9,.3,1)}
+  .tut-fade.on{opacity:1}
+  .tut-ring{transform-box:fill-box;transform-origin:center;transform:scale(1.12)}
+  .tut-ring.on{transform:scale(1)}
+  .tut-ring.on .tut-pulse{animation:tutPulse 1600ms ease-in-out infinite}
+  @keyframes tutPulse{0%,100%{opacity:1}50%{opacity:.55}}
+  .tut-cap{position:absolute;left:50%;bottom:52px;max-width:820px;transform:translate(-50%,10px);box-sizing:border-box;
+    background:rgba(255,253,247,.97);color:#2A1C0C;border-radius:18px;padding:14px 26px 15px 22px;border-left:8px solid ${AC};
+    font-size:28px;line-height:1.42;font-weight:700;letter-spacing:.02em;box-shadow:0 10px 30px rgba(40,25,10,.28);white-space:nowrap;text-align:left}
+  .tut-cap.on{transform:translate(-50%,0)}
+  .tut-cap.tut-side{left:auto;bottom:auto;transform:translateY(8px);white-space:normal;word-break:auto-phrase;line-break:strict;font-size:25px;line-height:1.55;padding:14px 18px 15px 18px;max-width:none}
+  .tut-cap.tut-side.on{transform:none}
+  .tut-cap em{font-style:normal;color:#D9541A;font-weight:900;display:inline;font-size:inherit;margin:0;padding:0}
+  .tut-cur{position:absolute;left:0;top:0;width:44px;height:44px;transition:transform 720ms cubic-bezier(.45,.05,.25,1),opacity 260ms ease;opacity:0}
+  .tut-cur.on{opacity:1}
+  .tut-cur svg{position:static;transition:transform 110ms ease;transform-origin:6px 4px}
+  .tut-cur.down svg{transform:scale(.82)}
+  .tut-rip{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid ${AC};box-sizing:border-box;animation:tutRip 560ms ease-out forwards}
+  @keyframes tutRip{from{transform:scale(.4);opacity:1}to{transform:scale(3.4);opacity:0}}
+  `;
+  const root = document.createElement('div');
+  root.id = 'tut';
+  root.innerHTML = `<style>${css}</style><svg width="1280" height="720" viewBox="0 0 1280 720"><defs>
+    <filter id="tutGlow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>
+  </defs><g id="tutG"></g></svg>`;
+  document.body.appendChild(root);
+  const G = root.querySelector('#tutG');
+  const items = new Map();
+  let capEl = null, capBox = null;
+
+  const curEl = document.createElement('div');
+  curEl.className = 'tut-cur';
+  curEl.innerHTML = `<svg width="44" height="44" viewBox="0 0 44 44"><path d="M6 4 L6 34 L13.5 27 L18.5 39 L24 36.6 L19 25 L29.5 25 Z" fill="#fff" stroke="#1d1d1d" stroke-width="2.6" stroke-linejoin="round" filter="url(#tutGlow)"/></svg>`;
+  root.appendChild(curEl);
+  let cx = 560, cy = 650;
+  const placeCur = (x, y, instant) => {
+    if (instant) curEl.style.transition = 'none';
+    curEl.style.transform = `translate(${x - 6}px,${y - 4}px)`;
+    if (instant) { curEl.getBoundingClientRect(); curEl.style.transition = ''; }
+    cx = x; cy = y;
+  };
+  placeCur(560, 650, true);
+
+  // カットイン・結果画面が出ている間は注釈を隠す
+  let watchRaf = 0;
+  const blocked = () => !!document.querySelector('#cutlayer .cutin') || (document.querySelector('#result') && !document.querySelector('#result').hidden);
+  function watch() {
+    root.classList.toggle('hide', blocked());
+    watchRaf = requestAnimationFrame(watch);
+  }
+  watchRaf = requestAnimationFrame(watch);
+
+  const on = (el) => { el.getBoundingClientRect(); el.classList.add('on'); };
+  const fadeOut = (el) => { el.classList.remove('on'); setTimeout(() => el.remove(), 420); };
+
+  // modal-pause.js が止める performance.now() ベースで待つため、一時停止中は自動で完全に止まる
+  const sleep = (ms, myRun) => new Promise((resolve, reject) => {
+    const end = performance.now() + ms;
+    const tick = () => {
+      if (myRun !== runId) return reject(ABORT);
+      if (performance.now() >= end) return resolve();
+      setTimeout(tick, 32);
+    };
+    tick();
+  });
+
+  const until = (fn, myRun, maxMs = 25000) => new Promise((resolve, reject) => {
+    const t0 = performance.now();
+    const tick = () => {
+      if (myRun !== runId) return reject(ABORT);
+      try { if (fn()) return resolve(); } catch (e) {}
+      if (performance.now() - t0 > maxMs) return reject(new Error('demo-timeout'));
+      setTimeout(tick, 35);
+    };
+    tick();
+  });
+
+  const calm = async (myRun, holdMs = 300) => {
+    let okAt = 0;
+    await until(() => {
+      const q = typeof cutQ !== 'undefined' && cutQ.length > 0;
+      const busyNow = q || !!document.querySelector('#cutlayer .cutin') || performance.now() <= animUntil || (typeof turnPending !== 'undefined' && performance.now() <= turnPending);
+      if (busyNow) { okAt = 0; return false; }
+      if (!okAt) okAt = performance.now();
+      return performance.now() - okAt >= holdMs;
+    }, myRun, 25000);
+  };
+
+  const resetOverlay = () => {
+    for (const e of items.values()) e.remove();
+    items.clear();
+    if (capEl) { capEl.remove(); capEl = null; }
+    currentCapHtml = null;
+    post({ type: 'demo-cap', html: null });
+    curEl.classList.remove('on', 'down');
+    root.querySelectorAll('.tut-rip').forEach((r) => r.remove());
+    placeCur(560, 650, true);
+  };
+
+  const setupCapBox = () => {
+    const note = document.querySelector('#sidenote');
+    const side = note && note.closest('.side');
+    if (!note || !side) { capBox = null; return; }
+    const sr = side.getBoundingClientRect(), nr = note.getBoundingClientRect();
+    const last = [...note.children].reduce((b, e) => Math.max(b, e.getBoundingClientRect().bottom), nr.top);
+    capBox = { left: sr.left + 12, top: last + 18, width: sr.width - 24, maxH: sr.bottom - last - 28 };
+  };
+
+  const renderInFrameCap = (html) => {
+    if (capEl) { fadeOut(capEl); capEl = null; }
+    if (!html || capMode === 'external') return;
+    const d = document.createElement('div');
+    d.className = 'tut-fade tut-cap';
+    if (capBox) {
+      d.classList.add('tut-side');
+      d.innerHTML = html.replace(/<br\s*\/?>/g, '');
+      Object.assign(d.style, { left: capBox.left + 'px', top: capBox.top + 'px', width: capBox.width + 'px' });
+    } else {
+      const wrap = document.querySelector('#boardwrap');
+      const r = wrap ? wrap.getBoundingClientRect() : { left: 0, width: 1280 };
+      d.innerHTML = html;
+      d.style.left = (r.left + r.width / 2) + 'px';
+    }
+    root.appendChild(d);
+    on(d);
+    capEl = d;
+  };
+
+  const setCap = async (html, myRun) => {
+    if (currentCapHtml && capEl && capMode !== 'external') {
+      fadeOut(capEl); capEl = null;
+      await sleep(300, myRun);
+    }
+    currentCapHtml = html || null;
+    post({ type: 'demo-cap', html: currentCapHtml });
+    if (currentCapHtml && capMode !== 'external') renderInFrameCap(currentCapHtml);
+  };
+
+  const clearIds = (...ids) => {
+    for (const id of ids) {
+      const e = items.get(id);
+      if (e) { items.delete(id); fadeOut(e); }
+    }
+  };
+  const clearPrefix = (pre) => clearIds(...[...items.keys()].filter((k) => k.startsWith(pre)));
+  const clearAll = () => clearIds(...items.keys());
+
+  const shapeSvg = (p, attrs) => p.r != null
+    ? `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" ${attrs}/>`
+    : `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rr}" ${attrs}/>`;
+
+  const addRingShape = (id, p, o = {}) => {
+    clearIds(id);
+    const col = o.ng ? NG : AC;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'tut-fade tut-ring');
+    g.innerHTML = shapeSvg(p, `fill="none" stroke="#fff" stroke-width="${o.thin ? 7.5 : 11}" filter="url(#tutGlow)"`)
+      + `<g class="tut-pulse">${shapeSvg(p, `fill="none" stroke="${col}" stroke-width="${o.thin ? 4 : 6}" ${o.dash ? 'stroke-dasharray="14 9"' : ''}`)}</g>`;
+    G.appendChild(g);
+    on(g);
+    items.set(id, g);
+  };
+
+  const findCardEl = (id, prefix) => document.querySelector(`#boardwrap [data-m="${id}"]`)
+    || (prefix ? document.querySelector(`#boardwrap [data-piece="${prefix}${id}"]`) : null);
+  const findPieceEl = (id, prefix) => (prefix ? document.querySelector(`#boardwrap [data-piece="${prefix}${id}"]`) : null)
+    || document.querySelector(`#boardwrap [data-m="${id}"]`);
+  const findBtnEl = (text) => [...document.querySelectorAll('#acts button')].find((b) => b.textContent.includes(text));
+  const midOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  const addRing = (id, target, o = {}) => {
+    if (!target) return;
+    if (target.stones != null) {
+      const cells = view && view.board && view.board.cells;
+      if (!cells) return;
+      let k = 0;
+      cells.forEach((c, i) => {
+        if (c !== target.stones) return;
+        const el = document.querySelector(`#boardwrap [data-i="${i}"]`);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        addRingShape(id + k++, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: Math.min(r.width, r.height) * 0.48 }, o);
+      });
+      return;
+    }
+    if (target.cell != null) {
+      const el = document.querySelector(`#boardwrap [data-i="${target.cell}"]`);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      addRingShape(id, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: Math.min(r.width, r.height) * 0.48 }, o);
+      return;
+    }
+    if (target.pieces) {
+      const els = target.pieces.map((pid) => findPieceEl(pid, target.prefix)).filter(Boolean);
+      if (!els.length) return;
+      const rs = els.map((e) => e.getBoundingClientRect()), p = target.pad ?? 4;
+      const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+      const r2 = Math.max(...rs.map((r) => r.right)), b = Math.max(...rs.map((r) => r.bottom));
+      addRingShape(id, { x: l - p, y: t - p, w: r2 - l + p * 2, h: b - t + p * 2, rr: target.rr ?? 10 }, o);
+      return;
+    }
+    let el = null;
+    if (target.el) el = document.querySelector(target.el);
+    else if (target.piece != null) el = findPieceEl(target.piece, target.prefix);
+    else if (target.card != null) el = findCardEl(target.card, target.prefix);
+    else if (target.strip != null) el = document.querySelectorAll('#strip .pl')[target.strip] || null;
+    else if (target.btn) el = findBtnEl(target.btn);
+    if (!el) return;
+    const r = el.getBoundingClientRect(), p = target.pad ?? 6;
+    addRingShape(id, { x: r.left - p, y: r.top - p, w: r.width + p * 2, h: r.height + p * 2, rr: target.rr ?? 12 }, o);
+  };
+
+  const cursorTo = async (pt, ms, myRun) => {
+    curEl.style.transitionDuration = `${ms}ms, 260ms`;
+    placeCur(pt[0], pt[1], false);
+    await sleep(ms + 50, myRun);
+  };
+
+  const pressEl = async (elFn, myRun) => {
+    curEl.classList.add('down');
+    const r = document.createElement('div');
+    r.className = 'tut-rip';
+    r.style.left = cx + 'px';
+    r.style.top = cy + 'px';
+    root.appendChild(r);
+    setTimeout(() => r.remove(), 650);
+    await sleep(120, myRun);
+    const el = typeof elFn === 'function' ? elFn() : elFn;
+    if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await sleep(110, myRun);
+    curEl.classList.remove('down');
+  };
+
+  const tapTarget = async (elFn, ms, myRun) => {
+    const el = elFn();
+    if (!el) return;
+    on(curEl);
+    await cursorTo(midOf(el), ms, myRun);
+    await sleep(150, myRun);
+    await pressEl(elFn, myRun);
+  };
+
+  // ---- CPU 手の差し替えフック (app.js の callT が参照)
+  window.__demoCpuChoose = () => {
+    const myRun = runId;
+    return new Promise((resolve, reject) => {
+      const give = () => {
+        if (myRun !== runId) return reject(ABORT);
+        if (window.__demoPaused || hold) { setTimeout(give, 35); return; }
+        if (one) { one = false; hold = true; }
+        if (cpuQ.length) resolve(cpuQ.shift());
+        else resolve(view && view.legal && view.legal.length ? view.legal[0] : 0);
+      };
+      setTimeout(give, 0);
+    });
+  };
+
+  const stopProgress = () => { if (progTimer) { clearInterval(progTimer); progTimer = 0; } };
+  const startProgress = (myRun, estSec) => {
+    stopProgress();
+    progStart = performance.now();
+    progEst = Math.max(2000, (estSec || 12) * 1000);
+    progTimer = setInterval(() => {
+      if (myRun !== runId) { stopProgress(); return; }
+      const p = Math.min(0.97, Math.max(0, (performance.now() - progStart) / progEst));
+      post({ type: 'demo-progress', p });
+    }, 100);
+  };
+
+  const setPaused = (p) => {
+    window.__demoPaused = !!p;
+    if (typeof window.__demoSyncPause === 'function') window.__demoSyncPause();
+  };
+
+  const runOp = async (op, myRun) => {
+    switch (op.a) {
+      case 'sleep': await sleep(op.ms, myRun); break;
+      case 'cap': await setCap(op.html, myRun); break;
+      case 'ring': addRing(op.id, op.target, op.opts || {}); break;
+      case 'clear': clearIds(op.id); break;
+      case 'clearPrefix': clearPrefix(op.prefix); break;
+      case 'clearAll': clearAll(); break;
+      case 'moveCell': {
+        await until(() => view && view.human && !busy && !document.querySelector('#cutlayer .cutin') && performance.now() > animUntil, myRun);
+        const n = view.moves;
+        await tapTarget(() => document.querySelector(`#boardwrap [data-i="${op.i}"]`), op.ms || 720, myRun);
+        await until(() => view && view.moves > n, myRun);
+        curEl.classList.remove('on');
+        await calm(myRun, 260);
+        break;
+      }
+      case 'playCard': {
+        const n = view.moves;
+        await tapTarget(() => findCardEl(op.id, op.prefix), op.ms || 540, myRun);
+        await until(() => view && view.moves > n, myRun);
+        curEl.classList.remove('on');
+        await calm(myRun, 300);
+        break;
+      }
+      case 'tapCard': {
+        const n = view.moves;
+        await tapTarget(() => findCardEl(op.id, op.prefix), op.ms || 460, myRun);
+        await until(() => view && view.moves > n, myRun);
+        break;
+      }
+      case 'tapBtn': {
+        const n = view.moves;
+        await tapTarget(() => findBtnEl(op.text), op.ms || 520, myRun);
+        await until(() => view && view.moves > n, myRun);
+        curEl.classList.remove('on');
+        break;
+      }
+      case 'cpu': {
+        const n = view.moves;
+        one = true; hold = false;
+        await until(() => view && view.moves > n, myRun);
+        await calm(myRun, 300);
+        break;
+      }
+      case 'runUntil': {
+        const oldLen = S.set.cpuLen;
+        if (op.fastCpu) S.set.cpuLen = '短い';
+        hold = false;
+        try {
+          await until(() => {
+            if (!view) return false;
+            if (op.cond === 'moves') return view.moves >= op.val;
+            if (op.cond === 'phase') return view.board && view.board.phase === op.val;
+            if (op.cond === 'roundNo') return view.board && view.board.roundNo >= op.val;
+            return true;
+          }, myRun, 25000);
+        } finally {
+          hold = true;
+          if (op.fastCpu) S.set.cpuLen = oldLen;
+        }
+        await calm(myRun, 300);
+        break;
+      }
+      case 'showResult': {
+        window.__demoHoldResult = false;
+        if (typeof window.__demoResultPending === 'function') {
+          const fn = window.__demoResultPending;
+          window.__demoResultPending = null;
+          fn();
+        }
+        break;
+      }
+      case 'end': {
+        await setCap(null, myRun);
+        clearAll();
+        curEl.classList.remove('on');
+        await sleep(380, myRun);
+        break;
+      }
+    }
+  };
+
+  async function playStep(gameId, stepIndex, startPaused) {
+    const myRun = ++runId;
+    stopProgress();
+    setPaused(false);
+    resetOverlay();
+
+    const gdata = window.RULE_DEMO_DATA && window.RULE_DEMO_DATA[gameId];
+    const step = gdata && gdata.steps && gdata.steps[stepIndex];
+    if (!step) { post({ type: 'demo-error', msg: 'missing-step' }); return; }
+
+    try {
+      hold = true;
+      one = false;
+      cpuQ = (step.cpuQ || []).slice();
+      window.__demoHoldResult = !!step.holdResult;
+      window.__demoResultPending = null;
+
+      if (typeof leavePlay === 'function' && S.screen === 'play') leavePlay();
+      await resume({ id: gameId, rec: step.rec, cfg: cfg(gameId), mode: 'cpu' });
+
+      await until(() => {
+        if (S.screen !== 'play' || !view) return false;
+        if (gdata.t3 && !(window.T3D && T3D.on(gdata.t3))) return false;
+        return !gdata.readySel || !!document.querySelector(gdata.readySel);
+      }, myRun, 30000);
+
+      // 初回表示の盤面が落ち着くまで待つ
+      await calm(myRun, 240);
+      if (myRun !== runId) return;
+
+      setupCapBox();
+      post({ type: 'demo-ready', stepIndex });
+      startProgress(myRun, step.dur);
+
+      if (startPaused) {
+        setPaused(true);
+        post({ type: 'demo-paused', paused: true });
+      }
+
+      for (const op of step.ops) {
+        if (myRun !== runId) return;
+        await runOp(op, myRun);
+      }
+      if (myRun !== runId) return;
+      stopProgress();
+      post({ type: 'demo-progress', p: 1 });
+      post({ type: 'demo-ended', stepIndex });
+    } catch (e) {
+      if (e === ABORT || myRun !== runId) return;
+      stopProgress();
+      console.warn('[rule-demo]', e);
+      post({ type: 'demo-error', msg: String(e && e.message || e) });
+    }
+  }
+
+  function destroyDemo() {
+    runId++;
+    stopProgress();
+    setPaused(false);
+    resetOverlay();
+    if (watchRaf) { cancelAnimationFrame(watchRaf); watchRaf = 0; }
+    try { if (typeof leavePlay === 'function') leavePlay(); } catch (e) {}
+    try { window.T3D?.core?.destroy?.(); } catch (e) {}
+    try { if (typeof worker !== 'undefined' && worker) worker.terminate(); } catch (e) {}
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || e.origin !== location.origin) return;
+    const m = e.data;
+    if (!m || typeof m !== 'object') return;
+    switch (m.type) {
+      case 'demo-play':
+        if (m.capMode) capMode = m.capMode;
+        playStep(m.gameId, m.stepIndex, !!m.startPaused);
+        break;
+      case 'demo-pause':
+        setPaused(true);
+        break;
+      case 'demo-resume':
+        setPaused(false);
+        break;
+      case 'demo-capmode':
+        if (m.capMode && m.capMode !== capMode) {
+          capMode = m.capMode;
+          if (capMode === 'external') { if (capEl) { capEl.remove(); capEl = null; } }
+          else if (currentCapHtml) renderInFrameCap(currentCapHtml);
+        }
+        break;
+      case 'demo-px':
+        if (m.px > 0 && Math.abs((window.__t3px || 1) - m.px) > 0.08) {
+          window.__t3px = m.px;
+          try { window.T3D?.core?.relayout?.(); } catch (er) {}
+        }
+        break;
+      case 'demo-destroy':
+        destroyDemo();
+        break;
+    }
+  });
+
+  // キャプション用書体を先読みしてから親へ準備完了を通知
+  Promise.all([
+    document.fonts.load('700 28px "Zen Maru Gothic"', 'あ黒白点札'),
+    document.fonts.load('900 28px "Zen Maru Gothic"', 'あ黒白点札'),
+  ]).catch(() => {}).then(() => {
+    post({ type: 'demo-booted' });
+  });
+})();

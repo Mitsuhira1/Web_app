@@ -462,8 +462,8 @@ function frame() {
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
 const LV = [{ px: 2.6e6, ms: 4, ao: true }, { px: 1.6e6, ms: 2, ao: true }, { px: 1.1e6, ms: 2, ao: true }, { px: .8e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
-let lv = 0, last = 0, probe = 0; const keep = () => { try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
-try { const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { }
+let lv = 0, last = 0, probe = 0; const keep = () => { if (window.__DEMO__) return; try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
+if (!window.__DEMO__) { try { const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { } }
 const gaps = [], idle = [], mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 function pace(now, more, drew) {
   const d = now - last; last = now; if (window.__t3fix) return;
@@ -493,8 +493,16 @@ export function board(t, A, html, onTap, o = {}) {
   t.btns = new Map(); root.querySelectorAll('.t3b').forEach((e) => { const k = o.keyOf ? o.keyOf(e.dataset) : Object.keys(e.dataset).filter((q) => q !== 'bx').map((q) => q + e.dataset[q])[0]; t.btns.set(k, e); });
   t.A = A; t.drag = o.drag || null; layout(); place(); pointer(root, t); ro.observe(root); dirty();
 }
+export function relayout() { if (cur) layout(true); }
 export function leave() {
   if (raf) cancelAnimationFrame(raf); raf = 0; clearPreview(); if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (baseCanvas) baseCanvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; camDirty = false; for (const o of cache.values()) disposeTable(o); cache.clear();
+}
+export function destroy() {
+  leave();
+  if (env) { try { env.dispose(); } catch (e) {} env = null; }
+  if (blobTex) { try { blobTex.dispose(); } catch (e) {} blobTex = null; }
+  if (R) { try { R.dispose(); R.forceContextLoss(); } catch (e) {} R = null; canvas = null; }
+  baseCanvas = null; baseCtx = null;
 }
 function disposeTable(t) {
   clearTimeout(t.zSettle); t.zSettle = 0; t.zFast = false; t.zGrab = false; t.zGoal = t.zPending = null; t.baseOk = false; t.baseDirty = false; t.zSnap = null;

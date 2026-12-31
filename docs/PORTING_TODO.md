@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-30 ルール説明のライブ描画化 試作(リバーシ・ハーツ)(Antigravity、pc-firebase。規則は不変)
+- 新規 `js/rule-demo-host.js`・`js/rule-demo-runner.js`・`js/rule-demo-data.js` と `?demo=1` モード(`boot.js`・`state.js`・`modal-pause.js`・`pwa.js`・`mob-play.js`・`boards/table3d.mjs`・`app.js`・`css/app.css`)。同じ Web UI を使うスマホブラウザ・WebView(Android/exe)でもそのまま動く設計(試作承認後に他ゲームへ展開し MP4 を段階廃止予定)。
+
 ## 2026-12-30 再チェック後半対応: バックギャモン・チャイニーズチェッカー初級CPU改善(Antigravity、pc-firebase。規則は不変)
 - **`web/pc-firebase/core/asobi-pc-core.mjs` を直接修正(Kotlinから再ビルドすると消える所なので要注意)**:
   - バックギャモン(`Backgammon$brain$lambda` `case 0`): `softPick(rng, seqs, 6.0, Backgammon$brain$lambda$lambda(seat))`(`simple=true` でブロット未評価→500手超バー往復ループ)を `softPick(rng, seqs, 4.5, Backgammon$brain$lambda$lambda_0(seat))` へ変更。
