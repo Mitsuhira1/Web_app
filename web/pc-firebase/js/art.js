@@ -70,98 +70,11 @@ Object.assign(AR,{
  solitaire:A('url(#f1)',[['K','♠',0],['Q','♥',1],['J','♣',0],['10','♦',1]].map(([r,s,red],i)=>pc(34,10+i*13,r,s,red,32)).join('')),
 });
 const art=id=>AR[id];
-/* ---- スタンプ(28 種。駒の形のキャラクター+文字。内容ごとに地・表情・書体を変える) ---- */
-const SK='#4A3220', SF={maru:"'Zen Maru Gothic',sans-serif",dela:"'Dela Gothic One','Zen Maru Gothic',sans-serif",wa:"'Kaisei Tokumin',serif",yo:"'Cinzel',serif",mono:"ui-monospace,Consolas,monospace"};
-const sL=(d,w=3.6)=>`<path d="${d}" fill-rule="evenodd" fill="none" stroke="${SK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const sStar=(x,y,r,f='#F2B21F')=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;d+=(i?'L':'M')+(x+Math.cos(a)*q).toFixed(1)+' '+(y+Math.sin(a)*q).toFixed(1);}return `<path d="${d}Z" fill="${f}" stroke="${SK}" stroke-width="1.6" stroke-linejoin="round"/>`;};
-const sSpark=(x,y,r,f='#F2B21F')=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z" fill="${f}"/>`;
-const sEye={
- dot:`<circle cx="47" cy="58" r="3.8"/><circle cx="73" cy="58" r="3.8"/>`,
- happy:sL('M40 60q7-10 14 0M66 60q7-10 14 0'), closed:sL('M40 56q7 8 14 0M66 56q7 8 14 0'), sleepy:sL('M40 59q7 4 14 0M66 59q7 4 14 0'),
- wide:`<circle cx="47" cy="57" r="8.5" fill="#fff" stroke="${SK}" stroke-width="2.6"/><circle cx="73" cy="57" r="8.5" fill="#fff" stroke="${SK}" stroke-width="2.6"/><circle cx="47" cy="58" r="3"/><circle cx="73" cy="58" r="3"/>`,
- star:sStar(47,57,9)+sStar(73,57,9), x:sL('M42 53l10 10M52 53l-10 10M68 53l10 10M78 53l-10 10',3.4), gt:sL('M42 52l9 6-9 6M78 52l-9 6 9 6',3.4),
- side:`<ellipse cx="47" cy="58" rx="8" ry="6.5" fill="#fff" stroke="${SK}" stroke-width="2.4"/><ellipse cx="73" cy="58" rx="8" ry="6.5" fill="#fff" stroke="${SK}" stroke-width="2.4"/><circle cx="50.5" cy="59.5" r="3"/><circle cx="76.5" cy="59.5" r="3"/>`+sL('M38 53.5h18M64 53.5h18',3.4),
- fire:sL('M38 49l16 6M82 49l-16 6',3.8)+`<circle cx="47" cy="60" r="3.8"/><circle cx="73" cy="60" r="3.8"/>`,
- shades:`<path d="M33 52h54v4q0 10-10 10h-7q-8 0-9-8h-2q-1 8-9 8h-7q-10 0-10-10z" fill="#1c1410" stroke="${SK}" stroke-width="2"/><path d="M40 56h8M67 56h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`,
- blank:`<circle cx="47" cy="58" r="7" fill="#fff" stroke="${SK}" stroke-width="2.4"/><circle cx="73" cy="58" r="7" fill="#fff" stroke="${SK}" stroke-width="2.4"/>`,
- teary:`<circle cx="47" cy="58" r="8"/><circle cx="73" cy="58" r="8"/><circle cx="44.5" cy="55" r="3" fill="#fff"/><circle cx="70.5" cy="55" r="3" fill="#fff"/><circle cx="50" cy="61.5" r="1.5" fill="#fff"/><circle cx="76" cy="61.5" r="1.5" fill="#fff"/>`,
-};
-const sMouth={
- smile:sL('M50 72q10 9 20 0'), flat:sL('M52 75h16'), frown:sL('M50 79q10-9 20 0'), smirk:sL('M51 74q9 7 19-4'), wavy:sL('M47 76q4.3-6 8.600 0t8.600 0 8.600 0',3.2),
- open:`<path d="M47 70h26q-1 15-13 15T47 70z" fill="#7A2E22" stroke="${SK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M53 81q7-6 14 0q-7 5-14 0z" fill="#F29B8A"/>`,
- grit:`<rect x="46" y="69" width="28" height="11" rx="3" fill="#fff" stroke="${SK}" stroke-width="2.6"/>`+sL('M53 69v11M60 69v11M67 69v11',1.8),
- o:`<ellipse cx="60" cy="76" rx="5" ry="6.5" fill="#7A2E22" stroke="${SK}" stroke-width="2.4"/>`,
- tongue:sL('M50 72q10 9 20 0')+`<path d="M58 77q8-1 7 6q-5 4-9-1z" fill="#F29B8A" stroke="${SK}" stroke-width="2"/>`,
- shout:`<path d="M44 67h32l-5 19H49z" fill="#7A2E22" stroke="${SK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M47 69h26l-1 4H48z" fill="#fff"/>`,
-};
-const sEx={
- cheek:()=>`<circle cx="36" cy="69" r="5.5" fill="#F29B8A" opacity=".65"/><circle cx="84" cy="69" r="5.5" fill="#F29B8A" opacity=".65"/>`,
- brow:()=>sL('M40 47l13 2M67 45l13-3',3),
- sweat:()=>`<path d="M96 30q-7 10-3 15a5.500 5.500 0 0 0 9-3q0-5-6-12z" fill="#8CC4F0" stroke="${SK}" stroke-width="2"/>`,
- anger:()=>`<path d="M90 22q4 3 2 7M100 22q-4 3-2 7M90 40q4-3 2-7M100 40q-4-3-2-7" fill="none" stroke="#C8322B" stroke-width="3.2" stroke-linecap="round"/>`,
- q:()=>`<text x="98" y="38" font-size="30" font-weight="900" text-anchor="middle" font-family="${SF.maru}" fill="#F2B21F" stroke="${SK}" stroke-width="1.6">?</text>`,
- zzz:()=>`<text x="92" y="36" font-size="20" font-weight="900" font-family="${SF.maru}" fill="#E6DEFF">Z</text><text x="104" y="22" font-size="14" font-weight="900" font-family="${SF.maru}" fill="#E6DEFF">z</text><path d="M20 20a12 12 0 1 0 12 14a9.500 9.500 0 0 1-12-14z" fill="#F6D77A"/>`,
- heart:()=>`<path d="M96 42C80 30 84 16 96 24 108 16 112 30 96 42z" fill="#E5574F" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 34C14 28 16 21 22 25 28 21 30 28 22 34z" fill="#F29BB5"/>`,
- spark:()=>sSpark(20,26,9)+sSpark(102,22,7)+sSpark(106,62,5)+sSpark(14,64,5),
- conf:()=>[[16,20,'#E5574F',20],[102,18,'#3F78C4',-30],[108,50,'#F2B21F',40],[12,52,'#3E9B63',-15],[30,10,'#F2B21F',60],[88,8,'#E5574F',10]].map(([x,y,c,r])=>`<rect x="${x-4}" y="${y-2.5}" width="8" height="5" rx="1" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join(''),
- arms:()=>sL('M26 64L10 44M94 64L110 44',5)+`<circle cx="9" cy="42" r="5.5" fill="#F2C79A" stroke="${SK}" stroke-width="2.2"/><circle cx="111" cy="42" r="5.5" fill="#F2C79A" stroke="${SK}" stroke-width="2.2"/>`,
- thumb:()=>`<path d="M98 66l3-12q2-5 6-3 3 2 1 7l-1 5h6q4 1 3 5l-2 10q-1 4-5 4H98z" fill="#F2C79A" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/><rect x="90" y="65" width="8" height="18" rx="2" fill="#2F6B4E" stroke="${SK}" stroke-width="2"/>`,
- stop:()=>`<path d="M92 82V56q0-4 3.500-4t3.500 4v-8q0-4 3.500-4t3.500 4v2q0-4 3.500-4t3.500 4v6q0-3 3-3t3 3v20q0 12-12 12h-4q-9 0-11-6z" transform="translate(-6,-4)" fill="#F2C79A" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/>`,
- tears:()=>`<path d="M41 64q-3 12-1 22M79 64q3 12 1 22" fill="none" stroke="#8CC4F0" stroke-width="6" stroke-linecap="round"/>`,
- flag:()=>sL('M100 92V34',3.6)+`<path d="M100 36q8-5 14 0v16q-6 5-14 0z" transform="translate(-14,0) scale(1)" fill="#fff" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/>`,
- hourglass:()=>`<path d="M94 40h18M94 76h18" stroke="${SK}" stroke-width="3.6" stroke-linecap="round"/><path d="M96 42q0 12 7 16-7 4-7 16h14q0-12-7-16 7-4 7-16z" fill="#fff" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M99 72q4-6 8 0z" fill="#F2B21F"/><path d="M100 45h6l-3 7z" fill="#F2B21F"/>`,
- hband:()=>`<path d="M29 40Q60 30 91 40l1.500 7Q60 38 27.500 47z" fill="#E5574F" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M91 42l12-6-2 8 9 2-14 3z" fill="#E5574F" stroke="${SK}" stroke-width="2" stroke-linejoin="round"/>`,
- cup:()=>`<path d="M88 70h22v8q0 9-11 9t-11-9z" fill="#fff" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M110 72h3q4 0 4 4t-4 4h-4" fill="none" stroke="${SK}" stroke-width="2.2"/><path d="M88 73h22" stroke="#2F6B4E" stroke-width="3.5"/><path d="M95 64q-3-4 0-7M103 64q-3-4 0-7" fill="none" stroke="#B8A992" stroke-width="2.2" stroke-linecap="round"/>`,
- pray:()=>`<path d="M52 96q0-12 8-16 8 4 8 16z" fill="#F2C79A" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M60 81v14" stroke="${SK}" stroke-width="1.8"/>`,
- point:()=>sL('M92 66L108 50',5)+`<circle cx="110" cy="48" r="6" fill="#F2C79A" stroke="${SK}" stroke-width="2.2"/><path d="M112 44l8-8" stroke="${SK}" stroke-width="4.4" stroke-linecap="round"/><path d="M112 44l8-8" stroke="#F2C79A" stroke-width="2" stroke-linecap="round"/>`,
- hmouth:()=>`<path d="M70 86q-4-10 4-14 8-2 12 4l2 8q-6 8-18 2z" fill="#F2C79A" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/>`,
- ghost:()=>`<path d="M60 4q10 0 10 10 0 6-6 9l4 5q-10 1-12-6-6-2-6-9 0-9 10-9z" fill="#fff" stroke="${SK}" stroke-width="2" stroke-linejoin="round" opacity=".92"/><circle cx="57" cy="13" r="1.4"/><circle cx="64" cy="13" r="1.4"/>`,
- crown:()=>`<path d="M40 24l5-18 9 10 6-13 6 13 9-10 5 18z" fill="#F2B21F" stroke="${SK}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="18" r="2.4" fill="#E5574F"/>`,
- lines:()=>sL('M12 30l10 6M108 30l-10 6M60 4v10M30 10l6 9M90 10l-6 9',3.4).replace(SK,'#C8322B'),
- bolt:()=>`<path d="M20 14l-8 20h8l-5 16 16-22h-8l6-14z" fill="#FFD45C" stroke="#1F2440" stroke-width="1.5" stroke-linejoin="round"/><path d="M104 10l-8 18h7l-5 14 14-20h-7l5-12z" fill="#FFD45C" stroke="#1F2440" stroke-width="1.5" stroke-linejoin="round"/>`,
- glitch:()=>[[14,40,22,5,'#FF4D6D'],[84,58,26,4,'#4DD9FF'],[30,84,18,4,'#6DFF9C'],[70,28,30,3,'#FF4D6D'],[8,66,14,6,'#4DD9FF']].map(([x,y,w,h,c])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" opacity=".85"/>`).join(''),
- gloom:()=>`<path d="M41 22C35 22 35 12 42 12C44 4 56 2 62 7C69 2 80 6 79 14C85 14 85 22 79 22Z" fill="#7D8FA6" stroke="${SK}" stroke-width="2.2" stroke-linejoin="round"/>`+[[47,25],[60,26],[73,25]].map(([x,y])=>`<path d="M${x} ${y}l-2 7" stroke="#5FA8E8" stroke-width="2.6" stroke-linecap="round"/>`).join('')+`<path d="M15 20v18M22 16v20" stroke="#5B7EA6" stroke-width="2.8" stroke-linecap="round"/>`,
-};
-const sBg={none:()=>'',circle:c=>`<circle cx="60" cy="58" r="54" fill="${c}"/>`,rrect:c=>`<rect x="4" y="4" width="112" height="112" rx="20" fill="${c}"/>`,
- burst:c=>{let d='';for(let i=0;i<28;i++){const a=i*Math.PI/14,q=i%2?47:58;d+=(i?'L':'M')+(60+Math.cos(a)*q).toFixed(1)+' '+(58+Math.sin(a)*q).toFixed(1);}return `<path d="${d}Z" fill="${c}"/>`;}};
-const KOMA='M60 20L86 33Q91 36 92 42L99 86Q100 96 91 96H29Q20 96 21 86L28 42Q29 36 34 33Z';
-const sChar=(d,tint)=>`<path d="${KOMA}" transform="translate(0,3.500)" fill="#000" opacity=".2"/><path d="${KOMA}" fill="${tint||(d.body||['#F8E3B4'])[0]}" stroke="${tint||SK}" stroke-width="3.2" stroke-linejoin="round"/>${tint?'':`<path d="M26 85Q60 93 94 85l.6 3.500Q95 93 90 93H30Q25 93 25.400 88.500Z" fill="${(d.body||[0,'#E6C27E'])[1]}"/><g fill="${SK}">${sEye[d.ey]}${sMouth[d.mo]}</g>`}`;
-function sText(t,y,size,font,fill,stroke='#fff'){ const est=[...t].reduce((n,c)=>n+(c.charCodeAt(0)<128?.6:1),0)*size;
-  return `<text x="60" y="${y}" text-anchor="middle" font-family="${SF[font]}" font-size="${size}" font-weight="${font==='dela'||font==='mono'?400:900}" fill="${fill}" stroke="${stroke}" stroke-width="${size*(font==='dela'?.2:.28)}" paint-order="stroke" stroke-linejoin="round" ${est>108?'textLength="108" lengthAdjust="spacingAndGlyphs"':''}>${t}</text>`; }
-const STAMPS=[
- ['よろしく',{bg:['circle','#DDEFD9'],ey:'happy',mo:'smile',ex:['cheek','spark'],t:['よろしく!',20,'maru','#2F6B4E']}],
- ['いい手！',{bg:['burst','#FFE08A'],ey:'star',mo:'open',ex:['cheek','thumb'],t:['いい手!',23,'dela','#C8322B']}],
- ['ありがとう',{bg:['circle','#FBD9E0'],ey:'closed',mo:'smile',ex:['cheek','heart'],t:['ありがとう',19,'maru','#C8436A']}],
- ['うれしい',{bg:['circle','#FFF0B8'],ey:'happy',mo:'open',ex:['cheek','arms','conf'],t:['うれしい〜',19,'maru','#D9822B']}],
- ['ぐぬぬ',{bg:['rrect','#F6C9BD'],body:['#F4B19E','#DE8A74'],ey:'fire',mo:'grit',ex:['anger'],t:['ぐぬぬ…',23,'dela','#8E1710']}],
- ['うーん',{bg:['circle','#DCE6F2'],ey:'dot',mo:'flat',ex:['brow','q'],t:['うーん…',20,'maru','#3F5F8A']}],
- ['まいった',{bg:['circle','#E6E2DA'],ey:'x',mo:'wavy',ex:['flag'],t:['まいった',21,'wa','#5a5348']}],
- ['待って',{bg:['burst','#FFD3A0'],ey:'wide',mo:'o',ex:['sweat','stop'],t:['待って!',23,'dela','#D9622B']}],
- ['ごめん',{bg:['circle','#D6E4F5'],rot:9,ey:'closed',mo:'frown',ex:['tears'],t:['ごめん…',20,'maru','#3F78C4']}],
- ['GG',{bg:['rrect','#2A221A'],ey:'happy',mo:'smile',ex:['spark','thumb'],t:['GG',27,'yo','#E9BB5C','#2A221A']}],
- ['おどろき',{bg:['burst','#FFF3B0'],ey:'wide',mo:'o',ex:['lines'],t:['えっ!?',24,'dela','#C8322B']}],
- ['はやく',{bg:['circle','#E9E0F5'],ey:'side',mo:'flat',ex:['hourglass'],t:['はやく〜',20,'maru','#6A4FB0']}],
- ['がんばれ',{bg:['burst','#FFB35C'],ey:'fire',mo:'shout',ex:['hband'],t:['がんばれ!',20,'dela','#C8322B']}],
- ['おつかれ',{bg:['circle','#DDEFD9'],ey:'closed',mo:'smile',ex:['cheek','cup'],t:['おつかれ',20,'maru','#2F6B4E']}],
- ['ねむい',{bg:['rrect','#3B3560'],ey:'sleepy',mo:'o',ex:['zzz'],t:['ねむい…',20,'maru','#E6DEFF','#3B3560']}],
- ['やったー',{bg:['burst','#FFE08A'],rot:-6,ey:'happy',mo:'open',ex:['arms','conf'],t:['やったー!',21,'dela','#D9622B']}],
- ['ほんとにー？',{bg:['circle','#EBDDF7'],rot:-7,ey:'side',mo:'smirk',ex:['hmouth'],t:['ほんとに〜?',18,'maru','#7A4CC2']}],
- ['いいんですかー？',{bg:['circle','#FFE3EC'],rot:8,ey:'side',mo:'smirk',ex:['brow','q'],t:['いいんですか〜?',16,'maru','#C8436A']}],
- ['強すぎる',{bg:['rrect','#1F2440'],ey:'wide',mo:'wavy',ex:['sweat','bolt'],t:['強すぎる…!',19,'dela','#FFD45C','#1F2440']}],
- ['詰んだ',{bg:['circle','#D5D9DE'],body:['#EDEBE6','#CFCBC2'],ey:'blank',mo:'flat',ex:['ghost'],t:['詰んだ',21,'wa','#4B5560']}],
- ['ミスった',{bg:['circle','#FFE9C2'],rot:6,ey:'gt',mo:'tongue',ex:['sweat'],t:['ミスった!',20,'dela','#D9822B']}],
- ['助けて',{bg:['circle','#D6E4F5'],ey:'teary',mo:'wavy',ex:['tears','pray'],t:['助けて…!',20,'maru','#3F78C4']}],
- ['Checkmate',{bg:['rrect','#14110e'],ey:'fire',mo:'smirk',ex:['crown'],t:['Checkmate',17,'yo','#EBDDB5','#14110e']}],
- ['王手',{bg:['burst','#C8322B'],ey:'fire',mo:'shout',ex:['point'],t:['王手!',27,'wa','#fff','#8E1710']}],
- ['勝ったな',{bg:['rrect','#2A221A'],ey:'shades',mo:'smirk',ex:['spark'],t:['勝ったな',21,'dela','#E9BB5C','#2A221A']}],
- ['Oh, No!って言ってないー！',{bg:['burst','#FFE08A'],sc:.68,ey:'fire',mo:'shout',ex:['anger','point'],t2:['Oh, No! って',14,'dela','#C8322B'],t:['言ってないー!',16,'dela','#C8322B']}],
- ['バグってんな',{bg:['rrect','#0d1a12'],glitch:1,ey:'x',mo:'wavy',ex:['glitch'],t:['バグってんな',16,'mono','#6DFF9C','#0d1a12']}],
- ['運がない…',{bg:['rrect','#C5D1E0'],body:['#DFD6C7','#BFB5A4'],rot:-4,ey:'sleepy',mo:'frown',ex:['sweat','gloom'],t:['運がない…',20,'maru','#334E6D']}],
-];
-const stampCache={};
-function stamp(i){ if(stampCache[i]) return stampCache[i]; const d=STAMPS[i][1], sc=d.sc||.8, tx=60-60*sc, ty=d.t2?-4:0, ex=(d.ex||[]).map(k=>sEx[k]()).join('');
-  const ch=`<g transform="rotate(${d.rot||0} 60 60)">${d.glitch?`<g transform="translate(-4,1)" opacity=".8">${sChar(d,'#FF4D6D')}</g><g transform="translate(4,-1)" opacity=".8">${sChar(d,'#4DD9FF')}</g>`:''}${sChar(d)}<g fill="${SK}">${ex}</g></g>`;
-  return stampCache[i]=`<svg class="stamp" viewBox="0 0 120 120" aria-hidden="true">${sBg[d.bg[0]](d.bg[1])}<g transform="translate(${tx},${ty}) scale(${sc})">${ch}</g>${d.t2?sText(d.t2[0],96,d.t2[1],d.t2[2],d.t2[3],d.t2[4]):''}${sText(d.t[0],d.t2?114:111,d.t[1],d.t[2],d.t[3],d.t[4])}</svg>`; }
+/* ---- スタンプ(28 種。駒のキャラクター+文字) ---- */
+// 絵は画像(assets/stamps/00〜27.webp)。元は tools/game_art/stamps.js で、直したら tools/game_art/build_stamps.cjs で作り直す。
+// 名前と順番は変えない(オンラインのチャットは、番号か《名前》で送る)
+const STAMPS=[['よろしく'],['いい手！'],['ありがとう'],['うれしい'],['ぐぬぬ'],['うーん'],['まいった'],['待って'],['ごめん'],['GG'],['おどろき'],['はやく'],['がんばれ'],['おつかれ'],['ねむい'],['やったー'],['ほんとにー？'],['いいんですかー？'],['強すぎる'],['詰んだ'],['ミスった'],['助けて'],['Checkmate'],['王手'],['勝ったな'],['Oh, No!って言ってないー！'],['バグってんな'],['運がない…']];
+function stamp(i){ return `<svg class="stamp" viewBox="0 0 120 120" aria-hidden="true"><image href="assets/stamps/${String(i).padStart(2,'0')}.webp" width="120" height="120"/></svg>`; }
 
 
 /* ---- 盤面の見本(質感A) ---- */
