@@ -26,7 +26,7 @@ function atlas() {
 }
 /** 札の形。d = 0〜9(-1 = 数字を描かない)。上は象牙色、下は木の 2 枚合わせ */
 function tileGeo(d) {
-  if (geos.has(d)) return geos.get(d); const src = T.merge([T.loft(T.rounded(T.rectPts(TW, TD), .13, 3), [{ y: 0, d: .05, a: -1.2 }, { y: .05, d: 0, a: 0 }, { y: TH * .42, d: 0, a: 0 }], { base: true }), T.slab(T.rectPts(TW, TD), .13, TH * .42, TH, .07, { seg: 3 })]).toNonIndexed();
+  if (geos.has(d)) return geos.get(d); const src = T.merge([T.loft(T.rounded(T.rectPts(TW, TD), .13, 5), [{ y: 0, d: .05, a: -1.2 }, { y: .05, d: 0, a: 0 }, { y: TH * .42, d: 0, a: 0 }], { base: true }), T.slab(T.rectPts(TW, TD), .13, TH * .42, TH, .07)]).toNonIndexed();
   const p = src.attributes.position, n = src.attributes.normal, uv = src.attributes.uv, cell = (i, u, v) => [(i % AT + .02 + u * .96) / AT, 1 - (Math.floor(i / AT) + .02 + v * .96) / 3];
   for (let i = 0; i < p.count; i += 3) { const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, up = Math.min(n.getY(i), n.getY(i + 1), n.getY(i + 2)) > .9, back = y < TH * .42 - .001, k = back ? 11 : up && d >= 0 ? d : 10; for (let j = i; j < i + 3; j++) { const u = p.getX(j) / TD + .5, v = p.getZ(j) / TD + .5, s = Math.abs(n.getY(j)) > .5; uv.setXY(j, ...cell(k, s ? u : (p.getX(j) + p.getZ(j)) / 2.4 + .5, s ? v : p.getY(j) * .8 + .2)); } }
   geos.set(d, src); return src;
@@ -46,7 +46,7 @@ const def = {
   build(sc) {
     P.oakTable(sc, 0, { off: [-.14, .40] }); faceMat = sc.face = T.phy({ map: atlas(), roughness: .55, clearcoat: .1, clearcoatRoughness: .5, envMapIntensity: .55 }); sc.used = T.phy({ map: faceMat.map, roughness: .5, color: '#b9b2a4' });
     sc.wood = (k = 1) => T.phy({ map: T.tex('walnut', { rep: [k, k] }), color: '#c08f68', roughness: .5, clearcoat: .1, clearcoatRoughness: .5 }); sc.dark = T.std({ map: T.tex('walnut', { rep: [1, 1], rot: Math.PI / 2 }), color: '#6f4c36', roughness: .7 });
-    const peg = T.lathe([[0, .17], [.06, .168], [.12, .15], [.162, .11], [.17, .06], [.155, .015], [.115, 0], [.075, -.01], [.068, -.3], [0, -.31]].reverse(), 16); sc.pegGeo = peg; sc.pegMat = [T.phy({ color: '#c8281e', roughness: .24, clearcoat: .8, clearcoatRoughness: .15 }), T.phy({ color: '#f7f3e8', roughness: .3, clearcoat: .6, clearcoatRoughness: .2 })];
+    const peg = T.lathe([[0, .17], [.06, .168], [.12, .15], [.162, .11], [.17, .06], [.155, .015], [.115, 0], [.075, -.01], [.068, -.3], [0, -.31]].reverse(), 24); sc.pegGeo = peg; sc.pegMat = [T.phy({ color: '#c8281e', roughness: .24, clearcoat: .8, clearcoatRoughness: .15 }), T.phy({ color: '#f7f3e8', roughness: .3, clearcoat: .6, clearcoatRoughness: .2 })];
     sc.boards = []; sc.tiles = new Map(); sc.pegs = []; sc.free = [];
   },
   view({ sc }) { const L = sc.L; if (!L) return { pitch: 1.1, fov: 16, pts: [[-5, 0, -5], [5, 0, 5]] }; const [x0, z0, x1, z1] = L.box; return { pitch: L.port ? 1.27 : 1.24, fov: 12, pts: [[x0, .3, z0], [x1, .3, z0], [x0, .3, z1], [x1, .3, z1]], pad: L.port ? [.004, .004, .004, .004] : [.012, .006, .012, .006], key: L.key }; },

@@ -57,6 +57,19 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-31(JST)/ Antigravity(Gemini) / あそび箱: 立体盤の画質劣化修正・自動段階低下バグ修正・人生すごろく高精細化・`@2x`オフラインフォールバック補完(公開)
+- ユーザーの指示: 「本編画質が悪すぎて論外」に対し、Claude の `bed0eea`(4K `sharp()`・`fineness()`・`setStill()`・`@2x.webp`)を 100% 維持した上で、残っていた画質劣化・誤降格・オフラインフォールバック漏れ 4 点を修正。
+- **直したこと**:
+  1. **自動段階低下 `pace()` の誤判定修正と静止時 SSAO 維持(`js/boards/table3d.mjs`)**: 従来の `pace()` はホバーや単発クリックなど静止中の離散再描画でも `drew && d < 200` をフレーム間隔として記録してしまい、マウスで盤面をなぞるだけで数秒で `lv=4`(`ao: false`・低解像度)へ急落し 3 日間固定されるバグがあった。`wasMore` による連続アニメーション中(`prevMore && more && drew`)のみ計測・しきい値 `gaps >= 30` / `mid > 28ms` / `probe = 12` / `a > b * 1.65`・1 段階ずつ降格へ修正し、`show()`/`leave()` で計測状態をリセット。`KEY` を `asobi-t3lv3` へ更新し旧キー(`asobi-t3lv`/`asobi-t3lv2`)を起動時に自動削除。さらに `lv=4` でも静止時(`cur.still`)は SSAO を有効化し、ズーム用 `snapBase` の撮影も `fast: false` に変更。
+  2. **`e730072` で削られていた立体シェーダ・SSAO・17 盤面ジオメトリの品質復元**: `table3d.mjs`(`skin()` の有限差分バンプ法線)・`t3-post.mjs`(20 タップ SSAO と 5×5 2D バイラテラルブラー)・`t3-draw.mjs`(`MAX_SAMPLES` クランプと `cullRect` への SSAO 半径 `aoR` 余白追加)・`t3-parts.mjs`・`life-models.mjs`・ほか立体盤 15 ファイル(`t3-backgammon`/`chess`/`chinese`/`connect`/`dice`/`hare`/`hex`/`hit`/`liars`/`life`/`ludo`/`mancala`/`quarto`/`quoridor`/`stones`)の分割数・`HalfFloatType` 屈折・革の丸縫い目・飾り石影を復元。無劣化の最適化(静的影マップキャッシュ・画面空間カリング・マンカラ差分 `glows()`・人生すごろく紙吹雪キャッシュ・ヒット＆ブロー初期クリック修正 `59cedbf`)はすべて維持。
+  3. **人生すごろく盤面・ルーレットの高精細化(`js/boards/t3-life.mjs`)**: `print()` の盤面テクスチャを `T.fineness()` に連動(最大 4096px・Retina 2×で `4096×3087`)・異方性フィルタ 16 倍へ引き上げ、ルーレット盤(`faceCanvas` 最大 1600px)・当たり扇(`drawWedge` 最大 840px)も `T.fineness()` 連動・異方性 16 倍化。
+  4. **2D `@2x.webp` オフラインフォールバック補完(`js/boards/nine.js`・`sw.js`)**: `desk.css`/`twelve.css` と同様に、スカルの布(`renderSkull`)を 2 層 `background-image`、バトルシップの海(`bsBoardSvg`)を 1 倍 `<image>`＋`@2x` `<image>` 重ねに変更し、オフラインで `@2x` が取れない場合も SW キャッシュ済みの 1 倍絵が出るようにした。`sw.js` の `CACHE` を `asobipcfb-20261231-2` へ更新。
+- **確かめたこと**:
+  - 変更した全 22 `.js`/`.mjs` ファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` エラー 0。
+  - `pace()` ユニットテスト 4 件(60 回ホバー・30 回単発バースト・実低速 GPU 80ms/frame 1 段降格・30Hz 画面誤降格なし)すべて PASS。
+  - Playwright 検証(ページエラー 0): 旧キー(`asobi-t3lv`/`asobi-t3lv2`)自動削除と Retina 2×(`1608×1800`)・WQHD(`2220×1440`)・FHD+150%(`1410×1080`)の物理画素一致、35 回ホバー後も `asobi-t3lv3: null`・解像度維持、`lv=4` 静止時 SSAO 動作(`lite` との平均差分 7.80)、人生すごろく `4096×3087` / `1600×1600` (`aniso=16`) と拡大目視、ヒット＆ブロー初期クリック札 10/10 有効、スカル＆バトルシップの `@2x` 遮断オフラインフォールバック目視(`net2x=0` で 1 倍表示)、ライブ描画ルールデモ(リバーシ)起動・閉鎖、および立体 8 ゲーム(`reversi`/`go`/`chess`/`mancala`/`backgammon`/`yacht`/`life`/`shogi`)の `tools/table3d/check_partial.cjs` 全件 `bad: 0`。
+- **確かめていないこと**: 実機 GPU(Edge・Mac Retina・スマホ実機)でのフレームレート体感、公開後の Service Worker キャッシュ切替と実オフライン挙動。
+
 ### 2026-12-31(JST)/ Claude / あそび箱: 盤面の画質(大きい画面・細かい画面でぼやける)
 - ユーザーの指示: 「アソビ箱の盤面全体の画質が悪すぎる」。
 - **原因**: 立体の盤(`js/boards/table3d.mjs`)は 1 枚 260 万画素が上限で、WQHD で 9 割、4K(150%)で 6 割の細かさを引き伸ばしていた。「文字と部品の大きさ」125%・150% の広がりも数えていなかった(8 割・7 割弱)。遅いと判定されると最大 80 万画素まで下がり、止まっている間もそのまま 3 日続いた。平らな盤の下地(海図・遺跡・敷物・布)と札は 1800px・240px の絵を引き伸ばしていた。

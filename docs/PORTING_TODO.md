@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-31 立体盤の画質復元・自動降格バグ修正・人生すごろく高精細化・`@2x`オフラインフォールバック(Antigravity、pc-firebase。規則は不変)
+- `js/boards/table3d.mjs`(`pace()` の連続アニメ中限定計測・1段降格・`asobi-t3lv3` 化と旧キー削除・`lv=4` 静止時 SSAO 維持・`snapBase` `fast:false`・`skin()` 有限差分法線復元)・`t3-post.mjs`(20タップ SSAO＋5×5 2Dバイラテラル復元)・`t3-draw.mjs`(`MAX_SAMPLES` クランプ・`cullRect` の `aoR` 余白)・`t3-life.mjs`(盤面/ルーレット/当たり扇の `T.fineness()` 連動・異方性16倍)・立体盤/部品 17 ファイルのジオメトリ品質復元(`glows()` 差分・紙吹雪キャッシュ・`t3-hit` クリック修正は維持)・`js/boards/nine.js`(スカル布・バトルシップ海の `@2x`→1倍フォールバック)。他版へ立体盤や `@2x` 絵を移植する際は `bed0eea` と合わせて必ず含める。
+
 ## 2026-12-31 盤面の画質(Claude、pc-firebase。規則は不変)
 - `js/boards/table3d.mjs`・`board-art.js`・`nine.js`・`chinchiro-table.js`・`mancala.mjs`・`css/twelve.css`・`css/desk.css` と、`assets/*/*@2x.webp`。中身は README4AI 5 章 2026-12-31。
 

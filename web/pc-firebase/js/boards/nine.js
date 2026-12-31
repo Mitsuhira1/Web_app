@@ -259,7 +259,8 @@ function renderSkull(b, A) {
     const pile = len ? `<span class="sk3-pile" style="width:${d + step * (len - 1)}px;height:${d}px">${cards}</span>` : '';
     const pts = Array.from({ length: b.targetPoints }, (_, k) => `<i${k < b.points[i] ? '' : ' class="off"'}>${k < b.points[i] ? SkullArt.face[0] : ''}</i>`).join('');
     const turn = A.view.toMove === i && !b.done;
-    return at(x, y, `<div class="sk3-cloth${b.alive[i] ? '' : ' dead'}" style="width:${s}px;height:${s}px;background-image:url(assets/skull/cloth-${i % 6}${BOARDART.FINE}.webp)">${canTurn ? moveBtn(A, 200 + i, pile, `${A.name(i)} の山をめくる`, 'sk3-turnbtn') : pile}</div>`) +
+    const clothBg = BOARDART.FINE ? `url(assets/skull/cloth-${i % 6}${BOARDART.FINE}.webp),url(assets/skull/cloth-${i % 6}.webp)` : `url(assets/skull/cloth-${i % 6}.webp)`;
+    return at(x, y, `<div class="sk3-cloth${b.alive[i] ? '' : ' dead'}" style="width:${s}px;height:${s}px;background-image:${clothBg}">${canTurn ? moveBtn(A, 200 + i, pile, `${A.name(i)} の山をめくる`, 'sk3-turnbtn') : pile}</div>`) +
       (b.passed[i] && b.phase === 'bidding' ? at(x, y - s / 2 + 6, '<span class="sk3-pass">パス</span>') : '') +
       at(x, y + s / 2 + (mob ? 18 : 15), `<div class="cy3-name sk3-name${turn ? ' turn' : ''}${b.alive[i] ? '' : ' dead'}${mine ? ' mine' : ''}"><b>${esc(A.name(i))}</b><span class="sk3-pts">${pts}</span></div>`);
   };
@@ -1319,7 +1320,8 @@ function bsBoardSvg(o) {
   const c = o.cell, X = (k) => (k % 10) * c, Y = (k) => Math.floor(k / 10) * c, S = c * 10;
   const lp = o.labels ? Math.round(c * 0.6) : 0;
   let s = `<svg class="bs-svg" data-id="${o.id}" style="position:absolute;left:${o.x - lp}px;top:${o.y - lp}px;overflow:visible" width="${S + lp}" height="${S + lp}" viewBox="${-lp} ${-lp} ${S + lp} ${S + lp}">`;
-  s += `<rect width="${S}" height="${S}" fill="#A9C2C9"/><image href="assets/battleship/sea-${o.sea || 1}${BOARDART.FINE}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>`;
+  const sea = o.sea || 1;
+  s += `<rect width="${S}" height="${S}" fill="#A9C2C9"/><image href="assets/battleship/sea-${sea}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>` + (BOARDART.FINE ? `<image href="assets/battleship/sea-${sea}${BOARDART.FINE}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>` : '');
   if (o.labels) {
     const fs = Math.round(c * 0.42);
     for (let i = 0; i < 10; i++) {

@@ -18,7 +18,9 @@ export function hook(R) {
   gl.drawBuffers = (l) => db(own && l.length === 1 && l[0] === gl.BACK ? [gl.COLOR_ATTACHMENT0] : l); ready = true;
 }
 function target(W, H, S) {
-  if (!ready) return false; if (FW === W && FH === H && FS === S) return true;
+  if (!ready) return false;
+  const maxS = gl.getParameter(gl.MAX_SAMPLES) || S; S = Math.min(S, maxS);
+  if (FW === W && FH === H && FS === S) return true;
   if (!fbo) fbo = gl.createFramebuffer(); if (!fb2) fb2 = gl.createFramebuffer(); for (const b of [col, dep, flat]) if (b) gl.deleteRenderbuffer(b); const was = gl.getParameter(gl.RENDERBUFFER_BINDING); col = gl.createRenderbuffer(); dep = gl.createRenderbuffer(); flat = gl.createRenderbuffer(); own = true; raw(gl.FRAMEBUFFER, fbo);
   for (const [b, f, a] of [[col, gl.RGBA8, gl.COLOR_ATTACHMENT0], [dep, gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, S, f, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, b); }
   let good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; raw(gl.FRAMEBUFFER, fb2); gl.bindRenderbuffer(gl.RENDERBUFFER, flat); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, flat); good = good && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; raw(gl.FRAMEBUFFER, fbo);
@@ -216,7 +218,7 @@ export function draw(R, t, camera, { whole = false, camOnly = false, lite = fals
   let needFullShadow = false;
   if (c.shadow || t.lateShadow || !canSkipSh && (whole || !t._shReady)) { needFullShadow = !updateShadow(R, t, camera, c, whole || !own || t.lateShadow || !t._shReady); t.lateShadow = false; t._shReady = true; }
   else R.shadowMap.needsUpdate = false;
-  const list = c.rects || [null], f = t.def.finish, pad = Math.ceil((t.def.reach || 0) * H) + 8;
+  const list = c.rects || [null], f = t.def.finish, aoR = ao && f !== false ? ((f || {}).r ?? .045) : 0, pad = Math.ceil(((t.def.reach || 0) + aoR) * H) + 12;
   for (let i = 0; i < list.length; i++) {
     const r = list[i];
     if (!(needFullShadow && i === 0)) cullRect(c.snap, c.stamp, r || (camOnly ? [0, 0, W, H] : null), pad);
