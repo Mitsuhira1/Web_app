@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-31 盤面の画質(Claude、pc-firebase。規則は不変)
+- `js/boards/table3d.mjs`・`board-art.js`・`nine.js`・`chinchiro-table.js`・`mancala.mjs`・`css/twelve.css`・`css/desk.css` と、`assets/*/*@2x.webp`。中身は README4AI 5 章 2026-12-31。
+
 ## 2026-12-30 ルール説明のライブ描画化 試作(リバーシ・ハーツ)(Antigravity、pc-firebase。規則は不変)
 - 新規 `js/rule-demo-host.js`・`js/rule-demo-runner.js`・`js/rule-demo-data.js` と `?demo=1` モード(`boot.js`・`state.js`・`modal-pause.js`・`pwa.js`・`mob-play.js`・`boards/table3d.mjs`・`app.js`・`css/app.css`)。同じ Web UI を使うスマホブラウザ・WebView(Android/exe)でもそのまま動く設計(試作承認後に他ゲームへ展開し MP4 を段階廃止予定)。
 

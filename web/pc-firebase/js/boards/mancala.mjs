@@ -56,7 +56,7 @@ function createTable(key){
   function resize(){
     width=root.clientWidth;height=root.clientHeight;
     if(!width||!height)return;
-    dpr=Math.min(devicePixelRatio||1,2);
+    dpr=Math.min(devicePixelRatio||1,2)*(root.getBoundingClientRect().width/root.offsetWidth||1);
     const w=Math.round(width*dpr),h=Math.round(height*dpr);
     if(output.width!==w||output.height!==h){output.width=w;output.height=h;}
     const portrait=width<650&&height>width*1.12;

@@ -27,7 +27,7 @@ export function tex(name, o = {}) {
   const t = loader.load(DIR + name + '.webp', () => { done(); redraw(); }, undefined, () => { fail(new Error('素材を読めません: ' + name)); done(); });
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
   if (o.rep) t.repeat.set(o.rep[0], o.rep[1]); if (o.rot) t.rotation = o.rot; if (o.off) t.offset.set(o.off[0], o.off[1]); if (o.mid) t.center.set(.5, .5);
-  t.anisotropy = 8; t.name = name; texes.set(k, t); return t;
+  t.anisotropy = 16; t.name = name; texes.set(k, t); return t;
 }
 const models = new Map();
 // tools/table3d/models.py が作った形
@@ -129,10 +129,13 @@ export function merge(list) {
 /** 位置と法線だけの形をまとめる(uv 無し。番号の有る・無しが混ざってもよい) */
 export function merge2(list) { const p = [], n = [], x = []; for (const g of list) { const at = p.length / 3, c = g.attributes.position.count; for (const v of g.attributes.position.array) p.push(v); for (const v of g.attributes.normal.array) n.push(v); if (g.index) for (const i of g.index.array) x.push(at + i); else for (let i = 0; i < c; i++) x.push(at + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(x); return g; }
 export function mesh(geo, mat, { cast = true, recv = true, at = null, parent = null } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; if (at) m.position.set(...at); if (parent) parent.add(m); return m; }
+/** 画面の細かさに合わせた、絵の細かさの倍率(フルHD で 1.3、WQHD で 1.7、4K で 2.2) */
+const fineness = () => (lite() ? 1 : clamp(Math.max(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 2) / 1500, 1, 2.2));
 /** 絵(canvas)で描いた面: 盤の線・字など。w×d の大きさ、px = 1 の長さあたりの点の数 */
 export function drawn(w, d, px, draw, o = {}) {
+  px = Math.max(px, Math.min(px * fineness(), 4096 / Math.max(w, d))); // 大きい・細かい画面では、線や字も細かく描く(引き伸ばすとぼやける)
   const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(d * px); const g = c.getContext('2d'); g.scale(c.width / w, c.height / d); g.translate(w / 2, d / 2); draw(g);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   const m = mesh(flat(w, d), o.mat ? o.mat(t) : std({ map: t, transparent: true, roughness: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { cast: false }); m.renderOrder = o.order || 1; return m;
 }
 /** 上を向いた四角 */
@@ -248,17 +251,28 @@ let rsq = null; const ringSquare = () => rsq || (rsq = flat(1, 1));
 function regionOf() {
   const el = document.querySelector('#boardwrap .t3view'); if (!el || !stageEl) return null;
   const s = stageEl.getBoundingClientRect(), r = el.getBoundingClientRect(), z = s.width / stageEl.offsetWidth || 1; if (!r.width || !r.height) return null;
-  return { x: (r.left - s.left) / z, y: (r.top - s.top) / z, w: r.width / z, h: r.height / z, W: stageEl.offsetWidth, H: stageEl.offsetHeight };
+  return { x: (r.left - s.left) / z, y: (r.top - s.top) / z, w: r.width / z, h: r.height / z, W: stageEl.offsetWidth, H: stageEl.offsetHeight, z };
 }
 // 画面の向き(縦・横・横持ちのスマホ)が変わったら、駒の置き場も変わるので描き直す
 let turnT = 0; const shapeNow = () => { const w = document.querySelector('#boardwrap'); const land = !!document.querySelector('.play-screen.mp-h'); return !w || !w.clientHeight ? '' : land ? 'hm' : w.clientWidth / w.clientHeight < 1.12 ? 'v' : 'h'; };
 function turned() { if (!cur || !cur.A || shapeNow() === cur.shape) return; let wait = false; try { wait = busy || performance.now() < animUntil; } catch (e) { } if (wait || dragging) { turnT = setTimeout(turned, 200); return; } cur.A.redraw(); }
 let lastFit = '';
+/** 画面の画素とちょうど同じ細かさになる倍率。g.z = 「文字と部品の大きさ」(body の zoom)で広がる分 */
+const sharp = (g) => Math.min(devicePixelRatio || 1, 2) * (g.z || 1) * (window.__t3px || 1);
+/** 今の段で描く倍率。still = 止まっている間(動きが無いので、遅い機械でも本来の細かさで描く) */
+function ratio(g, still) { const L = LV[lv], light = lite(), px = light ? 1.1e6 : still ? L.still : L.px; return Math.min(light ? 1 : sharp(g), Math.sqrt(px / (g.W * g.H))); }
+/** 動きが始まったら軽い細かさへ、止まったら本来の細かさへ(段が 0 の機械は、いつも本来の細かさなので切り替わらない) */
+let stillT = 0;
+function setStill(on) {
+  clearTimeout(stillT); stillT = 0; if (!cur || !cur.region || !!cur.still === on) return; cur.still = on;
+  const k = ratio(cur.region, on); if (Math.abs(k - R.getPixelRatio()) < .01) return; R.setPixelRatio(k); R.setSize(cur.region.W, cur.region.H, false); whole = true; cur.baseOk = false; cur.zSnap = null;
+}
+function rest(t) { if (t.still || stillT || lite()) return; stillT = setTimeout(() => { stillT = 0; if (cur !== t || !canvas.isConnected) return; setStill(true); if (whole) dirty(); }, 260); }
 function layout(force) {
   if (!cur || !stageEl) return; const g = regionOf(); if (!g || g.w < 20 || g.h < 20) return;
-  const v = cur.def.view({ w: g.w, h: g.h, a: g.w / g.h, mob: !!stageEl.closest('.mp'), sc: cur, port: cur.port, W: g.W, H: g.H }), key = [g.x, g.y, g.w, g.h, g.W, g.H, v.key || '', cur.port ? 1 : 0, cur.def.name].map((q) => (typeof q === 'number' ? Math.round(q * 2) : q)).join();
+  const v = cur.def.view({ w: g.w, h: g.h, a: g.w / g.h, mob: !!stageEl.closest('.mp'), sc: cur, port: cur.port, W: g.W, H: g.H }), key = [g.x, g.y, g.w, g.h, g.W, g.H, v.key || '', cur.port ? 1 : 0, cur.def.name, Math.round(sharp(g) * 100)].map((q) => (typeof q === 'number' ? Math.round(q * 2) : q)).join();
   if (!force && key === lastFit) return; lastFit = key; redraw();
-  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.__t3px || 1), cap = lite() ? 1.1e6 : LV[lv].px, k = Math.min(lite() ? 1 : dpr, Math.sqrt(cap / (g.W * g.H))); R.setPixelRatio(k); R.setSize(g.W, g.H, false);
+  R.setPixelRatio(ratio(g, cur.still)); R.setSize(g.W, g.H, false);
   const pitch = v.pitch ?? 1.05, yw = v.yaw || 0, dir = V(Math.sin(yw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yw) * Math.cos(pitch)), pts = v.pts.map((p) => V(...p)), c = V(0, 0, 0); pts.forEach((p) => c.add(p)); c.divideScalar(pts.length);
   camera.fov = v.fov || 24; camera.aspect = g.w / g.h; camera.near = 1; camera.far = 300; camera.clearViewOffset();
   let d = 20; const pad = v.pad || [.0, .0, .0, .0], q = V(0, 0, 0), up = V(0, 0, 0), rt = V(0, 0, 0);
@@ -434,12 +448,12 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 // ------------------------------------------------------------ 1 コマ
 function frame() {
   raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
-  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
+  need = false; if (live || ex || fx || dragging || cur.zFast) setStill(false); if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
   const fast = !w && !!cur.zFast, anim = !!(live || ex || fx || dragging);
   let drew = false;
   if (cur.def.zoom && fast && !anim) {
     if (!previewZoom(cur)) {
-      const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }, k = R.getPixelRatio(), ms = light ? 2 : (k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
+      const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }, k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
       clearPreview();
       camera.setViewOffset(g.w, g.h, -g.x, -g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       draw(R, cur, camera, { whole: false, camOnly: true, lite: light, ao: !light && L.ao, fast: true, samples: ms });
@@ -449,7 +463,7 @@ function frame() {
     }
   } else {
     clearPreview();
-    const k = R.getPixelRatio(), ms = light ? 2 : (k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
+    const k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
     drew = draw(R, cur, camera, { whole: w, camOnly: cm && !w, lite: light, ao: !light && L.ao, fast, samples: ms });
     if (cur.def.zoom && drew) {
       const z = cur.lens || { k: 1, x: 0, y: 0 };
@@ -458,10 +472,12 @@ function frame() {
       else if (stat.moved > 0) cur.baseDirty = true;
     }
   }
-  const more = zLive || live || need || ex || fx || dragging; pace(now, more, drew && !w && !cm); if (more || probe) raf = requestAnimationFrame(frame);
+  const more = zLive || live || need || ex || fx || dragging; if (!more && !cur.zFast) rest(cur); pace(now, more, drew && !w && !cm); if (more || probe) raf = requestAnimationFrame(frame);
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
-const LV = [{ px: 2.6e6, ms: 4, ao: true }, { px: 1.6e6, ms: 2, ao: true }, { px: 1.1e6, ms: 2, ao: true }, { px: .8e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
+// 段 0 は、4K でも画面の画素とちょうど同じ細かさ。下げるのは動いている間だけで、止まれば still の細かさで描き直す
+const LV = [{ px: 9e6, still: 9e6, ms: 4, ao: true }, { px: 3.8e6, still: 9e6, ms: 4, ao: true }, { px: 2.2e6, still: 9e6, ms: 2, ao: true }, { px: 1.4e6, still: 6e6, ms: 2, ao: true }, { px: .9e6, still: 2.6e6, ms: 2, ao: false }], KEY = 'asobi-t3lv2';
+const samples = (L, k) => (stageEl && stageEl.closest('.mp') && k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
 let lv = 0, last = 0, probe = 0; const keep = () => { if (window.__DEMO__) return; try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
 if (!window.__DEMO__) { try { const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { } }
 const gaps = [], idle = [], mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
@@ -491,10 +507,11 @@ export function board(t, A, html, onTap, o = {}) {
   const inner = `<div class="t3view" data-t3b="${t.def.name}">${html}</div>`;
   A.board(o.wrap ? o.wrap(inner) : inner, (d, el) => onTap(d, el)); const root = document.querySelector('#boardwrap .t3view'); if (!root) { dirty(); return; }
   t.btns = new Map(); root.querySelectorAll('.t3b').forEach((e) => { const k = o.keyOf ? o.keyOf(e.dataset) : Object.keys(e.dataset).filter((q) => q !== 'bx').map((q) => q + e.dataset[q])[0]; t.btns.set(k, e); });
-  t.A = A; t.drag = o.drag || null; layout(); place(); pointer(root, t); ro.observe(root); dirty();
+  t.A = A; t.drag = o.drag || null; clearTimeout(stillT); stillT = 0; layout(); place(); pointer(root, t); ro.observe(root); dirty();
 }
 export function relayout() { if (cur) layout(true); }
 export function leave() {
+  clearTimeout(stillT); stillT = 0;
   if (raf) cancelAnimationFrame(raf); raf = 0; clearPreview(); if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (baseCanvas) baseCanvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; camDirty = false; for (const o of cache.values()) disposeTable(o); cache.clear();
 }
 export function destroy() {

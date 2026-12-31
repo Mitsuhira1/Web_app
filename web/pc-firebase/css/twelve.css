@@ -579,3 +579,13 @@ html.reduce .cy-reveal{animation:none!important;opacity:1}
 .ghost-tray.low{grid-template-columns:repeat(8,54px);width:482px;height:70px;padding:0;align-content:center;grid-auto-rows:54px}
 .ghost-tray span{display:grid;place-items:center;position:relative}.ghost-tray svg{width:46px;height:49px;overflow:visible}
 .hfield{min-height:calc(var(--cw)*3.3 + 1cqh);align-content:start}.hgap{display:block;width:var(--cw);aspect-ratio:40/66}
+
+/* 4K・WQHD など細かい画面: 下地の絵を 2 倍の細かさの物にする(引き伸ばすとぼやける)。作り方は tools/build_*.py を SCALE=2 で。
+   2 倍の絵は sw.js の FILES に入れない(小さい画面の人に読ませない)ので、読めない時は後ろの 1 倍の絵が出る。条件は js/boards/board-art.js の FINE と同じ */
+@media (min-width:2200px),(min-width:1400px) and (min-resolution:1.2dppx){
+  .nine-scene .bs-table{background-image:url(../assets/battleship/sheet@2x.webp),url(../assets/battleship/sheet.webp)}.nine-scene .bs-table.mob{background-image:url(../assets/battleship/sheet-v@2x.webp),url(../assets/battleship/sheet-v.webp)}
+  .ig3-board{background-image:url(../assets/incangold/ruin@2x.webp),url(../assets/incangold/ruin.webp)}.ig3-board.v{background-image:url(../assets/incangold/ruin-v@2x.webp),url(../assets/incangold/ruin-v.webp)}
+  .cy3-rug{background:url(../assets/coyote/rug@2x.webp) 0 0/100% 100% no-repeat,url(../assets/coyote/rug.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/96.900% 100% no-repeat}
+  .cy3-rug.v{background:url(../assets/coyote/rug-v@2x.webp) 0 0/100% 100% no-repeat,url(../assets/coyote/rug-v.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/100% 96.900% no-repeat}
+  .t63-mat{background-image:url(../assets/take6/mat@2x.webp),url(../assets/take6/mat.webp)}.t63-mat.v{background-image:url(../assets/take6/mat-v@2x.webp),url(../assets/take6/mat-v.webp)}
+}
