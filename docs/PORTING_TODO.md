@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-31 ガイスター(`t3-geister.mjs`)・ドット＆ボックス(`t3-dots.mjs` 案B)の立体盤面を本実装(Antigravity、pc-firebase。規則は不変)
+- 新規 `js/boards/t3-geister.mjs`・`js/boards/t3-dots.mjs`、更新 `js/boards/t3-ui.js`・`sw.js`: ガイスター(オーク机＋紫檀額縁 6×6 木製市松盤・脱出矢印・藍灰フェルト捕獲トレイ・立体オバケ駒、ドラッグ対応)と、ドット＆ボックス(オーク机＋リング綴じ 5mm 方眼ノート・筆記具なし・3×3/4×4/5×5対応・インク線＆斜線塗りアニメ・ホバー下書き線)を実装(`?no3d` 時は従来の 2D 盤へフォールバック)。
+
 ## 2026-12-31 ウサギと猟犬の立体盤・駒・メニューアイコン全面刷新(案A: 紋章入り木製円盤駒)(Antigravity、pc-firebase。規則は不変)
 - `js/boards/t3-hare.mjs`・`assets/game-icons/hare.webp`・`js/art.js`・`tools/game_art/cams.js`: 球体つなぎ人形・足あと焼印・首振り耳揺れを廃止し、オーク机＋紫檀額縁＋横木目の楓盤＋黒檀/楓象嵌線＋真ちゅう輪＋紋章入り木製円盤駒(93,385 → 9,632 三角、約90%削減)へ刷新。プレイヤー欄アイコン(`FACE`)およびメニューアイコン(`hare.webp` は `tools/game_art/shoot_boards.cjs` で新盤面を3D再撮影、`AR.hare` も統一)も刷新(`?no3d` 2D 盤はまだ未変更)。他版へ移植する際はこの新盤面・アイコンを使う。
 
