@@ -2332,6 +2332,12 @@ function setupPlantIntercept(ph) {
       if (type === "click") { oplog(MP.name, describeCmd(cmdH), cmdH); if (ph.noteAckEl) ph.noteAckEl(el, MP.name); }
       return;
     }
+    // 制御棒の切替スイッチのつまみ: 参加者の画面で、ドラッグで回す。端へ入った・戻ったを、部品(js/ctlsw.js)が名前の所の押す・離すとして起こすので、それをホストへ送る
+    if (e.isTrusted && el.matches(".pps-sel.spring>:is(.kl,.kr)") && !(type === "click" && !e.detail)) {
+      if (type === "pointerdown" && !canIDo(ph.cmdFor(el, "click", 1))) { e.preventDefault(); e.stopPropagation(); denyNote(); return; }
+      if (type === "click") { e.preventDefault(); e.stopPropagation(); } else el.parentNode.__mp = function () { return MP.active && !MP.isHost && MP.phase === "playing"; };
+      return;
+    }
     e.stopPropagation();
     if (type === "click") e.preventDefault();
     if (el.closest(".ma-sp") && !(type === "click" && !e.detail)) {   // キーボードで押した時(detail 0)は、下でふつうの click として送る

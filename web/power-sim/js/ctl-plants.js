@@ -83,7 +83,7 @@
   // [挿入, 保持(無い号機は null), 引抜, 部品の決まり]。元のボタンは隠して残す(マルチ・試験・手順から今までどおり押せる)
   var ROD = {
     rbmk: [[A("rod-in"), A("rod-hold"), A("rod-out")]],
-    pwr: [["#rodIn", null, "#rodOut"], ['[data-bact="rod-step-in"]', null, '[data-bact="rod-step-out"]', { fwd: ["#rodIn", "#rodOut"], lamps: false }]],   // 炉心のタブの手動操作も、主操作盤と同じ棒を動かす
+    pwr: [["#rodIn", null, "#rodOut"], ['[data-bact="rod-step-in"]', null, '[data-bact="rod-step-out"]', { fwd: ["#rodIn", "#rodOut"] }]],   // 炉心のタブの手動操作も、主操作盤と同じ棒を動かす
     bwr: [["#rodInBtn", "#rodHoldBtn", "#rodOutBtn", { mode: "click" }]],   // 1 回回す = 1 ノッチ(2026-12-08 の決まり)
     bn800: [["#ksIn", null, "#ksOut"], ["#rsIn", null, "#rsOut"]],
     candu6: [['[data-a="mcaIn"]', null, '[data-a="mcaOut"]'], ['[data-bact="mca-in"]', null, '[data-bact="mca-out"]'], ['[data-bact="adj-in"]', null, '[data-bact="adj-out"]']],
@@ -95,7 +95,7 @@
     for (var i = 0; i < Math.min(a.length, z.length); i++) {
       var h = hd[i];
       if (!h) { h = document.createElement("button"); h.type = "button"; h.textContent = "保持"; h.setAttribute("data-rod-hold", ""); a[i].parentNode.insertBefore(h, a[i]); }   // 真ん中の位置(押しても何もしない)
-      PPCtl.sel([a[i], h, z[i]], { grip: true, spring: { mode: o.mode || "ptr", fwd: o.fwd && o.fwd.map(function (s) { return document.querySelector(s); }), lamps: o.lamps } });
+      PPCtl.sel([a[i], h, z[i]], { grip: true, spring: { mode: o.mode || "ptr", fwd: o.fwd && o.fwd.map(function (s) { return document.querySelector(s); }) } });
     }
   });
   var C = CFG[PLANT]; if (!C) return;
