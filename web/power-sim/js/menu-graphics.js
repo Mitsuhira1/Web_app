@@ -372,7 +372,7 @@
     // ---- 運転床の上・奥側: 湿分分離加熱器と、低圧タービンへの渡り管 ----
     var mz = 20, msr = null, xL = lps[lps.length - 1].x + lps[lps.length - 1].w / 2;
     g.clip(up.x0, up.y0, up.x1 - up.x0, up.y1 - up.y0, function () {
-      if (o.msrV) g.at(mz, function () { // 縦形(СПП-500)
+      if (o.msrV) g.at(mz, function () { // 縦形(MSR-500)
         var vx = IL + (o.msrX || 52), vt = F - 66;
         [-7, 7].forEach(function (q) { g.rect(vx + q - 1.3, F - 14, 2.6, 14, "#7a848e", .5); });
         g.revol(vx, g.dome(10, vt + 6, 6, true).concat([[10, F - 14]], g.dome(10, F - 14, 5, false)), {});
@@ -735,7 +735,7 @@ g.clip(108, 84, 324, 52, function () {
     g.call(330, 44.6, 372, 14, t("中央ホール クレーン", "HALL CRANE"), "start"); g.call(X + 27, 70, 372, 31, t("燃料交換機 РЗМ", "REFUELLING M/C"), "start");
     g.call(474, 176, 452, 306, t("中央制御室", "CONTROL ROOM"), "start");
     g.call(472, 90, 452, 48, t("脱気器", "DEAERATOR"), "start");
-    hallLabels(g, T, { kGen: .06, y1: 62, x0: 506, x1: 932, kLp: 2, msr: t("湿分分離過熱器 СПП", "SEP. REHEATER") });
+    hallLabels(g, T, { kGen: .06, y1: 62, x0: 506, x1: 932, kLp: 2, msr: t("湿分分離過熱器 MSR", "SEP. REHEATER") });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");
     g.dvs(590, 32, 96, [[t("主蒸気圧力", "MS PRESS"), "7.0", "MPa"], [t("原子炉熱出力", "THERMAL"), "3200", "MWt"], [t("電気出力", "OUTPUT"), "500×2", "MWe"]]);
     return g;
@@ -1548,14 +1548,14 @@ g.clip(108, 84, 324, 52, function () {
   }
   /* ---------- 6号機 VVER-1200(AES-2006 V-392M) ----------
    * 内側 PC・外側 RC の二重格納容器。蒸気発生器は横置き 4 基。原子炉容器の出口ノズル(上の段)→ 高温側コレクタ → SG →
-   * 低温側コレクタ → 主循環ポンプ ГЦН の下から吸込み → 入口ノズル(下の段)。
-   * 受動的熱除去 СПОТ は V-392M 型では空気冷却(外側格納容器の外の熱交換器 → 風道 → 頂部の排気筒)。タービンは 低圧2 + 高圧 + 低圧2。 */
+   * 低温側コレクタ → 主循環ポンプ MCP の下から吸込み → 入口ノズル(下の段)。
+   * 受動的熱除去 PHRS は V-392M 型では空気冷却(外側格納容器の外の熱交換器 → 風道 → 頂部の排気筒)。タービンは 低圧2 + 高圧 + 低圧2。 */
   function vver1200(en) {
     var g = G("b9", en), t = g.t, X = 285, SP = 130, i;
     g.title(t("原子炉建屋・タービン建屋 断面(VVER-1200)", "BUILDING SECTION (VVER-1200)"));
     g.ground(300);
     function shell(r, top, yb) { return "M" + (X - r) + " " + yb + " V" + SP + " A" + r + " " + (SP - top) + " 0 0 1 " + (X + r) + " " + SP + " V" + yb + " Z"; }
-    // СПОТ の風道(外側ドームに沿う)と頂部の排気筒
+    // PHRS の風道(外側ドームに沿う)と頂部の排気筒
     var AXW = 154;
     [-1, 1].forEach(function (d) {
       var a = [[X + d * 161, SP - 1 - (d < 0 ? 4 : 14), 0], [X + d * 158, SP - 14, 0]]; for (var k = 1; k <= 12; k++) { var q = (6 + k * 6.3) * Math.PI / 180; a.push([X + d * AXW * Math.cos(q), SP - 116 * Math.sin(q), 0]); }
@@ -1633,7 +1633,7 @@ g.clip(108, 84, 324, 52, function () {
     var T = turbineHall(g, { t: t, x0: 456, x1: 930, parts: [["LP", 48, "LP"], ["LP", 48, "LP"], ["HP", 38, "HP"], ["LP", 48, "LP"], ["LP", 48, "LP"]], gen: 54, left: 105, msr: true, msrW: 48, msrX: 20, da: true, daW: 68, daRx: 547 - 8 * OX, ms: 175.4, msFrom: [447, 175.4, 0], fw: 233, fwTo: [[449, 233, 0], [449, 182, 0], [sR + 42, 182, 0], fwR], roof: 92, craneS: .9 });
     g.tube([stR, [sR + 16, 175.4, 0], [449, 175.4, 0]], STEAM, 4.4, { b: 1, r: 4, n: "msR" });
     g.tube([g.j(X + 124, 149.4, 0), [443, 149.4, 0], [443, 175.4, 0]], STEAM, 3, { a: 1, b: 1, r: 4 }); g.valve(446.5, 175.4, .7);
-    // ---- 受動的熱除去 СПОТ(空気冷却) ----
+    // ---- 受動的熱除去 PHRS(空気冷却) ----
     [-1, 1].forEach(function (d) {
       var bx = d < 0 ? X - 172 : X + 151, cxx = d < 0 ? X - 161 : X + 160;
       if (d < 0) { g.poly([[X - 172, 146], [X - 150, 146], [X - 150, 160]], "#8a929a", .7); }
@@ -1649,9 +1649,9 @@ g.clip(108, 84, 324, 52, function () {
     g.hole(922, 236, 8, 8); g.hole(T.gen.o[0] - 4, T.F, 8, T.sl);
     g.tube([T.gen.o, [T.gen.o[0], 240, 0], [936, 240, 0], [936, tr.lv[1], 3], tr.lv], IPB, 4.4, { n: "ipb" });
     // ---- 札 ----
-    g.col(4, 42, 19, [[X - 84, 44, t("二重格納容器", "DOUBLE CONTAINMENT")], [X - 60, 108.5, t("ポーラクレーン", "POLAR CRANE")], [X - 166, 134, t("СПОТ 空冷熱交換器", "SPOT AIR HX")], [X - 108, 150, t("ハイドロアキュムレータ ГЕ", "HYDROACCUMULATOR")], [sL + 20, 200, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4")], [X - 47, 230, t("主循環ポンプ ГЦН ×4", "RCP ×4")]].map(function (d) { return d; }));
+    g.col(4, 42, 19, [[X - 84, 44, t("二重格納容器", "DOUBLE CONTAINMENT")], [X - 60, 108.5, t("ポーラクレーン", "POLAR CRANE")], [X - 166, 134, t("PHRS 空冷熱交換器", "PHRS AIR HX")], [X - 108, 150, t("ハイドロアキュムレータ HA", "HYDROACCUMULATOR")], [sL + 20, 200, t("横置き蒸気発生器 ×4", "HORIZONTAL SG ×4")], [X - 47, 230, t("主循環ポンプ MCP ×4", "RCP ×4")]].map(function (d) { return d; }));
     g.row(321.5, 130, 452, [[X - 16, 250, t("原子炉容器", "REACTOR VESSEL")], [X + 2, 248, t("炉心 163体", "CORE 163 FA")], [X + 18, 291, t("コアキャッチャ", "CORE CATCHER")]]);
-    g.row(30, 340, 540, [[X + 8, 13, t("СПОТ 排気筒", "SPOT DEFLECTOR")]]);
+    g.row(30, 340, 540, [[X + 8, 13, t("PHRS 排気筒", "PHRS DEFLECTOR")]]);
     g.call(X + 108 + 5, 142, 446, 60, t("加圧器", "PRESSURIZER"), "start");
     hallLabels(g, T, { kGen: .08, y1: 73, x0: 446, x1: 932, kLp: 2 });
     g.call(958, 268, 994, 224, t("主変圧器", "TRANSFORMER"), "end");

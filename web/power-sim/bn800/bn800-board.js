@@ -3,7 +3,7 @@ PPBoard4.init({
   wrap: ['mainTab', 'nisTab', 'sgTab', 'tbTab', 'recTab', 'priTab', 'safTab', 'sysTab'],
   views: '#views', id: function (v) { return v + 'Tab'; }, alias: {},
   top: { main: ['12-01'], nis: ['13-48'] },   // 警報窓: 盤の一番上に 1 か所だけ
-  topSkip: ['anN4', 'anN5', 'anN7', 'anN8', 'anNB'],   // 主操作盤の「1次流量低・ГЦН停止・SG水素高・浮遊棒落下・АП 出力降下」と同じ物
+  topSkip: ['anN4', 'anN5', 'anN7', 'anN8', 'anNB'],   // 主操作盤の「1次流量低・MCP停止・SG水素高・浮遊棒落下・RB 出力降下」と同じ物
   topIn: { nis: 'main' },   // 枚数の少ない警報窓は、主操作盤の警報窓にまとめる
   cells: ['#views .panel>div:not([class])', '#views .panel div:not([class]):has(>.lab+.dig)', '#views .fz', '#views .kvc', '#views .kv2col', '#views .kv4'],
   moved: { tb: 'saf' },   // なくしたタブの行き先

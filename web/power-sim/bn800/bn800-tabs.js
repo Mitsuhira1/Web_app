@@ -109,9 +109,9 @@
 
   /* ---- 1次系・IHX ---- */
   var pri = '<div class="b7v"><div class="vgrid g3p">';
-  pri += '<div class="col"><div class="panel fix">' + ttl('1 次主循環ポンプ ГЦН-1', '31-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p1N">3</span><span class="unit">台</span></span></span>') +
+  pri += '<div class="col"><div class="panel fix">' + ttl('1 次主循環ポンプ MCP-1', '31-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p1N">3</span><span class="unit">台</span></span></span>') +
     strip('31-02', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) + '<div class="pps-cells winb c3">';
-  for (var i = 0; i < 3; i++) pri += cell('ГЦН-1-' + (i + 1), 'p1-start-' + i, '起動', 'p1on' + i, 'p1-stop-' + i, '停止', 'p1off' + i, 'p1rpm' + i, 'rpm', 1);
+  for (var i = 0; i < 3; i++) pri += cell('MCP-1-' + (i + 1), 'p1-start-' + i, '起動', 'p1on' + i, 'p1-stop-' + i, '停止', 'p1off' + i, 'p1rpm' + i, 'rpm', 1);
   pri += '</div><div class="pps-cells winb c3" style="margin-top:3px">';
   for (i = 0; i < 3; i++) pri += cell('ポニー ' + (i + 1), 'pony-on-' + i, '入', 'pnon' + i, 'pony-off-' + i, '切', 'pnoff' + i);
   pri += '</div><div class="marow3" style="margin-top:4px"><div class="ma" data-ma="b7s1_0"></div><div class="ma" data-ma="b7s1_1"></div><div class="ma" data-ma="b7s1_2"></div></div></div>';
@@ -129,21 +129,21 @@
     '<div class="pps-cells winb">' + cell('1 次 予熱', 'heat-pri-on', '入', 'hpOn', 'heat-pri-off', '切', 'hpOff', 'heatT', '℃') + '</div></div>';
   pri += '<div class="panel grow">' + ttl('崩壊熱除去 AHX', '33-01') + '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells winb">' +
     cell('AHX-1', 'ahx-on-0', '起動', 'ahxon0', 'ahx-off-0', '停止', 'ahxoff0', 'ahxD0', '%', 1).replace('<div', '<div data-u="5"') + cell('AHX-2', 'ahx-on-1', '起動', 'ahxon1', 'ahx-off-1', '停止', 'ahxoff1', 'ahxD1', '%', 1).replace('<div', '<div data-u="5"') +
-    '</div></div><div class="ma-bank"><div class="ma" data-ma="b7ahx0"></div><div class="ma" data-ma="b7ahx1"></div></div></div></div>' + MOT('ГЦН-1 電動機', '31-61', 'ГЦН-1', 'm1') + '</div>';
+    '</div></div><div class="ma-bank"><div class="ma" data-ma="b7ahx0"></div><div class="ma" data-ma="b7ahx1"></div></div></div></div>' + MOT('MCP-1 電動機', '31-61', 'MCP-1', 'm1') + '</div>';
   pri += '<div class="col"><div class="panel fix">' + ttl('1 次系 模式図', '31-50') + '<div class="tsmimic" id="b7mp"></div></div>' + '</div>';
   pri += '</div></div>';
 
   /* ---- 2次系・SG ---- */
   var sg = '<div class="b7v"><div class="vgrid g3p">';
-  sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ ГЦН-2', '32-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p2N">3</span><span class="unit">台</span></span></span>') + '<div class="pps-cells winb c3">';
-  for (i = 0; i < 3; i++) sg += cell('ГЦН-2-' + (i + 1), 'p2-start-' + i, '起動', 'p2on' + i, 'p2-stop-' + i, '停止', 'p2off' + i, 'p2rpm' + i, 'rpm', 1);
+  sg += '<div class="col"><div class="panel fix">' + ttl('2 次主循環ポンプ MCP-2', '32-01', '<span class="nrun"><span class="lab">運転</span><span class="dig" data-cells="2"><span data-bv="p2N">3</span><span class="unit">台</span></span></span>') + '<div class="pps-cells winb c3">';
+  for (i = 0; i < 3; i++) sg += cell('MCP-2-' + (i + 1), 'p2-start-' + i, '起動', 'p2on' + i, 'p2-stop-' + i, '停止', 'p2off' + i, 'p2rpm' + i, 'rpm', 1);
   sg += '</div><div class="marow3" style="margin-top:4px"><div class="ma" data-ma="b7s2_0"></div><div class="ma" data-ma="b7s2_1"></div><div class="ma" data-ma="b7s2_2"></div></div></div>';
   sg += '<div class="panel grow">' + ttl('2 次 Na ループ温度', '32-11') + '<div class="lp3" data-cells="3"><span></span><span class="lh">ループ 1</span><span class="lh">ループ 2</span><span class="lh">ループ 3</span>';
   [['sH', '℃', 'IHX 出口'], ['sC', '℃', 'SG 出口'], ['qL', 'MW', 'IHX 伝熱'], ['qS', 'MW', 'SG 伝熱'], ['sw', '%', 'SG 水保有量'], ['h2', 'ppm', 'SG 水素計']].forEach(function (r) {
     sg += '<span class="lab">' + r[2] + '</span>';
     for (var j = 0; j < 3; j++) sg += '<span class="dig"><span data-bv="' + r[0] + j + '">0</span><span class="unit">' + r[1] + '</span></span>';
   });
-  var mot2 = MOT('ГЦН-2 電動機・ドレン', '32-61', 'ГЦН-2', 'm2', 1), dcells = '<div class="pps-cells winb" style="margin-top:4px">';
+  var mot2 = MOT('MCP-2 電動機・ドレン', '32-61', 'MCP-2', 'm2', 1), dcells = '<div class="pps-cells winb" style="margin-top:4px">';
   for (i = 0; i < 3; i++) dcells += cell('ループ ' + (i + 1) + ' Na', 'sec-drain-' + i, 'ドレン', 'sdr' + i, 'sec-fill-' + i, '充填', 'sfl' + i);
   sg += '</div></div>' + mot2.replace(/<\/div><\/div>$/, '</div>' + dcells + '</div></div>') + '</div>';
   sg += '<div class="col"><div class="panel fix">' + ttl('2 次 Na 純化・予熱', '32-21') + strip('32-22', '酸素 濃度 (最大)', 'o2s', 0, 20, 'ppm', rzH(50)) + '<div class="pps-cells winb">';
@@ -184,7 +184,7 @@
     '<div class="spd-wrap"><div class="spd-left"><div class="pps-cells">' +
     '<div><span class="lab">保持回転数</span><span class="brow b3"><button data-bact="hold-1000" data-bo="h1000">1000</button><button data-bact="hold-2000" data-bo="h2000">2000</button><button data-bact="hold-3000" data-bo="h3000">3000</button></span></div>' +
     '<div><span class="lab">昇速率</span><span class="brow b3"><button data-bact="rate-1" data-bo="r1">遅</button><button data-bact="rate-2" data-bo="r2">中</button><button data-bact="rate-3" data-bo="r3">速</button></span></div>' +
-    '<div><span class="lab">БРУ-К</span><span class="brow b2"><button data-bact="by-auto" data-bo="byA">自動</button><button data-bact="by-man" data-bo="byM">手動</button></span></div>' +
+    '<div><span class="lab">TBV</span><span class="brow b2"><button data-bact="by-auto" data-bo="byA">自動</button><button data-bact="by-man" data-bo="byM">手動</button></span></div>' +
     '<div><span class="lab">タービン</span><span class="brow b2"><button id="b7tgTrip2" data-bact="tg-trip" data-lens="rd" data-bo="tgTr">TG 停止</button><button data-bact="tg-reset">TG 復帰</button></span></div>' +
     '</div></div><div class="ma-bank"><div class="ma" data-ma="b7tv"></div><div class="ma" data-ma="b7ld"></div></div></div></div>';
   tb += '<div class="panel grow">' + ttl('発電機', '54-01') + '<div class="gdials"><div><svg viewBox="0 0 100 100" id="b7dHz"></svg><span class="lab">周波数</span></div>' +
@@ -194,8 +194,8 @@
     '<div class="kv"><span class="lab">水素圧</span><span class="dig w104"><span data-bv="h2P">0.40</span><span class="unit">MPa</span></span></div></div>' +
     '<div class="gsw-row"><div class="pps-cells"><div><span class="lab">励磁 AVR</span><button data-bact="avr-on" data-bo="avrOn">入</button><button data-bact="avr-off" data-bo="avrOff">切</button></div>' +
     '' + PPOps47.sync + '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>' +
-    '<div class="panel fix">' + ttl('主蒸気・БРУ-К', '55-11') + strip('55-12', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('55-13', 'БРУ-К 開度', 'byP', 0, 100, '%') +
-    strip('55-14', 'БРУ-К 流量', 'byF', 0, 2000, 't/h') + '<div class="ma-bank" style="margin-top:4px"><div class="ma" data-ma="b7bp"></div></div></div></div>';
+    '<div class="panel fix">' + ttl('主蒸気・TBV', '55-11') + strip('55-12', '主蒸気 圧力', 'stP', 0, 18, 'MPa', rzH(85)) + strip('55-13', 'TBV 開度', 'byP', 0, 100, '%') +
+    strip('55-14', 'TBV 流量', 'byF', 0, 2000, 't/h') + '<div class="ma-bank" style="margin-top:4px"><div class="ma" data-ma="b7bp"></div></div></div></div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('復水器', '55-01') + strip('55-02', '復水器真空', 'vac', 0, 100, 'kPa', rzL(60)) + '<div class="pps-cells winb">';
   for (i = 1; i <= 3; i++) tb += cell('循環水 ' + i, 'cw-start-' + i, '起動', 'cw' + i + 'On', 'cw-stop-' + i, '停止', 'cw' + i + 'Off', 'cw' + i + 'f', 'm³/s', 1);
   tb += cell('空気抽出器', 'vp-start', '起動', 'vpOn', 'vp-stop', '停止', 'vpOff', null, null, 1) + vcell('真空破壊弁', 'vb-open', 'vbO', 'vb-close', 'vbC') + '</div></div>';
@@ -205,7 +205,7 @@
 
   /* ---- 核計装・炉心 ---- */
   function ann(tag, it) {
-    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
+    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/EP 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^PP|APP/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
@@ -221,13 +221,13 @@
     strip('13-64', '炉出口 Na', 'tOut', 300, 650, '℃', rzH(83)) + strip('13-65', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) + strip('13-66', '出力 / 流量 比', 'pfr', 0, 150, '%', rzH(80)) + strip('13-67', '炉入口 Na', 'tIn', 250, 450, '℃', rzH(80)) + strip('13-68', '崩壊熱', 'dH', 0, 150, 'MW') + '</div></div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('反応度 内訳 (初期状態から)', '13-41') + strip('13-42', '制御棒', 'rRod', -2000, 2000, 'pcm') + strip('13-43', 'ドップラ', 'rDop', -2000, 2000, 'pcm') +
     strip('13-44', 'Na 密度', 'rNa', -2000, 2000, 'pcm') + strip('13-45', '軸方向膨張', 'rAx', -2000, 2000, 'pcm') + strip('13-46', '径方向膨張', 'rRad', -2000, 2000, 'pcm') + strip('13-47', '合計', 'rTot', -500, 500, 'pcm') + '</div>';
-  nis += '<div class="panel fix">' + ttl('制御棒 位置', '13-51') + strip('13-52', 'КС 挿入', 'ksP', 0, 100, '%') + strip('13-53', 'РС 挿入', 'rsP', 0, 100, '%') +
-    strip('13-54', 'АЗ 挿入', 'azP', 0, 100, '%') + strip('13-55', '浮遊棒 挿入', 'pazP', 0, 100, '%') + '</div>';
-  nis += ann('13-48', [['出力 高', 'anN1'], ['周期 短', 'anN2'], ['炉出口 Na 温度 高', 'anN3'], ['1 次 Na 流量 低', 'anN4'], ['1 次 ポンプ 停止', 'anN5'], ['Na 液位 低', 'anN6'], ['SG 水漏洩 (H2)', 'anN7'], ['浮遊棒 作動', 'anN8'], ['АЗ 作動', 'anN9'], ['制御棒 手動', 'anNA'], ['出力 抑制', 'anNB'], ['引抜阻止', 'anNC']]) + '<div class="cntrow" style="display:flex;gap:8px">' + PPSHold.panel('flex:1;min-width:0') + '</div></div>';
+  nis += '<div class="panel fix">' + ttl('制御棒 位置', '13-51') + strip('13-52', 'SHR 挿入', 'ksP', 0, 100, '%') + strip('13-53', 'RR 挿入', 'rsP', 0, 100, '%') +
+    strip('13-54', 'EP 挿入', 'azP', 0, 100, '%') + strip('13-55', '浮遊棒 挿入', 'pazP', 0, 100, '%') + '</div>';
+  nis += ann('13-48', [['出力 高', 'anN1'], ['周期 短', 'anN2'], ['炉出口 Na 温度 高', 'anN3'], ['1 次 Na 流量 低', 'anN4'], ['1 次 ポンプ 停止', 'anN5'], ['Na 液位 低', 'anN6'], ['SG 水漏洩 (H2)', 'anN7'], ['浮遊棒 作動', 'anN8'], ['EP 作動', 'anN9'], ['制御棒 手動', 'anNA'], ['出力 抑制', 'anNB'], ['引抜阻止', 'anNC']]) + '<div class="cntrow" style="display:flex;gap:8px">' + PPSHold.panel('flex:1;min-width:0') + '</div></div>';
   nis += '<div class="col"><div class="panel fix">' + ttl('運転許可・引抜阻止', '13-71') + '<div class="pps-cells">' +
-    '<div><span class="lab">КС 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('АЗ 作動', 'blkA') + '</span></div>' +
-    '<div><span class="lab">АРМ (РС)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
-    '<div data-u="3"><span class="lab">出力降下</span><span class="grow">' + ind('АП 作動', 'apOn') + '</span></div></div></div>';
+    '<div><span class="lab">SHR 引抜</span><span class="grow">' + ind('出力 105%', 'blkP') + ind('周期 短', 'blkT') + ind('EP 作動', 'blkA') + '</span></div>' +
+    '<div><span class="lab">APC (RR)</span><span class="grow">' + ind('投入 許可', 'armOk', 'gn') + ind('自動', 'armA', 'wh') + '</span></div>' +
+    '<div data-u="3"><span class="lab">出力降下</span><span class="grow">' + ind('RB 作動', 'apOn') + '</span></div></div></div>';
   nis += rec('b7trN', '13-81', [['中性子束 (lg)', '#b8321f'], ['中性子出力', '#27407e'], ['周期', '#2d7a36'], ['燃料 温度', '#8a5a14']], PPPrLamps.html(['PR-1', 'PR-2', 'PR-3', 'PR-4'])) + '</div>';
   nis += '</div></div>';
 
@@ -235,12 +235,12 @@
   var AZR = [['中性子束高高', '110 %', 'z0'], ['原子炉ペリオド短', '10 s', 'z1'], ['原子炉出口ナトリウム温度高高', '575 ℃', 'z2'], ['出力流量比高', '流量 < 出力の 60%', 'z3'],
     ['1次主循環ポンプ2台停止', '運転 < 2 台', 'z4'], ['原子炉ナトリウム液位低低', '−300 mm', 'z5'], ['蒸気発生器水素濃度高高', '1.5 ppm', 'z6'], ['水力浮遊棒落下', '1 次 流量 < 50%', 'z7']];
   var saf = '<div class="b7v"><div class="vgrid g3c">';
-  saf += '<div class="col"><div class="panel fix">' + ttl('АЗ (緊急停止) 信号', 'A3-11') + '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span class="lh">動作</span>';
+  saf += '<div class="col"><div class="panel fix">' + ttl('EP (緊急停止) 信号', 'A3-11') + '<div class="azt"><span class="lh">信号</span><span class="lh">設定値</span><span class="lh">現在値</span><span class="lh">動作</span>';
   AZR.forEach(function (r) { saf += '<span class="lab">' + r[0] + '</span><span class="lab sv">' + r[1] + '</span><span class="dig"><span data-bv="' + r[2] + '">0</span></span>' + ind('動作', r[2] + 'L', 'rd'); });
-  saf += '</div></div><div class="panel fix">' + ttl('АЗ・АП', 'A3-21') + strip('A3-22', 'АЗ 棒 挿入', 'azP', 0, 100, '%') + strip('A3-23', 'КС 挿入', 'ksP', 0, 100, '%') + strip('A3-24', '浮遊棒 挿入', 'pazP', 0, 100, '%') +
-    '<div class="pps-cells"><div><span class="lab">АЗ</span><span class="grow">' + ind('作動', 'azOn', 'rd') + ind('待機', 'azRdy', 'gn') + '</span></div>' +
-    '<div data-u="3"><span class="lab">АЗ 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +
-    '<div><span class="lab">АП</span><span class="grow">' + ind('作動', 'apOn') + '</span></div></div></div>';
+  saf += '</div></div><div class="panel fix">' + ttl('EP・RB', 'A3-21') + strip('A3-22', 'EP 棒 挿入', 'azP', 0, 100, '%') + strip('A3-23', 'SHR 挿入', 'ksP', 0, 100, '%') + strip('A3-24', '浮遊棒 挿入', 'pazP', 0, 100, '%') +
+    '<div class="pps-cells"><div><span class="lab">EP</span><span class="grow">' + ind('作動', 'azOn', 'rd') + ind('待機', 'azRdy', 'gn') + '</span></div>' +
+    '<div data-u="3"><span class="lab">EP 復帰</span><span class="brow b2"><button data-bact="az-reset">復帰</button></span></div>' +
+    '<div><span class="lab">RB</span><span class="grow">' + ind('作動', 'apOn') + '</span></div></div></div>';
   saf += '<div class="panel fix">' + ttl('1 次系 状態', '62-31') + strip('62-32', '中性子出力', 'nP', 0, 120, '%', rzH(92)) + strip('62-33', '1 次 Na 流量', 'priF', 0, 120, '%', rzL(25)) +
     strip('62-34', '炉出口 Na', 'tOut', 300, 650, '℃', rzH(83)) + strip('62-35', '炉入口 Na', 'tIn', 250, 450, '℃', rzH(80)) + '</div></div>';
   saf += '<div class="col"><div class="panel fix">' + ttl('崩壊熱除去 AHX', '62-01') + strip('62-02', '崩壊熱', 'dH', 0, 150, 'MW') + strip('62-03', 'AHX-1 ダンパ', 'ahxD0', 0, 100, '%') + strip('62-04', 'AHX-2 ダンパ', 'ahxD1', 0, 100, '%') +
@@ -253,8 +253,8 @@
   saf += '<div class="pps-cells">';
   for (i = 0; i < 3; i++) saf += cell('SG-' + (i + 1) + ' 隔離', 'sg-iso-' + i, '隔離', 'sgiso' + i, 'sg-noop-' + i, '通常', 'sgok' + i);
   saf += '</div></div>';
-  saf += '<div class="panel fix">' + ttl('ГЦН-1 回転数', '62-51');
-  for (i = 0; i < 3; i++) saf += strip('62-5' + (i + 2), 'ГЦН-1-' + (i + 1), 'p1r' + i, 0, 1000, 'rpm');
+  saf += '<div class="panel fix">' + ttl('MCP-1 回転数', '62-51');
+  for (i = 0; i < 3; i++) saf += strip('62-5' + (i + 2), 'MCP-1-' + (i + 1), 'p1r' + i, 0, 1000, 'rpm');
   saf += '</div></div>';
   saf += '</div></div>';
 
@@ -469,7 +469,7 @@
     O.azOn = g.azActive; O.azRdy = !g.azActive;
     O.z0L = g.powerFrac > 1.07; O.z1L = g.period > 0 && g.period < 20; O.z2L = g.tOut > 560; O.z3L = g.powerFrac > 0.05 && g.flowFrac < 0.7 * Math.max(g.powerFrac, 0.4);
     O.z4L = g.pumpOn.filter(Boolean).length < 2; O.z5L = !!al.NA_LVL_LO; O.z6L = !!al.SG_H2; O.z7L = g.paz > 0.05;
-    PPPrLamps.set(O, [100.4, 99.7, 100.2, 99.5].map(function (k) { return g.powerFrac * k; }), 105, 110, g.azActive, sim.azReason === '出力 110%');   // 105 % = КС 引抜阻止、110 % = АЗ
+    PPPrLamps.set(O, [100.4, 99.7, 100.2, 99.5].map(function (k) { return g.powerFrac * k; }), 105, 110, g.azActive, sim.azReason === '出力 110%');   // 105 % = SHR 引抜阻止、110 % = EP
     Object.assign(O, { anN1: g.powerFrac > 1.05, anN2: g.period > 0 && g.period < 20, anN3: g.tOut > 560, anN4: O.z3L, anN5: O.z4L, anN6: !!al.NA_LVL_LO, anN7: !!al.SG_H2, anN8: g.paz > 0.05,
       anN9: g.azActive, anNA: !g.rsAuto, anNB: (sim.setback || 0) > 0, anNC: O.blkP || O.blkT });
     [].forEach.call(root.querySelectorAll('.anng:not([data-fill])'), function (gd) {   // 最後の段の端数だけ予備窓で埋める (空の段は作らない)

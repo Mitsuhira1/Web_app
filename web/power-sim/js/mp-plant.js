@@ -73,9 +73,9 @@
   };
   // 4〜6号機も同じ形(<号機>-ui.js の window.<号機>Mp)。2 人目は 2 次系とタービン。
   // 最後の列: 運転の途中で初めてできる計算の名前(読み込んだ直後のゲストにはまだ無いので、ここに書いた物だけ足して入れる)
-  [["bn800", "BN800", /起動 保持点|制御棒|1 次|崩壊熱除去|カバーガス|АЗ/, /2 次|ГЦН-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0", "setback", "apRef", "apRate", "azReason"]],
+  [["bn800", "BN800", /起動 保持点|制御棒|1 次|崩壊熱除去|カバーガス|EP/, /2 次|MCP-2|SG|給水|タービン|ホットウェル|昇速|発電機|復水|漏えい監視/, ["_rod0", "setback", "apRef", "apRate", "azReason"]],
    ["candu6", "CANDU6", /起動 保持点|RRS|1 次ポンプ|加圧器|停止時冷却|調整棒|MCA|減速材|SDS/, /給水|蒸気|タービン|ホットウェル|昇速|発電機|復水/, ["lzcManual", "purifyOn", "_gssIn", "_gssTo", "_adjBusy", "daP"]],
-   ["vver1200", "VVER1200", /起動 保持点|АРМ|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|АЗ|УПЗ|蓄圧注入/, /給水|蒸気|БЗОК|БРУ|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "upzDrop", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
+   ["vver1200", "VVER1200", /起動 保持点|APC|制御棒|冷却材ポンプ|加圧器|余熱除去|ホウ酸|EP|APP|蓄圧注入/, /給水|蒸気|MSIV|TBV|ADV|タービン|ホットウェル|昇速|発電機|復水/, ["_seq", "_armI", "upzDrop", "_gcnT", "sgtrKg", "sgtrSG", "_sgtrAtm", "_sgtrFull", "_hpiHold", "_hpiSig", "_locaOn", "aux", "__mkr"]]].forEach(function (p) {
     var v = p[0] + "Mp";
     CFG[p[0]] = { ns: "PowerPlantSim" + p[1], sim: v + ".sim()", ic: v + ".ic()", init: v + ".init",
       vars: ["rate", "azOpen"].map(function (k) { return { n: k, get: "return " + v + ".get('" + k + "')", set: v + ".set('" + k + "',v)" }; }),
@@ -171,7 +171,7 @@
     if (C.T.test(h)) return "T";
     if (/インターロック|異常試験|偶発故障/.test(h)) return "C";
     if (/物理起動/.test(h)) return "R";
-    if (/主蒸気・БРУ-К/.test(h)) return "T";
+    if (/主蒸気・TBV/.test(h)) return "T";
     // 欄をまとめた画面(css/pack.css)では、欄に付けた元の画面の印(v-<元の画面>)で決める。印が無い欄は今の画面
     var pn = el.closest(".panel"), pv = pn && /(?:^|\s)v-([a-z]+)/.exec(pn.className), v = el.closest("[id^=view-]"), vg = pv ? C.views[pv[1]] : v && C.views[v.id.slice(5)];
     if (vg) return vg;

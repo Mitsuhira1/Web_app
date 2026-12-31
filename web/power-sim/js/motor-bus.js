@@ -60,7 +60,7 @@
             on: function (b) { return !!(b.mcp[i] && b.mcp[i].prev); },
             stop: function (b, pumps) { if (pumps) pumps[i] = 0; } });
         });
-        L = L.concat(runList('fw', names('給水ポンプ ПЭН-', (inst.fw || []).length), 5600, 10, function (b) { return b.fw; }, ['A', 'B', 'C', 'D']));
+        L = L.concat(runList('fw', names('給水ポンプ FWP-', (inst.fw || []).length), 5600, 10, function (b) { return b.fw; }, ['A', 'B', 'C', 'D']));
         L = L.concat(runList('cp', names('復水ポンプ КЭН-', (inst.cp || []).length), 1600, 6, function (b) { return b.cp; }, ['A', 'B', 'C', 'D']));
         L = L.concat(runList('cw', names('循環水ポンプ ', (inst.cw || []).length), 2500, 10, function (b) { return b.cw; }, ['A', 'B', 'C', 'D']));
         L = L.concat(runList('mu', names('補給水ポンプ ', (inst.mu || []).length), 200, 2, function (b) { return b.mu; }));
@@ -196,14 +196,14 @@
   function ev(inst, t) { inst._event('BUS', t); }
   function brk(inst) { return !!inst.brk; }
   var P710 = {
-    // 4号機 BN-800: ГЦН-1/ГЦН-2 は可変速 (周波数変換器) なので起動電流は小さい (klr)。主給水ポンプ ПЭН は電動
+    // 4号機 BN-800: MCP-1/MCP-2 は可変速 (周波数変換器) なので起動電流は小さい (klr)。主給水ポンプ FWP は電動
     bn800: { ssc: 300, online: brk, msg: ev, motors: function () {
       var L = [];
       for (var i = 0; i < 3; i++) (function (i) {
-        L.push({ id: 'p1' + i, name: 'ГЦН-1-' + (i + 1), kW: 4000, t0: 20, klr: 1.6, sec: 'ABA'[i], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
-        L.push({ id: 'p2' + i, name: 'ГЦН-2-' + (i + 1), kW: 2000, t0: 15, klr: 1.6, sec: 'BAB'[i], on: function (b) { return !!b.pump2On[i]; }, stop: function (b) { b.pump2Stop(i); } });
+        L.push({ id: 'p1' + i, name: 'MCP-1-' + (i + 1), kW: 4000, t0: 20, klr: 1.6, sec: 'ABA'[i], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
+        L.push({ id: 'p2' + i, name: 'MCP-2-' + (i + 1), kW: 2000, t0: 15, klr: 1.6, sec: 'BAB'[i], on: function (b) { return !!b.pump2On[i]; }, stop: function (b) { b.pump2Stop(i); } });
       })(i);
-      L = L.concat(each('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, 'fwOn', 'feedPump'));
+      L = L.concat(each('fw', '主給水ポンプ FWP-', 3, 8000, 12, 'fwOn', 'feedPump'));
       L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
       return L;
     } },
@@ -218,13 +218,13 @@
       L.push(flag('sdc', '停止時冷却ポンプ', 500, 4, 'A', function (b) { return b.sdcOn; }, function (b) { b.sdcOn = false; }));
       return L;
     } },
-    // 6号機 VVER-1200: ГЦН-1391 4 台 (約 6.8 MW、直入れ)、主給水ポンプ ПЭН (電動)、補助給水
+    // 6号機 VVER-1200: MCP-1391 4 台 (約 6.8 MW、直入れ)、主給水ポンプ FWP (電動)、補助給水
     vver1200: { ssc: 350, online: brk, msg: ev, motors: function () {
       var L = [];
       for (var i = 0; i < 4; i++) (function (i) {
-        L.push({ id: 'gcn' + i, name: 'ГЦН-' + (i + 1), kW: 6800, t0: 20, sec: 'AB'[i % 2], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
+        L.push({ id: 'gcn' + i, name: 'MCP-' + (i + 1), kW: 6800, t0: 20, sec: 'AB'[i % 2], on: function (b) { return !!b.pumpOn[i]; }, stop: function (b) { b.pumpStop(i); } });
       })(i);
-      L = L.concat(each('fw', '主給水ポンプ ПЭН-', 3, 8000, 12, 'fwOn', 'feedPump'));
+      L = L.concat(each('fw', '主給水ポンプ FWP-', 3, 8000, 12, 'fwOn', 'feedPump'));
       L.push(flag('afw', '補助給水ポンプ', 800, 5, 'SA', function (b) { return b.auxFeed; }, function (b) { b.setAuxFeed(false); }));
       L.push(flag('cw', '循環水ポンプ', 3000, 12, 'B', function (b) { return b.cwOn; }, function (b) { b.setCW(false); }));
       L.push(flag('rhr', '余熱除去ポンプ', 800, 5, 'SB', function (b) { return b.rhrOn; }, function (b) { b.rhrOn = false; }));

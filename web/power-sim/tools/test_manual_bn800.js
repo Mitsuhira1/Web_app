@@ -1,7 +1,7 @@
 /* 4号機の手順書(docs/html/*-bn800.html)が盤と合っているか。node tools/test_manual_bn800.js
  *  - 警報処置手順書 39 枚の題・並びが、盤の警報窓(bn800/bn800-ui.js の ALARMS)と同じ。赤・黄の別が HEAVY と同じ
  *  - 文中の盤の番号が、4号機の画面のどこかにある。同じ番号が違う物に付いている時は、主操作盤の物か、盤の名(核計装・Na系・安全系)が前に付いている
- *  - 警報・АЗ の設定値が計算(engine-bn800.js)と同じ(窓が点く境目を計算で確かめる)
+ *  - 警報・EP の設定値が計算(engine-bn800.js)と同じ(窓が点く境目を計算で確かめる)
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・PDF 5 冊・画面とのつなぎ */
 "use strict";
 const PL = require("./manual/places.js");   // 紙面の場所の名前(タブ › 欄)を、原稿の番号に戻して調べる
@@ -32,18 +32,18 @@ for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, ""
   if (!inMain && !n) miss.push(k + ":" + t); if (!inMain && n > 1 && !/^(33-01|56-|32-|37-|A3-)/.test(t)) bare.push(k + ":" + t);
 }
 ok(!miss.length, `盤の番号 ${seen.size} 種が盤にある ${[...new Set(miss)].join(" ")}`); ok(!bare.length, "重なる番号に盤の名が付いている " + [...new Set(bare)].join(" "));
-// 設定値: 計算の状態を境目の前後に置き、窓・АЗ が変わるか
+// 設定値: 計算の状態を境目の前後に置き、窓・EP が変わるか
 const E = require("../js/plants/engine-bn800.js");
 const chk = (id, set, lo, hi, say) => { const f = v => { const s = E.createSimulator("rated"); s.step(1, 1); set(s, v); s.azActive = false; s._protect(0.1); return id === "SCRAM" ? s.azActive : !!s.alarms[id]; }; ok(f(lo) !== f(hi), `設定値 ${say}`); };
-[["N_HI", (s, v) => s.n = v, 1.069, 1.071, "出力 高 107 %"], ["SCRAM", (s, v) => s.n = v, 1.099, 1.101, "АЗ 110 %"], ["PERIOD", (s, v) => s.period = v, 19.9, 20.1, "周期 短 20 秒"], ["SCRAM", (s, v) => s.period = v, 9.9, 10.1, "АЗ 周期 10 秒"],
-  ["T_OUT_HI", (s, v) => s.tHot = v, 559.9, 560.1, "炉出口 560 ℃"], ["SCRAM", (s, v) => s.tHot = v, 574.9, 575.1, "АЗ 炉出口 575 ℃"], ["T_IN_HI", (s, v) => s.tCold = v, 374.9, 375.1, "炉入口 375 ℃"], ["FLOW_LO", (s, v) => { s.n = 1; s.flowFrac = v; }, .89, .91, "1次流量 90 %"], ["SCRAM", (s, v) => { s.n = 1; s.flowFrac = v; }, .59, .61, "АЗ 流量 60 %"],
-  ["NA_LVL_LO", (s, v) => s.naLevel = s.naLevelProg - v, 149, 151, "Na 液位 150 mm"], ["SCRAM", (s, v) => s.naLevel = s.naLevelProg - v, 299, 301, "АЗ Na 液位 300 mm"], ["NA_LVL_HI", (s, v) => s.naLevel = v, 199, 201, "Na 液位 ＋200 mm"], ["COVER_HI", (s, v) => s.coverGas = v, .0899, .0901, "カバーガス 90 kPa"],
-  ["SG_H2", (s, v) => s.h2Sg[1] = v, .29, .31, "SG 水素 0.3 ppm"], ["SCRAM", (s, v) => s.h2Sg[1] = v, 1.49, 1.51, "АЗ SG 水素 1.5 ppm"], ["STEAM_P_HI", (s, v) => s.steamP = v, 14.9, 15.1, "主蒸気 15 MPa"], ["STEAM_P_LO", (s, v) => s.steamP = v, 10.9, 11.1, "主蒸気 11 MPa"],
+[["N_HI", (s, v) => s.n = v, 1.069, 1.071, "出力 高 107 %"], ["SCRAM", (s, v) => s.n = v, 1.099, 1.101, "EP 110 %"], ["PERIOD", (s, v) => s.period = v, 19.9, 20.1, "周期 短 20 秒"], ["SCRAM", (s, v) => s.period = v, 9.9, 10.1, "EP 周期 10 秒"],
+  ["T_OUT_HI", (s, v) => s.tHot = v, 559.9, 560.1, "炉出口 560 ℃"], ["SCRAM", (s, v) => s.tHot = v, 574.9, 575.1, "EP 炉出口 575 ℃"], ["T_IN_HI", (s, v) => s.tCold = v, 374.9, 375.1, "炉入口 375 ℃"], ["FLOW_LO", (s, v) => { s.n = 1; s.flowFrac = v; }, .89, .91, "1次流量 90 %"], ["SCRAM", (s, v) => { s.n = 1; s.flowFrac = v; }, .59, .61, "EP 流量 60 %"],
+  ["NA_LVL_LO", (s, v) => s.naLevel = s.naLevelProg - v, 149, 151, "Na 液位 150 mm"], ["SCRAM", (s, v) => s.naLevel = s.naLevelProg - v, 299, 301, "EP Na 液位 300 mm"], ["NA_LVL_HI", (s, v) => s.naLevel = v, 199, 201, "Na 液位 ＋200 mm"], ["COVER_HI", (s, v) => s.coverGas = v, .0899, .0901, "カバーガス 90 kPa"],
+  ["SG_H2", (s, v) => s.h2Sg[1] = v, .29, .31, "SG 水素 0.3 ppm"], ["SCRAM", (s, v) => s.h2Sg[1] = v, 1.49, 1.51, "EP SG 水素 1.5 ppm"], ["STEAM_P_HI", (s, v) => s.steamP = v, 14.9, 15.1, "主蒸気 15 MPa"], ["STEAM_P_LO", (s, v) => s.steamP = v, 10.9, 11.1, "主蒸気 11 MPa"],
   ["VAC_LO", (s, v) => s.vacuum = v, 79.9, 80.1, "真空 80"], ["NA_FREEZE", (s, v) => s.tCold = v, 149.9, 150.1, "Na 150 ℃"]].forEach(a => chk(...a));
 { const mk = () => { const s = E.createSimulator("rated"); s.step(60, 1); return s; }, go = (s, t, f) => { for (let i = 0; i < t; i += 30) { s.step(30, 1); if (f) f(); } };
-  let s = mk(), m = 0, mp = 0; s.scram("手動"); go(s, 3600, () => { m = Math.max(m, s.tCold); mp = Math.max(mp, s.steamP); }); ok(m > 410 && m < 425 && s.tCold > 367 && s.tCold < 375 && mp < 16, `АЗ の後、自動のままで炉入口は最高約 420 ℃・1 時間で約 370 ℃ (${m.toFixed(0)}・${s.tCold.toFixed(0)})、安全弁は開かない`);
+  let s = mk(), m = 0, mp = 0; s.scram("手動"); go(s, 3600, () => { m = Math.max(m, s.tCold); mp = Math.max(mp, s.steamP); }); ok(m > 410 && m < 425 && s.tCold > 367 && s.tCold < 375 && mp < 16, `EP の後、自動のままで炉入口は最高約 420 ℃・1 時間で約 370 ℃ (${m.toFixed(0)}・${s.tCold.toFixed(0)})、安全弁は開かない`);
   s.setFeedAuto(false); s.setFeedValve(.03); const u = s.tCold; go(s, 3600); ok(u - s.tCold > 40 && u - s.tCold < 70, `2 台 3 % で 1 時間に 40〜70 ℃ 下がる (${(u - s.tCold).toFixed(0)})`);
-  s = mk(); m = 0; s.pump2Stop(0); go(s, 1800, () => m = Math.max(m, s.tHot)); ok(!s.azActive && m < 560 && s.tCold < 375 && Math.round(s.loadSet) === 484, "ГЦН-2 1 台停止は АП 55 %・484 MW で、АЗ にならない");
+  s = mk(); m = 0; s.pump2Stop(0); go(s, 1800, () => m = Math.max(m, s.tHot)); ok(!s.azActive && m < 560 && s.tCold < 375 && Math.round(s.loadSet) === 484, "MCP-2 1 台停止は RB 55 %・484 MW で、EP にならない");
   s = mk(); s.feedPumps(1); s.setLoad(420); go(s, 1800); ok(!s.azActive && s.feedValve < 1 && s.tCold < 375, "給水ポンプ 1 台・420 MW で落ち着く");
   s = mk(); s.tgTrip("x"); go(s, 5400); ok(!s.azActive && s.n > .22 && s.n < .3 && s.tCold < 375, "タービントリップの後、並列しなくても 約 27 % で落ち着く"); }
 // 文書番号のつなぎ

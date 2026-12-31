@@ -736,7 +736,7 @@
     "給水 ミニマムフロー弁": ["FW MIN FLOW V", "РЕЦИРК. ПЭН"],
     "BFP ミニマムフロー弁": ["BFP MIN FLOW V", "РЕЦИРК. ПЭН"],
     "FWP ミニマムフロー弁": ["FWP MIN FLOW V", "РЕЦИРК. ПЭН"],
-    "ПЭН ミニマムフロー弁": ["ПЭН MIN FLOW V", "РЕЦИРК. ПЭН"],
+    "FWP ミニマムフロー弁": ["FWP MIN FLOW V", "РЕЦИРК. ПЭН"],
     "MFP-1 ミニマムフロー弁": ["MFP-1 MIN FLOW V", "РЕЦИРК. ПЭН-1"],
     "MFP-2 ミニマムフロー弁": ["MFP-2 MIN FLOW V", "РЕЦИРК. ПЭН-2"],
     "真空破壊弁": ["VACUUM BREAKER", "СРЫВ ВАКУУМА"],
@@ -789,13 +789,13 @@
     "SDS2 He 加圧弁": ["SDS2 He PRESS V", "НАДДУВ He SDS2"],
     "SDS2 毒物注入隔離弁": ["SDS2 POISON ISOL V", "ОТСЕЧ. ЯДА SDS2"],
     "加圧器スプレイ 元弁": ["PZR SPRAY ROOT V", "ГЗ ВПРЫСКА КД"],
-    "ИПУ КД 逃し元弁": ["ИПУ КД BLOCK V", "ОТСЕЧ. ИПУ КД"],
+    "PSV PRZ 逃し元弁": ["PSV PRZ BLOCK V", "ОТСЕЧ. ИПУ КД"],
     "ホウ酸注入弁": ["BORON INJ V", "ВВОД БОРА"],
     "純水希釈弁": ["DILUTION V", "РАЗБАВЛЕНИЕ"],
     "RHR 入口隔離弁": ["RHR INLET ISOL V", "ВХ. ОТСЕЧ. САОЗ/RHR"],
     "RHR 出口隔離弁": ["RHR OUTLET ISOL V", "ВЫХ. ОТСЕЧ. RHR"],
     "高圧注入 HPI 隔離弁": ["HPI ISOL V", "ОТСЕЧ. САОЗ ВД"],
-    "СПОТ 受動熱除去弁": ["СПОТ PASSIVE COOL V", "КЛАПАН СПОТ"],
+    "PHRS 受動熱除去弁": ["PHRS PASSIVE COOL V", "КЛАПАН СПОТ"],
     "主 He 隔離弁": ["MAIN He ISOL V", "ГЗ КОНТУРА He"],
     "バイパス隔離弁": ["BYPASS ISOL V", "ОТСЕЧ. БАЙПАСА"],
     "He 充填弁": ["He CHARGE V", "ПОДАЧА He"],
@@ -875,8 +875,8 @@
     if ((pm = /^(.+?):\s*Na 凍結域\s*\(([\d.-]+)℃\s*<\s*150℃\)(?:\s*のため操作阻止)?$/.exec(str))) {
       return ru ? (tr(pm[1], l) + ": ЗАМЕРЗ. Na (" + pm[2] + "℃ < 150℃)") : (tr(pm[1], l) + ": Na FREEZE ZONE (" + pm[2] + "℃ < 150℃)");
     }
-    if ((pm = /^2次 Na ドレン弁:\s*ГЦН-2-(\d)\s*運転中のため開阻止$/.exec(str))) {
-      return ru ? ("СЛИВ Na 2К: ГЦН-2-" + pm[1] + " В РАБОТЕ (ЗАПРЕТ)") : ("2ND Na DRAIN: ГЦН-2-" + pm[1] + " RUNNING (BLOCKED)");
+    if ((pm = /^2次 Na ドレン弁:\s*MCP-2-(\d)\s*運転中のため開阻止$/.exec(str))) {
+      return ru ? ("СЛИВ Na 2К: ГЦН-2-" + pm[1] + " В РАБОТЕ (ЗАПРЕТ)") : ("2ND Na DRAIN: MCP-2-" + pm[1] + " RUNNING (BLOCKED)");
     }
     if ((pm = /^(SDC|RHR) 隔離弁:\s*過圧保護阻止\s*\(1次圧\s*([\d.]+)\s*MPa\s*\/\s*([\d.-]+)℃\s*>\s*([\d.]+)\s*MPa・(\d+)℃\)$/.exec(str))) {
       return ru ? (pm[1] + ": ЗАЩИТА ОТ ДАВЛ. (" + pm[2] + " MPa / " + pm[3] + "℃)") : (pm[1] + " OVERPRESS LOCK (" + pm[2] + " MPa / " + pm[3] + "℃ > " + pm[4] + " MPa)");
@@ -922,25 +922,25 @@
       [/^2次ループ(\d) Na ドレン弁$/, function (_, k) { return ru ? ("СЛИВ Na 2К-" + k) : ("2ND LOOP " + k + " Na DRAIN V"); }],
       [/^SG-(\d) (主蒸気隔離弁|主給水隔離弁|蒸気隔離弁|給水隔離弁)$/, function (_, k, t) {
         var st = t.indexOf("蒸気") >= 0;
-        return ru ? ("ПГ-" + k + (st ? " БЗОК" : " ОТСЕЧ. ПВ")) : ("SG-" + k + (st ? " MSIV" : " MFIV"));
+        return ru ? ("ПГ-" + k + (st ? " MSIV" : " ОТСЕЧ. ПВ")) : ("SG-" + k + (st ? " MSIV" : " MFIV"));
       }],
       [/^FIV-(\d) 主給水隔離弁$/, function (_, k) { return ru ? ("ПГ-" + k + " ОТСЕЧ. ПВ") : ("FIV-" + k + " MFIV"); }],
       [/^ARV-(\d) 元弁$/, function (_, k) { return ru ? ("БРУ-А-" + k + " ГЗ") : ("ARV-" + k + " BLOCK V"); }],
       [/^AFW-D(\d) 出口弁$/, function (_, k) { return ru ? ("АПВ-D" + k + " ВЫХ.") : ("AFW-D" + k + " OUT V"); }],
       [/^MSIV-(\d) (内側|外側)弁?$/, function (_, k, s2) { return ru ? ("БЗОК-" + k + (s2 === "内側" ? " ВНУТР." : " НАРУЖ.")) : ("MSIV-" + k + (s2 === "内側" ? " IN" : " OUT")); }],
       [/^SRV-(\d) 逃し安全弁$/, function (_, k) { return ru ? ("ПК SRV-" + k) : ("SRV-" + k + " RELIEF V"); }],
-      [/^主蒸気隔離弁 (MSIV|БЗОК)-(\d)$/, function (_, pfx, k) { return ru ? ("БЗОК-" + k) : (pfx + "-" + k); }],
+      [/^主蒸気隔離弁 (MSIV|MSIV)-(\d)$/, function (_, pfx, k) { return ru ? ("БЗОК-" + k) : (pfx + "-" + k); }],
       [/^再循環 ([AB])系? (吸込弁|吐出弁)$/, function (_, ab, io) { return ru ? ("РЕЦИРК. " + ab + (io === "吸込弁" ? " ВСАС" : " НАП.")) : ("RECIRC " + ab + (io === "吸込弁" ? " SUCT V" : " DISCH V")); }],
-      [/^(BFP|FWP|MFP|HTP|ПЭН)-([A-C1-4]) (吸込弁|吐出弁)$/, function (_, pfx, id2, io) {
-        var rp = (pfx === "BFP" || pfx === "FWP" || pfx === "MFP") ? "ПЭН" : pfx;
+      [/^(BFP|FWP|MFP|HTP|FWP)-([A-C1-4]) (吸込弁|吐出弁)$/, function (_, pfx, id2, io) {
+        var rp = (pfx === "BFP" || pfx === "FWP" || pfx === "MFP") ? "FWP" : pfx;
         return ru ? (rp + "-" + id2 + (io === "吸込弁" ? " ВСАС" : " НАП.")) : (pfx + "-" + id2 + (io === "吸込弁" ? " SUCT V" : " DISCH V"));
       }],
       [/^1次重水ポンプ HTP-(\d) (吸込弁|吐出弁)$/, function (_, k, io) { return ru ? ("HTP-" + k + (io === "吸込弁" ? " ВСАС" : " НАП.")) : ("HTP-" + k + (io === "吸込弁" ? " SUCT V" : " DISCH V")); }],
       [/^(?:循環水ポンプ |循環水 )?CW-(\d) 吐出弁$/, function (_, k) { return ru ? ("ЦН-" + k + " НАП.") : ("CW-" + k + " DISCH V"); }],
       [/^(?:復水ポンプ )?CP-(\d) 吐出弁$/, function (_, k) { return ru ? ("КЭН-" + k + " НАП.") : ("CP-" + k + " DISCH V"); }],
-      [/^主ループ (\d) 隔離弁 ГЗЗ$/, function (_, k) { return ru ? ("ГЗЗ ПЕТЛИ " + k) : ("LOOP " + k + " ISOL ГЗЗ"); }],
-      [/^蓄圧注入 ГЕ-(\d) 隔離弁$/, function (_, k) { return ru ? ("ОТСЕЧ. ГЕ-" + k) : ("ACC ГЕ-" + k + " ISOL V"); }],
-      [/^ПГ-(\d) 給水隔離弁$/, function (_, k) { return ru ? ("ПГ-" + k + " ОТСЕЧ. ПВ") : ("SG-" + k + " FIV"); }],
+      [/^主ループ (\d) 隔離弁 MGV$/, function (_, k) { return ru ? ("ГЗЗ ПЕТЛИ " + k) : ("LOOP " + k + " ISOL MGV"); }],
+      [/^蓄圧注入 HA-(\d) 隔離弁$/, function (_, k) { return ru ? ("ОТСЕЧ. ГЕ-" + k) : ("ACC HA-" + k + " ISOL V"); }],
+      [/^SG-(\d) 給水隔離弁$/, function (_, k) { return ru ? ("ПГ-" + k + " ОТСЕЧ. ПВ") : ("SG-" + k + " FIV"); }],
       [/^空冷送風機-(\d) 入口ダンパ$/, function (_, k) { return ru ? ("ВЕНТ.-" + k + " ШИБЕР") : ("FAN-" + k + " INLET DAMPER"); }],
       [/^水圧管 (\d) (入口弁|バイパス弁)$/, function (_, k, t) { return ru ? ("ВОДОВОД " + k + (t === "入口弁" ? " ЗАТВОР" : " БАЙПАС")) : ("PENSTOCK " + k + (t === "入口弁" ? " INLET V" : " BYPASS V")); }],
       [/^(\d)号 (入口弁|バイパス(?:均圧)?弁|吸出し管ゲート).*$/, function (_, k, t) {

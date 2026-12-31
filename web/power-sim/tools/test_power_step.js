@@ -18,9 +18,9 @@ const P = {
   pwr: [bop("PowerPlantSimPWR", "PwrBOP"), 1160, 3411, [["真空破壊弁 開", x => x.b.act("vb-open"), null, [2, 5], [2, 5]]]],
   bwr: [bop("PowerPlantSimBWR", "BwrBOP"), 1100, 3293, [["制御棒 全棒 1 ノッチ 挿入", x => x.s.moveRods(1 / 48), null, [4, 12], [4, 12]], ["再循環 速度 下げの長押し", x => x.s.setRecircSpeed(.4), null, [2, 5], [2, 5]], ["真空破壊弁 開", x => x.b.act("vb-open"), null, [2, 5], [2, 5]]]],
   steam: [bop("PowerPlantSimSteam", "SteamBOP"), 600, 0, [["LP バイパス 開の長押し", x => x.b.act("byp-man"), x => press(x, 2, () => x.b.act("lpb-up")), [3, 8]], ["HP バイパス 開の長押し", x => x.b.act("byp-man"), x => press(x, 2, () => x.b.act("hpb-up")), [3, 8]]]],
-  bn800: [one("PowerPlantSimBN800"), 880, 2100, [["給水ポンプ 1 台 停止", x => x.s.feedPumps(1), null, [2, 13], [2, 12]], ["ГЦН-1 1 台 停止", x => x.s.pumpStop(0), null, [2, 5], [2, 8]], ["ГЦН-2 1 台 停止", x => x.s.pump2Stop(0), null, [2, 5], [2, 8]], ["SG-1 隔離", x => x.s.sgIsolate(0), null, [2, 12], [2, 8]], ["主蒸気元弁 閉", x => x.s.valveCmd("msv", false), null, [2, 5], [2, 5]], ["真空破壊弁 開", x => x.s.valveCmd("vb", true), null, [2, 8], [2, 5]]]],
+  bn800: [one("PowerPlantSimBN800"), 880, 2100, [["給水ポンプ 1 台 停止", x => x.s.feedPumps(1), null, [2, 13], [2, 12]], ["MCP-1 1 台 停止", x => x.s.pumpStop(0), null, [2, 5], [2, 8]], ["MCP-2 1 台 停止", x => x.s.pump2Stop(0), null, [2, 5], [2, 8]], ["SG-1 隔離", x => x.s.sgIsolate(0), null, [2, 12], [2, 8]], ["主蒸気元弁 閉", x => x.s.valveCmd("msv", false), null, [2, 5], [2, 5]], ["真空破壊弁 開", x => x.s.valveCmd("vb", true), null, [2, 8], [2, 5]]]],
   candu6: [one("PowerPlantSimCANDU6"), 728, 2064, [["HTP-1 停止", x => x.s.pumpStop(0), null, [2, 12]], ["真空破壊弁 開", x => x.s.valveCmd("vb", true), null, [2, 8], [2, 5]]]],
-  vver1200: [one("PowerPlantSimVVER1200"), 1200, 3200, [["ГЦН-1 停止", x => x.s.pumpStop(0), null, [3, 20], [12, 32]], ["真空破壊弁 開", x => x.s.valveCmd("vb", true), null, [2, 8], [2, 5]]]],
+  vver1200: [one("PowerPlantSimVVER1200"), 1200, 3200, [["MCP-1 停止", x => x.s.pumpStop(0), null, [3, 20], [12, 32]], ["真空破壊弁 開", x => x.s.valveCmd("vb", true), null, [2, 8], [2, 5]]]],
   gthtr300: [one("PowerPlantSimGTHTR"), 275, 600, [["主 He 隔離弁 閉", x => x.s.valveCmd(Object.keys(x.s.pv)[0], false), null, [2, 6], [2, 6]]]],
 };
 for (const [u, [mk, E, T, L]] of Object.entries(P)) for (const [name, act, hold, le, lt] of L) {

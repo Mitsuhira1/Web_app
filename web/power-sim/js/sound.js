@@ -350,7 +350,7 @@
   });
   var SIM710 = { bn800: 'bn800Sim', candu6: 'candu6Sim', vver1200: 'vverSim', gthtr300: 'gthtrSim' }[PLANT];
   /* 表に無い窓(タブの盤の帯にある窓など)の音: 名前から系統を見て、その系統の低く遅い音にする。同じ号機の中では速さを変えて、違う窓と同じ音にしない */
-  var OTH = {}, othN = {}, KIND = [[/振動|軸受|危険速度/, '23'], [/水位|貯蔵|タンク/, '26'], [/圧力|過圧/, '13'], [/温度|除熱/, '14'], [/ポンプ|ファン|ГЦН|停止|流量/, '25'], [/中性子|出力|対数率|計数率|引抜|周期/, '11'], [/電力|電圧|周波|過速度/, '17']];
+  var OTH = {}, othN = {}, KIND = [[/振動|軸受|危険速度/, '23'], [/水位|貯蔵|タンク/, '26'], [/圧力|過圧/, '13'], [/温度|除熱/, '14'], [/ポンプ|ファン|MCP|停止|流量/, '25'], [/中性子|出力|対数率|計数率|引抜|周期/, '11'], [/電力|電圧|周波|過速度/, '17']];
   function otherSound(id) {
     if (OTH[id]) return OTH[id];
     var n = '15'; KIND.some(function (k) { if (k[0].test(id)) { n = k[1]; return true; } });
@@ -538,7 +538,7 @@
       case 'rbmk': return [s.rodInsertion].concat(g ? Object.keys(g).map(function (k) { return g[k]; }) : []);
       case 'pwr': return [s.shutdownBankInsertion].concat(s.rodBanks ? ['A', 'B', 'C', 'D'].map(function (k) { return s.rodBanks[k] / 228; }) : [s.rodInsertion]);
       case 'bwr': return [s.rodGroupA, s.rodGroupB];
-      case 'bn800': return [s.ks * 4, s.rs];   // КС の「低」は 0.0002/秒。自動で少しずつ動く РС では鳴らさない
+      case 'bn800': return [s.ks * 4, s.rs];   // SHR の「低」は 0.0002/秒。自動で少しずつ動く RR では鳴らさない
       case 'candu6': return (s.adjBank || []).concat(s.mca || [], s.sds1);
       case 'vver1200': return s.rod || [];
       case 'gthtr300': return [s.rodIn, s.rodOut];

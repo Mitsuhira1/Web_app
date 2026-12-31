@@ -211,10 +211,10 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">棒位置 (挿入 %)</span><span class="tagno">13-01</span></div>
-   <div class="strip"><span class="nm">КС 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barKS"></div></div><div class="dwin num"><span id="barKSV">0</span><small>%</small></div></div>
-   <div class="strip"><span class="nm">РС 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barRS"></div></div><div class="dwin num"><span id="barRSV">0</span><small>%</small></div></div>
-   <div class="strip"><span class="nm">АЗ 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barAZ"></div></div><div class="dwin num"><span id="barAZV">0</span><small>%</small></div></div>
-   <div class="strip"><span class="nm">ПАЗ 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barPAZ"></div></div><div class="dwin num"><span id="barPAZV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">SHR 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barKS"></div></div><div class="dwin num"><span id="barKSV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">RR 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barRS"></div></div><div class="dwin num"><span id="barRSV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">EP 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barAZ"></div></div><div class="dwin num"><span id="barAZV">0</span><small>%</small></div></div>
+   <div class="strip"><span class="nm">HSR 挿入</span><div class="bar" data-range="0,100"><div class="mk" id="barPAZ"></div></div><div class="dwin num"><span id="barPAZV">0</span><small>%</small></div></div>
    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:3px">
     <div><div class="lbl">ドップラ</div><div class="dwin num"><span id="wDop">0</span><small>pcm</small></div></div>
     <div><div class="lbl">Na 密度</div><div class="dwin num"><span id="wNaR">0</span><small>pcm</small></div></div>
@@ -223,7 +223,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
    <div class="phead"><span class="t">制御棒</span><span class="tagno">13-11</span></div>
-   <div class="pps-cells"><div><span class="lbl">КС</span><button id="ksIn">挿入</button><button id="ksOut">引抜</button></div><div><span class="lbl">КС 速度</span><button class="spd" data-s="slow">低</button><button class="spd on" data-s="mid">中</button><button class="spd" data-s="fast">高</button></div><div><span class="lbl">РС 制御</span><button id="rsMan" class="on">手動</button><button id="rsAuto">自動</button></div><div><span class="lbl">РС</span><button id="rsIn">挿入</button><button id="rsOut">引抜</button></div></div>
+   <div class="pps-cells"><div><span class="lbl">SHR</span><button id="ksIn">挿入</button><button id="ksOut">引抜</button></div><div><span class="lbl">SHR 速度</span><button class="spd" data-s="slow">低</button><button class="spd on" data-s="mid">中</button><button class="spd" data-s="fast">高</button></div><div><span class="lbl">RR 制御</span><button id="rsMan" class="on">手動</button><button id="rsAuto">自動</button></div><div><span class="lbl">RR</span><button id="rsIn">挿入</button><button id="rsOut">引抜</button></div></div>
   </div>
   <div class="panel">
    <div class="phead"><span class="t">事象記録</span><span class="tagno">14-01</span></div>
@@ -246,14 +246,14 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  </div>
  <div class="rcolfill">
   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px" class="opsec">
-  <div class="panel"><div class="phead"><span class="t">1 次 ГЦН-1</span><span class="tagno">31-01</span></div><div id="p1Ops" class="pps-cells npumps"></div></div>
-  <div class="panel"><div class="phead"><span class="t">2 次 ГЦН-2</span><span class="tagno">32-01</span></div><div id="p2Ops" class="pps-cells npumps"></div></div>
+  <div class="panel"><div class="phead"><span class="t">1 次 MCP-1</span><span class="tagno">31-01</span></div><div id="p1Ops" class="pps-cells npumps"></div></div>
+  <div class="panel"><div class="phead"><span class="t">2 次 MCP-2</span><span class="tagno">32-01</span></div><div id="p2Ops" class="pps-cells npumps"></div></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
    <span id="fwAuto" hidden></span><span id="fwMan" hidden></span>
-   <div class="pps-cells"><div><span class="lbl">給水ポンプ 1</span><button id="fwpOn0" class="grn">起動</button><button id="fwpOff0">停止</button></div><div><span class="lbl">給水ポンプ 2</span><button id="fwpOn1" class="grn">起動</button><button id="fwpOff1">停止</button></div><div><span class="lbl">給水ポンプ 3</span><button id="fwpOn2" class="grn">起動</button><button id="fwpOff2">停止</button></div><div><span class="lbl">循環水</span><button id="cwOn" class="grn">入</button><button id="cwOff">切</button></div><div><span class="lbl">БРУ-К</span><button id="byMan">手動</button><button id="byAuto" class="on">自動</button></div></div>
-   <div class="vbox"><div class="vc"><span class="lbl pps-npl">БРУ-К</span><div class="dwin num" data-cells="3" id="wBy"><span id="wByN">0</span><small>%</small></div></div></div>
+   <div class="pps-cells"><div><span class="lbl">給水ポンプ 1</span><button id="fwpOn0" class="grn">起動</button><button id="fwpOff0">停止</button></div><div><span class="lbl">給水ポンプ 2</span><button id="fwpOn1" class="grn">起動</button><button id="fwpOff1">停止</button></div><div><span class="lbl">給水ポンプ 3</span><button id="fwpOn2" class="grn">起動</button><button id="fwpOff2">停止</button></div><div><span class="lbl">循環水</span><button id="cwOn" class="grn">入</button><button id="cwOff">切</button></div><div><span class="lbl">TBV</span><button id="byMan">手動</button><button id="byAuto" class="on">自動</button></div></div>
+   <div class="vbox"><div class="vc"><span class="lbl pps-npl">TBV</span><div class="dwin num" data-cells="3" id="wBy"><span id="wByN">0</span><small>%</small></div></div></div>
    <div class="row marow"><div class="ma" data-ma="b7fw"></div><div class="ma" data-ma="b7tv"></div><div class="ma" data-ma="b7ld"></div></div>
   </div>
   <div class="panel opsec">
@@ -265,8 +265,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
-  <div class="cvttl"><span class="lbl">緊急停止 АЗ</span><span class="tagno">A3-1</span></div>
-  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">АЗ</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button id="azReset">АЗ 復帰</button></div>
+  <div class="cvttl"><span class="lbl">緊急停止 EP</span><span class="tagno">A3-1</span></div>
+  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">EP</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button id="azReset">EP 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">崩壊熱除去 (空気冷却器 AHX)</span><span class="tagno">62-01</span></div>
@@ -289,7 +289,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
    <div><div class="lbl">熱出力 MW</div><div class="dwin num" id="nTh">0</div></div>
   </div></div>
  <div class="panel"><div class="phead"><span class="t">反応度の内訳 (初期状態からの変化 pcm)</span><span class="tagno">13-41</span></div><canvas id="rhoBars" width="380" height="330"></canvas>
-  <div class="lbl" style="margin-top:6px;color:#141614;white-space:normal;line-height:15px">β<sub>eff</sub> ≈ 360 pcm (MOX 炉心のため軽水炉より小さい)。КС・РС・АЗ の値は公開資料が無く BN-600 からの推定。</div></div>
+  <div class="lbl" style="margin-top:6px;color:#141614;white-space:normal;line-height:15px">β<sub>eff</sub> ≈ 360 pcm (MOX 炉心のため軽水炉より小さい)。SHR・RR・EP の値は公開資料が無く BN-600 からの推定。</div></div>
  <div class="panel"><div class="phead"><span class="t">炉心温度・棒位置</span><span class="tagno">13-51</span></div>
   <div id="coreT"></div></div>
 </div></div>
@@ -302,8 +302,8 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 </div></div>
 <div id="priTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div id="priCols" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;height:100%"></div></div>
 <div id="safTab" class="pps-scope" style="display:none;height:724px;padding:6px"><div style="display:grid;grid-template-columns:3fr 2fr;gap:6px;height:100%">
- <div class="panel"><div class="phead"><span class="t">АЗ (緊急停止) の条件と現在値</span><span class="tagno">A3-11</span></div><div id="protTbl"></div>
-  <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">設定値は BN-800 の公開値が無いため BN-600 の公表例にならった推定。АП (出力降下) は ГЦН-1 1 台停止で 60%、タービントリップで 30%。</div></div>
+ <div class="panel"><div class="phead"><span class="t">EP (緊急停止) の条件と現在値</span><span class="tagno">A3-11</span></div><div id="protTbl"></div>
+  <div class="lbl" style="white-space:normal;line-height:15px;margin-top:8px">設定値は BN-800 の公開値が無いため BN-600 の公表例にならった推定。RB (出力降下) は MCP-1 1 台停止で 60%、タービントリップで 30%。</div></div>
  <div class="panel"><div class="phead"><span class="t">受動的安全・崩壊熱除去</span><span class="tagno">62-11</span></div><div id="safOps"></div></div>
 </div></div>
 <div id="sysTab" style="display:none;height:724px;padding:6px"><div class="panel" id="diaWrap" style="height:100%;padding:0;background:#3f4448"></div></div>

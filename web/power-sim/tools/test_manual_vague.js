@@ -16,7 +16,7 @@ for (const u of UNITS) {
     if (/がが|はは|がは|をを|はが、|[^。]。。|undefined|null/.test(s)) bad(u, x.no + " 文が崩れている", s);
     if (!/。/.test(t) && !/時$/.test(t) && !/(\d\d|A3)-\d|O[MP]-|盤「|上の帯/.test(t + x.step)) bad(u, x.no + " どこの計器かが無い", t);
     for (const [c, why] of [[s + (r[1] ? " ▸ " + SAY.plain(r[1]) : ""), "期待する状態"], [SAY.plain(g || ""), "ならない時"]]) {
-      if (/制御棒|КС|РС|第 10 群|調整棒|MCA|炉心側|反射体側|順送り/.test(c) && /「停止」[^。]*(を押|まで)/.test(c) && !/補給|ホウ酸|希釈|カバー|RSS|CVCS/.test(c + x.step + rs.filter(y => y.no === x.no && y.step === x.step).map(y => y.a[0]).join())) bad(u, x.no + " 制御棒に「停止」の押ボタンは無い", c);
+      if (/制御棒|SHR|RR|第 10 群|調整棒|MCA|炉心側|反射体側|順送り/.test(c) && /「停止」[^。]*(を押|まで)/.test(c) && !/補給|ホウ酸|希釈|カバー|RSS|CVCS/.test(c + x.step + rs.filter(y => y.no === x.no && y.step === x.step).map(y => y.a[0]).join())) bad(u, x.no + " 制御棒に「停止」の押ボタンは無い", c);
       c.split(/(?<=。)/).forEach((y, i, l) => { if (/(確かめる|を見る|確認する|監視する)。$/.test(y) && !OKW.test((y + (/を見る。$/.test(y) ? l[i + 1] || "" : "")).replace(/（[^）]*）/g, "")) && !/(OP|EOP|ARP)-/.test(y)) bad(u, x.no + " 良し悪しの基準が無い(" + why + ")", y); });
     }
   }
