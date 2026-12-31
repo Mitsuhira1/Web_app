@@ -206,7 +206,7 @@
     <span class="dcs-lab">合計出力</span><div class="win num dcs-val" id="wTot">0<small> MW</small></div>
     <span class="dcs-lab">指令</span><div class="win num dcs-val" id="wDem">1,932<small> MW</small></div>
     <span class="dcs-lab">有効落差</span><div class="win num dcs-val" id="wHead" data-cells="4">0.0<small> m</small></div>
-    <span class="dcs-lab">貯蔵</span><div class="win num dcs-val" id="wStore">0.00<small> Mm³</small></div>
+    <span class="dcs-lab">有効貯水</span><div class="win num dcs-val" id="wStore">0<small> 万m³</small></div>
     <span class="dcs-lab dcs-hide">時刻</span><div class="win num dcs-val dcs-hide" id="wClock">00:00:00</div>
   </div>
   <div id="tabbar" class="dcs-r2">
@@ -276,7 +276,7 @@
           <div class="strip"><span class="nm"><span class="tno">ZI-63</span>洪水吐開度</span><span class="bar" data-range="0,100"><span class="mk" data-bm="spillPct"></span></span><span class="dig val"><span data-bv="spillPct">0</span><span class="unit">%</span></span></div>
           <div class="kv2col">
             <div class="kv"><span class="lab">自然流入</span><span class="dig"><span data-bv="inflow">4.5</span><span class="unit">m³/s</span></span></div>
-            <div class="kv"><span class="lab">有効貯水</span><span class="dig"><span data-bv="upVol">0.00</span><span class="unit">Mm³</span></span></div>
+            <div class="kv"><span class="lab">有効貯水</span><span class="dig"><span data-bv="upVol">0</span><span class="unit">万m³</span></span></div>
           </div>
           <div class="wwctl">
             <div class="pps-cells" style="justify-content:flex-start;gap:6px">
@@ -343,9 +343,9 @@
   </div>
  <div class="pkc">
    <div class="panel v-waterway">
-          <div class="pttl"><span class="mp">キャビテーション・ラフ領域</span><span class="tagplate">63-02</span></div>
+          <div class="pttl"><span class="mp">キャビテーション・振動領域</span><span class="tagplate">63-02</span></div>
           <div class="strip"><span class="nm"><span class="tno">CV-74</span>キャビ余裕</span><span class="bar" data-range="0,3"><span class="rz lft" style="left:0;width:35%"></span><span class="mk" data-bm="cavM"></span></span><span class="dig val"><span data-bv="cavM">0.00</span><span class="unit">倍</span></span></div>
-          <div class="strip"><span class="nm"><span class="tno">VI-75</span>ラフ脈動</span><span class="bar" data-range="0,100"><span class="rz mid" style="left:50%;width:50%"></span><span class="mk" data-bm="roughPct"></span></span><span class="dig val"><span data-bv="roughPct">0</span><span class="unit">%</span></span></div>
+          <div class="strip"><span class="nm"><span class="tno">VI-75</span>水圧脈動</span><span class="bar" data-range="0,100"><span class="rz mid" style="left:50%;width:50%"></span><span class="mk" data-bm="roughPct"></span></span><span class="dig val"><span data-bv="roughPct">0</span><span class="unit">%</span></span></div>
           <div class="strip"><span class="nm"><span class="tno">ET-76</span>水車効率</span><span class="bar" data-range="0,100"><span class="mk" data-bm="tEta"></span></span><span class="dig val"><span data-bv="tEta">0.0</span><span class="unit">%</span></span></div>
           <div class="kv2col">
             <div class="kv"><span class="lab">プラント σp</span><span class="dig" data-cells="4"><span data-bv="sigP">0.000</span> <span class="unit">比</span></span></div>
@@ -368,7 +368,7 @@
           </div>
         </div>
    <div class="panel pkg v-waterway">
-          <div class="pttl"><span class="mp">ポンプ水車 効率・ラフ領域図</span><span class="tagplate">63-10</span></div>
+          <div class="pttl"><span class="mp">ポンプ水車 効率・振動領域図</span><span class="tagplate">63-10</span></div>
           <div class="tleg">
             <span class="lab"><i style="background:#27407e"></i>水車η</span>
             <span class="lab"><i style="background:#2d7a36"></i>ポンプη</span>
@@ -424,8 +424,8 @@
           <div class="dfim-wrap">
             <div class="dfim-left">
               <div class="kvc">
-                <div class="kv"><span class="lab">5号 指令</span><span class="dig w92"><span data-bv="u5Set">310</span><span class="unit">MW</span></span></div>
-                <div class="kv"><span class="lab">6号 指令</span><span class="dig w92"><span data-bv="u6Set">310</span><span class="unit">MW</span></span></div>
+                <div class="kv"><span class="lab">5号 揚水入力</span><span class="dig w92"><span data-bv="u5Set">310</span><span class="unit">MW</span></span></div>
+                <div class="kv"><span class="lab">6号 揚水入力</span><span class="dig w92"><span data-bv="u6Set">310</span><span class="unit">MW</span></span></div>
               </div>
               <div class="st-lamps f4">
                 <span class="ind sq" data-lens="gn" data-bo="dfimOk">DFIM 健全</span>
@@ -568,17 +568,6 @@
       </div>
 
       <div class="col">
-        <div class="panel fix">
-          <div class="pttl"><span class="mp">揚水裁定収支</span><span class="tagplate">71-01</span></div>
-          <div class="kvc">
-            <div class="kv"><span class="lab">売電収入</span><span class="dig yenw"><span class="yen">¥</span><span data-bv="mSales">0</span></span></div>
-            <div class="kv"><span class="lab">揚水買電</span><span class="dig yenw"><span class="yen">¥</span><span data-bv="mBuy">0</span></span></div>
-            <div class="kv"><span class="lab">補機維持</span><span class="dig yenw"><span class="yen">¥</span><span data-bv="mAux">0</span></span></div>
-            <div class="kv"><span class="lab">修理費用</span><span class="dig yenw"><span class="yen">¥</span><span data-bv="mRep">0</span></span></div>
-            <span class="kvsep"></span>
-            <div class="kv"><span class="lab">収支残高</span><span class="dig yenw"><span class="yen">¥</span><span data-bv="mBal">50,000,000</span></span></div>
-          </div>
-        </div>
         <div class="panel v-grid">
             <div class="pttl"><span class="mp">時間帯別 揚水裁定単価</span><span class="tagplate">43-01</span></div>
             <div class="row-lr" style="align-items:center">
@@ -736,8 +725,8 @@ const ALMS=[
   ["pressH", "鉄管圧 高",   true],
   ["pressHH","鉄管圧 高高", true],
   ["vibH",   "振動 高",     true],
-  ["rough",  "ラフ領域",    true],
-  ["cav",    "キャビ指標",  true],
+  ["rough",  "振動領域",    true],
+  ["cav",    "キャビテーション",  true],
   ["upLow",  "上池 低水位", true],
   ["upHigh", "上池 高水位", true],
   ["lowHigh","下池 高水位", true],
@@ -874,7 +863,7 @@ function draw(s){
   setHTML($("wTot"), `${fmt(Math.round(pTot))}<small> MW</small>`);
   setHTML($("wDem"), `${fmt(Math.round(dem))}<small> MW</small>`);
   setHTML($("wHead"), `${fmt(s.netHeadM,1)}<small> m</small>`);
-  setHTML($("wStore"), `${fmt(store,2)}<small> Mm³</small>`);
+  setHTML($("wStore"), `${fmt(store*100,0)}<small> 万m³</small>`);
   setText($("wClock"), clk);
 
   if(activeView === "main"){
@@ -923,7 +912,7 @@ function draw(s){
       $("ums-"+i).classList.toggle("on", s.mode==="standby");
       $("ums-"+i).classList.toggle("blink", s.mode==="standby" && s.speedRpm > PLANT.ratedSpeedRpm*0.05);
       $("umi-"+i).classList.toggle("on", !!s.isolated && ni>0);
-      setHTML($("un-"+i), `${ni}<small>台</small>`);
+      setHTML($("un-"+i), `${s.mode!=="standby"||s.speedRpm>PLANT.ratedSpeedRpm*0.05?ni:0}<small>台</small>`);   // 回っている台数(選んだ台数は設定器 22-02)。待機中に 2 台と出ていた(2026-12-31)
 
       const vClosed=s.pv["iv"+(i*2+1)].p<=0.99||s.pv["iv"+(i*2+2)].p<=0.99;
       const turning=s.speedRpm>PLANT.ratedSpeedRpm*0.05;
@@ -1134,12 +1123,12 @@ const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上
 "メニュー":"MENU","◀ メニュー":"◀ MENU","模擬速度":"SIM RATE","初期化":"INIT","10号機 奥多々良木型 1932MW":"UNIT 10 OKUTATARAGI TYPE 1932MW","10号機 奥多々良木型":"UNIT 10 OKUTATARAGI TYPE","PS-01 揚水式":"PS-01 PUMPED STORAGE","⚙ 設定":"⚙ SETTINGS","表示言語":"LANGUAGE","プラント":"PLANT","汽力":"STEAM","水力":"HYDRO",
 "初期条件":"INIT COND","定格発電":"RATED GEN","50%発電":"50% GEN","定格揚水":"RATED PUMP","待機":"STBY",
 "揚水式":"PUMPED STORAGE","立軸フランシス形ポンプ水車 ×6":"FRANCIS P-T ×6",
-"合計出力":"TOTAL OUTPUT","指令":"DEMAND","有効落差":"EFF HEAD","貯蔵":"STORAGE",
+"合計出力":"TOTAL OUTPUT","指令":"DEMAND","有効落差":"EFF HEAD","貯蔵":"STORAGE","有効貯水":"STORAGE",
 "主操作盤":"MAIN CONTROL","水路・ポンプ水車":"WATERWAY / P-T","6台機・補機・GIS":"6 UNITS / AUX / GIS","ガイド軸受":"GUIDE BRG","揚水入力":"PUMP INPUT","冷却水温":"CW TEMP","系統盤":"SYSTEM BOARD","記録・保守":"RECORDS / MAINT","系統図":"DIAGRAM",
 "池・水路":"RESERVOIR / WATERWAY","上池水位":"UPR LVL","上池貯水率":"UPR STOR","下池水位":"LWR LVL","発電機周波数":"GEN FREQ",
 "鉄管圧力":"PENSTOCK PRESS","脈動指標":"PULSATION IDX",
 "警報":"ALARMS","鉄管圧 高":"PENSTOCK PRESS HI","鉄管圧 高高":"PENSTOCK PRESS HH","振動 高":"VIBRATION HI",
-"ラフ領域":"ROUGH ZONE","キャビ指標":"CAVITATION","上池 低水位":"UPR RES LVL LO","上池 高水位":"UPR RES LVL HI",
+"振動領域":"ROUGH ZONE","キャビテーション":"CAVITATION","上池 低水位":"UPR RES LVL LO","上池 高水位":"UPR RES LVL HI",
 "下池 高水位":"LWR RES LVL HI","過速度":"OVERSPEED","軸受温 高":"BRG TEMP HI","上池 空":"UPR RES EMPTY","揚水 不可":"PUMP INHIBITED",
 "指示":"INDICATION","全流量":"TOTAL FLOW","回転速度":"SPEED","周波数":"FREQUENCY","総合効率":"OVERALL EFF","軸受温度 最大":"BRG TEMP MAX",
 "記録計":"RECORDER","― 出力 MW":"― OUTPUT MW","― 鉄管圧 MPa":"― PENSTK MPa",
@@ -1156,7 +1145,7 @@ const I18N={"マルチ":"MULTI","出力指令":"MW DEMAND","下げ":"LOWER","上
 "水圧鉄管 81-22":"PENSTOCK 81-22","発電所 81-31":"POWERHOUSE 81-31","放水路 81-32":"TAILRACE 81-32",
 "下池 81-12":"LOWER RESERVOIR 81-12","下部ダム":"LOWER DAM","送電 81-41":"POWER GRID 81-41","水位":"LVL",
 "上池 — 水圧鉄管 — 発電所 — 下池":"UPPER RESERVOIR — PENSTOCK — POWERHOUSE — LOWER RESERVOIR",
-"揚水発電所 — 水力・揚水":"PUMPED STORAGE PLANT — HYDRO"};
+"万m³":"×10⁴ m³","揚水発電所 — 水力・揚水":"PUMPED STORAGE PLANT — HYDRO"};
 const I18N_RE=[
 [/^(\d+) 件$/,"$1 ACTIVE"],
 [/^No\.(\d+-\d+) ポンプ水車$/,"No.$1 PUMP-TURB"],

@@ -2,7 +2,7 @@
  * power-sim / 10号機 揚水式水力 奥多々良木型 1,932MW — 6タブ拡張 UI ドライバ (見本用)
  * 1〜3・8号機と完全同一の描画品質:
  *  - 多軸目盛付き記録紙 (drawTrend)
- *  - 揚水水路・上部サージタンク模式板 (HydroWaterMimic) & ポンプ水車効率/ラフ領域丘陵図
+ *  - 揚水水路・上部サージタンク模式板 (HydroWaterMimic) & ポンプ水車効率/振動領域丘陵図
  *  - 6台ポンプ水車 (1〜4号定速303MW + 5・6号可変速DFIM 360MW) 個別制御・PPSMA 揚水入力設定器
  *  - 地下発電所共通補機 (OPU 4.0MPa / 空気0.72MPa / 冷却水 / 湧水排水サンプ / ブラックスタートEDG)
  *  - 500kV GIS 開閉所 (丸計器 60Hz/500kV/2000MW ・ 同期検定器 ・ ピストル遮断器×2 ・ 10連インターロック)
@@ -62,7 +62,7 @@
     { k: 'slip6', label: '6号 すべり', color: '#1f4e5f', get: function (p) { return p.slip6; }, lo: -8, hi: 8, dec: 1, unit: '%' },
     { k: 'pmpMW', label: '揚水入力', color: '#6b4f9d', get: function (p) { return p.pmpMW; }, lo: 0, hi: 2000, dec: 0, unit: 'MW' },
     { k: 'eta', label: '水車効率', color: '#b8860b', get: function (p) { return p.eta; }, lo: 0, hi: 100, dec: 0, unit: '%' },
-    { k: 'rough', label: 'ラフ脈動', color: '#8a5a14', get: function (p) { return p.rough; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'rough', label: '水圧脈動', color: '#8a5a14', get: function (p) { return p.rough; }, lo: 0, hi: 100, dec: 0, unit: '%' },
     { k: 'airP', label: '空気槽圧力', color: '#3a6ea5', get: function (p) { return p.airP; }, lo: 0.1, hi: 0.85, dec: 2, unit: 'MPa' },
     { k: 'cwT', label: '冷却水温', color: '#2f855a', get: function (p) { return p.cwT; }, lo: 10, hi: 65, dec: 0, unit: '℃' }
   ];
@@ -171,7 +171,7 @@
     });
   }
 
-  // ---- フランシス形ポンプ水車 効率曲線・ラフ領域 運転点図 ----
+  // ---- フランシス形ポンプ水車 効率曲線・振動領域 運転点図 ----
   function drawHillChart(bs) {
     var cv = $('#hillChart'); if (!cv) return;
     var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
@@ -199,14 +199,14 @@
       ctx.textAlign = 'right'; ctx.fillText(e + '%', pl - 4 * k, y + 3 * k);
     });
 
-    // 部分負荷ラフ領域 (q/qBEP = 0.44..0.66)
+    // 部分負荷振動領域 (q/qBEP = 0.44..0.66)
     ctx.fillStyle = 'rgba(205, 130, 18, 0.24)';
     ctx.fillRect(xOf(0.44), pt, xOf(0.66) - xOf(0.44), ph);
     ctx.strokeStyle = '#a66d0c'; ctx.lineWidth = 1.2 * k; ctx.setLineDash([4 * k, 3 * k]);
     ctx.strokeRect(xOf(0.44), pt, xOf(0.66) - xOf(0.44), ph);
     ctx.setLineDash([]);
     ctx.fillStyle = '#7a4d04'; ctx.textAlign = 'center';
-    ctx.fillText('ラフ領域', xOf(0.55), pt + 12 * k);
+    ctx.fillText('振動領域', xOf(0.55), pt + 12 * k);
 
     // 設計落差 効率曲線 (PowerPlantSimHydro.helpers.turbineEta / pumpEta)
     var HLP = global.PowerPlantSimHydro && global.PowerPlantSimHydro.helpers;
@@ -517,7 +517,7 @@
     var V = {
       // Waterway
       upM: fmt(upM, 1), upPct: fmt(st.upperLevelFrac * 100, 1), spillPct: fmt(ww.spillwayPct, 0),
-      inflow: fmt(ww.inflowM3s, 1), upVol: fmt(st.upperVolumeM3 / 1e6, 2),
+      inflow: fmt(ww.inflowM3s, 1), upVol: fmt(st.upperVolumeM3 / 1e4, 0),
       rackDp: fmt(ww.trashRackDpKPa, 2), loM: fmt(loM, 1), loPct: fmt(st.lowerLevelFrac * 100, 1),
       rackT: fmt(ww.rackCleanTimer, 0), volRes: fmt(Math.abs(st.volumeResidualM3 || 0), 1),
       surgeL: sgn(ww.surgeLevelM, 1), surgeH: sgn(st.surgeHeadM, 1),

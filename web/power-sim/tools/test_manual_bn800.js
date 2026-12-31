@@ -1,5 +1,5 @@
 /* 4号機の手順書(docs/html/*-bn800.html)が盤と合っているか。node tools/test_manual_bn800.js
- *  - 警報処置手順書 35 枚の題・並びが、盤の警報窓(bn800/bn800-ui.js の ALARMS)と同じ。赤・黄の別が HEAVY と同じ
+ *  - 警報処置手順書 39 枚の題・並びが、盤の警報窓(bn800/bn800-ui.js の ALARMS)と同じ。赤・黄の別が HEAVY と同じ
  *  - 文中の盤の番号が、4号機の画面のどこかにある。同じ番号が違う物に付いている時は、主操作盤の物か、盤の名(核計装・Na系・安全系)が前に付いている
  *  - 警報・АЗ の設定値が計算(engine-bn800.js)と同じ(窓が点く境目を計算で確かめる)
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・PDF 5 冊・画面とのつなぎ */
@@ -13,7 +13,7 @@ const ui = rd("bn800/bn800-ui.js"), tabs = rd("bn800/bn800-tabs.js").replace(/PP
 // 警報窓
 const ann = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => [m[1], sq(m[2])]);
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1]))), heavy = ui.match(/var HEAVY = \{([^}]*)\}/)[1];
-ok(ann.length === 35 && wd.length === 35, "警報窓 35 枚");
+ok(ann.length === 39 && wd.length === 39, "警報窓 39 枚");
 const page = i => { const s = H.alarm.indexOf(`id="ARP-BN800-${String(i + 1).padStart(2, "0")}"`), e = H.alarm.indexOf(`id="ARP-BN800-${String(i + 2).padStart(2, "0")}"`); return txt(H.alarm.slice(s, e < 0 ? undefined : e)); };
 ann.forEach(([id, n], i) => { if (n !== wd[i]) ok(false, `ARP-BN800-${i + 1} 盤「${n}」 手順書「${wd[i]}」`); const red = new RegExp("\\b" + id + ":").test(heavy), t = page(i); if (!new RegExp("設定値" + (red ? "赤" : "黄")).test(sq(t))) ok(false, `ARP-BN800-${i + 1} ${n} の色`); });
 // 盤の番号。主操作盤 = index.html の mainTab と ui.js の STRIPS・調節計、ほかの盤 = tabs.js
@@ -22,7 +22,7 @@ const main = html.slice(html.indexOf('id="mainTab"'), html.indexOf('id="nisTab"'
 const LAY = eval("(" + tabs.match(/LAYOUT = (\{[^]*?\n  \})/)[1] + ")"), src0 = tabs.slice(0, tabs.indexOf("---- 記録"));
 const heads = Object.values(LAY).flat(2).map(t => [t, Math.min(...["'" + t + "'", ">" + t + "<"].map(q => src0.indexOf(q)).filter(i => i >= 0))]).sort((a, b) => a[1] - b[1]);
 const view = v => LAY[v].flat().map(t => { const i = heads.findIndex(h => h[0] === t); return src0.slice(heads[i][1], (heads[i + 1] || [])[1]); }).join("\n");
-const parts = { "核計装": view("nis"), "Na系": view("pri"), "タービン": view("tb"), "安全系": view("saf"), "記録": tabs.slice(tabs.indexOf("---- 記録"), tabs.indexOf("古い中身")) };
+const parts = { "核計装": view("nis"), "Na系": view("pri"), "タービン": view("tb"), "安全系": view("saf"), "記録": tabs.slice(tabs.indexOf("---- 記録"), tabs.indexOf("古い中身")) + rd("js/ops47.js") };
 const has = (s, t) => s.includes("'" + t + "'") || s.includes(">" + t + "<") || (/^(13-2[2-5]|62-2[4-6]|62-5[2-4])$/.test(t) && s.includes("'" + t.slice(0, 4)));
 const seen = new Set(), miss = [], bare = [];
 for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(Na系|核計装|安全系|主操作盤)?[ 　]?(?<![\dA-Z-])((?:\d\d|A3)-\d\d?)(?![\d-])/g)) {

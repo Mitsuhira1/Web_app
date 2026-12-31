@@ -529,7 +529,7 @@
   function rods(ins, dt, wasIns) {
     // 群ごとの位置の並びで受ける。平均で見ると、1 つの群だけ動いた時に気づかない(2026-12-28 ユーザーの指摘「制御棒の動作音がない号機がある」)
     var rate = 0; if (dt > 0) ins.forEach(function (x, i) { if (typeof x === 'number' && typeof wasIns[i] === 'number') rate = Math.max(rate, Math.abs(x - wasIns[i]) / dt); });
-    if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= (mpGuest() ? 0.6 : 0.12)) driveStop();   // マルチプレイの参加者には値が 0.2 秒ごとに届くので、次の値を待ってから止める
+    if (rate > 0.0004) { rodStill = 0; driveStart(); } else if (drv && (rodStill += dt) >= (mpGuest() ? 0.6 : 0.4)) driveStop();   // 遅い動きで、鳴る・止まるを繰り返さない(2026-12-31)。マルチプレイの参加者には値が 0.2 秒ごとに届くので、次の値を待ってから止める
   }
   // 盤から動かす棒の、群ごとの位置
   function rodList(s) {
@@ -538,7 +538,7 @@
       case 'rbmk': return [s.rodInsertion].concat(g ? Object.keys(g).map(function (k) { return g[k]; }) : []);
       case 'pwr': return [s.shutdownBankInsertion].concat(s.rodBanks ? ['A', 'B', 'C', 'D'].map(function (k) { return s.rodBanks[k] / 228; }) : [s.rodInsertion]);
       case 'bwr': return [s.rodGroupA, s.rodGroupB];
-      case 'bn800': return [s.ks, s.rs];
+      case 'bn800': return [s.ks * 4, s.rs];   // КС の「低」は 0.0002/秒。自動で少しずつ動く РС では鳴らさない
       case 'candu6': return (s.adjBank || []).concat(s.mca || [], s.sds1);
       case 'vver1200': return s.rod || [];
       case 'gthtr300': return [s.rodIn, s.rodOut];

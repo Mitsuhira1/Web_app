@@ -1,5 +1,5 @@
 /* 5号機の手順書(docs/html/*-candu6.html)が盤と合っているか。node tools/test_manual_candu6.js
- *  - 警報処置手順書 36 枚の題・並びが、盤の警報窓(candu6/candu6-ui.js の ALARMS)と同じ
+ *  - 警報処置手順書 40 枚の題・並びが、盤の警報窓(candu6/candu6-ui.js の ALARMS)と同じ
  *  - 停止系の信号・設定値(OM-CANDU6-05)が、盤の表(candu6-tabs.js の SD1・SD2)と計算(engine-candu6.js の _protect)に合う
  *  - 文中の盤の番号(NN-NN)が、5号機の画面・部品のどこかにある
  *  - 文書番号のつなぎ先の頁がある・「手順 N」の N がある・手順書の窓に 5号機がある・PDF 5 冊がある */
@@ -13,7 +13,7 @@ const ui = rd("candu6/candu6-ui.js"), tabs = rd("candu6/candu6-tabs.js").replace
 // 警報窓
 const tile = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['([A-Z0-9_]+)', '([^']+)'\]/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(tile.length === 36 && wd.length === 36, "警報窓 36 枚");
+ok(tile.length === 40 && wd.length === 40, "警報窓 40 枚");
 tile.forEach((n, i) => { if (n !== wd[i]) ok(false, `ARP-CANDU6-${String(i + 1).padStart(2, "0")} 盤「${n}」 手順書「${wd[i]}」`); });
 // 停止系の設定値
 const s5 = sq(txt(H.manual.slice(H.manual.indexOf('id="OM-CANDU6-05"'), H.manual.indexOf('id="OM-CANDU6-06"'))));

@@ -1912,7 +1912,7 @@
 "回転数（53-01）が落ち着くのを待ち、もう一度「入」を押す。": "Wait until the speed (53-01) settles, and press ON again.",
 "励磁 AVR（54-01）の「入」を押し、もう一度「入」を押す。": "Press ON of EXC AVR (54-01), then press ON again.",
 "遮断器を「入」にしてから「通常」にする。": "Set the breaker to ON, then to NOR.",
-"事象記録だけに出る知らせは ARP-CANDU6-37 を使う。": "For notices that appear only in the event log, use ARP-CANDU6-37.",
+"事象記録だけに出る知らせは ARP-CANDU6-41 を使う。": "For notices that appear only in the event log, use ARP-CANDU6-41.",
 "急速冷却 MSSV（42-21）の「開」を押す。": "Press OPEN of FAST MSSV (42-21).",
 "不規則な「ピッ」は中性子の計数音で、中性子が増えると速くなる。「核計装・停止系・1次系」の「計数音」で、検出器と分周（何カウントに 1 回鳴らすか）を選ぶ。警報ではない。": "The irregular beeps are the neutron count audio, which becomes faster as neutrons increase. Select the detector and the divider (one beep per how many counts) in COUNT AUDIO on NIS / SDS / PRIMARY. It is not an alarm.",
 "棒を動かすひねりスイッチ、同期検定のスイッチ、今のタブの名前に、操作を合わせた。": "Operations matched to the rod turn switches, the SYNC SW switch and the present tab names.",

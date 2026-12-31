@@ -135,7 +135,7 @@
     shutdownBankWorthPcm: 3000,      // 停止群 (シャットダウンバンク) の全価値。運転中は全引抜、停止時・トリップで全挿入 (2026-12-08)
     pumpsTotal: 4,
     // 熱容量・伝達 (SPEC §4 で形状/物性からの算定根拠を示す)
-    fuelHeatCapMJperK: 50,           // UO2 約103t × cp≈330J/kgK + 被覆・構造の寄与
+    fuelHeatCapMJperK: 36,           // UO2 約103t × cp≈330J/kgK + 被覆 (前は 50 で、トリップの 9 秒後にも定格の 48% の熱が出ていた。2026-12-31)
     coolantMassKg: 2.3e5,            // 一次冷却材インベントリ (RCS容積 約330m3 × 約700kg/m3)
     rcsVolumeM3: 330,
     sgMetalHeatCapMJperK: 900

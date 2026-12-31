@@ -216,7 +216,7 @@
   };
   Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (this.rpm > 3700) return; if (this.inv < 0.1 && !this.byp.tgreset) { this._event('TG_BLOCK', '1次系 圧力 低 (在庫量 10% 未満)'); return; } this.tgTripped = false; this._event('TG_RESET', 'ガスタービン 復帰'); };
   Simulator.prototype.tgTrip = function (why) {
-    if (this.tgTripped) return; this.tgTripped = true; this.brk = false; this.sfc = false;
+    if (this.tgTripped) return; this.tgTripped = true; this.sfc = false;   // 遮断器は、バイパスで出力が抜けて逆電力になってから開く (4〜6号機と同じ。先に開くと 3,700 rpm まで上がる。2026-12-31)
     this.bypass = 1;
     this._event('TG_TRIP', 'ガスタービン トリップ (バイパス弁 全開)' + (why ? ' (' + why + ')' : ''));
     if (!this.scram && this.n > 0.3 && !this.byp.ttrip) this.scramTrip('タービントリップ');
@@ -325,9 +325,9 @@
     var G = d.thermalMW / (this.tFuel0 - this.tGraph0);           // MW/K
     var qFG = G * (this.tFuel - this.tGraph); this.heatMW = qFG;   // 盤の熱出力 = 燃料から出る熱。中性子の出力より燃料の熱容量の分 (十数秒) 遅れる
     this.tFuel += (P - qFG) / 25 * h;                                // 燃料コンパクト (推定)
-    // 黒鉛 → ヘリウム: 有効度-NTU (定格で出口 850 ℃ になる NTU, NTU ∝ 流量^-0.4: 推定)
+    // 黒鉛 → ヘリウム: 有効度-NTU (定格で出口 850 ℃ になる NTU, 冷却孔の中は乱流なので熱伝達は流量の 0.8 乗、NTU は -0.2 乗。前は -0.4 乗で、トリップの後に炉出口が 893 ℃ まで上がりすぎていた。2026-12-31)
     var ntu0 = -Math.log((this.tGraph0 - d.tOut) / (this.tGraph0 - d.tIn));
-    var ntu = ntu0 * Math.pow(mCore / d.flow, -0.4);
+    var ntu = ntu0 * Math.pow(mCore / d.flow, -0.2);
     var tOutCalc = this.tGraph - (this.tGraph - this.tCoreIn) * Math.exp(-ntu);
     var qGH = mCore * CP * (tOutCalc - this.tCoreIn) / 1e3;
     // 炉容器冷却系 (受動): 炉容器から冷却パネルへのふく射 ∝ T⁴ (推定: 1500 ℃ で 5 MW。ダンパ vcsD1..2 で自然通風)

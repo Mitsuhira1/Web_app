@@ -74,7 +74,7 @@
     { k: 'opulo',   ja: '圧油圧低 保護停止',   sub: 'OPU < 2.8 MPa',          en: 'OPU LOW PRESS',   subEn: 'OPU < 2.8 MPa' },
     { k: 'airlo',   ja: '圧縮空気圧低 始動阻止', sub: '空気槽 < 0.50 MPa',     en: 'AIR PRESS LO',    subEn: 'AIR < 0.50 MPa' },
     { k: 'sync',    ja: '同期投入・相回転 保護', sub: '回転方向・位相一致',    en: 'SYNC / PHASE DS', subEn: 'DIR & PHASE' },
-    { k: 'cav',     ja: 'キャビテーション/ラフ域', sub: '振動 規定値超過 停止', en: 'CAVITATION PROT', subEn: 'VIBRATION HI' },
+    { k: 'cav',     ja: 'キャビテーション/振動域', sub: '振動 規定値超過 停止', en: 'CAVITATION PROT', subEn: 'VIBRATION HI' },
     { k: 'sump',    ja: '地下サンプ 浸水保護', sub: '排水ピット > 90% 停止',  en: 'CAVERN SUMP HI',  subEn: 'SUMP > 90%' }
   ];
 
@@ -84,7 +84,7 @@
     { id: 'RACK_DP_HI', ja: '取水口除塵 差圧高',   en: 'TRASH RACK DP' },
     { id: 'SURGE_HI',   ja: '水撃/サージ水位 高',  en: 'SURGE / HAMMER' },
     { id: 'OVERSPD',    ja: '水車 過速度',         en: 'TURB OVERSPEED' },
-    { id: 'CAV_ROUGH',  ja: 'キャビ/ラフ領域',     en: 'CAV / ROUGH ZONE' },
+    { id: 'CAV_ROUGH',  ja: 'キャビ/振動領域',     en: 'CAV / ROUGH ZONE' },
     { id: 'BRG_T_HI',   ja: 'スラスト軸受 温度高', en: 'THRUST BRG HI' },
     { id: 'OPU_P_LO',   ja: '圧油装置 OPU 圧低',   en: 'OPU PRESS LO' },
     { id: 'AIR_P_LO',   ja: '圧縮空気 圧力低',     en: 'AIR PRESS LO' },

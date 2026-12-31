@@ -134,7 +134,7 @@
     var g = sim.getState();
     PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.thermalMW)); PPPut.T($('hTo'), fmt(g.tCoreOut)); PPPut.T($('hClock'), hms(simT));
     PPPut.T($('tabStat'), 'He ' + fmt(g.tCoreIn) + '/' + fmt(g.tCoreOut) + ' ℃ ' + fmt(g.p, 2) + ' MPa  在庫 ' + fmt(g.inv * 100) + '%  ' + fmt(g.rpm) + ' rpm');
-    PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
+    PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 3 : 1));
     PPPut.T($('wPer'), Math.abs(g.period) >= 999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wTg'), fmt(g.tGraph));
     PPPut.S($('barIn'), 'left', PPPut.P((g.rodIn * 100))); PPPut.S($('barOut'), 'left', PPPut.P((g.rodOut * 100))); PPPut.T($('barOutV'), Math.round(g.rodOut * 100));

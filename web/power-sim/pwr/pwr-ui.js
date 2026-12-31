@@ -576,7 +576,7 @@
     var sr0 = nis.sr[0], sr1 = nis.sr[1], ir0 = nis.ir[0], ir1 = nis.ir[1];
     var sur = function (c) { return c.rate * (60 / Math.LN10); };
     var per = function (c) { return Math.abs(c.rate) > 1e-4 ? (1 / c.rate) : Infinity; };
-    var perStr = function (c) { var p = per(c); return (!isFinite(p) || Math.abs(p) > 9999) ? '----' : sgn(p, 0); };
+    var perStr = function (c) { var p = per(c); return (!isFinite(p) || Math.abs(p) > 999) ? '∞' : sgn(p, 0); };
     var mfwAOn = !!(st.mfwRun && st.mfwRun[0]), mfwBOn = !!(st.mfwRun && st.mfwRun[1]);
     var mfwCount = (mfwAOn ? 1 : 0) + (mfwBOn ? 1 : 0) + (bs.mfwStartPump ? 1 : 0);
     var totalFeedTh = st.feedFlowFrac * 6812;

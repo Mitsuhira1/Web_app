@@ -161,6 +161,7 @@
     this.rx = { pset: cold || hot ? 0 : Math.round(sim.n * 1000) / 10, tcorr: !(cold || hot), ascram: true };
     // 冷態停止(長い停止の後)はインターロックがすべて除外(自動 AZ も切)の所から始める(2026-12-12 ユーザーの指示)。起動の前に使用へ戻す
     this.byp = {}; BYPASS.forEach(function (k) { this.byp[k] = !!cold; }, this);
+    this.byp.rodblk = false;   // 制御棒の引抜阻止は、止まっている間も働かせる (冷態で除外のまま始まり、流量 2 % でも棒が引けていた。2026-12-31)
     if (cold) this.rx.ascram = false;
     var p0 = sim.drumPressureMPa;
     // 高温待機: タービンはターニングで回し、グランド蒸気と真空は保ったまま。車室は 2 日で冷えかけ(温態起動)

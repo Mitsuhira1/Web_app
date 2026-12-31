@@ -1,5 +1,5 @@
 /* 7号機の手順書(docs/html/*-gthtr300.html)が盤と合っているか。node tools/test_manual_gthtr300.js
- *  - 警報処置手順書 01〜26 の題・並びが主操作盤の警報窓(gthtr300/gthtr300-ui.js の ALARMS)と、27・28 の表がほかの警報窓と同じ
+ *  - 警報処置手順書 01〜30 の題・並びが主操作盤の警報窓(gthtr300/gthtr300-ui.js の ALARMS)と、31・32 の表がほかの警報窓と同じ
  *  - 文中の盤の番号: 番号だけの物は主操作盤に、盤の名(核計装・炉心・再生器・タービン・停止系・記録)が付いた物はその盤にある
  *  - 警報・保護の設定値が js/plants/engine-gthtr300.js を動かした値と同じ
  *  - 文書番号のつなぎ先・「手順 N」の指し先・窓とのつなぎ・PDF 5 冊 */
@@ -13,20 +13,20 @@ const html = rd("gthtr300/index.html"), ui = rd("gthtr300/gthtr300-ui.js"), tabs
 // 主操作盤の警報窓
 const alm = [...ui.match(/var ALARMS = \[([^]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => sq(m[2]));
 const wd = [...H.alarm.matchAll(/<div class="wd">([^]*?)<\/div>/g)].map(m => sq(txt(m[1])));
-ok(alm.length === 26 && wd.length === 26 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 26 枚の題と並び " + alm.filter((n, i) => n !== wd[i]).join(" "));
+ok(alm.length === 30 && wd.length === 30 && alm.every((n, i) => n === wd[i]), "主操作盤の警報窓 30 枚の題と並び " + alm.filter((n, i) => n !== wd[i]).join(" "));
 // ほかの警報窓。同じ名前の窓は盤が 1 枚だけ残す(js/board4.js)ので、画面に出る物を並べて照らす(2026-12-30 に 1920×966 の画面で読んだ)
 const docOf = no => { const i = H.alarm.indexOf(`id="ARP-GTHTR300-${no}"`), j = H.alarm.indexOf(`id="ARP-GTHTR300-${+no + 1}"`); return i < 0 ? "" : sq(txt(H.alarm.slice(i, j < 0 ? undefined : j))); };
 const T7 = "貯蔵タンク高|炉出口温度高|炉入口温度高|炉出口温度低|再生器入口温度高|タービン出口温度高|再生器出口温度高|炉入口温度低|過速度防止動作|軸振動高|軸受温度高|危険速度域|軸振動高高|軸受温度高高|圧縮機出口温度高|タービン入口温度高|逆電力|出力過大|ファン全停|圧縮機入口温度高|前置冷却除熱低|圧縮機入口温度低|前置冷却器入口温度高".split("|");
 const inTab = sq(tabs), lost = [];
-for (const [no, w] of [[27, ["対数率高", "計数率高"]], [28, T7]]) { const d = docOf(no); w.forEach(n => { if (!inTab.includes(n) || !d.includes(n) && !d.includes(n.replace(/高高$/, "高・高高"))) lost.push(no + n); }); }
+for (const [no, w] of [[31, ["対数率高", "計数率高"]], [32, T7]]) { const d = docOf(no); w.forEach(n => { if (!inTab.includes(n) || !d.includes(n) && !d.includes(n.replace(/高高$/, "高・高高"))) lost.push(no + n); }); }
 ok(!lost.length, `ほかの警報窓 ${T7.length + 2} 枚 ${lost.join(" ")}`);
 // 盤の番号
 // 各画面にある欄(tabs.js の LAYOUT)ごとに、欄の原稿(番号の札から次の欄の札まで)を集める
 const LAY = eval("(" + tabs.match(/LAYOUT = (\{[^]*?\n  \})/)[1] + ")"), src0 = tabs.slice(0, tabs.indexOf("---- 記録"));
 const heads = Object.values(LAY).flat(2).map(t => [t, Math.min(...["'" + t + "'", ">" + t + "<"].map(q => src0.indexOf(q)).filter(i => i >= 0))]).sort((a, b) => a[1] - b[1]);
 const view = v => LAY[v].flat().map(t => { const i = heads.findIndex(h => h[0] === t); return src0.slice(heads[i][1], (heads[i + 1] || [])[1]); }).join("\n");
-const PAN = { "核計装": view("nis"), "炉心": view("pri"), "タービン": view("tb"), "記録": tabs.slice(tabs.indexOf("var recH"), tabs.indexOf("LAYOUT = ")) + rd("js/fix-page.js") };
-const main = html + ui + rd("gthtr300/gthtr300-pipe.js") + rd("js/ia-page.js") + rd("js/ops47.js"); let prev = "", end = -1; const seen = new Set(), miss = new Set();
+const PAN = { "核計装": view("nis"), "炉心": view("pri"), "タービン": view("tb"), "記録": tabs.slice(tabs.indexOf("var recH"), tabs.indexOf("LAYOUT = ")) + rd("js/fix-page.js") + rd("js/ops47.js") };
+const main = html + ui + rd("gthtr300/gthtr300-pipe.js") + rd("js/fix-page.js") + rd("js/ia-page.js") + rd("js/ops47.js"); let prev = "", end = -1; const seen = new Set(), miss = new Set();
 for (const k of books) for (const m of txt(H[k]).replace(/20\d\d-\d\d-\d\d/g, "").matchAll(/(核計装|炉心|タービン|記録)?( ?)(?<![\d-])(\d\d-\d\d|63-1)(?![\d-])/g)) {
   const p = m[1] && m[2] ? m[1] : m.index === end + 1 && m.input[end] === "・" ? prev : "", src = p ? PAN[p] : main; seen.add(p + m[3]); if (!src.includes(m[3])) miss.add(k + ":" + p + " " + m[3]);
   prev = p; end = m.index + m[0].length;   // 「炉心 22-05・22-06」の後ろの番号は、前と同じ盤

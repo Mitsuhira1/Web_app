@@ -3,7 +3,7 @@
 const V = require("../arpvalve.js");
 module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   // 警報窓 12-01 の並び(5 列 × 4 段。gthtr300-ui.js の ALARMS と同じ)
-  const ORD = ["N_HI", "PERIOD", "T_OUT_HI", "T_OUT_LO", "FUEL_HI", "GRAPH_HI", "P_HI", "P_LO", "FLOW_LO", "COMP_IN_HI", "REC_HI", "OVSP", "BYPASS", "INV_MOVE", "TANK_LO", "ROD_BLOCK", "SCS", "RSS", "TG_TRIP", "SCRAM", "IA_LO", "VLV_FAULT", "STEP_OUT", "SCS_REVFLOW", "VCS_CLOSED", "AMB_HI"];
+  const ORD = ["N_HI", "PERIOD", "T_OUT_HI", "T_OUT_LO", "FUEL_HI", "GRAPH_HI", "P_HI", "P_LO", "FLOW_LO", "COMP_IN_HI", "REC_HI", "OVSP", "BYPASS", "INV_MOVE", "TANK_LO", "ROD_BLOCK", "SCS", "RSS", "TG_TRIP", "SCRAM", "IA_LO", "VLV_FAULT", "STEP_OUT", "SCS_REVFLOW", "VCS_CLOSED", "AMB_HI", ...V.GRID];
   const SC = "カバーを開け、「停止」（63-01）を押し、", E0 = SC + "EOP-GTHTR300-00 へ。";
   const P = require("../arppos.js"), docs = [], names = [], TAGS = [];
   const A = (id, win, red, det, sets, auto, cause, acts, ref) => {
@@ -127,7 +127,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     "EOP-GTHTR300-00");
 
   // 盤ごとの警報窓
-  { const O = { S, add: (id, w, d, s, a, c, x) => A(id, w, 0, d, [s], a, c, x, "") }; V.air(O); V.stuck(O); }
+  { const O = { S, add: (id, w, d, s, a, c, x) => A(id, w, 0, d, [s], a, c, x, "") }; V.air(O); V.stuck(O); V.grid({ ...O, N }, { rpm: 900, n: 2, up: 15, lim: 40, safe: "停止時冷却系 SCS が入る。", sbo: "EOP-GTHTR300-08", leak: "EOP-GTHTR300-03", src: "ヘリウムの漏えい。黒鉛の粉を含む。" }); }
   A("STEP_OUT", "同期外れ", 0, "電気出力と系統電圧", ["系統電圧の低下で、発電機が系統から外れた時"],
     ["遮断器が開く。原子炉はセットバックで約 30 % まで下がり、バイパス弁が回転数を保つ。"], ["系統の事故による電圧の低下。"],
     [S("所内単独で待つ", [["回転数（51-01）が 1 分間 ±20 rpm の中にあることを確かめる。", "約 3,600 rpm", "EOP-GTHTR300-06 の手順 1 へ。"], ["炉出口温度（21-12）が 1 分間 ±3 ℃ の中にあることを確かめる。", "一定", "EOP-GTHTR300-06 の手順 1 へ。"]])], "EOP-GTHTR300-06");
@@ -145,10 +145,10 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   const W = (no, title, tag, pan, rows, more = []) => TAGS.push(tag) && docs.push({ no: "ARP-GTHTR300-" + no, title, rev: 0, blocks: [
     h("適用"), p(`${pan}の警報窓（${tag.replace("主操作盤 ", "")}）の処置を定める。`), h("警報窓"), tbl([46, 46, 0], ["警報窓", "点灯する条件", "処置"], rows), ...more] });
   const R = (n) => "ARP-GTHTR300-" + String(ORD.indexOf(n) + 1).padStart(2, "0") + " へ。";
-  W("27", "起動領域の警報窓", "主操作盤 12-01", "主操作盤", [
+  W(String(ORD.length + 1), "起動領域の警報窓", "主操作盤 12-01", "主操作盤", [
     ["対数率高", "1 %/s 超", "周期が 100 秒より短い。引抜を止めて待つ。"], ["計数率高", "計数率（核計装 13-32）5.4 超（出力 0.1 % 未満）", "起動の途中では処置は要らない。出力領域（核計装 13-34）の指示へ見る計器を替える。"]],
-    [p("この 2 枚は、主操作盤の警報窓の 27 番目と 28 番目にある。")]);
-  W("28", "1次系・タービン発電機の警報窓", "炉心 22-41", "1次系・タービン発電機", [
+    [p(`この 2 枚は、主操作盤の警報窓の ${ORD.length + 1} 番目と ${ORD.length + 2} 番目にある。`)]);
+  W(String(ORD.length + 2), "1次系・タービン発電機の警報窓", "炉心 22-41", "1次系・タービン発電機", [
     ["貯蔵タンク高", "90 % 超", "冷態停止では点灯する。処置は要らない。"], ["炉出口温度高", "870 ℃ 超", R("T_OUT_HI")], ["炉入口温度高", "620 ℃ 超", "EOP-GTHTR300-02 の手順 2 へ。"],
     ["炉出口温度低", "800 ℃ 未満（出力 50 % 超）", R("T_OUT_LO")], ["再生器入口温度高", "620 ℃ 超", "上がり続けていないかを見る。640 ℃ で " + R("REC_HI")], ["タービン出口温度高", "640 ℃ 超", R("REC_HI")],
     ["再生器出口温度高", "炉入口 610 ℃ 超", "EOP-GTHTR300-02 の手順 2 へ。"], ["炉入口温度低", "560 ℃ 未満（出力 50 % 超）", "昇温の途中では点灯する。並列中なら、" + R("T_OUT_LO")], ["過速度防止動作", "3,780 rpm 超", R("OVSP")],
@@ -161,7 +161,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   const map = P.map(names);
   require("../arppos.js").bump(docs, "GTHTR300");
   return {
-    key: "alarm", kind: "alarm", no: "ARP-GTHTR300", rev: 4, name: "警報処置手順書", docs, noList: true,
+    key: "alarm", kind: "alarm", no: "ARP-GTHTR300", rev: 5, name: "警報処置手順書", docs, noList: true,
     front: [
       h("手順書の使い方"),
       L(["警報窓が点滅したら「確認」（12-01）を押し、下の表で文書を選ぶ。",
@@ -173,6 +173,6 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       h("ほかの警報窓と文書"),
       tbl([62, 28, 0], ["警報窓", "場所", "文書"], docs.slice(ORD.length).map((d, k) => [d.title, TAGS[k], d.no]), { mid: [1, 2], whole: 1 }),
     ],
-    history: [["4", "2026-12-30", "警報窓の並びを今の盤に合わせ、窓の場所を「何番目」で書いた。増えた窓の文書を加えた。"], ["3", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。"], ["2", "2026-12-25", "計装空気・弁・同期外れ・SCS・VCS の 5 文書を加え、前の 21〜28 を 26〜33 とした。"], ["1", "2026-12-23", "保護・警報の設定値と、送風機・外気温度・同期外れの窓を、設備の改修に合わせた。盤の番号の重なりを改めた。"], ["0", "2026-12-23", "新規制定"]],
+    history: [["5", "2026-12-31", "外部電源・非常用ディーゼル・排気 HEPA の警報窓 4 枚の文書を加えた。"], ["4", "2026-12-30", "警報窓の並びを今の盤に合わせ、窓の場所を「何番目」で書いた。増えた窓の文書を加えた。"], ["3", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。"], ["2", "2026-12-25", "計装空気・弁・同期外れ・SCS・VCS の 5 文書を加え、前の 21〜28 を 26〜33 とした。"], ["1", "2026-12-23", "保護・警報の設定値と、送風機・外気温度・同期外れの窓を、設備の改修に合わせた。盤の番号の重なりを改めた。"], ["0", "2026-12-23", "新規制定"]],
   };
 };

@@ -120,7 +120,6 @@
   "64-11": [["記録・保守","修理・交換","RECORDS / MAINT","REPAIR / REPLACE","修理・交換","REPAIR / REPLACE","記録・保守","RECORDS / MAINT","修理・交換","REPAIR / REPLACE"]],
   "65-01": [["記録・保守","インターロック","RECORDS / MAINT","INTERLOCKS","インターロック","INTERLOCKS","記録・保守","RECORDS / MAINT","インターロック","INTERLOCKS"]],
   "66-11": [["記録・保守","記録計","RECORDS / MAINT","RECORDER","記録計","RECORDER","記録・保守","RECORDS / MAINT","記録計","RECORDER"]],
-  "71-01": [["記録・保守","収支","RECORDS / MAINT","BUDGET","収支","BUDGET","記録・保守","RECORDS / MAINT","収支","BUDGET"]],
   "13-25": [["炉心・核計装","炉全体","CORE / NUC INST","WHOLE CORE","炉全体","WHOLE CORE","炉心・核計装","CORE / NUC INST","炉全体","WHOLE CORE"]],
   "11-45": [["炉心・核計装","出力レンジ","CORE / NUC INST","POWER RANGE","出力レンジ","POWER RANGE","炉心・核計装","CORE / NUC INST","出力レンジ","POWER RANGE"]]
  },
@@ -264,7 +263,6 @@
   "63-13": [["安全系・CVCS","アニュラス排気・放射線監視","SAFETY/CVCS","ANNULUS EXH / RAD","主蒸気 N-16","MS N-16","核計装・炉心","NIS / CORE","アニュラス排気・放射線監視","ANNULUS EXH / RAD"]],
   "63-21": [["安全系・CVCS","記録計","SAFETY/CVCS","RECORDER","記録計","RECORDER","タービン・復水・安全系","TURBINE / COND / SAFETY","記録計","RECORDER"]],
   "65-01": [["安全系・CVCS","インターロック","SAFETY/CVCS","INTERLOCKS","インターロック","INTERLOCKS","タービン・復水・安全系","TURBINE / COND / SAFETY","インターロック","INTERLOCKS"]],
-  "71-01": [["記録・保守","収支","LOG/MAINT","BAL","収支","BAL","記録・保守","LOG/MAINT","収支","BAL"]],
   "A3-1": [["主操作盤","原子炉トリップ","MAIN CONTROL","REACTOR TRIP","原子炉トリップ","REACTOR TRIP","主操作盤","MAIN CONTROL","原子炉トリップ","REACTOR TRIP"]],
   "62-25": [["主操作盤","蓄圧注入タンク ACC ×4","MAIN CONTROL","ACCUMULATORS ACC ×4","蓄圧注入タンク ACC ×4","ACCUMULATORS ACC ×4","主操作盤","MAIN CONTROL","蓄圧注入タンク ACC ×4","ACCUMULATORS ACC ×4"]]
  },
@@ -383,7 +381,6 @@
   "68-12": [["主操作盤","給電指令","MAIN CONTROL","GRID DEMAND","給電指令","GRID DEMAND","主操作盤","MAIN CONTROL","給電指令","GRID DEMAND"]],
   "69-01": [["主操作盤","格納容器","MAIN CONTROL","CONTAINMENT","格納容器","CONTAINMENT","主操作盤","MAIN CONTROL","格納容器","CONTAINMENT"]],
   "70-01": [["主操作盤","","MAIN CONTROL","","非常系","EMERGENCY SYSTEMS","主操作盤","MAIN CONTROL","",""]],
-  "71-01": [["記録・保守","収支","LOG/MAINT","BAL","収支","BAL","記録・保守","LOG/MAINT","収支","BAL"]],
   "71-03": [["主操作盤","","MAIN CONTROL","","APRM出力","APRM OUTPUT","主操作盤","MAIN CONTROL","",""]],
   "71-05": [["主操作盤","","MAIN CONTROL","","電気出力","ELEC OUTPUT","主操作盤","MAIN CONTROL","",""]],
   "72-11": [["主操作盤","","MAIN CONTROL","","原子炉圧力","REACTOR PRESS","主操作盤","MAIN CONTROL","",""]],
@@ -518,6 +515,8 @@
   "56-12": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","復水貯蔵 CST","CST","タービン・Na系・安全系","TURBINE / Na / SAFETY","復水脱塩・純水","POLISHER / DM WATER"]],
   "56-13": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","純水タンク","DM TANK","タービン・Na系・安全系","TURBINE / Na / SAFETY","復水脱塩・純水","POLISHER / DM WATER"]],
   "56-14": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","復水 導電率","CONDUCT","タービン・Na系・安全系","TURBINE / Na / SAFETY","復水脱塩・純水","POLISHER / DM WATER"]],
+  "61-21": [["記録・保守","非常用ディーゼル","LOG / MAINT","EMERGENCY DIESELS","非常用ディーゼル","EMERGENCY DIESELS","記録・保守","LOG / MAINT","非常用ディーゼル","EMERGENCY DIESELS"]],
+  "61-31": [["記録・保守","排気 HEPA","LOG / MAINT","EXHAUST HEPA","排気 HEPA","EXHAUST HEPA","記録・保守","LOG / MAINT","排気 HEPA","EXHAUST HEPA"]],
   "61-01": [["記録・保守","現場報告","LOG / MAINT","REPORTS","現場報告","REPORTS","記録・保守","LOG / MAINT","現場報告","REPORTS"]],
   "62-01": [["主操作盤","崩壊熱除去","MAIN","DECAY HT","崩壊熱除去 (空気冷却器 AHX)","DECAY HT (AIR COOLER AHX)","主操作盤","MAIN","崩壊熱除去","DECAY HT"],["安全系・Na補機","崩壊熱除去 AHX","SAFETY / Na AUX","DECAY HT AHX","崩壊熱除去 AHX","DECAY HT AHX","核計装・Na系","NIS / SODIUM","崩壊熱除去 AHX","DECAY HT AHX"]],
   "62-02": [["安全系・Na補機","崩壊熱除去 AHX","SAFETY / Na AUX","DECAY HT AHX","崩壊熱","DECAY","核計装・Na系","NIS / SODIUM","崩壊熱除去 AHX","DECAY HT AHX"]],
@@ -708,6 +707,8 @@
   "56-12": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","復水貯蔵 CST","CST","1次系・タービン","PRIMARY / TURBINE","復水脱塩・純水","POLISHER / DM WATER"]],
   "56-13": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","純水タンク","DM TANK","1次系・タービン","PRIMARY / TURBINE","復水脱塩・純水","POLISHER / DM WATER"]],
   "56-14": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","復水 導電率","CONDUCT","1次系・タービン","PRIMARY / TURBINE","復水脱塩・純水","POLISHER / DM WATER"]],
+  "61-21": [["記録・保守","非常用ディーゼル","LOG / MAINT","EMERGENCY DIESELS","非常用ディーゼル","EMERGENCY DIESELS","記録・保守","LOG / MAINT","非常用ディーゼル","EMERGENCY DIESELS"]],
+  "61-31": [["記録・保守","排気 HEPA","LOG / MAINT","EXHAUST HEPA","排気 HEPA","EXHAUST HEPA","記録・保守","LOG / MAINT","排気 HEPA","EXHAUST HEPA"]],
   "61-01": [["記録・保守","現場報告","LOG / MAINT","REPORTS","現場報告","REPORTS","記録・保守","LOG / MAINT","現場報告","REPORTS"]],
   "62-31": [["主操作盤","1 次系 状態","MAIN","PRIMARY","1 次系 状態","PRIMARY"]],
   "62-32": [["主操作盤","1 次系 状態","MAIN","PRIMARY","中性子出力","NEUTRON PWR"]],
@@ -891,6 +892,8 @@
   "56-12": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","復水貯蔵 CST","CST","1次系・タービン","PRIMARY / TURBINE","復水脱塩・純水","POLISHER / DM WATER"]],
   "56-13": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","純水タンク","DM TANK","1次系・タービン","PRIMARY / TURBINE","復水脱塩・純水","POLISHER / DM WATER"]],
   "56-14": [["タービン・復水器","復水脱塩・純水","TURB / COND","POLISHER / DM WATER","復水 導電率","CONDUCT","1次系・タービン","PRIMARY / TURBINE","復水脱塩・純水","POLISHER / DM WATER"]],
+  "61-21": [["記録・保守","非常用ディーゼル","LOG / MAINT","EMERGENCY DIESELS","非常用ディーゼル","EMERGENCY DIESELS","記録・保守","LOG / MAINT","非常用ディーゼル","EMERGENCY DIESELS"]],
+  "61-31": [["記録・保守","排気 HEPA","LOG / MAINT","EXHAUST HEPA","排気 HEPA","EXHAUST HEPA","記録・保守","LOG / MAINT","排気 HEPA","EXHAUST HEPA"]],
   "61-01": [["記録・保守","現場報告","LOG / MAINT","REPORTS","現場報告","REPORTS","記録・保守","LOG / MAINT","現場報告","REPORTS"]],
   "62-31": [["主操作盤","1 次系 状態","MAIN","PRIMARY","1 次系 状態","PRIMARY","主操作盤","MAIN","1 次系 状態","PRIMARY"]],
   "62-32": [["主操作盤","1 次系 状態","MAIN","PRIMARY","中性子出力","NEUTRON PWR","主操作盤","MAIN","1 次系 状態","PRIMARY"]],
@@ -1039,6 +1042,8 @@
   "55-04": [["炉心・ヘリウム","サイクル 状態","CORE / HELIUM","CYCLE","バイパス弁","BYPASS V","1次系・タービン発電機","PRIMARY / TURBINE GEN","サイクル 状態","CYCLE"]],
   "55-05": [["炉心・ヘリウム","サイクル 状態","CORE / HELIUM","CYCLE","在庫量","INVENT","1次系・タービン発電機","PRIMARY / TURBINE GEN","サイクル 状態","CYCLE"]],
   "55-21": [["タービン・再生器","記録計","TURB / RECUP","RECORDER","記録計","RECORDER","1次系・タービン発電機","PRIMARY / TURBINE GEN","記録計","RECORDER"]],
+  "61-21": [["記録・保守","非常用ディーゼル","LOG / MAINT","EMERGENCY DIESELS","非常用ディーゼル","EMERGENCY DIESELS","記録・保守","LOG / MAINT","非常用ディーゼル","EMERGENCY DIESELS"]],
+  "61-31": [["記録・保守","排気 HEPA","LOG / MAINT","EXHAUST HEPA","排気 HEPA","EXHAUST HEPA","記録・保守","LOG / MAINT","排気 HEPA","EXHAUST HEPA"]],
   "61-01": [["記録・保守","現場報告","LOG / MAINT","REPORTS","現場報告","REPORTS","記録・保守","LOG / MAINT","現場報告","REPORTS"]],
   "62-31": [["炉心・ヘリウム","1 次系 状態","CORE / HELIUM","PRIMARY","1 次系 状態","PRIMARY","1次系・タービン発電機","PRIMARY / TURBINE GEN","1 次系 状態","PRIMARY"]],
   "62-32": [["炉心・ヘリウム","1 次系 状態","CORE / HELIUM","PRIMARY","中性子出力","NEUTRON PWR","1次系・タービン発電機","PRIMARY / TURBINE GEN","1 次系 状態","PRIMARY"]],
@@ -1196,7 +1201,6 @@
   "63-14": [["排煙処理 AQCS","CEMS 排ガス規制 総合サマリ","FLUE GAS AQCS","CEMS EMISSION SUMMARY","ばいじん","DUST","運炭・燃焼・排煙処理","COAL / COMBUSTION / AQCS","CEMS 排ガス規制 総合サマリ","CEMS EMISSION SUMMARY"]],
   "63-21": [["排煙処理 AQCS","記録計","FLUE GAS AQCS","RECORDER","記録計","RECORDER","運炭・燃焼・排煙処理","COAL / COMBUSTION / AQCS","記録計","RECORDER"]],
   "65-01": [["排煙処理 AQCS","インターロック","FLUE GAS AQCS","INTERLOCKS","インターロック","INTERLOCKS","運炭・燃焼・排煙処理","COAL / COMBUSTION / AQCS","インターロック","INTERLOCKS"]],
-  "71-01": [["記録・保守","収支","LOG/MAINT","BAL","収支","BAL","記録・保守","LOG/MAINT","収支","BAL"]],
   "71-11": [["記録・保守","記録計","LOG/MAINT","RECORDER","記録計","RECORDER","記録・保守","LOG/MAINT","記録計","RECORDER"]],
   "36-15": [["運炭・燃焼・排煙処理","ボイラ熱収支・効率監視","COAL / COMBUSTION / AQCS","BOILER HEAT BALANCE","ボイラ熱収支・効率監視","BOILER HEAT BALANCE","運炭・燃焼・排煙処理","COAL / COMBUSTION / AQCS","ボイラ熱収支・効率監視","BOILER HEAT BALANCE"]]
  },
@@ -1319,7 +1323,6 @@
   "64-17": [["主操作盤","","MAIN CONTROL","","主蒸気温度","MAIN STM TEMP","主操作盤","MAIN CONTROL","",""]],
   "64-18": [["主操作盤","","MAIN CONTROL","","復水器圧力","COND PRESS","主操作盤","MAIN CONTROL","",""]],
   "65-01": [["吸気・燃焼","インターロック","INLET / COMBUSTOR","INTERLOCKS","インターロック","INTERLOCKS","HRSG・ST・電源","HRSG / ST / PWR","インターロック","INTERLOCKS"]],
-  "71-01": [["記録・保守","収支","RECORDS / MAINTENANCE","BALANCE","収支","BALANCE","記録・保守","RECORDS / MAINTENANCE","収支","BALANCE"]],
   "44-03": [["HRSG・ST・電源","HRSG 給水","HRSG / ST / PWR","HRSG FEED","HRSG 給水","HRSG FEED","HRSG・ST・電源","HRSG / ST / PWR","HRSG 給水","HRSG FEED"]]
  },
  "hydro": {
@@ -1362,10 +1365,9 @@
   "62-01": [["水路・ポンプ水車","揚水水路・サージタンク 模式板","WATERWAY / P-T","WATERWAY / SURGE TANK MIMIC","揚水水路・サージタンク 模式板","WATERWAY / SURGE TANK MIMIC","水路・ポンプ水車","WATERWAY / P-T","揚水水路・サージタンク 模式板","WATERWAY / SURGE TANK MIMIC"]],
   "62-02": [["水路・ポンプ水車","上部サージタンク・水撃監視","WATERWAY / P-T","SURGE TANK / HAMMER","上部サージタンク・水撃監視","SURGE TANK / HAMMER","水路・ポンプ水車","WATERWAY / P-T","上部サージタンク・水撃監視","SURGE TANK / HAMMER"]],
   "63-01": [["水路・ポンプ水車","3条水圧鉄管 監視","WATERWAY / P-T","3 PENSTOCKS","3条水圧鉄管 監視","3 PENSTOCKS","水路・ポンプ水車","WATERWAY / P-T","3条水圧鉄管 監視","3 PENSTOCKS"]],
-  "63-02": [["水路・ポンプ水車","キャビテーション・ラフ領域","WATERWAY / P-T","CAVITATION / ROUGH ZONE","キャビテーション・ラフ領域","CAVITATION / ROUGH ZONE","水路・ポンプ水車","WATERWAY / P-T","キャビテーション・ラフ領域","CAVITATION / ROUGH ZONE"]],
-  "63-10": [["水路・ポンプ水車","ポンプ水車 効率・ラフ領域図","WATERWAY / P-T","PUMP-TURBINE EFF MAP","ポンプ水車 効率・ラフ領域図","PUMP-TURBINE EFF MAP","水路・ポンプ水車","WATERWAY / P-T","ポンプ水車 効率・ラフ領域図","PUMP-TURBINE EFF MAP"]],
+  "63-02": [["水路・ポンプ水車","キャビテーション・振動領域","WATERWAY / P-T","CAVITATION / ROUGH ZONE","キャビテーション・振動領域","CAVITATION / ROUGH ZONE","水路・ポンプ水車","WATERWAY / P-T","キャビテーション・振動領域","CAVITATION / ROUGH ZONE"]],
+  "63-10": [["水路・ポンプ水車","ポンプ水車 効率・振動領域図","WATERWAY / P-T","PUMP-TURBINE EFF MAP","ポンプ水車 効率・振動領域図","PUMP-TURBINE EFF MAP","水路・ポンプ水車","WATERWAY / P-T","ポンプ水車 効率・振動領域図","PUMP-TURBINE EFF MAP"]],
   "65-01": [["6台機・補機・GIS","インターロック","6 UNITS / AUX / GIS","INTERLOCKS","インターロック","INTERLOCKS","主操作盤","MAIN CONTROL","インターロック","INTERLOCKS"]],
-  "71-01": [["記録・保守","揚水裁定収支","RECORDS / MAINT","PROFIT & LOSS","揚水裁定収支","PROFIT & LOSS","記録・保守","RECORDS / MAINT","揚水裁定収支","PROFIT & LOSS"]],
   "71-10": [["記録・保守","自由選択 記録計","RECORDS / MAINT","FREE SELECT REC","自由選択 記録計","FREE SELECT REC","記録・保守","RECORDS / MAINT","自由選択 記録計","FREE SELECT REC"]],
   "71-11": [["記録・保守","揚水効率・積算電力量","RECORDS / MAINT","PUMP EFF / ENERGY","揚水効率・積算電力量","PUMP EFF / ENERGY","記録・保守","RECORDS / MAINT","揚水効率・積算電力量","PUMP EFF / ENERGY"]]
  }

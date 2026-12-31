@@ -49,7 +49,7 @@ docs.forEach(d => { const t = JSON.stringify(d.blocks).replace(/<[^>]*>/g, "");
 ok(sn > 60 && !wrong.length, `手順の番号の指し先 ${sn} か所 ${wrong.join(" / ")}`);
 // 設定値(盤と同じ計算の中の数)
 const om = sq(txt(H.manual)), src = html + eng + bop + com;
-const V = [["鉄管圧高", "5.0MPa", /press > 5\.0\) \? "y"/], ["鉄管圧高高", "5.8MPa", /press > 5\.8 \? "r"/], ["振動高", "脈動指標72%", /roughZoneIndex >= 0\.72/], ["ラフ領域", "脈動指標50%", /roughZoneIndex >= 0\.50/], ["キャビ指標", "余裕1.0", /cav\.margin < 1\.0/], ["上池低水位", "3%", /upperFrac < 0\.03/],
+const V = [["鉄管圧高", "5.0MPa", /press > 5\.0\) \? "y"/], ["鉄管圧高高", "5.8MPa", /press > 5\.8 \? "r"/], ["振動高", "脈動指標72%", /roughZoneIndex >= 0\.72/], ["振動領域", "脈動指標50%", /roughZoneIndex >= 0\.50/], ["キャビテーション", "余裕1.0", /cav\.margin < 1\.0/], ["上池低水位", "3%", /upperFrac < 0\.03/],
   ["上池高水位", "97%", /upperFrac > 0\.97/], ["下池高水位", "94%", /lowerLevelFrac > 0\.94/], ["過速度", "403rpm", /ratedSpeedRpm \* 1\.12/], ["軸受温高", "72℃・82℃", /maxBrg > 82 \? "r" : \(maxBrg > 72/], ["上池空", "3%", /upperLevelFrac < 0\.03/], ["揚水不可", "空気槽0.50MPa", /pressMPa < 0\.50/],
   ["圧油圧低（号機41-01）", "2.8MPa", /opu\.pressMPa < 2\.8/], ["スラスト軸受の温度（水路33-01）", "85℃", /thrustBrgC > 85/], ["地下サンプ（号機41-02）", "90%", /levelPct > 90/], ["排水1起動・停止（号機41-02）", "65%・25%", /levelPct > 65[^]{0,90}< 25/], ["排水2起動・停止（号機41-02）", "80%・35%", /levelPct > 80[^]{0,90}< 35/]];
 const vb = V.filter(([a, b, r]) => !om.includes(a + b) || !r.test(src)); ok(!vb.length, `設定値 ${V.length} 種 ${vb.map(v => v[0]).join(" ")}`);

@@ -1685,7 +1685,7 @@
 "外気が 34 ℃ の時は、送風機が 4 台でも圧縮機 入口は約 42 ℃ になる。気温が下がれば、警報は自動で消える。": "When the outside air is 34 ℃, the compressor inlet reaches about 42 ℃ even with 4 fans. The alarm clears by itself when the air temperature falls.",
 "外気温度 高": "AMBIENT T HI",
 "気温が高い。前置冷却器は外気で冷やすので、圧縮機 入口の温度も上がる。": "The air temperature is high. The precooler is cooled by outside air, so the compressor inlet temperature also rises.",
-"この 2 枚は、主操作盤の警報窓の 27 番目と 28 番目にある。": "These two are windows 27 and 28 of the main control panel alarm windows.",
+"この 2 枚は、主操作盤の警報窓の 31 番目と 32 番目にある。": "These two are windows 31 and 32 of the main control panel alarm windows.",
 "主操作盤の警報窓（12-01）の処置を定める。": "This document gives the response to alarm windows of the main control panel (12-01).",
 "対数率高": "LOG R HI",
 "計数率高": "COUNT HI",

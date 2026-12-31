@@ -46,6 +46,7 @@
       else sim.setCW(cwN > 0);
     }
     cwSim = sim; cwLast = !!sim.cwOn;
+    sim.hwLevel = fc.state.hw.level; sim.daLevel = fc.state.da.level;
     sim.bopA = { cp: !fc.state.cp.some(function (c) { return c.run; }), hw: fc.state.hw.level < -200, da: fc.state.da.level < 1.0 };
     sim.cwRun = sim.cwOn ? fc.state.cond.cw.map(function (c) { return !!c.run; }) : null;
     if (sim.loopLost || sim._fhas && sim._fhas('sbo')) fc.state.cp.forEach(function (c) { c.run = false; });   // 外部電源・全交流電源喪失: 復水ポンプも止まる

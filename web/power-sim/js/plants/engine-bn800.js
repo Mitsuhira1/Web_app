@@ -532,6 +532,7 @@
       if (this.fwF[i] > 0) fwpEffN += this.fwF[i] * (this.pvF ? this.pvF('fwpS' + (i + 1)) * this.pvF('fwpD' + (i + 1)) : 1);
     }
     if (PPV && PPV.revN) fwpEffN = Math.max(0, fwpEffN - PPV.revN(this, 'fwp')) * PPV.mfvF(this, 'mfv');   // 逆流しているポンプと、ミニマムフロー弁から戻る分
+    if (this.daLevel != null && this.daLevel < 0.3 && this.fwOn.some(Boolean) && !this.byp.fp) { this.fwOn = [false, false, false]; this._event('FEED_TRIP', '主給水ポンプ 全台トリップ (脱気器 水位 低)'); }   // 5・6号機と同じ (2026-12-31)
     var feedCapBase = fwpEffN <= 0 ? 0 : (fwpEffN <= 1 ? 0.55 * fwpEffN : (fwpEffN <= 2 ? 0.55 + 0.53 * (fwpEffN - 1) : 1.08 + 0.32 * (fwpEffN - 2)));
     var feedCap = feedCapBase * (this._fhas && this._fhas('feed.capacity') ? this._fv('feed.capacity') : 1);
     if (this.feedAuto && !(this._fhas && this._fhas('valve.feedStuck'))) {
@@ -616,6 +617,7 @@
     var cwF = this.pvF ? this._cwOpen() : 1;
     var vbOpen = this.pvPos ? this.pvPos('vb') > 0.1 : false;
     var vacTarget = (this.cwOn && !vbOpen && cwF > 0.1) ? 95 * clamp(cwF * 1.15, 0.5, 1) : 0;
+    if (this.hwLevel > 250) vacTarget = Math.max(0, vacTarget - (this.hwLevel - 250) * 0.6);   // 復水ポンプが止まってホットウェルがあふれると、細管が水に浸かって真空が下がる (5・6号機と同じ。2026-12-31)
     this.vacuum = Math.max(0, this.vacuum + (vacTarget - this.vacuum) * Math.min(1, h / (vbOpen ? 120 : 60)) - (this.steamFlow > 0 && (!this.cwOn || cwF <= 0.1) ? 0.5 * h : 0));
     if (this.vacuum < 60 && !this.tgTripped && !this.byp.vactrip) this.tgTrip('真空 低');
     if (this.oilOk === false && this.rpm > 300 && !this.tgTripped && !this.byp.lube) this.tgTrip('潤滑油圧 低');
@@ -686,6 +688,9 @@
     else if (this.pumpOn.filter(Boolean).length < 2 && this.n > 0.5) trip = 'ГЦН-1 2 台停止';
     else if (this.naLevel - this.naLevelProg < -300) trip = '炉容器 Na 液位 低低';
     else if (this.h2Sg.some(function (x) { return x > 1.5; })) { trip = 'SG 水漏えい (水素 高高)'; for (var i = 0; i < 3; i++) if (this.h2Sg[i] > 1.5) this.sgIsolate(i); }
+    // 主給水の全喪失: 2 次 Na から熱を取れなくなる。運転中に全台が止まって 10 秒続いたら АЗ (設定は推定)
+    this.fwLossT = this.brk && this.n > 0.3 && !this.fwOn.some(Boolean) ? (this.fwLossT || 0) + h : 0;
+    if (!trip && this.fwLossT > 10) trip = '主給水ポンプ 全台停止';
     if (trip && !this.byp.atrip) this.scram(trip);
   };
 

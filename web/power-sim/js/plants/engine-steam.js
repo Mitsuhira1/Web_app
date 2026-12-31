@@ -272,7 +272,7 @@
     if (pRated0 > 1) this.turbineCal = PLANT.ratedGrossMW / pRated0;
     // 初期化直後の getState() が整合するよう初期出力・効率・水位を算出
     this.grossMW = this.synchronized ? this._turbinePowerMW(this.steamFlowKgS, this.mainSteamTempC, this.rhSteamTempC) : 0;
-    this.boilerEff = PLANT.boilerEffRated;
+    this.boilerEff = this.fuelFlowKgS > 0.5 ? PLANT.boilerEffRated : 0;
     this.allowableLoadRateMWmin = 9.0;
     var liqVol0 = this.waterMassKg * vfSat(Math.max(this.drumPressureMPa, 0.02));
     var ratedLiqVol0 = PLANT.drumWaterMassRatedKg * vfSat(PLANT.drumPressureRatedMPa);
@@ -525,7 +525,7 @@
     var flueLoss = 0.055 + 0.00016 * (this.flueTempC - 130) + 0.028 * Math.max(0, lambda - 1.2);
     var unburned = this.fuelFlowKgS > 1 ? clamp(0.012 + 0.05 * Math.pow(Math.max(0, 1.05 - lambda), 2) + 0.004 * Math.max(0, 5 - this.millsRunning) * 0, 0.008, 0.06) : 0;
     var boilerEff = clamp(1 - flueLoss - unburned - 0.006, 0.80, 0.93);
-    this.boilerEff += (boilerEff - this.boilerEff) * (1 - Math.exp(-dt / 8));
+    this.boilerEff += ((this.fuelFlowKgS > 0.5 ? boilerEff : 0) - this.boilerEff) * (1 - Math.exp(-dt / 8));   // 燃やしていない間は 0 (冷えたボイラで 90 % と出ていた。2026-12-31)
     // 燃える量は空気で制限される (空気不足では燃え残りが出る)
     var fuelBurnKgS = Math.min(this.fuelFlowKgS, this.airFlowKgS / stoichAir);
     var heatInputMW = fuelBurnKgS * P.fuelLHV_MJkg; // MW (MJ/kg × kg/s)
@@ -817,6 +817,7 @@
     var hAfterSpray = (mSH * hOutSH + this.sprayFlowKgS * hWater(150, pDrum)) / (mSH + this.sprayFlowKgS);
     var cpEffSH = Math.max((hSuper(P.mainSteamPressureMPa, Math.max(this.mainSteamTempC, Tsat + 20)) - hg) / Math.max(this.mainSteamTempC - Tsat, 20), 2.2);
     var shTarget = shFlowKgS > 0.5 || this.burning ? (Tsat + (hAfterSpray - hg) / cpEffSH) : this.shMetalTempC;
+    if (!this.burning) shTarget = Math.min(shTarget, this.shMetalTempC - 20);   // 消火の後は、管より熱い蒸気にはならない (管は一番熱い所の温度。前は燃料遮断の後に 570 ℃ まで上がっていた。2026-12-31)
     var tauSH = 25 + 55 * (1 - clamp(shFlowKgS / P.mainSteamFlowRatedKgS, 0.05, 1)); // 低流量ほど遅い
     if (shFlowKgS > 0.5) shTarget = Math.max(shTarget, Tsat);   // 流れている間は飽和温度より下がらない
     this.mainSteamTempC += (clamp(shTarget, 25, 640) - this.mainSteamTempC) * (1 - Math.exp(-dt / tauSH));
@@ -956,7 +957,7 @@
       t: this.t, plantId: P.id, icId: this.ic.id,
       fuelFlowKgS: this.fuelFlowKgS, fuelCmdKgS: this.fuelCmdKgS, airFlowKgS: this.airFlowKgS,
       excessO2Pct: this.excessO2Pct, flueTempC: this.flueTempC,
-      boilerEff: this.boilerEff || P.boilerEffRated, heatInputMW: heatInput,
+      boilerEff: this.boilerEff == null ? P.boilerEffRated : this.boilerEff, heatInputMW: heatInput,
       millsRunning: this._millsEff(), millsCommanded: this.millsRunning, burning: this.burning,
       fansRunning: efS.nFdf + efS.nIdf, fans: { fdfA: efS.fdfA, fdfB: efS.fdfB, idfA: efS.idfA, idfB: efS.idfB }, airPath: efS.path,
       runbackActive: !!this.runbackActive, feedPumpsRunning: this.bfpRun ? (this.bfpRun[0] ? 1 : 0) + (this.bfpRun[1] ? 1 : 0) : 2, mdbfpRunning: !!this.mdbfpRunning,
