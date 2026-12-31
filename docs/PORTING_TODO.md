@@ -6,6 +6,9 @@
 
 ---
 
+## 2026-12-31 ウサギと猟犬の立体盤・駒・メニューアイコン全面刷新(案A: 紋章入り木製円盤駒)(Antigravity、pc-firebase。規則は不変)
+- `js/boards/t3-hare.mjs`・`assets/game-icons/hare.webp`・`js/art.js`・`tools/game_art/cams.js`: 球体つなぎ人形・足あと焼印・首振り耳揺れを廃止し、オーク机＋紫檀額縁＋横木目の楓盤＋黒檀/楓象嵌線＋真ちゅう輪＋紋章入り木製円盤駒(93,385 → 9,632 三角、約90%削減)へ刷新。プレイヤー欄アイコン(`FACE`)およびメニューアイコン(`hare.webp` は `tools/game_art/shoot_boards.cjs` で新盤面を3D再撮影、`AR.hare` も統一)も刷新(`?no3d` 2D 盤はまだ未変更)。他版へ移植する際はこの新盤面・アイコンを使う。
+
 ## 2026-12-31 アイコン・スタンプの作り直し(Claude、pc-firebase。規則は不変)
 - `assets/game-icons/*.webp`・`assets/stamps/*.webp`・`js/art.js`(`STAMPS`・`stamp`)。
 
