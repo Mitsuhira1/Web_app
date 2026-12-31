@@ -42,12 +42,21 @@
     offs.forEach(function (f) { f(); }); offs = []; room = unit = null; checks = []; stack = []; say(""); ls.set(ROOM, null); history.replaceState(null, "", location.pathname);
   }
   function say(s, ms) { clearTimeout(say.t); net.textContent = s; net.hidden = !s; if (ms) say.t = setTimeout(say, ms, ""); }
-  function limit(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(no, 15000, err("つながりません。通信を確かめてください。", "Could not connect. Check your connection.")); })]); }
+  function limit(p) { return Promise.race([p, new Promise(function (_, no) { setTimeout(no, 16000, err("つながりません。通信を確かめてください。", "Could not connect. Check your connection.")); })]); }
   function join(code) {
-    var my = ++seq;
+    var my = ++seq, sw = 0;
     return limit(connect().then(function () {
+      var prevFail = !!ls.get("firebase:previous_websocket_failure");
+      if (S.m.goOnline) try { S.m.goOnline(S.db); } catch (e) {}
+      if (!live && S.m.goOffline && S.m.goOnline) {
+        sw = setTimeout(function () {
+          if (live || my !== seq) return;
+          ls.set("firebase:previous_websocket_failure", prevFail ? null : "true");
+          try { S.m.goOffline(S.db); S.m.goOnline(S.db); } catch (e) {}
+        }, 6500);
+      }
       var at = function (p) { return S.m.get(S.m.ref(S.db, "powersim/rooms/" + code + "/" + p)).then(function (s) { return s.val(); }); };
-      return Promise.all([at("hostUid"), at("createdAt"), at("state/plant")]);
+      return Promise.all([at("hostUid"), at("createdAt"), at("state/plant")]).finally(function () { clearTimeout(sw); });
     })).then(function (v) {
       if (my !== seq) return;
       if (!v[0]) throw err("部屋 " + code + " は見つかりません。", "Room " + code + " was not found.");

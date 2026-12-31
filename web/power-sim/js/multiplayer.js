@@ -173,21 +173,29 @@ function describeCmd(cmd) {
  *   leave() / dissolve()
  *   listPublic()
  * ===================================================================== */
-var NET_TIMEOUT_MS = 15000;
+var NET_TIMEOUT_MS = 16000;
+var FB_SWITCH_MS = 6500;
+var FB_WS_FAIL_KEY = "firebase:previous_websocket_failure";
 function withTimeout(promise, ms, msg) {
   var t = 0;
   return Promise.race([
     Promise.resolve(promise).finally(function () { if (t) clearTimeout(t); }),
     new Promise(function (_, reject) {
-      t = setTimeout(function () { reject(new Error(msg || L("接続がタイムアウトしました（通信環境を確認してください）", "Connection timed out. Check your network."))); }, ms || NET_TIMEOUT_MS);
+      t = setTimeout(function () {
+        var err = new Error(msg || L("接続がタイムアウトしました（通信環境を確認してください）", "Connection timed out. Check your network."));
+        err.isTimeout = true;
+        reject(err);
+      }, ms || NET_TIMEOUT_MS);
     })
   ]);
 }
 function friendlyNetErr(e) {
   var raw = String((e && (e.message || e.code)) || e || "");
-  if (/タイムアウト|timed out/i.test(raw)) return raw;
+  if ((e && e.isTimeout) || /タイムアウト|timed out/i.test(raw)) return raw;
   if (/auth\/unauthorized-domain/i.test(raw)) return L("このドメイン（" + (typeof location !== "undefined" ? (location.hostname || location.protocol) : "") + "）は Firebase 認証で未承認です。Firebase コンソール → Authentication → 設定 → 承認済みドメイン に追加してください。", "This domain is not authorized in Firebase Auth.");
+  if (/requests-from-referer|API_KEY_HTTP_REFERRER_BLOCKED/i.test(raw)) return L("アクセス元（Referer）が Firebase の API キー制限で拒否されました（公開サイトから開いているか、ブラウザの Referer 制限を確認してください）。", "Request blocked by Firebase API key referrer restriction.");
   if (/auth\/operation-not-allowed|admin-restricted-operation/i.test(raw)) return L("Firebase の匿名認証が無効です（Firebase コンソールで匿名ログインを有効にしてください）。", "Anonymous authentication is disabled in Firebase Console.");
+  if (/auth\/network-request-failed/i.test(raw)) return L("Firebase 認証サーバーへ接続できませんでした（通信環境や通信制限を確認してください）。", "Could not reach Firebase Auth server. Check your network or firewall.");
   if (/Failed to fetch dynamically imported module|NetworkError|ERR_TUNNEL|ERR_INTERNET|Failed to fetch/i.test(raw)) return L("Firebase への接続に失敗しました（ネットワークまたは通信制限を確認してください）。", "Could not reach Firebase. Check your network or firewall.");
   if (/permission[_ ]denied|PERMISSION_DENIED/i.test(raw)) return L("Firebase の読み書き権限がありません（Database Rules または認証状態を確認してください）。", "Firebase permission denied. Check Database Rules or auth state.");
   return raw || L("通信エラーが発生しました", "Network error");
@@ -197,6 +205,38 @@ function FirebaseTransport() {
   var S = null; // sdk refs
   var uid = null, code = null, unsubs = [], dcs = [], started = false, actUnsub = null;
   var isPublicRoom = false, lastPubSig = "", pubRegistered = false, pubErrCb = null;
+  var dbConnected = false;
+
+  function hasPrevWsFail() {
+    try { return !!localStorage.getItem(FB_WS_FAIL_KEY); } catch (e) { return false; }
+  }
+  function setPrevWsFail(on) {
+    try {
+      if (on) localStorage.setItem(FB_WS_FAIL_KEY, "true");
+      else localStorage.removeItem(FB_WS_FAIL_KEY);
+    } catch (e) {}
+  }
+  function dbOp(fn, jaLabel, enLabel) {
+    var startedWithPrevFail = hasPrevWsFail();
+    if (S && S.m && S.m.goOnline) { try { S.m.goOnline(S.db); } catch (e) {} }
+    var req = Promise.resolve().then(fn);
+    var swTimer = 0;
+    if (!dbConnected && S && S.m && S.m.goOffline && S.m.goOnline) {
+      swTimer = setTimeout(function () {
+        swTimer = 0;
+        if (dbConnected || MP.active) return;
+        // WebSocket / Long-Polling の片方が詰まっている場合、もう片方の経路へ即座に切り替える
+        setPrevWsFail(!startedWithPrevFail);
+        try { S.m.goOffline(S.db); S.m.goOnline(S.db); } catch (e) {}
+      }, FB_SWITCH_MS);
+      req = req.finally(function () { if (swTimer) { clearTimeout(swTimer); swTimer = 0; } });
+    }
+    var msg = L(
+      (jaLabel || "データベース接続") + "がタイムアウトしました（通信環境や通信制限を確認してください）",
+      (enLabel || "Database request") + " timed out. Check your network or firewall."
+    );
+    return withTimeout(req, NET_TIMEOUT_MS, msg);
+  }
 
   async function load() {
     if (S) return S;
@@ -216,7 +256,9 @@ function FirebaseTransport() {
     try {
       auth = authMod.initializeAuth(app, { persistence: [authMod.indexedDBLocalPersistence, authMod.browserLocalPersistence, authMod.inMemoryPersistence] });
     } catch (e) { auth = authMod.getAuth(app); }
-    S = { app: app, auth: auth, db: dbMod.getDatabase(app), m: dbMod, a: authMod };
+    var db = dbMod.getDatabase(app);
+    try { dbMod.onValue(dbMod.ref(db, ".info/connected"), function (s) { dbConnected = s.val() === true; }, function () {}); } catch (e) {}
+    S = { app: app, auth: auth, db: db, m: dbMod, a: authMod };
     return S;
   }
   function R(path) { return S.m.ref(S.db, ROOT + "/" + code + (path ? "/" + path : "")); }
@@ -245,20 +287,22 @@ function FirebaseTransport() {
     async connect() {
       await load();
       try {
-        if (S.auth.authStateReady) await withTimeout(S.auth.authStateReady(), NET_TIMEOUT_MS);
+        if (S.auth.authStateReady) await withTimeout(S.auth.authStateReady(), 5000);
       } catch (eReady) {}
       if (S.auth.currentUser) { uid = S.auth.currentUser.uid; return uid; }
+      var authTimeoutMsg = L("Firebase 匿名認証がタイムアウトしました（通信環境を確認してください）", "Firebase anonymous sign-in timed out.");
       try {
-        var cred = await withTimeout(S.a.signInAnonymously(S.auth), NET_TIMEOUT_MS, L("Firebase 匿名認証がタイムアウトしました", "Firebase anonymous sign-in timed out."));
+        var cred = await withTimeout(S.a.signInAnonymously(S.auth), NET_TIMEOUT_MS, authTimeoutMsg);
         uid = cred.user.uid; return uid;
       } catch (e) {
-        if (e && (e.code === "auth/unauthorized-domain" || e.code === "auth/operation-not-allowed" || e.code === "auth/admin-restricted-operation")) {
+        var raw = String((e && (e.code || e.message)) || "");
+        if ((e && e.isTimeout) || /auth\/(unauthorized-domain|operation-not-allowed|admin-restricted-operation|network-request-failed)|requests-from-referer|API_KEY_HTTP_REFERRER_BLOCKED/i.test(raw)) {
           throw new Error(friendlyNetErr(e));
         }
         // file:// 等で永続化が使えない場合は inMemory で再試行（あそび箱方式）
         try {
           await S.a.setPersistence(S.auth, S.a.inMemoryPersistence);
-          var c2 = await withTimeout(S.a.signInAnonymously(S.auth), NET_TIMEOUT_MS);
+          var c2 = await withTimeout(S.a.signInAnonymously(S.auth), NET_TIMEOUT_MS, authTimeoutMsg);
           console.warn("[MP] inMemoryPersistence で匿名ログインしました（画面遷移で uid が変わる場合があります）");
           uid = c2.user.uid; return uid;
         } catch (e2) { throw new Error(friendlyNetErr(e2)); }
@@ -273,13 +317,13 @@ function FirebaseTransport() {
         if (tried[cand]) continue;
         tried[cand] = 1;
         try {
-          var snap = await withTimeout(m.get(m.ref(d, ROOT + "/" + cand)), NET_TIMEOUT_MS);
+          var snap = await dbOp(function () { return m.get(m.ref(d, ROOT + "/" + cand)); }, "ルームコード確認（DB接続）", "Room code check");
           if (!snap.exists()) { code = cand; break; }
           var ex = snap.val();
           if (roomIdle(ex, now)) {
             try {
               await m.remove(m.ref(d, PUB_ROOT + "/" + cand)).catch(function () {});
-              await withTimeout(m.remove(m.ref(d, ROOT + "/" + cand)), NET_TIMEOUT_MS);
+              await dbOp(function () { return m.remove(m.ref(d, ROOT + "/" + cand)); }, "古いルームの削除（DB接続）", "Cleaning expired room");
               code = cand; break;
             } catch (eDel) {}
           }
@@ -292,7 +336,7 @@ function FirebaseTransport() {
       lastPubSig = ""; pubRegistered = false;
       roomObj.roomId = code; roomObj.hostUid = uid; roomObj.createdAt = m.serverTimestamp();
       try {
-        await withTimeout(m.set(m.ref(d, ROOT + "/" + code), roomObj), NET_TIMEOUT_MS);
+        await dbOp(function () { return m.set(m.ref(d, ROOT + "/" + code), roomObj); }, "ルーム作成（DB書込）", "Room creation");
       } catch (eCreate) {
         throw new Error(friendlyNetErr(eCreate));
       }
@@ -300,7 +344,7 @@ function FirebaseTransport() {
         var hp = roomObj.players && roomObj.players[uid];
         var pay = pubPayload({ hostName: hp && hp.name, count: 1, phase: (roomObj.state && roomObj.state.phase) || "lobby" }, true);
         try {
-          await withTimeout(m.set(P(code), pay.obj), NET_TIMEOUT_MS);
+          await dbOp(function () { return m.set(P(code), pay.obj); }, "公開ルーム登録", "Public room registration");
           lastPubSig = pay.sig; pubRegistered = true; reportPubErr("");
         } catch (ePub) {
           pubRegistered = false; lastPubSig = "";
@@ -354,7 +398,7 @@ function FirebaseTransport() {
       if (!/^\d{4}$/.test(code)) throw new Error(L("4桁の数字を入力してください", "Enter a 4-digit room code."));
       var snap;
       try {
-        snap = await withTimeout(S.m.get(R("")), NET_TIMEOUT_MS);
+        snap = await dbOp(function () { return S.m.get(R("")); }, "ルーム情報の取得（DB接続）", "Fetching room");
       } catch (eGet) {
         throw new Error(friendlyNetErr(eGet));
       }
@@ -376,7 +420,7 @@ function FirebaseTransport() {
       for (var i = 0; i < codes.length; i++) {
         var c = codes[i]; if (!/^\d{4}$/.test(c)) continue;
         try {
-          var sn = await withTimeout(S.m.get(S.m.ref(S.db, ROOT + "/" + c)), NET_TIMEOUT_MS);
+          var sn = await dbOp(function () { return S.m.get(S.m.ref(S.db, ROOT + "/" + c)); }, "古いルームの確認", "Checking idle room");
           if (!sn.exists()) { out[c] = "gone"; continue; }
           if (!roomIdle(sn.val(), now)) { out[c] = "alive"; continue; }
           await S.m.remove(S.m.ref(S.db, ROOT + "/" + c));
@@ -387,7 +431,13 @@ function FirebaseTransport() {
       return out;
     },
     async kick(u) { await S.m.remove(R("players/" + u)); try { await S.m.remove(R("cursors/" + u)); } catch (e) {} },
-    async setPlayer(obj) { await S.m.set(R("players/" + uid), obj); },
+    async setPlayer(obj) {
+      try {
+        await dbOp(function () { return S.m.set(R("players/" + uid), obj); }, "ルーム参加登録（DB書込）", "Joining room");
+      } catch (e) {
+        throw new Error(friendlyNetErr(e));
+      }
+    },
     async updatePlayer(partial) { await S.m.update(R("players/" + uid), partial); },
     async updateRoomState(partial) { await S.m.update(R("state"), partial); },
     async writeSnap(snap) { await S.m.update(R("state"), { snap: sanitizeForFirebase(snap), hostOffline: false }); },
@@ -469,7 +519,7 @@ function FirebaseTransport() {
       else await load();
       var out = [], now = Date.now();
       try {
-        var psnap = await withTimeout(S.m.get(S.m.ref(S.db, PUB_ROOT)), NET_TIMEOUT_MS);
+        var psnap = await dbOp(function () { return S.m.get(S.m.ref(S.db, PUB_ROOT)); }, "公開ルーム一覧の取得（DB接続）", "Loading public rooms");
         if (psnap.exists()) {
           var pall = psnap.val() || {};
           Object.keys(pall).forEach(function (k) {
@@ -486,7 +536,7 @@ function FirebaseTransport() {
         // 旧 Rules（publicRooms 未定義）環境向けフォールバック
         if (!ePub || !/permission/i.test(String(ePub.message || ePub.code || ""))) throw new Error(friendlyNetErr(ePub));
         try {
-          var snap = await withTimeout(S.m.get(S.m.ref(S.db, ROOT)), NET_TIMEOUT_MS);
+          var snap = await dbOp(function () { return S.m.get(S.m.ref(S.db, ROOT)); }, "公開ルーム一覧の取得（DB接続）", "Loading public rooms");
           if (snap.exists()) {
             var all = snap.val() || {};
             Object.keys(all).forEach(function (k) {
@@ -1229,8 +1279,9 @@ async function connectWith(opt) {
     try { localStorage.setItem("pps-mp-name", MP.name); } catch (e) {}
     if (window.PPSProfile && String(opt.name || "").trim()) window.PPSProfile.setName(MP.name);
   }
-  if (!MP.transport) {
-    MP.transport = makeTransport(opt.trans === "local" ? "local" : "firebase", opt.luid);
+  var wantedKind = opt.trans === "local" ? "local" : "firebase";
+  if (!MP.transport || MP.transport.kind !== wantedKind) {
+    MP.transport = makeTransport(wantedKind, opt.luid);
     if (MP.transport.onPublicError) {
       MP.transport.onPublicError(function (msg) {
         if (msg) { if (MP.phase === "playing") mpNote(msg); else setErr("#mpLobbyErr", msg); }

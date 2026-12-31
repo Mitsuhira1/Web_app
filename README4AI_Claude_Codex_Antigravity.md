@@ -57,6 +57,27 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2026-12-31 / Antigravity / 発電所シミュレータ(power-sim): Firebase 接続タイムアウトの根本原因(CSP による Long-Polling 遮断＋`previous_websocket_failure` 固着)を修正(公開 2026-12-31)
+- なぜ: `141974f` 公開後もユーザー環境で「接続がタイムアウトしました（通信環境を確認してください）」が出る指摘を受け、実 Firebase (`elecsim-921c5`) に対して CSP 有効のまま実機相当検証を実施して根本原因を特定。
+- **根本原因**:
+  - `index.html`・`rbmk.html`・`manual/index.html` の CSP が `default-src 'self'; script-src 'self' https://www.gstatic.com` となっており、Firebase RTDB SDK の Long-Polling フォールバック(`BrowserPollConnection` が挿入する `https://*.firebasedatabase.app/.lp?...` の `<script>` と切断検知 `<iframe>`)を遮断していた。
+  - Firebase SDK は WebSocket 接続開始時に `localStorage["firebase:previous_websocket_failure"] = "true"` を書き込み、正常応答 2 回で消す仕様のため、過去に一度でも WSS が途切れた環境や `localStorage` 制限環境・WSS 制限回線では次回以降 Long-Polling 優先となり、CSP 遮断→再試行ループ→`previous_websocket_failure` が永遠に消えないデッドロック(15秒でタイムアウト)が発生していた。
+- **直したこと**:
+  - `web/power-sim/index.html`・`web/power-sim/rbmk.html`・`web/power-sim/manual/index.html`: CSP の `script-src` と新設 `frame-src` に `https://*.firebasedatabase.app https://*.firebaseio.com` を追加(`manual/index.html` の `connect-src` も他画面と統一)。
+  - `web/power-sim/js/multiplayer.js`:
+    - `FirebaseTransport` に `dbOp()` を導入し、RTDB 操作前に `goOnline(db)` で再接続バックオフを即時解除、6.5 秒接続できない場合は `firebase:previous_websocket_failure` を反転して `goOffline`/`goOnline` で WebSocket ↔ Long-Polling を自動切替(旧 CSP キャッシュ残存や拡張機能による片系遮断でも 1 クリックで自己回復)。
+    - `connect()` の `authStateReady()` 待機上限を 5 秒化、タイムアウト・ネットワーク・API キー Referer 制限エラー時は `inMemoryPersistence` 再試行へ落とさず即座に日本語エラー化、`setPlayer` にもタイムアウト適用、各段階のタイムアウト文言を操作別に明示、`connectWith` でトランスポート種別不一致を再生成。
+  - `web/power-sim/manual/app.js`: `join()` に `goOnline` と 6.5 秒時の経路自動切替を追加。
+- **確かめた**:
+  - `node -c` で `multiplayer.js`・`menu.js`・`manual/app.js` 構文 OK。
+  - Local 2タブ E2E(`test_mp_fixes.py`) 全 12 項目 PASS(0 failures)。
+  - 実 Firebase(`elecsim-921c5`)に対する Playwright 検証(CSP 有効・全 15 項目 PASS・テスト部屋残存 0):
+    1. `firebase:previous_websocket_failure="true"` 固着状態で公開一覧取得成功(2.99s)・CSP 違反 0・フラグ自動解消を確認。
+    2. `WebSocket` 完全遮断(Long-Polling のみ)で公開部屋作成→別コンテキスト公開一覧取得→参加→スマホマニュアル(`manual/`)入室→解散まで CSP 違反 0 で完走。
+    3. 旧 CSP＋`previous_websocket_failure="true"` 状態でも 6.5 秒自動切替により初回クリックで WSS 回復(8.74s)。
+    4. 通常 WSS でメニュー公開作成→参加→ロール変更→運転開始→`rbmk.html` 遷移前後で匿名 `uid` 維持→スナップショット同期エラー 0→ゲスト操作(`rod-auto`)のホスト操作ログ反映→解散まで完走。
+- **確かめていない**: ユーザー実環境(公開後のブラウザ・Windows 版 Electron 等)での最終確認。
+
 ### 2026-12-31(JST)/ Claude Code / 発電所シミュレータ: 「詳細バグ検出レポート(2026-12-30)」の修正と、4〜7号機の警報手順書 4 枚の追加
 - なぜ: ユーザーの指示「これを直して公開して」。
 - 計算: 4号機 給水ポンプ全台停止・脱気器/ホットウェル水位の保護。7号機 タービントリップ後の過速度と出口温度。8号機 MFT 後に主蒸気温度が上がり続ける誤り。2号機 燃料の熱容量。4〜7号機は落ち着いた定格の値から始まる(新規 js/plants/rated0.js)。
