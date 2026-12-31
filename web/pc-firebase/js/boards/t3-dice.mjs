@@ -24,14 +24,23 @@ export const paint = (g, s) => { const m = g.children; m[0].material = s.body; m
 export const drop = () => { G = null; };
 
 /** 革のコップ。口が上、底が y = 0。r = 口の半径、h = 高さ */
-export function cup(r = 1.3, h = 2.7, { color = '#8a4b2a', trim = '#5d2f1a', felt = '#2c2a33', thread = '#e8d3a4' } = {}) {
-  const g = new THREE.Group(), rb = r * .84, lea = (c) => T.phy({ map: T.tex('leather', { rep: [3.2, 1.1] }), normalMap: T.tex('leather-n', { color: false, rep: [3.2, 1.1] }), normalScale: new THREE.Vector2(.7, .7), color: c, roughness: .5, clearcoat: .22, clearcoatRoughness: .4 }), at = (y) => rb + (r - rb) * y / h;
+export function cup(r = 1.3, h = 2.7, { color = '#8a4b2a', trim = '#5d2f1a', felt = '#2c2a33', thread = '#e8d3a4', base = r * .84, lid = false } = {}) {
+  const g = new THREE.Group(), rb = base, lea = (c) => T.phy({ map: T.tex('leather', { rep: [3.2, 1.1] }), normalMap: T.tex('leather-n', { color: false, rep: [3.2, 1.1] }), normalScale: new THREE.Vector2(.7, .7), color: c, roughness: .5, clearcoat: .22, clearcoatRoughness: .4 }), at = (y) => rb + (r - rb) * y / h;
   T.mesh(T.lathe(T.curve([[rb - .081, 0], [rb - .08, 0, 'c'], [rb, .06], [at(h * .5), h * .5], [r, h - .1], [r + .01, h - .03], [r - .05, h + .015], [r - .12, h - .03], [r - .14, h - .12, 'c']]), 64), lea(color), { parent: g });
   T.mesh(T.lathe([[r - .14, h - .1], [r - .15, h - .11], [rb - .12, .2], [rb - .13, .19], [0, .19]], 48), T.std({ map: T.tex('felt', { rep: [3, 1.4] }), color: felt, roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }), { parent: g });
   { const c = new THREE.CircleGeometry(rb - .08, 48), u = c.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .55 + .2, u.getY(i) * .55 * 1.6 + .1); c.rotateX(Math.PI / 2); const m = lea(color); T.mesh(c, m, { parent: g }); } // 底の円い革(回して作ると、模様が放射状にのびる)
   // 口と底の帯、縫い目
   const band = (y0, y1) => T.mesh(T.lathe([[at(y0) - .02, y0], [at(y0) + .035, y0 + .02], [at(y0) + .045, y0 + .05], [at(y1) + .045, y1 - .05], [at(y1) + .035, y1 - .02], [at(y1) - .02, y1]], 64), lea(trim), { parent: g }); band(h - .62, h - .2); band(.12, .5);
   const st = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.016, .1, 3, 6).rotateZ(Math.PI / 2), T.std({ color: thread, roughness: .85 }), 44 * 4), o = new THREE.Object3D(); let k = 0; for (const y of [h - .56, h - .26, .18, .44]) for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, R = at(y) + .046; o.position.set(Math.sin(a) * R, y, Math.cos(a) * R); o.rotation.set(0, a, 0); o.updateMatrix(); st.setMatrixAt(k++, o.matrix); } st.castShadow = false; st.receiveShadow = true; g.add(st);
+  if (lid) { // 革のふた。口のふちで蝶番のように開く(hinge.rotation.x = 開いた角、yaw.rotation.y = 蝶番の向き)
+    const yaw = new THREE.Group(), hinge = new THREE.Group(), R = r + .07, top = h + .3, k = new THREE.Group(); yaw.add(hinge); g.add(yaw); hinge.position.set(0, h - .06, R + .02); k.position.set(0, -h + .06, -R - .02); hinge.add(k);
+    T.mesh(T.lathe(T.curve([[R - .05, h - .14], [R, h - .15], [R + .02, h - .08], [R + .01, top - .12], [R - .05, top - .03], [R - .16, top - .005, 'c'], [R - .3, top, 'c']]), 64), lea(trim), { parent: k }); T.mesh(T.lathe([[R - .28, top - .02], [R - .28, top + .03], [R - .32, top + .045], [R - .36, top + .03], [R - .36, top]], 64), lea(trim), { parent: k });
+    const disc = (y, m, up) => { const c = new THREE.CircleGeometry(R - .3, 48), u = c.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .8 + .1, u.getY(i) * .8 * 2.4 + .1); c.rotateX(up ? -Math.PI / 2 : Math.PI / 2); const d = T.mesh(c, m, { parent: k }); d.position.y = y; return d; }; disc(top + .005, lea(color), true);
+    T.mesh(T.lathe([[R - .05, h - .14], [R - .07, top - .12], [R - .2, top - .06], [0, top - .05]], 48), T.std({ map: T.tex('felt', { rep: [3, 1.4] }), color: felt, roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }), { parent: k });
+    const s2 = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.016, .1, 3, 6).rotateZ(Math.PI / 2), T.std({ color: thread, roughness: .85 }), 40); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; o.position.set(Math.sin(a) * (R - .42), top + .012, Math.cos(a) * (R - .42)); o.rotation.set(0, a, 0); o.updateMatrix(); s2.setMatrixAt(i, o.matrix); } s2.castShadow = false; s2.receiveShadow = true; k.add(s2);
+    const strap = T.mesh(new THREE.BoxGeometry(.56, .5, .06), lea(trim), { parent: yaw }); strap.position.set(0, h - .3, R + .01); strap.rotation.x = .18; for (const x of [-.16, .16]) { const b = T.mesh(new THREE.SphereGeometry(.05, 12, 8), T.std({ color: '#b08a4a', metalness: .9, roughness: .35 }), { parent: yaw }); b.position.set(x, h - .36, R + .03); }
+    g.userData.lid = { yaw, hinge };
+  }
   g.userData.size = { r, h, rb }; return g;
 }
 
@@ -52,3 +61,5 @@ export function toss(g, S, k, { at, s = 1, lift = .3, up = 5 }) {
   return (x) => { if (x >= lift) { const r = D.pose(S, k, x - lift); o.set(...r.p); g.quaternion.set(...r.q); } else { const u = x / lift, u2 = u * u, u3 = u2 * u; o.copy(p0).multiplyScalar(2 * u3 - 3 * u2 + 1).addScaledVector(v0, (u3 - 2 * u2 + u) * lift).addScaledVector(p1, -2 * u3 + 3 * u2).addScaledVector(v1, (u3 - u2) * lift); t.setFromAxisAngle(ax, w * (x - lift)).multiply(qa); g.quaternion.slerpQuaternions(q0, t, Math.min(1, u * 1.6)); } g.position.copy(o).multiplyScalar(s).add(at); };
 }
 export { D as sim };
+/** 駒の中から、ふたの部品を探す */
+export const lidOf = (g) => { let l = null; g.traverse((o) => { if (o.userData.lid) l = o.userData.lid; }); return l; };

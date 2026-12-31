@@ -472,7 +472,8 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-aimbox{position:absolute;pointer-events:none;z-index:4}.bs-aimsvg{display:block;overflow:visible}
 .bs-coord.on{fill:#fff}
 .k-battleship .bs-svg[data-id="e"]{touch-action:none}
-.bs-wait.at{position:absolute;translate:-50% -50%;z-index:7;white-space:nowrap}
+@keyframes bsWaitIn{from{opacity:0}}
+.bs-wait.at{animation:bsWaitIn .25s .6s both;position:absolute;translate:-50% -50%;z-index:7;white-space:nowrap}
 .bs-wait{font-size:16px;font-weight:700;color:var(--bi);background:#F4EBD3;box-shadow:0 0 0 1.5px var(--bi);padding:8px 16px;border-radius:3px}
 /* 側板(共通部品の中身だけ) */
 .bs-pips{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:6px}
