@@ -1057,7 +1057,7 @@ function buildUI() {
     '<div class="mp-row"><span style="width:52px;font-weight:700">名前</span><input type="text" id="mpName" class="grow" maxlength="16" placeholder="プレイヤー名">' +
     '<span style="font-weight:700">接続</span><select id="mpTrans" style="width:170px"><option value="firebase">Firebase</option><option value="local">ローカル（同一ブラウザ）</option></select></div>' +
     '<div class="mp-cards">' +
-      '<div class="mp-card"><h3>ルームを作成</h3><p>あなたがホストになり、プラントの計算を受け持ちます。</p>' +
+      '<div class="mp-card"><h3>ルームを作成</h3><p>今の運転をそのまま続けて、ホストになります。</p>' +
         '<label class="mp-mini"><input type="checkbox" id="mpPublic"> 公開ルームにする</label>' +
         '<div class="mp-row"><button class="primary grow" id="mpCreate">ルームを作成</button></div></div>' +
       '<div class="mp-card"><h3>ルームに参加</h3>'+'<p>ホストから聞いた4桁コードを入力します。</p>' +
@@ -1249,7 +1249,7 @@ async function enterRoomCommon() {
   });
   MP.transport.registerDisconnect(MP.isHost);
   renderLobby();
-  if (!MENU && MP.phase !== "playing") $("#mpLobby").classList.add("act");
+  if (!MENU && MP.phase !== "playing" && !MP.carry) $("#mpLobby").classList.add("act");
   notifyChange();
 }
 
@@ -1297,10 +1297,13 @@ async function createRoomWith(opt) {
   if (myIcon()) me.icon = myIcon();
   MP.players = {}; MP.players[MP.uid] = me;
   var plant = PLANT_NAME[opt.plant] ? opt.plant : (MENU ? "rbmk" : myPlant());
+  // 運転している盤から作った時(2026-12-31 ユーザーの指示): ロビーを通さず、今の状態のまま運転中の部屋にする。計算には手を触れない
+  MP.carry = !!opt.carry && !MENU && !!hooks();
   MP.ic = icOf(plant);
   MP.code = await MP.transport.createRoom({
     isPublic: !!opt.pub,
-    state: { phase: "lobby", ic: MP.ic, hostOffline: false, plant: plant },
+    state: MP.carry ? { phase: "playing", ic: MP.ic, hostOffline: false, plant: plant, run: Date.now(), man: { r: Date.now(), c: window.PPSManChk ? PPSManChk.all() : {} } }
+      : { phase: "lobby", ic: MP.ic, hostOffline: false, plant: plant },
     players: MP.players
   });
   await enterRoomCommon();
@@ -1327,8 +1330,8 @@ async function joinRoomWith(codeIn, opt) {
 }
 async function doCreate() {
   setErr("#mpEntryErr", "");
-  try { await createRoomWith({ name: $("#mpName").value, trans: $("#mpTrans").value, pub: $("#mpPublic").checked }); }
-  catch (e) { MP.transport = null; setErr("#mpEntryErr", L("作成に失敗しました: ", "Could not create the room: ") + (e && e.message || e)); }
+  try { await createRoomWith({ name: $("#mpName").value, trans: $("#mpTrans").value, pub: $("#mpPublic").checked, carry: true }); }
+  catch (e) { MP.carry = false; MP.transport = null; setErr("#mpEntryErr", L("作成に失敗しました: ", "Could not create the room: ") + (e && e.message || e)); }
 }
 async function doJoin(codeIn) {
   setErr("#mpEntryErr", "");
@@ -1518,11 +1521,12 @@ function startSession() {
   var h = hooks(); if (!h) return;
   if (MP.isHost) {
     // 同じ運転の続き(ホストが画面を開き直した)なら、部屋に書いておいた状態から。新しい運転なら選んだ初期条件から
-    var rs = MP.roomState || {}, restored = false;
-    if (rs.save && rs.saveRun && rs.saveRun === rs.run && h.loadState) { try { h.loadState(JSON.parse(rs.save)); restored = true; } catch (e) { console.error("[MP] 続きを読めなかった:", e); } }
+    var rs = MP.roomState || {}, restored = false, carry = MP.carry; MP.carry = false;
+    if (carry) restored = true;
+    else if (rs.save && rs.saveRun && rs.saveRun === rs.run && h.loadState) { try { h.loadState(JSON.parse(rs.save)); restored = true; } catch (e) { console.error("[MP] 続きを読めなかった:", e); } }
     if (!restored && rs.ic) { try { if (icNow() !== rs.ic) h.execCommand({ kind: "ic", ic: rs.ic }, { name: MP.name }); } catch (e) {} }
     hostRun();
-    oplog("システム", (restored ? "運転再開" : "運転開始") + "（ホスト: " + MP.name + "）");
+    oplog("システム", (carry ? "運転継続" : restored ? "運転再開" : "運転開始") + "（ホスト: " + MP.name + "）");
   } else {
     try { MP.snapTemplate = h.getSnapshot(); } catch (eTpl) { MP.snapTemplate = null; }
     h.setGuestMode(true);
