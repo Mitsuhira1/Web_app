@@ -26,7 +26,7 @@ let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log((c ? "ok   " : "NG 
         if (o.k === "sel") { await go(-260); await go(260); await go(-260); const a = log.map(x => x.a), s = log.map(x => x.s); await p.mouse.up(); ok(a[1] > a[0] && a[2] < a[1] && s[1] > s[0] && s[2] > s[1] || a[0] === a[1], `${name}: つかんだまま往復して毎回鳴る 角度 ${a} 音 ${s}`); await sleep(300); continue; }
         await go(o.k === "rod" ? 48 : 30); await go(0); await go(o.k === "rod" ? -48 : -30); await go(0); await go(o.k === "rod" ? 48 : 30); await p.mouse.up(); await sleep(700); const e = await q(), a = log.map(x => x.a), s = log.map(x => x.s);
         ok(g0.a === 0 && g0.c === "", `${name}: つかんだだけでは回らない`);
-        if (o.k === "rod" && await p.evaluate(() => __no) > 0) { ok(a[0] === 0 && a[1] === 0 && a[2] < -40 && a[3] === 0 && e.a === 0, `${name}: 引抜が断られる状態。回らず注意音、挿入は回る ${a},${e.a}`); continue; }
+        if (o.k === "rod" && await p.evaluate(() => __no) > 0) console.log(`     ${name}: 引抜が断られる状態(回って鳴り、注意音)`);
         ok(a[0] > 40 && a[1] === 0 && a[2] < -40 && a[3] === 0 && a[4] > 40 && e.a === 0, `${name}: 右 中 左 中 右 放す = ${a},${e.a}`);
         ok([1, 2, 3, 4, 5].every((v, k) => s[k] === v) && e.s === 6, `${name}: 止まる所ごとに 1 回鳴る ${s},${e.s}  接点 ${e.c}`);
         if (o.k === "rod") {   // 少し引いて戻す(端までは入れない)

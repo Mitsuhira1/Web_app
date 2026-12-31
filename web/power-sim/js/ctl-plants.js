@@ -81,12 +81,14 @@
   [].forEach.call(document.querySelectorAll("button"), function (b) { if (/\S \S/.test(PPCtl.src(b))) b.setAttribute("data-kw", ""); });
   // 制御棒の挿入・保持・引抜: 取っ手つきの切替スイッチ。手を離すとばねで真ん中の「保持」へ戻り、棒は止まる(2026-12-30 ユーザーの指示「すべての号機で制御棒をひねりスイッチに」)。
   // [挿入, 保持(無い号機は null), 引抜, 部品の決まり]。元のボタンは隠して残す(マルチ・試験・手順から今までどおり押せる)
+  // no(向き): 計算が何も知らせずに断る状態なら true(向き -1=挿入・1=引抜)。スイッチは回って「ガチッ」と入り、注意音が鳴る。ここに無い号機は、計算の側が断った時に注意音を鳴らす(2027-01-01)
+  function MCA(d) { return d > 0 && candu6Sim().rrsAuto; }
   var ROD = {
-    rbmk: [[A("rod-in"), A("rod-hold"), A("rod-out")]],
+    rbmk: [[A("rod-in"), A("rod-hold"), A("rod-out"), { no: function (d) { var s = window.PPSHooks.getSnapshot().state; return s.azActive || (d > 0 && s.rodBlock); } }]],
     pwr: [["#rodIn", null, "#rodOut"], ['[data-bact="rod-step-in"]', null, '[data-bact="rod-step-out"]', { fwd: ["#rodIn", "#rodOut"] }]],   // 炉心のタブの手動操作も、主操作盤と同じ棒を動かす
-    bwr: [["#rodInBtn", "#rodHoldBtn", "#rodOutBtn", { mode: "click" }]],   // 1 回回す = 1 ノッチ(2026-12-08 の決まり)
-    bn800: [["#ksIn", null, "#ksOut"], ["#rsIn", null, "#rsOut"]],
-    candu6: [['[data-a="mcaIn"]', null, '[data-a="mcaOut"]'], ['[data-bact="mca-in"]', null, '[data-bact="mca-out"]'], ['[data-bact="adj-in"]', null, '[data-bact="adj-out"]']],
+    bwr: [["#rodInBtn", "#rodHoldBtn", "#rodOutBtn", { mode: "click", no: function (d) { return sim.scramActive ? !(d < 0 && sim._fhas && sim._fhas("rod.scramFail")) : d > 0 && sim.rodBlock; } }]],   // 1 回回す = 1 ノッチ(2026-12-08 の決まり)
+    bn800: [["#ksIn", null, "#ksOut"], ["#rsIn", null, "#rsOut", { no: function () { return bn800Sim().azActive; } }]],
+    candu6: [['[data-a="mcaIn"]', null, '[data-a="mcaOut"]', { no: MCA }], ['[data-bact="mca-in"]', null, '[data-bact="mca-out"]', { no: MCA }], ['[data-bact="adj-in"]', null, '[data-bact="adj-out"]', { no: function () { return candu6Sim().rrsAuto; } }]],
     vver1200: [['[data-a="g10In"]', null, '[data-a="g10Out"]'], ['[data-bact="g10-in"]', null, '[data-bact="g10-out"]'], ['[data-bact="seq-in"]', null, '[data-bact="seq-out"]']],
     gthtr300: [['[data-a="riIn"]', null, '[data-a="riOut"]'], ['[data-a="roIn"]', null, '[data-a="roOut"]']]
   };
@@ -95,7 +97,7 @@
     for (var i = 0; i < Math.min(a.length, z.length); i++) {
       var h = hd[i];
       if (!h) { h = document.createElement("button"); h.type = "button"; h.textContent = "保持"; h.setAttribute("data-rod-hold", ""); a[i].parentNode.insertBefore(h, a[i]); }   // 真ん中の位置(押しても何もしない)
-      PPCtl.sel([a[i], h, z[i]], { grip: true, spring: { mode: o.mode || "ptr", fwd: o.fwd && o.fwd.map(function (s) { return document.querySelector(s); }) } });
+      PPCtl.sel([a[i], h, z[i]], { grip: true, spring: { mode: o.mode || "ptr", no: o.no, fwd: o.fwd && o.fwd.map(function (s) { return document.querySelector(s); }) } });
     }
   });
   var C = CFG[PLANT]; if (!C) return;
