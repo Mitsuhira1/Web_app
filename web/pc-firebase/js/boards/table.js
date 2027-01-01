@@ -82,7 +82,7 @@
       els.forEach((e, i) => { const snap = snaps[i]; e.style.visibility = 'hidden'; setTimeout(() => { e.style.visibility = ''; }, i * 90 * A.speed); A.flipCard(e, ms * .7, 'pc', i * 90 + ms * .3); DESK.glide(e, { x: T.left + T.width / 2, y: T.top + T.height * .06, w: snap.to.w * .8, rot: 24, z: 1 }, A, { ms, delay: i * 90, lift: .7, snap }); A.sfx('CARD', i * 90, { volume: .45 }); });
       return;
     }
-    const t = DESK.put(els, fromSeat < 0 ? A.mySeat : fromSeat, A, { ms, back, drop: A.takeDrop() }); if (t) A.land(t); return t;
+    const t = DESK.put(els, fromSeat < 0 ? A.mySeat : fromSeat, A, { ms, back, drop: A.takeDrop() }); if (t) { A.land(t); DESK.moving(A, t); } return t;
   }
   // 山札から引いた札を飛ばす。自分の手札の新しい札は山札から手札の位置へ、ほかの人の分は裏の札を山札から席へ
   function flyFromStock(A, mineSel, others, ms = 400) {
@@ -250,7 +250,7 @@
       later(t, () => {
         const had = [...w.querySelectorAll('.had7')], from = new Map(had.map((e) => [+e.dataset.cc, DESK.pose(e)])), mine = [...w.querySelectorAll('.hand2 .pc[data-cc]:not(.had7)')], was = mine.map((e) => DESK.pose(e));
         had.forEach((e) => { if (e._row) e._row.style.setProperty('--n', +e._row.style.getPropertyValue('--n') - 1); e.remove(); });
-        jobs.forEach(([s, c, k], i) => { const e = w.querySelector(`.sgrid7 .pc[data-cc="${c}"]`), q = from.get(c) || DESK.seatPose(w, s, k); if (!e) return; if (q) { const at = FLY.play(e, q.w ? q : { ...q, w: e.offsetWidth * .55 }, A, { delay: i * 95, back: from.has(c) ? null : 'pc' }); A.sfx('CARD', at); } else e.style.visibility = ''; });
+        jobs.forEach(([s, c, k], i) => { const e = w.querySelector(`.sgrid7 .pc[data-cc="${c}"]`), q = from.get(c) || DESK.seatPose(w, s, k); if (!e) return; if (q) { const at = FLY.play(e, q, A, { delay: i * 95, back: from.has(c) ? null : 'pc' }); A.sfx('CARD', at); } else e.style.visibility = ''; });
         if (had.length) FLY.tidy(mine.map((e, i) => [e, was[i]]), A, { delay: 90, gap: [...from.values()].map((p) => p.x) });
       });
       return t + jobs.length * 95 + 440;
@@ -324,9 +324,10 @@
     const ok = () => memSt === st && st.moves === moves;
     // そろった 2 枚: 見せてから、取った人がすくって重ね、手元へ持って行く
     if (take) {
-      const pair = take, seat = st.taker = b.scores.findIndex((s) => s.turn), T0 = land + 430; A.anim(T0 + 430);
+      // 手は 2 枚目の所にあるので、2 枚目を持って 1 枚目に重ね、そろえて持って行く
+      const pair = take, seat = st.taker = b.scores.findIndex((s) => s.turn), T0 = land + 400; A.anim(T0 + 620);
       const gone = () => { pair.forEach((i) => { st.hidden.add(i); st.shown[i] = -2; }); st.pairHold = null; };
-      A.later(T0, () => { if (memSt !== st || st.pairHold !== pair) return; const l = pair.map(at), T = A.reduce || l.some((e) => !e) ? 0 : FLY.collect(l, edge(seat), A, { fade: true, spread: .04 }); gone(); if (T) A.sfx('CARD', T * .36, { volume: .5 }); A.later(T, () => { if (ok()) pair.forEach((i) => { const e = at(i); if (e) e.outerHTML = cell(i); }); }); });
+      A.later(T0, () => { if (memSt !== st || st.pairHold !== pair) return; const l = pair.map(at), T = A.reduce || l.some((e) => !e) ? 0 : FLY.collect(l.reverse(), edge(seat), A, { pick: true, fade: true, sfx: .5 }); gone(); A.later(T, () => { if (ok()) pair.forEach((i) => { const e = at(i); if (e) e.outerHTML = cell(i); }); }); });
     }
     // 外れた 2 枚: 見せてから、裏に戻す
     if (miss) {

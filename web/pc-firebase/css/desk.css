@@ -91,13 +91,14 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .fly-air{position:absolute;inset:0;z-index:12;pointer-events:none}
 .fly-unit{position:absolute;contain:layout style}
 .fly-card{position:absolute;inset:0}
-.fly-cam{position:absolute;inset:0;transform-style:preserve-3d;transform:matrix3d(1,0,0,0, 0,1,0,0, 0,-.46,1,0, 0,0,0,1)} /* 机を少し手前から見下ろす: 高い所ほど上に見える */
-.fly-strip{position:absolute;transform-style:preserve-3d}
-.fly-face{position:absolute;left:0;top:0;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.fly-strip{position:absolute}
+.fly-strip.one{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.fly-face{position:absolute;left:0;top:0;overflow:hidden;background:rgba(128,128,128,.004)} /* 見えない地の色: 切り抜きが札の絵と一緒に描かれ、描き直しの面が増えない */
 .fly-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.fly-strip .fly-in{opacity:.999} /* 地の白と絵を 1 つにまとめてから切り抜く(帯の継ぎ目に、下の白が細い線で見えないように) */
 .fly-in>*{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;transform:none!important;translate:none!important;rotate:none!important;aspect-ratio:auto!important;transition:none!important;animation:none!important;outline:0!important;filter:none!important}
 .fly-card:not(.plain) .fly-in>*{box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34)!important}
-.fly-shade{position:absolute;inset:0;opacity:0}
+.fly-shade{position:absolute;opacity:0}
 .fly-shadow,.fly-touch{position:absolute;inset:0;opacity:0}
 .fly-shadow{border-radius:calc(var(--sb,8px)*.6);background:rgba(24,10,2,.3);box-shadow:0 0 var(--sb,8px) calc(var(--sb,8px)*.45) rgba(24,10,2,.3)} /* 浮いている札の影。形は変えず、場所と濃さだけ動かす */
 .fly-touch{border-radius:4px;box-shadow:0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42)}
