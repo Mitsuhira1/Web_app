@@ -439,7 +439,7 @@ async function enterPlay(resumed = false) {
   if (!window.__DEMO__) bgCtx(); render();
   const fresh = !resumed && (!view || !view.moves);
   dealPending = SHUFFLE_GAMES.has(cur.id) && fresh && (!online || isSoloIdleMatch()) ? 1 : 0;
-  if (SHUFFLE_GAMES.has(cur.id) && fresh) transientAudio.later(sfxShuffle, 250);
+  if (SHUFFLE_GAMES.has(cur.id) && fresh && !(dealPending && !S.set.reduce)) transientAudio.later(sfxShuffle, 250); // 配る動きが出る時は、切る動きに合わせて鳴らす(DESK.deal)
   const myTok = token;
   if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }), 150);
   refresh();
