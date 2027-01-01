@@ -2,6 +2,7 @@
  * 実物の手つきの順に動かす: つまんで少し起こしながら持ち上げる → 途中の駒の上を越えて運ぶ → 行き先の上で横の動きを止めながら下ろす → 端から触れて、寝かせる。
  * - 横と上下は別の時計で進む(上がってから横へ、横が止まってから触れる)。1 本の放物線で跳ねさせない。
  * - どれだけ持ち上げるかは、通り道にある物の高さから計算する(over)。すり抜けず、無駄に高くもしない。
+ * - 上をつまむ背の高い物(チェスの駒)は、動き出しで足もとが遅れ、止まる時に足もとが先へ出る(lean)。
  * - 音は、触れたコマで鳴らす(land)。駒の大きさは変えない。
  * - 前の動きの途中に次の手・選び直しが来ても、飛んでいる駒は止めずに着かせる(sync は t.finish() を呼ばない)。 */
 import * as T from './table3d.mjs';
@@ -10,6 +11,8 @@ const Q = () => new THREE.Quaternion();
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 /** 最小躍度: 人の手が物を運ぶ時の速さの形(動き出しと止まりがなめらか) */
 export const mj = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (10 + x * (6 * x - 15)));
+/** mj で運ぶ時の加速(前半が正、後半が負。いちばん大きい所で 1) */
+const push = (x) => x * (60 + x * (120 * x - 180)) / 5.7735;
 /** 下ろす形。v = 着く瞬間の勢い(0 = そっと、1 = 打ちつける) */
 const fallTo = (x, v) => { x = clamp(x); const a = x * x; return v * a + (1 - v) * a * (3 - 2 * x); };
 /** 持ち上げる高さから、持ち上げにかける時間(ミリ秒) */
@@ -23,21 +26,22 @@ export function hinge(to, axis, arm, f, p = V(0, 0, 0), q = Q()) {
 
 /** 運ぶ道すじ。a・b = 始めと終わりの姿。時間はすべてミリ秒(速さの設定を掛けた後)
  *  dur 全体 / top いちばん高い所(中心の y)/ lift 持ち上げ切るまで / lag 横へ動き始める早さ(lift に対する割合)/ brake 触れる前に横を止める長さ(dur に対する割合)/ fall 下ろし始め / hit 着く勢い
- *  put・tilt・axis・arm = 端が触れてから寝かせる時間・角度・軸・端。grip = 運ぶ間の起こし方。rot(h, a, b, q) = 途中の向き。sway = 手首の振れ(縦の軸まわり)。sp = 速さの倍率(lift を決めない時) */
+ *  put・tilt・axis・arm = 端が触れてから寝かせる時間・角度・軸・端。grip = 運ぶ間の起こし方。lean = 横の加速・減速で傾く大きさ(軸は axis)。bow = [x, z] 途中で横へふくらむ量(間にある物の横を回る時)。rot(h, a, b, q) = 途中の向き。sway = 手首の振れ(縦の軸まわり)。sp = 速さの倍率(lift を決めない時) */
 export function path(a, b, o) {
   const D = o.dur, put = o.put && o.tilt ? Math.min(o.put, D * .4) : 0, E = D - put, yb = put ? hinge(b, o.axis, o.arm, o.tilt) : { p: b.p, q: b.q || T.Q0 }, y0 = a.p.y, y1 = yb.p.y, top = Math.max(o.top ?? 0, y0, y1);
   const L = clamp(o.lift ?? liftMs(top - y0) * (o.sp ?? 1), 1, E * .6), a0 = L * (o.lag ?? .34), b0 = Math.max(a0 + 1, E - (o.brake ?? .05) * D), c0 = Math.max(L * .8, b0 - (b0 - a0) * (o.fall ?? .42)), hit = o.hit ?? .5, grip = o.grip ?? 0, end = put ? o.tilt : 0;
+  const [wx, wz] = o.bow || [0, 0], out = (h) => (o.bow ? 1 - (2 * h - 1) ** 4 : 0), X = (h) => a.p.x + (yb.p.x - a.p.x) * h + wx * out(h), Z = (h) => a.p.z + (yb.p.z - a.p.z) * h + wz * out(h);
   const H = (x) => mj((x - a0) / (b0 - a0)), U = (x) => mj(x / L), G = (x) => (x <= c0 ? 0 : fallTo((x - c0) / (E - c0), hit)), qb = b.q || T.Q0, qs = Q();
   const f = (x, P, R) => {
     if (x >= D) { P.copy(b.p); R.copy(qb); return 1; }
     if (x >= E) { const s = (x - E) / put; hinge(b, o.axis, o.arm, end * (1 - s * s), P, R); return 1; }
-    const h = H(x), u = U(x); P.set(a.p.x + (yb.p.x - a.p.x) * h, y0 + (top - y0) * u - (top - y1) * G(x), a.p.z + (yb.p.z - a.p.z) * h);
+    const h = H(x), u = U(x); P.set(X(h), y0 + (top - y0) * u - (top - y1) * G(x), Z(h));
     if (o.rot) o.rot(h, a, b, qs); else qs.slerpQuaternions(a.q, qb, h);
     if (o.sway) qs.premultiply(q1.setFromAxisAngle(T.Y, o.sway * Math.sin(Math.PI * h)));
-    if (o.axis) { const k = grip * u + (end - grip) * mj((x - c0) / (E - c0)); qs.premultiply(q1.setFromAxisAngle(o.axis, k)); }
+    if (o.axis) { const k = grip * u + (end - grip) * mj((x - c0) / (E - c0)) - (o.lean ? o.lean * push(clamp((x - a0) / (b0 - a0))) : 0); qs.premultiply(q1.setFromAxisAngle(o.axis, k)); }
     R.copy(qs); return h;
   };
-  return Object.assign(f, { D, E, L, H, U, G, y0, y1, a, x1: yb.p.x, z1: yb.p.z });
+  return Object.assign(f, { D, E, L, H, U, G, X, Z, y0, y1 });
 }
 
 /** 駒の上から見た形どうしが重なるか。箱 {hx, hz} か丸 {r} */
@@ -48,18 +52,18 @@ export function over(a, b, o, me, obs, min, air = .05) {
   for (let n = 0; n < 2; n++) {
     const w = path(a, b, { ...o, top }); let t1 = top;
     for (let i = 1; i < 36; i++) {
-      const x = w.E * i / 36, h = w.H(x), u = w.U(x), g = w.G(x), k = u - g; if (k < .12) continue; const px = a.p.x + (w.x1 - a.p.x) * h, pz = a.p.z + (w.z1 - a.p.z) * h;
+      const x = w.E * i / 36, h = w.H(x), u = w.U(x), g = w.G(x), k = u - g; if (k < .12) continue; const px = w.X(h), pz = w.Z(h);
       for (const q of obs) if (near(px - q.x, pz - q.z, me, q)) t1 = Math.max(t1, (q.top + me.under + air - w.y0 * (1 - u) - w.y1 * g) / k);
     }
     t1 = Math.min(t1, min + (o.cap ?? 1.8)); if (t1 - top < .01) break; top = t1;
   }
   return top;
 }
-/** 先に動き出した A と、後から動く B が空中でもぶつからない、いちばん早い B の始め方(A の始まりからの待ち、ミリ秒)。ma・mb.th = 厚みの半分 */
+/** A(取られる駒)と B(取る駒)が空中でもぶつからない、いちばん早い B の始め方(A の始まりからの待ち、ミリ秒。from が負なら、B を先に動かしてよい)。ma・mb.th = 厚みの半分(中心が真ん中に無い物は lo・hi = 中心から下・上の端まで) */
 export function gap(A, B, ma, mb, { from = 0, step = 20, max = 400, air = .04 } = {}) {
-  const pa = V(0, 0, 0), pb = V(0, 0, 0), qa = Q();
+  const pa = V(0, 0, 0), pb = V(0, 0, 0), qa = Q(), lo = (m) => m.lo ?? -m.th, hi = (m) => m.hi ?? m.th;
   for (let d = from; d < max; d += step) {
-    let ok = true; for (let x = 0; x <= d + B.D; x += 16) { A(Math.min(x, A.D), pa, qa); B(Math.max(0, x - d), pb, qa); if (near(pa.x - pb.x, pa.z - pb.z, ma, mb, air) && Math.abs(pa.y - pb.y) < ma.th + mb.th + air) { ok = false; break; } }
+    let ok = true; for (let x = Math.min(0, d); x <= d + B.D; x += 16) { A(clamp(x, 0, A.D), pa, qa); B(clamp(x - d, 0, B.D), pb, qa); if (near(pa.x - pb.x, pa.z - pb.z, ma, mb, air) && pa.y + hi(ma) + air > pb.y + lo(mb) && pb.y + hi(mb) + air > pa.y + lo(ma)) { ok = false; break; } }
     if (ok) return d;
   }
   return max;
@@ -76,6 +80,11 @@ export function carry(t, p, to, o) {
   };
   const e = at + o.dur; t.go(p, to, { at, dur: o.dur, ease, land: o.land ? (z) => o.land(z, Math.abs(performance.now() - e) < 250) : null, start: o.start }); return e;
 }
+/** 動きを始める所(飛んでいる途中なら、その着く所) */
+export const from = (p) => (p.segs.length && !p.adj ? p.home : { p: p.g.position.clone(), q: p.g.quaternion.clone(), s: p.g.scale.x });
+export const dist = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
+/** 丸い底の物が先に触れる縁と、起こす軸。運ぶ向き (dx, dz) の後ろの縁から触れる(止まる時に足もとが先へ出るので、上は後ろへ傾く)。r = 底の半径。front = 前の縁から */
+export function rim(dx, dz, r, front = false) { const d = Math.hypot(dx, dz), x = d > .05 ? dx / d : 0, z = d > .05 ? dz / d : -1, s = front ? -1 : 1; return { axis: V(-z * s, 0, x * s), arm: V(-x * r * s, 0, -z * r * s) }; }
 /** その場で持ち上げる・下ろす・少しずらす(選んだ時、やめた時、駒台の並べ直し)。次の手が来たら、途中から続けられる */
 export function shift(t, p, to, dur, o = {}) {
   const was = p.adj || !p.segs.length, at = free(p, performance.now()), e = at + dur;

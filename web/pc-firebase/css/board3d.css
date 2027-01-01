@@ -19,6 +19,7 @@
 .s3board .koma{display:block;filter:none;transition:none}
 .s3board .koma.sel{filter:drop-shadow(0 .5cqh .5cqh rgba(40,22,8,.35));transform:translateY(-5%) scale(1.07)}
 .s3board .koma.mv{filter:drop-shadow(0 .5cqh .5cqh rgba(40,22,8,.3))}
+.ck-lie{clip-path:inset(0 47% 0 0)} /* 倒れたキング: 絵に付いている影を切り取る(js/boards/fix2.js の chess) */
 .h2fly{position:absolute;z-index:40;pointer-events:none}
 .h2fly>span{position:absolute;inset:0}
 .h2fly .h2back{transform:rotate(180deg)}

@@ -239,72 +239,79 @@
   }
 
   // ---------------------------------------------------------------- チェス
-  const CHK = { 1: 'P', 2: 'N', 3: 'B', 4: 'R', 5: 'Q', 6: 'K' }, CH_NAME = { 5: 'クイーン', 4: 'ルーク', 3: 'ビショップ', 2: 'ナイト' };
+  // 動きは立体の盤(js/boards/t3-chess.mjs)と同じ手順・同じ長さ。重い駒ほどゆっくり、低く運ぶ。手つきは js/boards/hand2d.js
+  const CHK = { 1: 'P', 2: 'N', 3: 'B', 4: 'R', 5: 'Q', 6: 'K' }, CH_NAME = { 5: 'クイーン', 4: 'ルーク', 3: 'ビショップ', 2: 'ナイト' }, CH_MASS = { 1: .6, 2: .86, 3: .84, 4: .98, 5: 1.12, 6: 1.25 }, CH_RATE = { 1: 1.14, 2: 1, 3: 1.05, 4: .94, 5: .9, 6: .84 };
   const cFrom = (m) => m & 63, cTo = (m) => (m >> 6) & 63, cPro = (m) => (m >> 12) & 15;
+  let prevCh = null;
   function chess(b, A) {
     pair(A, '白', '#F6F2E8;border:1px solid #B9AC8C', '黒', '#15151A');
-    const flip = A.mySeat === 1;
+    const me = A.mySeat, flip = me === 1, HD = window.HAND2D, moves = A.view.moves, legal = A.view.legal, human = A.view.human, out = A.view.outcome;
     const D = (i) => { const r = Math.floor(i / 8), c = i % 8; return flip ? [7 - r, 7 - c] : [r, c]; };
+    const old = prevCh && prevCh.h === A.handle ? prevCh : null, moved = !!old && old.moves !== moves, ahead = moved && moves > old.moves, ask = old && !moved && old.ask && human ? old.ask : null; // ask = 「何に変えますか」の窓が出ている間。歩を行き先まで運んで、つまんだまま待つ
     const sel = A.sel, targets = new Map();
-    if (sel != null && A.view.human) for (const m of A.view.legal) if (cFrom(m) === sel) { const t = cTo(m); (targets.get(t) || targets.set(t, []).get(t)).push(m); }
-    const movable = new Set(A.view.human ? A.view.legal.map(cFrom) : []);
-    const d = diff(A, 'chess', b.board, (a, c) => (a > 0) === (c > 0) && (Math.abs(a) === Math.abs(c) || Math.abs(a) === 1));
+    if (sel != null && human) for (const m of legal) if (cFrom(m) === sel) { const t = cTo(m); (targets.get(t) || targets.set(t, []).get(t)).push(m); }
+    const movable = new Set(human ? legal.map(cFrom) : []);
     B3.preload(['chess', ...[...'PNBRQK'].flatMap((k) => ['chess-w' + k, 'chess-b' + k])]);
-    const C = (i) => { const [r, c] = D(i); return CHB.at(c - 3.5, 3.5 - r); }, Q = (i, e = 0) => { const [r, c] = D(i); return CHB.quad(c - 4 + e, 4 - r - e, c - 3 - e, 3 - r + e); };
-    let s = CHB.open('chess', 'チェスの盤');
-    const lastF = b.last >= 0 ? cFrom(b.last) : -1, lastT = b.last >= 0 ? cTo(b.last) : -1;
-    const piece = (v, i) => CHB.img('chess', `chess-${v > 0 ? 'w' : 'b'}${CHK[Math.abs(v)]}`, C(i));
+    const C = (i, z = 0) => { const [r, c] = D(i); return CHB.at(c - 3.5, 3.5 - r, z); }, Q = (i, e = 0) => { const [r, c] = D(i); return CHB.quad(c - 4 + e, 4 - r - e, c - 3 - e, 3 - r + e); };
+    // 詰み・降参で負けた側のキングは、空いている側へ倒れている(絵に付いている影は切り取り、倒れた向きの影を下に置く)
+    const lie = out && out.winner >= 0 && /チェックメイト|降参/.test(out.reason || '') ? b.board.indexOf(out.winner === 0 ? -6 : 6) : -1, lieD = (() => { if (lie < 0) return 0; const [r, c] = D(lie), free = (q) => c + q >= 0 && c + q < 8 && !b.board[flip ? (7 - r) * 8 + 7 - c - q : r * 8 + c + q]; return free(1) ? 1 : free(-1) ? -1 : c > 3 ? -1 : 1; })();
+    let s = CHB.open('chess', 'チェスの盤'); if (lie >= 0) { const q = C(lie); s += `<defs><radialGradient id="chLie"><stop offset=".25" stop-color="#1c0f06" stop-opacity=".46"/><stop offset="1" stop-color="#1c0f06" stop-opacity="0"/></radialGradient></defs>`; }
+    const lastF = b.last >= 0 ? cFrom(b.last) : -1, lastT = b.last >= 0 ? cTo(b.last) : -1, name = (v) => `chess-${v > 0 ? 'w' : 'b'}${CHK[Math.abs(v)]}`;
+    const where = (i) => { if (ask && ask.from === i) { const [r, c] = D(i), [r1, c1] = D(ask.to), n = Math.hypot(r - r1, c - c1) || 1, e = b.board[ask.to] ? .66 / n : 0; return CHB.at(c1 + (c - c1) * e - 3.5, 3.5 - r1 - (r - r1) * e, b.board[ask.to] ? .34 : .24); } return C(i, sel === i && human ? .2 : 0); };
     // 駒の胴も押せるように、マスの四角に駒の胴の四角を足す(手前の駒が上。行き先に選べるマスは、マスの四角を一番上に置く)
     const TALL = { 1: 5, 2: 6.6, 3: 6.6, 4: 5.6, 5: 7.4, 6: 9 };
     let st = '', taps = '', tapsTo = '';
     for (let k = 0; k < 64; k++) { // 奥の段から順に(手前の駒が、奥の駒の前に重なる)
       const i = flip ? 63 - k : k, v = b.board[i], [r, c] = D(i), at = C(i);
       if (i === lastF || i === lastT) s += `<polygon class="q-last" points="${Q(i, .03)}"/>`;
-      if (b.check && v === 6 * (b.turn === 0 ? 1 : -1)) s += `<polygon class="q-chk" points="${Q(i)}"/>`;
+      if (b.check && v === 6 * (b.turn === 0 ? 1 : -1) && !out) s += `<polygon class="q-chk" points="${Q(i)}"/>`;
       if (v && sel === i) s += `<polygon class="q-from" points="${Q(i, .03)}"/>`;
-      if (targets.has(i)) { const cap = v && (v > 0) !== (A.mySeat === 0) && A.caps; s += `<polygon class="${cap ? 'q-cap' : 'q-to'}" points="${Q(i, cap ? .05 : .03)}"/>`; if (!cap) s += CHB.disc(c - 3.5, 3.5 - r, .15, 'class="q-dot"'); }
-      if (v) st += `<g data-pc="${i}">${piece(v, i)}</g>`;
+      if (targets.has(i) && (!ask || ask.to === i)) { const cap = v && (v > 0) !== (me === 0) && A.caps; s += `<polygon class="${cap ? 'q-cap' : 'q-to'}" points="${Q(i, cap ? .05 : .03)}"/>`; if (!cap) s += CHB.disc(c - 3.5, 3.5 - r, .15, 'class="q-dot"'); }
+      if (i === lie) s += `<ellipse class="q-lie" cx="${at.x + (lieD * .62 + .1) * at.s}" cy="${at.y + .1 * at.s}" rx="${.86 * at.s}" ry="${.36 * at.s}" fill="url(#chLie)"/>`;
+      if (v) st += `<g data-h2="c${i}">${CHB.img('chess', name(v), where(i), 1, i === lie ? 'class="ck-lie"' : '')}</g>`;
       const quad = 'M' + Q(i).split(' ').join('L') + 'Z', h = v ? TALL[Math.abs(v)] * at.s / 10 : 0, w = 2.7 * at.s / 10;
       if (targets.has(i)) tapsTo += `<path d="${quad}" fill="transparent" data-i="${i}"/>`;
       else taps += `<path d="${quad}${v ? `M${at.x - w} ${at.y - h}h${2 * w}v${h}h${-2 * w}Z` : ''}" fill="transparent" data-i="${i}"/>`;
     }
-    taps += tapsTo;
-    const XY = (i) => { const p = C(i); return [p.x, p.y]; };
-    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${piece(v, j)}</g>`).join('');
-    // from の駒を i へ動かす(1 つなら打つ。昇格の候補が複数なら選ぶ)。動かせなければ false
+    taps += tapsTo; const hs = HD.begin(A);
+    // from の駒を i へ動かす(1 つなら打つ。昇格の候補が複数なら、歩を行き先まで運んでから選ぶ)。動かせなければ false
     const moveTo = (from, i) => {
-      const ms = from != null ? A.view.legal.filter((m) => cFrom(m) === from && cTo(m) === i) : [];
+      const ms = from != null ? legal.filter((m) => cFrom(m) === from && cTo(m) === i) : []; if (!ms.length) return false;
       if (ms.length === 1) { A.sel = null; A.play(ms[0]); return true; }
-      if (ms.length > 1) { A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CH_NAME[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => el.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); }))); return true; }
-      return false;
+      const a0 = prevCh.ask; if (a0 && a0.from === from && a0.to === i) return true; const q = prevCh.ask = { from, to: i, ms: 0 }, mine = () => prevCh && prevCh.ask === q; A.sel = from; A.redraw();
+      const open = () => { if (mine()) A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CH_NAME[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => {
+        if (!mine()) return A.closeSheet(); el.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { q.done = true; A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); }));
+        const look = () => { if (q.done || !mine()) return; if (A.sheetOpen()) return void setTimeout(look, 120); prevCh.ask = null; A.sel = null; A.redraw(); }; setTimeout(look, 200); // 選ばずに閉じたら、歩を元のマスへ戻す
+      }); };
+      if (q.ms > 8 && !A.reduce) A.later(q.ms, open); else open(); return true;
     };
-    A.board(s + ghosts + st + taps + '</svg>', (e) => {
-      if (e.i == null || !A.view.human) return; const i = +e.i;
-      if (moveTo(sel, i)) return;
+    A.board(s + `<g>${st}</g>` + taps + '</svg>', (e) => {
+      if (e.i == null || !human) return; const i = +e.i;
+      if (moveTo(sel, i)) return; prevCh.ask = null;
       A.sel = movable.has(i) && sel !== i ? i : null; A.redraw();
     });
     // 設定「駒の動かし方」がドラッグ・両方の時は、駒を押したまま行き先へ動かして放しても指せる(QA PC-IN-04)
     const svgEl = document.querySelector('#boardwrap svg[aria-label="チェスの盤"]');
-    if (svgEl && A.view.human && !(typeof S !== 'undefined' && S.set && S.set.drag === 'クリック')) svgEl.onpointerdown = (e) => {
+    if (svgEl && human && !(typeof S !== 'undefined' && S.set && S.set.drag === 'クリック')) svgEl.onpointerdown = (e) => {
       if (e.button !== 0) return;
       const t = e.target.closest && e.target.closest('[data-i]'); if (!t) return;
       const from = +t.dataset.i; if (!movable.has(from)) return;
-      const pc = svgEl.querySelector(`[data-pc="${from}"]`), ctm = svgEl.getScreenCTM(); if (!pc || !ctm) return;
-      const sx = e.clientX, sy = e.clientY; let moved = false;
+      const pc = svgEl.querySelector(`[data-h2="c${from}"]`), ctm = svgEl.getScreenCTM(); if (!pc || !ctm) return;
+      const sx = e.clientX, sy = e.clientY, z0 = C(from).y - C(from, .28).y; let moved = false;
       const mv = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         const dx = ev.clientX - sx, dy = ev.clientY - sy;
         if (!moved && Math.hypot(dx, dy) < 6) return;
-        if (!moved) pc.parentNode.insertBefore(pc, svgEl.querySelector('path[data-i]')); // 動かす間は、ほかの駒より手前に出す
-        moved = true; pc.setAttribute('transform', `translate(${dx / ctm.a},${dy / ctm.d})`); pc.style.pointerEvents = 'none';
+        if (!moved) { pc.parentNode.append(pc); pc.getAnimations().forEach((a) => a.cancel()); } // 動かす間は、ほかの駒より手前に出す
+        moved = true; pc.setAttribute('transform', `translate(${dx / ctm.a},${dy / ctm.d - z0 * Math.min(1, Math.hypot(dx, dy) / 20)})`); pc.style.pointerEvents = 'none';
       };
       const up = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         if (!moved) return;
         if (typeof dragJust !== 'undefined') { dragJust = true; setTimeout(() => { dragJust = false; }, 0); }
-        pc.removeAttribute('transform'); pc.style.pointerEvents = '';
-        if (ev.type === 'pointercancel') return A.redraw();
+        // 駒は放した所に置いたまま(次に描く時、そこから行き先へ下ろす・元のマスへ戻す)
+        pc.style.pointerEvents = ''; prevCh.ask = null; if (ev.type === 'pointercancel') return A.redraw();
         // 放した所は、駒の足元のマスで決める(駒の頭をつかんで動かした時も、見た目どおりに置ける)。そこへ行けない時は、指した所のマス
         const base = C(from), g = CHB.cam.inv((base.x + (ev.clientX - sx) / ctm.a) / B3.U, (base.y + (ev.clientY - sy) / ctm.d) / B3.U), c1 = Math.floor(g.x + 4), r1 = Math.floor(4 - g.y);
         const under = c1 >= 0 && c1 < 8 && r1 >= 0 && r1 < 8 ? (flip ? (7 - r1) * 8 + 7 - c1 : r1 * 8 + c1) : -1;
@@ -313,12 +320,44 @@
       };
       addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     };
-    // 取った駒は、動いた駒が着く時に消える
-    const ms = 360 * A.speed;
-    d.moves.forEach(([f, t]) => { const n = Math.abs(b.board[t]) === 2; animSlide(q(`[data-pc="${t}"]`), path3([f, t], C), ms, n ? .05 : .02, 0, n ? 7 : 1.6, ORG.chess); });
-    d.gone.forEach(([j]) => { const mvd = d.moves.find(([, t]) => t === j); const [fx, fy] = mvd ? XY(mvd[0]) : XY(j), [tx, ty] = XY(j);
-      animKnock(q(`[data-gh="${j}"]`), tx - fx, ty - fy, ms * .82, A); A.sfx('WOOD', 340 + 120, { volume: .7, rate: 1.15 }); });
-    if (d.moves.length) { A.land(340); A.anim(d.gone.length ? 760 : 400); }
+
+    // ---- 動き
+    const want = new Map(); b.board.forEach((v, i) => { if (v) want.set('c' + i, '' + v); });
+    const box = svgEl.getBoundingClientRect(), cell = box.width / CHB.W * CHB.at(0, 0).s, rc = (sl) => D(+sl.slice(1)), kind = (k) => Math.abs(+k), side = (k) => ((+k > 0 ? 0 : 1) === me ? 1 : -1), img = (k) => `<img src="${B3.DIR}${name(+k)}.webp" alt="" draggable="false" style="position:absolute;left:0;top:0;width:100%;height:100%">`;
+    const time = (k, d, held) => Math.max(150, (206 + 116 * Math.sqrt(d) + 15 * Math.max(0, d - 5)) * (.85 + .2 * CH_MASS[k]) - (held ? 46 : 0)), snd = (k, v) => ['CHESS', v * (.72 + .26 * CH_MASS[k]), CH_RATE[k]], spot = (sl) => { const e = document.querySelector(`#boardwrap [data-h2="${sl}"]`); return e && HD.at(e); };
+    const offAt = (sd, P) => HD.outside(sd, box.left + box.width / 2 + (P.x - box.left - box.width / 2) * .4, P); // その人の手元(画面の外)
+    const v0 = ahead ? old.cells[lastF] : 0, v1 = ahead ? b.board[lastT] : 0, pro = ahead && !!v0 && kind(v0) !== kind(v1), ep = ahead && kind(v0) === 1 && !old.cells[lastT] && (lastF & 7) !== (lastT & 7) ? (lastF & 56) | (lastT & 7) : -1, capAt = ep >= 0 ? ep : lastT, one = ahead && moves === old.moves + 1, castle = one && kind(v1) === 6 && Math.abs((lastF & 7) - (lastT & 7)) === 2;
+    const P0 = ahead && hs.was.get('c' + lastF), P1 = ahead && spot('c' + lastT), held = !!P0 && old.sel === lastF, near = !!P0 && !!P1 && Math.hypot(P0.x - P1.x, P0.y - P1.y) < cell * .8 && Math.hypot(rc('c' + lastF)[0] - rc('c' + lastT)[0], rc('c' + lastF)[1] - rc('c' + lastT)[1]) > .8, main = P0 && P1 ? time(kind(v0), Math.hypot(P0.x - P1.x, P0.y - P1.y) / cell, held || near) * (near ? .8 : 1) : 0, wait = near && ahead && old.cells[capAt] ? 150 : 0;
+    let n = 0; const mover = ahead ? side(v1) : 0;
+    const style = (m, px) => {
+      const k = kind(m.a || m.b), d = px / cell, i0 = m.from ? +m.from.slice(1) : -1, i1 = m.to ? +m.to.slice(1) : -1, hv = CH_MASS[k], lean = (dx) => (Math.abs(dx) > cell * .3 ? -Math.sign(dx) * Math.min(5, 1.6 * Math.abs(dx) / cell) : 0), o = { lift: 120, lag: .34, hit: .6 - .2 * hv, grow: .06, h: cell * (.1 + Math.min(7, d) * .012) };
+      if (one && i0 === lastF && (i1 === lastT || (pro && !m.to))) { // 指した駒
+        Object.assign(o, { ms: main, now: wait, sound: snd(k, 1), lean: lean(P1.x - P0.x) }); if (k === 2) o.h = cell * .55; if (pro) { o.html = img(m.a); o.stay = 75; } return o;
+      }
+      if (one && i0 === capAt && !m.to) return { ...o, ms: time(k, d), now: ep >= 0 ? main - 60 : near ? 0 : Math.max(0, main - 250), h: cell * .7, lag: .5, html: img(m.a) }; // 取られた駒は、上へ抜いて、取った人の手元へ
+      if (castle && m.from && m.to) return { ...o, ms: time(4, d + 1.2), now: main - 90, h: cell * .2, bow: [0, mover * cell * .8], sound: snd(4, 1) }; // ルークは、キングの手前から回す
+      if (pro && one && i1 === lastT) return { ...o, ms: time(k, d), now: main + 130, h: cell * .5, wait: false, sound: snd(k, 1) }; // 新しい駒
+      o.ms = time(k, d); o.at = n++ * 60; o.h = cell * (k === 2 || !m.from || !m.to ? .6 : .22); if (!m.to) o.html = img(m.a); else o.sound = snd(k, .7); if (!m.from) o.wait = false; const kg = moved && !ahead && k === 4 && m.from && m.to && rc(m.from)[0] === rc(m.to)[0] ? want.get(m.from === 'c61' || m.from === 'c59' ? 'c60' : 'c4') : null;
+      if (kg && kind(kg) === 6 && Math.abs(old.cells.indexOf(+kg) - b.board.indexOf(+kg)) === 2) { o.bow = [0, side(kg) * cell * .8]; o.at = 0; } return o; // 待ったでキャスリングを戻す
+    };
+    const cost = (s0, a, s1, c) => (a !== c ? 1e9 : Math.hypot(rc(s0)[0] - rc(s1)[0], rc(s0)[1] - rc(s1)[1]) - (s0 === 'c' + lastF && s1 === 'c' + lastT ? 20 : 0));
+    const start = (sl, k, P) => { const i = kind(k), [, c] = rc(sl), x = c - 3.5, mine = side(k) > 0; return { from: offAt(side(k), P), ms: time(i, 4) - 60, at: 80 + ((i === 1 ? 0 : 4) + Math.round(Math.abs(x) - .5)) * 84 + (x > 0 ? 30 : 0) + (mine ? 0 : 12), lift: 40, lag: 0, h: cell * .36, hit: .4, wait: false, sound: mine ? snd(i, x > 0 ? .3 : .42) : null }; };
+    const res = hs.end(want, { cost, style, wait: 60, start: !old && !moves ? start : null, from: (m) => { const e = spot(m.to); return e && offAt(moved && !ahead ? -side(m.b) : side(m.b), e); }, to: (m) => { const P = hs.was.get(m.from), i0 = +m.from.slice(1); return pro && one && i0 === lastF ? P1 : P && offAt(one && i0 === capAt ? mover : side(m.a), P); } });
+    if (pro && one && P1 && hs.fresh) { const e = offAt(mover, P1); HD.fly(A, P1, e, { ms: time(1, 4), at: main + 75, h: cell * .6, lag: .5, html: img(v0), wait: false }); }
+    let end = res.ms;
+    if (lie >= 0) { // 負けた側のキングが倒れる
+      const e = svgEl.querySelector(`[data-h2="c${lie}"]`), im = e.firstElementChild, sh = svgEl.querySelector('.q-lie'), o = B3.SPR.chess, q = C(lie).s;
+      e.style.transformBox = 'fill-box'; e.style.transformOrigin = `${((o.ax + lieD * .3) / o.w * 100).toFixed(1)}% ${((o.ay + .1) / o.h * 100).toFixed(1)}%`; const at = (a) => `translate(${(-lieD * .3 * q * Math.sin(Math.abs(a) * Math.PI / 180)).toFixed(2)}px,0) rotate(${(lieD * a).toFixed(1)}deg)`; e.style.transform = at(84);
+      if (old && old.lie !== lie && !A.reduce) {
+        const T1 = 520, T2 = 190, fr = [], at0 = end + 230, tm = { duration: (T1 + T2) * A.speed, delay: at0 * A.speed, fill: 'backwards' }; for (let i = 0; i <= 30; i++) { const x = i / 30 * (T1 + T2), y = x - T1; fr.push({ transform: at(y < 0 ? 84 * Math.pow(x / T1, 2.5) : 84 - 4 * (y / T2) * (1 - y / T2) * 4 * (1 - y / T2)), offset: i / 30 }); }
+        e.animate(fr, tm); const up = im.cloneNode(); up.removeAttribute('class'); e.prepend(up); up.style.opacity = 0; up.animate([{ opacity: 1 }, { opacity: 0 }], { ...tm, duration: 300 * A.speed }); sh.animate([{ opacity: 0 }, { opacity: .2, offset: .4 }, { opacity: 1, offset: T1 / (T1 + T2) }, { opacity: 1 }], tm);
+        A.sfx('CHESS', at0 + T1, { volume: 1, rate: .76 }); end = at0 + T1 + T2;
+      }
+    }
+    // 選んで持ち上げる・やめて下ろす・放した所から戻す
+    if (old && !moved && !A.reduce) for (const i of new Set([old.sel, sel, ask && ask.from, old.ask0])) { const e = i != null && res.els.get('c' + i), P = e && hs.was.get('c' + i); if (!P || (HD.busy() > 0 && !ask)) continue; const q = HD.at(e), d = Math.hypot(P.x - q.x, P.y - q.y) / cell; if (d < .02) continue; const ms = d < .35 ? 125 : time(kind(b.board[i]), d, true); HD.slide(A, e, P, ms, '', d < .35 ? 0 : cell * .12); if (ask && ask.from === i && !ask.ms) ask.ms = ms; }
+    if (end) { A.anim(end + 30); if (moved || (old && old.lie !== lie)) A.land(-1); } res.late('.q-last'); res.late('.q-chk');
+    prevCh = { h: A.handle, moves, cells: b.board.slice(), sel: human ? sel : null, ask, ask0: ask ? ask.from : null, lie };
   }
 
   // ---------------------------------------------------------------- チャイニーズチェッカー(木の盤・くぼみ・ガラス玉)
