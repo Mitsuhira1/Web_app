@@ -1,6 +1,6 @@
 // PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
 // 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
-const CACHE = "asobipcfb-20270101-3";
+const CACHE = "asobipcfb-20270101-4";
 const FILES = [
 "./js/boards/t3-dots.mjs",
 "./js/boards/t3-geister.mjs",
@@ -60,6 +60,7 @@ const FILES = [
 "./js/boards/table3d.mjs",
 "./js/boards/t3-post.mjs",
 "./js/boards/t3-draw.mjs",
+"./js/boards/t3-fine.mjs",
 "./assets/table3d/bishop.bin",
 "./assets/table3d/mj.webp",
 "./assets/table3d/yosegi.webp",

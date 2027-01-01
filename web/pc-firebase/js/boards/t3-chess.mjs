@@ -42,7 +42,7 @@ const view = ({ port, mob }) => {
   return { pitch: 1.0, fov: 19, pts: [...P, [6.62, TY, 4.6], [-6.62, TY, -4.6], [6.62, TY, 0], [-6.62, TY, 0], [-3.5, 1.05, -3.6], [3.5, 1.05, -3.6]], pad: [.0, .0, .012, .0], key: 'w' };
 };
 const chessDef = {
-  name: 'chess', ink: ['#fff4e2', '#e6cdb8'], bg: '#5a2e24',
+  name: 'chess', fine: true, ink: ['#fff4e2', '#e6cdb8'], bg: '#5a2e24',
   light: { at: [-5.8, 10.5, -4.2], key: 2.45, color: '#fff3df', fill: .5, sky: '#fff8ec', ground: '#8a5a48', env: .46, span: 9.5 },
   need() { T.model('knight'); T.model('bishop'); for (const k of ['maple', 'walnut', 'rosewood', 'ornament']) T.tex(k, k === 'ornament' ? { color: false } : {}); T.tex('cloth'); },
   build(sc) {

@@ -7,6 +7,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { draw, dropCache, hook, one, stat } from './t3-draw.mjs';
 import { prep } from './t3-post.mjs';
+import { fine, fineOn, fineReset, dropFine, destroyFine } from './t3-fine.mjs';
 export { THREE, stat };
 const DIR = new URL('../../assets/table3d/', import.meta.url).href;
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -449,11 +450,12 @@ export const hit = (attr, box, on, label) => `<button class="t3b" ${attr} data-b
 export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.map((v) => +v.toFixed(3)).join()}">${n}</b>`;
 
 // ------------------------------------------------------------ 1 コマ
+const fsz = new THREE.Vector2();
 function frame() {
   raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
-  need = false; if (live || ex || fx || dragging || cur.zFast) setStill(false); if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
+  need = false; if ((live || ex || fx || dragging || cur.zFast) && !fineOn(cur)) setStill(false); if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
   const fast = !w && !!cur.zFast, anim = !!(live || ex || fx || dragging), ao = !light && (L.ao || !!cur.still);
-  let drew = false;
+  let drew = false, fm = false;
   if (cur.def.zoom && fast && !anim) {
     if (!previewZoom(cur)) {
       const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }, k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
@@ -467,7 +469,12 @@ function frame() {
   } else {
     clearPreview();
     const k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
-    drew = draw(R, cur, camera, { whole: w, camOnly: cm && !w, lite: light, ao, fast, samples: ms });
+    // 重ね描き(def.fine の場面だけ): 取っておいた絵で描けるコマは、ふつうの描き方をしない
+    if (w || cm) fineReset(cur); let fr = null;
+    if (cur.def.fine && !light && !w && !cm) { R.getDrawingBufferSize(fsz); fr = fine(R, cur, camera, { W: fsz.x, H: fsz.y, now, samples: ms, lv, quiet: !anim, still: cur.still || LV[lv].px === LV[lv].still, drag: !!dragging }); if (fr) { fm = fr.more; if (!fr.old) drew = fr.drew; } else if (cur.fnWas) whole = true; }
+    const was = cur.fnWas; cur.fnWas = fineOn(cur);
+    if (!cur.fnWas) drew = draw(R, cur, camera, { whole: w || whole || (was && !cur.fnWas), camOnly: cm && !w, lite: light, ao, fast, samples: ms }); whole = false;
+    if (cur.def.fine && !light && !fr && !anim && !cur.fineNo) { clearTimeout(cur.fnT); const t = cur; cur.fnT = setTimeout(() => { if (cur === t) dirty(); }, 320); }
     if (cur.def.zoom && drew) {
       const z = cur.lens || { k: 1, x: 0, y: 0 };
       cur.zSnap = { k: z.k, x: z.x, y: z.y };
@@ -475,7 +482,7 @@ function frame() {
       else if (stat.moved > 0) cur.baseDirty = true;
     }
   }
-  const more = zLive || live || need || ex || fx || dragging; if (!more && !cur.zFast) rest(cur); pace(now, more, drew && !w && !cm); if (more || probe) raf = requestAnimationFrame(frame);
+  const more = zLive || live || need || ex || fx || dragging; if (!more && !cur.zFast && !cur.fnWas) rest(cur); pace(now, more, drew && !w && !cm); if (more || fm || probe) raf = requestAnimationFrame(frame);
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
 // 段 0 は、4K でも画面の画素とちょうど同じ細かさ。下げるのは動いている間だけで、止まれば still の細かさで描き直す
@@ -519,7 +526,7 @@ export function leave() {
   if (raf) cancelAnimationFrame(raf); raf = 0; clearPreview(); if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (baseCanvas) baseCanvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; camDirty = false; for (const o of cache.values()) disposeTable(o); cache.clear();
 }
 export function destroy() {
-  leave();
+  leave(); destroyFine();
   if (env) { try { env.dispose(); } catch (e) {} env = null; }
   if (blobTex) { try { blobTex.dispose(); } catch (e) {} blobTex = null; }
   if (R) { try { R.dispose(); R.forceContextLoss(); } catch (e) {} R = null; canvas = null; }
@@ -531,7 +538,7 @@ function disposeTable(t) {
   if (cur === t) cur = null;
   const finishDispose = () => {
     if (t._disposedDone) return; t._disposedDone = true;
-    dropCache(t);
+    dropCache(t); clearTimeout(t.fnT); if (t.def.fine) dropFine(t);
     t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose();
   };
   if (t.priming && !t._primed) t.priming.finally(finishDispose);

@@ -230,3 +230,7 @@ export function draw(R, t, camera, { whole = false, camOnly = false, lite = fals
   }
   scissor(R, null); if (!present(c.rects || [[0, 0, W, H]])) return draw(R, t, camera, { whole: true, lite, ao, samples }); stat.frames++; if (!c.rects) stat.full++; stat.rects += list.length; stat.px += c.rects ? c.rects.reduce((n, r) => n + r[2] * r[3], 0) : W * H; return true;
 }
+/** 重ね描き(t3-fine.mjs)が、同じ下書きと写し方を使うための口。target は、置き場を作り直したら true */
+export const kit = { own: () => own && ready, scissor, present: (r) => present(r), target(W, H, S) { const w = FW, h = FH, s = FS; target(W, H, S); return w !== FW || h !== FH || s !== FS; },
+  /** 今 画面に出ている絵を rt へ写す */
+  grab(R, rt) { R.setRenderTarget(rt); const to = curFB; R.setRenderTarget(null); R.setScissorTest(false); copy(fb2, to, [[0, 0, FW, FH]]); raw(gl.FRAMEBUFFER, fbo); } };
