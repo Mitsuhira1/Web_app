@@ -8,7 +8,7 @@ import * as THREE from '../vendor/three.module.js';
 import { kit } from './t3-draw.mjs';
 
 const SOFT = .07, ENV = .55, SKY = 2.1, HEMI = .12, FADE = 200; // 主の明かりの広がり(距離に対する割合)、映り込みの強さ、空の明かり、残すまわりの明かり
-const PAIRS = [24, 20, 14, 10]; // 段ごとの枚数(主・まわりを 1 枚ずつで 1 組)
+const PAIRS = [24, 20, 14, 10], PAIRS_M = [12, 10, 8, 6]; // 段ごとの枚数(主・まわりを 1 枚ずつで 1 組)。_M = スマホ
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const AVG = 'varying vec2 u; uniform sampler2D a; uniform float n; void main(){ gl_FragColor = vec4(min(texture2D(a, u).rgb, vec3(24.)), 1. / n); }';
 const PUT = `varying vec2 u; uniform sampler2D a; uniform vec4 r; uniform float e; void main(){ // r = 範囲(画素)、e = ふちをなじませる幅
@@ -140,7 +140,7 @@ export const fineStat = { pairs: 0, comps: 0, px: 0 };
  *  o: { W, H, samples, lv, quiet(動きが無い), still(本来の細かさ), drag } */
 export function fine(R, t, camera, o) {
   t.fineNo = true; if (bad || !t.def.fine || !t.region || !camera.view || !kit.own() || !gear(R)) return null;
-  const { W, H, now } = o, N = PAIRS[o.lv]; if (!N || W * H > 6e6) { if (t.fn) t.fn = null; return null; } t.fineNo = false;
+  const { W, H, now } = o, N = (o.phone ? PAIRS_M : PAIRS)[o.lv]; if (!N || W * H > 6e6) { if (t.fn) t.fn = null; return null; } t.fineNo = false;
   let F = t.fn; if (F && (F.W !== W || F.H !== H)) F = t.fn = null;
   try {
     const P = [...t.pieces.values()];
@@ -156,10 +156,10 @@ export function fine(R, t, camera, o) {
     for (const [p, q] of F.baked) if (!here.has(p) || !shown(p) || !same(pose(p), q)) { holes.push(F.rc.get(p)); F.baked.delete(p); F.rc.delete(p); }
     F.dyn.clear(); for (const p of P) if (shown(p) && !F.baked.has(p)) F.dyn.add(p);
     let dirty = F.all ? null : false; const touch = (r) => { if (dirty !== null && r) dirty = dirty ? un(dirty, r) : r; };
-    if (holes.length) { const L = gather([...holes, ...(F.job && F.job.hole ? F.job.rects : [])]); F.job = near(t, { hole: true, rects: L, set: new Set(F.baked.keys()), n: 0 }, F, camera); const n = 2; passes(R, t, camera, F.job, n); sent(R); fineStat.pairs += n; keep(R, t, camera, F.job); for (const r of L) touch(r); if (F.fade) { F.fade = null; F.all = true; dirty = null; } }
+    if (holes.length) { const L = gather([...holes, ...(F.job && F.job.hole ? F.job.rects : [])]); F.job = near(t, { hole: true, rects: L, set: new Set(F.baked.keys()), n: 0 }, F, camera); const n = o.phone ? 1 : 2; passes(R, t, camera, F.job, n); sent(R); fineStat.pairs += n; keep(R, t, camera, F.job); for (const r of L) touch(r); if (F.fade) { F.fade = null; F.all = true; dirty = null; } }
     else if (F.job) {
       if (!F.job.hole && (moving || F.job.sig !== [...F.dyn].map((p) => p.id + pose(p).join()).join())) F.job = null;
-      else { const part = F.job.rects.reduce((n, r) => n + area(r), 0) / (W * H), n = !idle(R, clock()) || (moving && F.job.n >= (batch > 2 ? N : 4)) ? 0 : Math.min(N - F.job.n, moving ? 1 : batch, part < .3 ? 4 : 2); if (n) { passes(R, t, camera, F.job, n); sent(R); fineStat.pairs += n; if (F.job.hole && F.job.n < N) { keep(R, t, camera, F.job); for (const r of F.job.rects) touch(r); } }
+      else { const part = F.job.rects.reduce((n, r) => n + area(r), 0) / (W * H), n = !idle(R, clock()) || (moving && F.job.n >= (o.phone ? 2 : batch > 2 ? N : 4)) ? 0 : Math.min(N - F.job.n, moving ? 1 : batch, part < .3 ? 4 : 2); if (n) { passes(R, t, camera, F.job, n); sent(R); fineStat.pairs += n; if (F.job.hole && F.job.n < N) { keep(R, t, camera, F.job); for (const r of F.job.rects) touch(r); } }
         if (F.job.n >= N) { const j = F.job; F.job = null; if (!j.hole) { kit.grab(R, G.prev); for (const p of j.set) if (!F.baked.has(p)) { F.baked.set(p, pose(p)); F.rc.set(p, rectOf(t, p, camera, W, H, true)); } F.dyn.clear(); F.fade = { t0: now, rect: j.rects.reduce(un, null) }; } keep(R, t, camera, j); for (const r of j.rects) touch(r); } }
     } else if (!moving && F.dyn.size && !F.fade) F.job = near(t, { rects: gather([...F.dyn].map((p) => rectOf(t, p, camera, W, H, true))), set: new Set([...F.baked.keys(), ...F.dyn]), n: 0, sig: [...F.dyn].map((p) => p.id + pose(p).join()).join() }, F, camera);
     // 動く駒の前と今の範囲
