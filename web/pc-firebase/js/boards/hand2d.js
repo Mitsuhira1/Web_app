@@ -1,0 +1,96 @@
+/* 平らな盤(立体が使えない時)で、手で物を動かす時の動き(2027-01-02)。将棋・5五将棋・チェス・チェッカー・リバーシ・碁・五目ならべ・モリスだけが使う。
+ * 立体の盤の js/boards/t3-hand.mjs と同じ手順・同じ長さ: つまんで持ち上げる → 運ぶ → 下ろして置く。横と上下は別の時計で進み、1 本の放物線で跳ねない。大きさは、持ち上げた分だけ近く見えるほかは変えない。
+ * 使い方: 物の要素に data-h2="置き場の名前" を付けて、
+ *   const s = HAND2D.begin(A);  A.board(html, tap);  s.end(want, {...});
+ * 前の盤との違い(物が無くなった置き場・増えた置き場)を組にし、今ある場所から運ぶ。描き直し(選び直しなど)で要素が作り直されても、飛んでいる物は途中から続ける。
+ * 長さ・時刻は「速さ」の設定を掛ける前のミリ秒。場所は画面の px。 */
+window.HAND2D = (() => {
+  const mj = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (10 + x * (6 * x - 15)));
+  const fall = (x, v) => { if (x >= 1) return 1; const a = x * x; return v * a + (1 - v) * a * (3 - 2 * x); };
+  const n2 = (v) => +v.toFixed(3), now = () => performance.now(), stage = () => document.querySelector('.stage') || document.body;
+  let last = null, until = 0; // last = 前の盤 { h, want }、until = いま動いている物が着く時刻(最後の手の印などは、それまで出さない)
+  const live = new Map(); // 置き場 → いま、そこへ向かっている物
+  const at = (e) => { const r = (e.querySelector('img') || e).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
+  const zoom = () => { const s = stage(); return s.getBoundingClientRect().width / s.offsetWidth || 1; };
+  /** 要素の中の 1px が画面の何 px か(逆さに置いた盤では負) */
+  const unit = (e) => (e.ownerSVGElement ? e.parentNode.getScreenCTM().a || 1 : e.closest('.rot180') ? -zoom() : zoom());
+
+  /** 運ぶ道すじを、コマごとの姿にする。P0・P1 = 始めと終わりの場所、z = unit
+   *  o: ms / h 持ち上げる高さ(px)・h0・h1 始めと終わりの高さ / tip 着く時に先に触れる端('top'・'bottom'。残りの側がその後に寝る)/ turn 始めの向き(度)/ roll 途中で裏返す / lift・lag・brake・fall・hit は t3-hand.mjs の path と同じ / shade 影(HTML の要素だけ)/ wait = false で、動き出すまで見せない */
+  function frames(P0, P1, z, o) {
+    const ms = o.ms, put = o.tip ? Math.min(50, ms * .2) : 0, E = ms - put, L = Math.min(o.lift ?? 140, E * .55), a0 = L * (o.lag ?? .34), b0 = Math.max(a0 + 1, E - ms * (o.brake ?? .05)), c0 = Math.max(L * .8, b0 - (b0 - a0) * (o.fall ?? .42));
+    const h = o.h ?? 10, h0 = o.h0 ?? 0, h1 = o.h1 ?? 0, s0 = P0.w / P1.w, dx = P0.x - P1.x, dy = P0.y - P1.y, N = Math.max(8, Math.min(48, Math.round(ms / 17))), fr = []; let half = .5, got = false;
+    for (let i = 0; i <= N; i++) {
+      const x = ms * i / N, t = Math.min(x, E), p = mj((t - a0) / (b0 - a0)), d = t <= c0 ? 0 : fall((t - c0) / (E - c0), o.hit ?? .6), y = h0 + (h - h0) * mj(t / L) - (h - h1) * d, g = 1 + (o.grow ?? .05) * (h ? y / h : 0);
+      const tip = put ? 1 - .08 * (x < E ? mj((p - .6) / .4) : 1 - ((x - E) / put) ** 2) : 1, k = mj((p - (o.roll ? .05 : .02)) / (o.roll ? .8 : .9)), sx = o.roll ? Math.max(.05, Math.abs(Math.cos(Math.PI * k))) : 1, s = (s0 + (1 - s0) * p) * g, ty = put ? (o.tip === 'top' ? -1 : 1) * (1 - tip) * P1.h * .32 : 0;
+      if (!got && k >= .5) { got = true; half = i / N; }
+      const f = { offset: i / N, transform: i === N && !h1 ? 'none' : `translate(${n2(dx * (1 - p) / z)}px,${n2((dy * (1 - p) - y + ty) / z)}px)${o.turn ? ` rotate(${n2(o.turn * (1 - k))}deg)` : ''} scale(${n2(s * sx)},${n2(s * tip)})` };
+      if (o.shade) f.filter = `drop-shadow(0 ${n2(Math.max(0, y) * .55)}px ${n2(Math.max(0, y) * .32)}px rgba(40,22,8,${n2(.42 * Math.min(1, Math.max(0, y) / 6))}))`; fr.push(f);
+    }
+    fr.half = half; return fr;
+  }
+  const play = (A, e, fr, ms, delay, more) => e.animate(fr, { duration: Math.max(1, ms * A.speed), delay: delay * A.speed, fill: 'backwards', ...more });
+  /** 動いている間(ms)だけ、ほかの物より手前に出す(SVG の中では、並びの最後へ移す) */
+  function front(A, e, ms) { if (e.ownerSVGElement) { if (e.parentNode.lastElementChild !== e) e.parentNode.append(e); } else if (ms > 0) e.animate([{ zIndex: 8 }, { zIndex: 8 }], { duration: ms * A.speed }); }
+  const hide = (A, e, ms) => { if (e && ms > 0) e.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: ms * A.speed }); };
+  /** 入れ物をまたぐ物・着いた所に残らない物は、写しを画面に重ねて運ぶ */
+  function ghost(A, P0, P1, o) {
+    const st = stage(), r = st.getBoundingClientRect(), z = zoom(), g = document.createElement('div'), fr = frames(P0, P1, z, o); g.className = 'h2fly ' + (o.cls || ''); g.innerHTML = o.html;
+    Object.assign(g.style, { left: (P1.x - P1.w / 2 - r.left) / z + 'px', top: (P1.y - P1.h / 2 - r.top) / z + 'px', width: P1.w / z + 'px', height: P1.h / z + 'px' }); st.append(g);
+    const a = play(A, g, fr, o.ms, o.at, { fill: 'both', endDelay: (o.stay || 0) * A.speed }), [c0, c1] = g.children;
+    if (c1) { const f = fr.half, w = o.roll ? .012 : .07, e = Math.min(.99, f + w); play(A, c0, [{ opacity: 1 }, { opacity: 1, offset: e }, { opacity: 0, offset: e }, { opacity: 0 }], o.ms, o.at, { fill: 'both' }); play(A, c1, [{ opacity: 0 }, { opacity: 0, offset: Math.max(0, f - w) }, { opacity: 1, offset: e }, { opacity: 1 }], o.ms, o.at, { fill: 'both' }); } // 下の絵は、上の絵が出切るまで残す(透けない)
+    const off = () => g.remove(); a.finished.then(off, off); return g;
+  }
+  /** m.to(着いた所の要素 e)へ、P0 から P1 へ運ぶ */
+  function go(A, m, e, P0, P1, o) {
+    const t0 = now(), f = { key: m.b, t0, end: t0 + (o.at + o.ms) * A.speed, g: null, again: null };
+    if (o.html) { f.g = ghost(A, P0, P1, o); f.again = (q) => { const ms = (f.end - now()) / A.speed; if (o.hold) o.hold(q, ms); else hide(A, q, ms); }; }
+    else if (e) { const z = unit(e), fr = frames(P0, P1, z, { shade: !e.ownerSVGElement, ...o }); f.again = (q) => { if (q.ownerSVGElement) { q.style.transformBox = 'fill-box'; q.style.transformOrigin = 'center'; } const at1 = o.at - (now() - t0) / A.speed; play(A, q, fr, o.ms, at1); front(A, q, at1 + o.ms); if (o.wait === false) hide(A, q, at1); }; }
+    if (m.to) live.set(m.to, f); if (e && f.again) f.again(e); until = Math.max(until, f.end); if (o.sound) A.sfx(o.sound[0], o.at + o.ms, { volume: o.sound[1], rate: o.sound[2] ?? 1 });
+  }
+  const clear = () => { document.querySelectorAll('.h2fly').forEach((g) => g.remove()); live.clear(); until = 0; };
+
+  /** 前 a と今 b(どちらも Map(置き場 → 種類))の違いを、物の動きの組にする。cost(置き場, 種類, 行き先, 種類) の小さい組から決める(1e6 以上は組まない)
+   *  返り値は動かす順: { from, a, to, b, after }。from が無い = 新しく出す、to が無い = 盤から出て行く、after = その行き先を先に空ける物 */
+  function diff(a, b, cost) {
+    const left = [], miss = [], L = [], out = [], P = new Set(), R = new Set(), by = new Map(), done = new Set(), list = [];
+    for (const [s, k] of a) if (b.get(s) !== k) left.push([s, k]); for (const [s, k] of b) if (a.get(s) !== k) miss.push([s, k]);
+    if (cost) for (const p of left) for (const q of miss) { const c = cost(p[0], p[1], q[0], q[1]); if (c < 1e6) L.push([c, p, q]); } L.sort((x, y) => x[0] - y[0]);
+    for (const [, p, q] of L) if (!P.has(p) && !R.has(q)) { P.add(p); R.add(q); out.push({ from: p[0], a: p[1], to: q[0], b: q[1] }); }
+    for (const p of left) if (!P.has(p)) out.push({ from: p[0], a: p[1], to: null, b: null }); for (const q of miss) if (!R.has(q)) out.push({ from: null, a: null, to: q[0], b: q[1] });
+    for (const m of out) if (m.from) by.set(m.from, m); const put = (m) => { if (done.has(m)) return; done.add(m); const o = by.get(m.to); if (o && o !== m) { put(o); m.after = o; } list.push(m); };
+    for (const m of out) if (!m.to) put(m); for (const m of out) put(m); return list;
+  }
+
+  /** A.board の前に呼ぶ(物の今の場所を覚える)。返り値の end を、A.board の後に呼ぶ */
+  function begin(A) {
+    const was = new Map(), W = document.querySelector('#boardwrap'), box = W && W.getBoundingClientRect(), same = last && last.h === A.handle; if (!same) clear();
+    else document.querySelectorAll('.stage [data-h2]').forEach((e) => { const s = e.dataset.h2, f = live.get(s); was.set(s, at(f && f.g && f.g.isConnected ? f.g : e)); });
+    return { was, fresh: !!same && !A.reduce, end: (want, o = {}) => end(A, was, box, want, o) };
+  }
+  /** want = Map(置き場 → 種類)。cost は diff と同じ。style(m, 距離 px) = その動き(frames の o と、at・html・cls・hold・stay・sound)。from(m)・to(m) = 盤の外の場所。start(置き場, 種類, 場所) = 対局の始めに並べる動き(style と同じ物 + from) */
+  function end(A, was, box, want, o) {
+    const old = last && last.h === A.handle ? last : null, W = document.querySelector('#boardwrap'), b1 = W.getBoundingClientRect(), els = new Map(), base = (s) => s.split('/')[0]; document.querySelectorAll('.stage [data-h2]').forEach((e) => els.set(e.dataset.h2, e)); last = { h: A.handle, want };
+    const same = old && !A.reduce && box && Math.abs(box.width - b1.width) < 1 && Math.abs(box.height - b1.height) < 1, el = (s) => (s ? els.get(base(s)) : null);
+    for (const [s, f] of [...live]) { const e = el(s); if (now() > f.end - 4 || !same || want.get(s) !== f.key || !e) { live.delete(s); if (f.g && (!same || want.get(s) !== f.key)) f.g.remove(); } else f.again(e); }
+    const out = { list: [], ms: 0, els, el, late: (q) => { const ms = (until - now()) / A.speed; if (ms > 8 && !A.reduce) document.querySelectorAll('.stage ' + q).forEach((e) => hide(A, e, ms)); } };
+    if (!same) { until = 0; if (!old && o.start && !A.reduce) for (const [s, k] of want) { const e = el(s); if (!e) continue; const P = at(e), q = o.start(s, k, P); if (q) { go(A, { to: s, b: k }, e, q.from, P, { at: 0, ...q }); out.ms = Math.max(out.ms, q.at + q.ms); } } return out; }
+    const list = out.list = diff(old.want, want, o.cost);
+    for (const m of list) {
+      const e = el(m.to), P0 = (m.from && was.get(base(m.from))) || (o.from && o.from(m)), P1 = e ? at(e) : o.to && o.to(m); m.t = m.after ? (m.after.t || 0) + (o.wait ?? 110) : 0; if (!P0 || !P1 || !P1.w) continue;
+      const q = o.style(m, Math.hypot(P0.x - P1.x, P0.y - P1.y), P1); if (!q) continue; q.at = m.t = Math.max(q.at || 0, m.t); m.end = q.at + q.ms; go(A, m, e, P0, P1, q); out.ms = Math.max(out.ms, m.end);
+    }
+    return out;
+  }
+  /** 並びの中の物(置き場の名前が re に合う物)が場所をゆずる・詰める */
+  function settle(A, was, els, re, skip, delay = 0) {
+    for (const [s, e] of els) { const o = was.get(s); if (!o || !re.test(s) || skip.has(s)) continue; const p = at(e), z = unit(e), dx = (o.x - p.x) / z, dy = (o.y - p.y) / z; if (Math.hypot(dx, dy) > 1.5) play(A, e, [{ translate: `${n2(dx)}px ${n2(dy)}px`, easing: 'cubic-bezier(.3,0,.25,1)' }, { translate: '0 0' }], 200, delay); }
+  }
+  /** 選んで持ち上げる・やめて下ろす。up = 持ち上げた姿(css の .sel と同じ物) */
+  const pick = (A, e, on, up) => { if (e && !A.reduce) e.animate(on ? [{ transform: 'none' }, { transform: up }] : [{ transform: up }, { transform: 'none' }], { duration: (on ? 130 : 150) * A.speed, easing: on ? 'cubic-bezier(.2,.7,.3,1)' : 'cubic-bezier(.5,0,.8,.6)' }); };
+  /** 持ったまま横へ運ぶ(up = 着いた時の姿)。h = 途中で上げる高さ(px)。返り値は長さ */
+  const slide = (A, e, P0, ms, up = '', h = 0) => { const P1 = at(e), z = unit(e), fr = []; for (let i = 0; i <= 14; i++) { const p = mj(i / 14), y = h * Math.sin(Math.PI * i / 14); fr.push({ transform: `translate(${n2((P0.x - P1.x) * (1 - p) / z)}px,${n2(((P0.y - P1.y) * (1 - p) - y) / z)}px) ${up}` }); } play(A, e, fr, ms, 0); front(A, e, ms); return ms; };
+  /** 画面の外(手前 side = 1、奥 = -1)の場所。x = 画面の横の px */
+  const outside = (side, x, P) => { const r = stage().getBoundingClientRect(); return { x, y: side > 0 ? r.bottom + P.h * .7 : r.top - P.h * .7, w: P.w, h: P.h }; };
+  return { begin, diff, settle, pick, slide, outside, at, hide, clear, zoom, mj, busy: () => until - now() };
+})();

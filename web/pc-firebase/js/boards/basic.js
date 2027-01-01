@@ -50,9 +50,9 @@
   const B3 = window.BOARDART, KAYA = B3.stage(B3.CAMS.kaya);
   const komaName = (kind, owner, away) => `koma-${kind === 8 && owner === 1 ? 15 : kind}${away ? 'r' : ''}`;
   const komaImg = (kind, owner, away) => `<img class="kimg" src="${B3.DIR}${komaName(kind, owner, away)}.webp" alt="" decoding="sync" draggable="false">`;
-  const KU = 1.14; // 駒台の 1 枚の枠の幅に対する、1 マス分の大きさ(css/board3d.css の .hk .kimg と同じ)
   const komaSvg = (kind, owner) => komaImg(kind, owner, false);
   window.KOMA_SVG = komaSvg; // ルールの「駒の一覧」(js/rules.js)でも、盤と同じ駒の絵を使う
+  const BASE = { 9: 1, 10: 2, 11: 3, 12: 4, 13: 6, 14: 7 }, PROMO = { 1: 9, 2: 10, 3: 11, 4: 12, 6: 13, 7: 14 }, KOMA_UP = 'translateY(-5%) scale(1.07)', HAND_UP = 'translateY(-8%) scale(1.06)'; // *_UP = css/board3d.css の .sel の姿
   let prevSh = null;
   const escH = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function shogi(b, A) {
@@ -61,7 +61,9 @@
     const disp = (i) => { const r = Math.floor(i / W), c = i % W; return flip ? [W - 1 - r, W - 1 - c] : [r, c]; };
     const tag = (seat) => { const note = A.note(seat); return `<div class="pl${A.view.toMove === seat && !A.view.outcome ? ' turn' : ''}"><span class="dot koma-dot"></span><span class="who"><span class="nm">${escH(A.name(seat))}</span><span class="nt">${seat === 0 ? '先手' : '後手'}${note && !/先手|後手/.test(note) ? '・' + escH(note) : ''}</span></span></div>`; };
     A.strip(tag(me) + tag(1 - me));
-    const sel = A.sel;
+    const sel = A.sel, old = prevSh && prevSh.h === A.handle ? prevSh : null, moves = A.view.moves, moved = !!old && old.moves !== moves, ahead = moved && moves > old.moves;
+    // 「成りますか」の窓が出ている間は、駒を行き先の手前まで運んで、つまんだまま待つ
+    const ask = old && !moved && old.ask && A.view.human ? old.ask : null;
     const targets = new Map();
     if (sel && A.view.human) for (const m of A.view.legal) if (mFrom(m) === sel.from) { const t = mTo(m); (targets.get(t) || targets.set(t, []).get(t)).push(m); }
     const movable = new Set(A.view.human ? A.view.legal.map(mFrom) : []);
@@ -80,7 +82,7 @@
       const i = flip ? (W - 1 - r) * W + (W - 1 - c) : r * W + c;
       const v = b.cells[i];
       const ok = targets.has(i);
-      const cap = ok && v && (v > 0 ? 0 : 1) !== me && A.caps;
+      const cap = ok && v && (v > 0 ? 0 : 1) !== me && A.caps && (!ask || ask.to === i);
       const own = v && (v > 0 ? 0 : 1) === me;
       const tap = ok || (own && movable.has(i));
       const cs = [KAYA.at(X(c), Y(r)), KAYA.at(X(c + 1), Y(r)), KAYA.at(X(c + 1), Y(r + 1)), KAYA.at(X(c), Y(r + 1))], x0 = Math.min(cs[0].x, cs[3].x), x1 = Math.max(cs[1].x, cs[2].x), y0 = cs[0].y, y1 = cs[2].y;
@@ -89,22 +91,18 @@
       if (i === lastTo) marks += `<polygon class="q-last" points="${quad(r, c, .02)}"/>`;
       if (sel && sel.from === i) marks += `<polygon class="q-from" points="${quad(r, c, .02)}"/>`;
       if (cap) marks += `<polygon class="q-cap" points="${quad(r, c, .06 * CW)}"/>`;
-      else if (ok) marks += KAYA.disc(X(c + .5), Y(r + .5), .15 * CW, 'class="q-can"');
+      else if (ok && (!ask || ask.to === i)) marks += KAYA.disc(X(c + .5), Y(r + .5), .15 * CW, 'class="q-can"');
     }
     let pieces = '';
-    const old = prevSh && prevSh.h === A.handle ? prevSh : null;
     const mid = (r, c, away) => KAYA.at(X(c + .5), Y(r + .5) - (away ? .07 : 0) * CW), KS = B3.SPR.koma;
-    // 奥の段から順に置く(手前の駒が、奥の駒の影の上に来る)
+    // 奥の段から順に置く(手前の駒が、奥の駒の影の上に来る)。data-h2 = 置き場の名前(js/boards/hand2d.js)
     for (let k = 0; k < N; k++) {
       const i = flip ? N - 1 - k : k, v = b.cells[i]; if (!v) continue;
       const kind = Math.abs(v), owner = v > 0 ? 0 : 1;
-      const [r, c] = disp(i), away = owner !== me, q = mid(r, c, away), u = q.s * CW;
-      let from = '';
-      if (old && i === lastTo && b.last !== old.last) {
-        if (lastFrom < N) { const q0 = mid(...disp(lastFrom), away); from = ` data-fx="${((q0.x - q.x) / (KS.w * u) * 100).toFixed(2)}" data-fy="${((q0.y - q.y) / (KS.h * u) * 100).toFixed(2)}" data-fs="${(q0.s / q.s).toFixed(4)}"`; }
-        else from = ' data-drop="1"';
-      }
-      pieces += `<span class="koma ${sel && sel.from === i ? 'sel' : ''}"${from} style="left:${px(q.x - KS.ax * u)};top:${py(q.y - KS.ay * u)};width:${px(KS.w * u)};height:${py(KS.h * u)}">${komaImg(kind, owner, away)}</span>`;
+      let [r, c] = disp(i); const away = owner !== me;
+      if (ask && ask.from === i) { const [r1, c1] = disp(ask.to), d = Math.max(Math.abs(r - r1), Math.abs(c - c1)) || 1, e = Math.min(.86, d) / d; r = r1 + (r - r1) * e; c = c1 + (c - c1) * e; }
+      const q = mid(r, c, away), u = q.s * CW;
+      pieces += `<span class="koma ${sel && sel.from === i ? 'sel' : ''}" data-h2="c${i}" style="left:${px(q.x - KS.ax * u)};top:${py(q.y - KS.ay * u)};width:${px(KS.w * u)};height:${py(KS.h * u)}">${komaImg(kind, owner, away)}</span>`;
     }
     const hand = (side) => {
       let out = '';
@@ -112,72 +110,84 @@
         const n = b.hands[side * 8 + k]; if (!n) continue;
         const mine = side === me, isSel = sel && sel.from === N + k && mine;
         const can = mine && A.view.human && movable.has(N + k);
-        out += `<button class="hk ${side !== me ? 'op' : ''} ${isSel ? 'sel' : ''}" data-hand="${k}" ${can ? '' : 'disabled'} aria-label="${KN[k]} ${n}枚">${komaImg(k, side, side !== me)}${n > 1 ? `<b>${n}</b>` : ''}</button>`;
+        out += `<button class="hk ${side !== me ? 'op' : ''} ${isSel ? 'sel' : ''}" data-hand="${k}" data-h2="h${side}-${k}" ${can ? '' : 'disabled'} aria-label="${KN[k]} ${n}枚">${komaImg(k, side, side !== me)}${n > 1 ? `<b>${n}</b>` : ''}</button>`;
       }
-      return `<div class="komadai ${side !== me ? 'top' : 'bottom'}">${out}</div>`;
+      return `<div class="komadai ${side !== me ? 'top' : 'bottom'}" data-side="${side}">${out}</div>`;
     };
-    let capFly = null;
-    if (old && b.last !== old.last && lastFrom < N && old.cells && old.cells[lastTo]) {
-      for (const side of [0, 1]) for (const k of HAND_ORDER) if ((b.hands[side * 8 + k] || 0) > (old.hands[side * 8 + k] || 0)) capFly = { side, k, v: old.cells[lastTo] };
-    }
-    // 前の手で飛ばした駒が(止められた・取り消された動きで)残っていたら消す(QA 2026-12-04: 取った駒が盤に残って見える)
-    if (!old || b.last !== old.last) document.querySelectorAll('.kfly').forEach((e) => e.remove());
-    if (old && b.last !== old.last) { A.anim(capFly ? 900 : 420); A.land(lastFrom < N ? 340 : 280); if (capFly) A.sfx('KOMA', 760, { volume: .55, rate: .9 }); }
-    prevSh = { h: A.handle, last: b.last, cells: b.cells.slice(), hands: b.hands.slice() };
     const s3 = (inner) => {
       if (!A.mob) return `<div class="shwrap s3d">${hand(1 - me)}${inner}${hand(me)}</div>`;
       // スマホ: 相手の札 → 盤 → 自分の札。持ち駒は札の中(js/mob-play.js)
       const pl = (seat) => { const note = A.note(seat); return { seat, sub: (seat === 0 ? '先手' : '後手') + (note && !/先手|後手|考えて/.test(note) ? '・' + escH(note) : ''), tag: b.check && A.view.toMove === seat && !A.view.outcome ? '王手' : '', body: hand(seat) }; };
       return A.mob.layout({ opps: [pl(1 - me)], me: pl(me), board: inner });
     };
+    const HD = window.HAND2D, hs = HD.begin(A);
+    const moveTo = (from, to) => {
+      const ms = A.view.legal.filter((m) => mFrom(m) === from && mTo(m) === to); if (!ms.length) return false;
+      if (ms.length === 1) { A.sel = null; A.play(ms[0]); return true; }
+      // 駒を行き先の手前まで運んでから聞く(窓を開いている間は、対局の時計も動きも止まる)
+      const pro = ms.find((m) => mPromo(m)), no = ms.find((m) => !mPromo(m)), a0 = prevSh.ask; if (a0 && a0.from === from && a0.to === to) return true;
+      const q = prevSh.ask = { from, to, ms: 0 }, mine = () => prevSh && prevSh.ask === q; A.sel = { from }; A.redraw();
+      const done = (m) => { q.done = true; A.closeSheet(); A.sel = null; (A.playSoon || A.play)(m); };
+      const open = () => { if (mine()) A.sheet('<h2>成りますか</h2><div class="btns"><button class="btn gold" data-y>成る</button><button class="btn" data-n>成らない</button></div>', (box) => {
+        if (!mine()) return A.closeSheet(); box.querySelector('[data-y]').onclick = () => done(pro); box.querySelector('[data-n]').onclick = () => done(no);
+        const look = () => { if (q.done || !mine()) return; if (A.sheetOpen()) return void setTimeout(look, 120); prevSh.ask = null; A.sel = null; A.redraw(); }; setTimeout(look, 200); // 選ばずに閉じたら、駒を元のマスへ戻す
+      }); };
+      if (q.ms > 8 && !A.reduce) A.later(q.ms, open); else open(); return true;
+    };
     A.board(s3(`<div class="s3board"><svg class="smarks" viewBox="0 0 ${KAYA.W} ${KAYA.H}" aria-hidden="true">${marks}${lines}${stars}</svg>${cells}${pieces}</div>`), (d) => {
       if (!A.view.human) return;
       if (d.hand != null) {
-        const k = +d.hand;
+        const k = +d.hand; prevSh.ask = null;
         A.sel = sel && sel.from === N + k ? null : movable.has(N + k) ? { from: N + k } : null;
         return A.redraw();
       }
       if (d.i == null) return;
-      const i = +d.i;
-      const ms = sel ? A.view.legal.filter((m) => mFrom(m) === sel.from && mTo(m) === i) : [];
-      if (ms.length === 1) { A.sel = null; return A.play(ms[0]); }
-      if (ms.length === 2) {
-        const pro = ms.find((m) => mPromo(m)), no = ms.find((m) => !mPromo(m));
-        A.sheet('<h2>成りますか</h2><div class="btns"><button class="btn gold" data-y>成る</button><button class="btn" data-n>成らない</button></div>', (box) => {
-          box.querySelector('[data-y]').onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(pro); };
-          box.querySelector('[data-n]').onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(no); };
-        });
-        return;
-      }
-      const v = b.cells[i];
+      const i = +d.i; if (sel && moveTo(sel.from, i)) return;
+      const v = b.cells[i]; prevSh.ask = null;
       const own = v !== 0 && (v > 0 ? 0 : 1) === me;
       A.sel = own && movable.has(i) && !(sel && sel.from === i) ? { from: i } : null;
       A.redraw();
     });
-    // 動いた駒: 元の場所から、少し持ち上げて運ぶ。打った駒は上から置く
-    requestAnimationFrame(() => {
-      document.querySelectorAll('.koma[data-fx]').forEach((e) => {
-        const fx = +e.dataset.fx, fy = +e.dataset.fy, fs = +e.dataset.fs;
-        e.classList.add('mv');
-        e.animate([{ transform: `translate(${fx}%,${fy}%) scale(${fs})` }, { transform: `translate(${fx * .5}%,${fy * .5 - 7}%) scale(${(1 + fs) / 2 * 1.07})`, offset: .45 }, { transform: 'none' }], { duration: 360 * A.speed, easing: 'cubic-bezier(.3,.6,.35,1)' }).onfinish = () => e.classList.remove('mv');
-      });
-      document.querySelectorAll('.koma[data-drop]').forEach((e) => e.animate([{ transform: 'translateY(-30%) scale(1.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300 * A.speed, easing: 'cubic-bezier(.3,1.4,.5,1)' }));
-      if (capFly) {
-        const cell = document.querySelector(`.scell[data-i="${lastTo}"]`), hk = document.querySelector(`.komadai.${capFly.side === me ? 'bottom' : 'top'} [data-hand="${capFly.k}"]`);
-        if (cell && hk) {
-          // 取った駒は、飛ぶ間に向きが入れ替わる(向こう向きの絵とこちら向きの絵を、回しながら入れ替える)
-          const a = cell.getBoundingClientRect(), z = hk.getBoundingClientRect(), owner = capFly.v > 0 ? 0 : 1, away = owner !== me;
-          const g = document.createElement('div'); g.className = 'kfly'; g.innerHTML = komaImg(Math.abs(capFly.v), owner, away) + `<span class="kback">${komaImg(capFly.k, capFly.side, !away)}</span>`;
-          Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
-          document.body.appendChild(g);
-          hk.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 760 * A.speed });
-          const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2), sc = z.width * KU / a.width, dur = 780 * A.speed;
-          const [f0, f1] = g.children; f0.animate([{ opacity: 1 }, { opacity: 1, offset: .52 }, { opacity: 0, offset: .66 }, { opacity: 0 }], { duration: dur, fill: 'both' }); f1.animate([{ opacity: 0 }, { opacity: 0, offset: .52 }, { opacity: 1, offset: .66 }, { opacity: 1 }], { duration: dur, fill: 'both' });
-          const ga = g.animate([{ transform: 'none' }, { transform: 'none', offset: .42 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(110deg) scale(1.15)`, offset: .66 }, { transform: `translate(${dx}px,${dy}px) rotate(180deg) scale(${sc})` }], { duration: dur, easing: 'cubic-bezier(.4,0,.3,1)' });
-          ga.oncancel = ga.onfinish = () => g.remove(); setTimeout(() => g.remove(), dur + 500); // 動きが止められた時(画面が隠れていた等)も、取った駒の絵を盤に残さない
-        }
+
+    // ---- 動き(立体の盤 js/boards/t3-shogi.mjs と同じ手順・長さ。持ち駒は、駒台・札の上の本当の場所から打ち、取った駒は手首で半回転させて駒台へ運ぶ)
+    const key = (v) => { const k = Math.abs(v); return `${BASE[k] || k}:${k > 8 ? 1 : 0}:${v > 0 ? 0 : 1}`; }, parse = (t) => { const [k, u, o] = t.split(':').map(Number); return { k, u: !!u, o, away: o !== me }; };
+    const want = new Map(); b.cells.forEach((v, i) => { if (v) want.set('c' + i, key(v)); }); for (const s of [0, 1]) for (const k of HAND_ORDER) for (let n = 0; n < (b.hands[s * 8 + k] || 0); n++) want.set(`h${s}-${k}/${n}`, `${k}:0:${s}`);
+    const inHand = (s) => s[0] === 'h', back = !!old && moves < old.moves, mover = back ? A.view.toMove : 1 - A.view.toMove, img = (x, away) => komaImg(x.u ? PROMO[x.k] : x.k, x.o, away), over = A.view.outcome, mate = ahead && !!over && !/降参|時間切れ/.test(over.reason || '');
+    const cellW = document.querySelector('#boardwrap .s3board').getBoundingClientRect().width / KAYA.W * KAYA.at(0, 0).s * CW, HS = W === 9 ? 1 : .86, span = (d, m0, m1) => m0 + m1 * Math.sqrt(d / cellW * CW), drops = new Map(), gains = new Map();
+    const cost = (s0, a, s1, c) => { // 同じ種類の駒どうし。取った駒・戻した駒は持ち主が替わる
+      const x = parse(a), y = parse(c); if (x.k !== y.k) return 1e9; if (!inHand(s1)) return inHand(s0) ? (+s0[1] === (back ? 1 - y.o : y.o) ? 3 : 1e9) : x.o === y.o ? (s1 === 'c' + lastTo && ahead && s0 !== 'c' + lastFrom ? 2 : 1) : 1e9;
+      const s = +s1[1]; return inHand(s0) ? (+s0[1] === s ? .5 : 1e9) : (back ? x.o === s : x.o !== s) ? 2 : 1e9;
+    };
+    const style = (m, px1) => {
+      if (!m.from) return null; const x = parse(m.a), y = m.to && parse(m.b); if (!m.to) return null; const d = px1, fromH = inHand(m.from), toH = inHand(m.to), main = ahead && m.to === 'c' + lastTo, held = old.sel != null && m.from === (old.sel < N ? 'c' + old.sel : `h${me}-${old.sel - N}/${(old.hands[me * 8 + old.sel - N] || 1) - 1}`), away0 = fromH ? +m.from[1] !== me : x.away, away1 = toH ? +m.to[1] !== me : y.away;
+      const turn = away0 !== away1, roll = x.u !== y.u, near = held && d < cellW * .9, lift = (v) => cellW * v * HS, o = { lift: 130, hit: .88, h0: held ? cellW * .06 : 0 };
+      if (main) { o.ms = span(d, (roll ? 372 : fromH ? 262 : 236) - (held ? 46 : 0), roll ? 108 : 128); if (near && !roll) o.ms = Math.max(190, o.ms * .62); o.h = lift((roll ? .34 : .16) + Math.min(5, d / cellW) * .024 + (mate ? .07 : 0)); if (mate) { o.ms += 130; o.fall = .34; o.hit = 1; } o.sound = ['KOMA', mate ? 1 : .92, mate ? .95 : 1]; }
+      else { o.ms = span(d, 262, 112); o.h = lift(toH && ahead ? .42 : .24); o.hit = .4; o.sound = ['KOMA', toH ? .5 : .4, toH ? .9 : 1]; o.at = m.after ? 0 : hs.n * 70; } hs.n++;
+      o.tip = away1 ? 'bottom' : 'top'; o.roll = roll; if (turn) o.turn = 180 * (d && m.to && away1 ? -1 : 1);
+      if (fromH || toH || turn || roll) { o.html = turn || roll ? `<span class="${turn ? 'h2back' : ''}">${img(x, away0)}</span><span>${img(y, away1)}</span>` : img(y, away1); o.stay = toH && A.mob ? 70 : 0; }
+      if (fromH) drops.set(m.from.split('/')[0], +m.from.split('/')[1]);
+      if (toH) { const n = +m.to.split('/')[1]; gains.set(m.to.split('/')[0], n); o.hold = (e, ms) => (n ? count(e, n, ms) : HD.hide(A, e, ms)); }
+      return o;
+    };
+    const count = (e, n, ms) => { const t = e.querySelector('b'); if (!t || ms <= 0) return; const n1 = t.textContent; t.textContent = n; t.style.visibility = n > 1 ? '' : 'hidden'; A.later(ms, () => { t.textContent = n1; t.style.visibility = ''; }); };
+    // 始まり: 大橋流の順(玉 → 金・銀・桂・香 → 角 → 飛 → 歩)に、両者が手元から並べる
+    const order = new Map(); if (!old && !moves) for (const o of [0, 1]) { const L = []; b.cells.forEach((v, i) => { if (v && (v > 0 ? 0 : 1) === o) L.push({ i, k: Math.abs(v), c: o ? W - 1 - i % W : i % W, r: o ? W - 1 - Math.floor(i / W) : Math.floor(i / W) }); }); const kc = (L.find((q) => q.k === 8) || { c: 4 }).c, f = (q) => Math.abs(q.c - (q.r === W - 1 ? kc : q.r === W - 2 ? -9 : (W - 1) / 2)); L.sort((x, y) => y.r - x.r || f(x) - f(y) || x.c - y.c).forEach((q, n) => order.set('c' + q.i, [n, q.r])); }
+    const start = (s, k, P) => { const q = order.get(s); if (!q) return null; const [n, r] = q, { away } = parse(k); return { from: HD.outside(away ? -1 : 1, P.x, P), ms: W === 9 ? 330 : 380, at: 80 + n * (W === 9 ? 30 : 84), lift: 40, lag: 0, h: cellW * (.16 + Math.max(.06, (W - 1 - r) * .09)) * HS, hit: .7, tip: away ? 'bottom' : 'top', wait: false, sound: !away && (W !== 9 || n % 2 === 0) ? ['KOMA', .34, .98 + (n % 3) * .03] : null }; };
+    hs.n = 0; const res = hs.end(want, { cost, style, start: order.size ? start : null, wait: 120 }); if (ask && !ask.ms) { const e = res.els.get('c' + ask.from), P = hs.was.get('c' + ask.from); if (e && P && !A.reduce) ask.ms = HD.slide(A, e, P, span(Math.hypot(P.x - HD.at(e).x, P.y - HD.at(e).y), 190, 90), KOMA_UP); }
+    if (res.ms) { A.anim(res.ms + 30); if (moved) A.land(-1); } res.late('.smarks .q-last');
+    if (old && !moved && !A.reduce && !ask) {
+      const now = sel ? sel.from : null, name = (f) => (f < N ? 'c' + f : `h${me}-${f - N}`), up = (f) => (f < N ? KOMA_UP : HAND_UP);
+      if (now !== old.sel && now != null) HD.pick(A, res.els.get(name(now)), true, up(now));
+      if (now !== old.sel && old.sel != null) { const e = res.els.get(name(old.sel)), P = hs.was.get(name(old.sel)), d = e && P ? Math.hypot(P.x - HD.at(e).x, P.y - HD.at(e).y) : 0; if (d > cellW * .3) HD.slide(A, e, P, span(d, 220, 90), '', cellW * .1); else HD.pick(A, e, false, up(old.sel)); }
+    }
+    // ほかの持ち駒が場所をゆずる。スマホの札は、動きの間は前の札が出ているので、そちらの数と並びを直す
+    if (moved && hs.fresh) {
+      if (!A.mob) HD.settle(A, hs.was, res.els, /^h/, new Set([...gains].filter(([, n]) => !n).map(([s]) => s))); else {
+        const box = (e) => e.closest('.mp-pl').getBoundingClientRect().left, x1 = new Map(); for (const [s, e] of res.els) if (inHand(s)) x1.set(s, e.getBoundingClientRect().left - box(e));
+        queueMicrotask(() => document.querySelectorAll('#boardwrap .hk[data-h2]').forEach((e) => { const s = e.dataset.h2, n = drops.get(s); if (res.els.get(s) === e) return; if (n != null) { const t = e.querySelector('b'); if (!n) e.style.visibility = 'hidden'; else if (t) { t.textContent = n; if (n < 2) t.style.visibility = 'hidden'; } } const d = x1.has(s) ? (x1.get(s) - (e.getBoundingClientRect().left - box(e))) / HD.zoom() : 0; if (Math.abs(d) > 1) e.animate([{ translate: '0 0' }, { translate: `${d}px 0` }], { duration: 200 * A.speed, delay: Math.min(180, res.ms * .4) * A.speed, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' }); }));
       }
-    });
+    }
+    prevSh = { h: A.handle, moves, hands: b.hands.slice(), sel: sel && A.view.human ? sel.from : null, ask };
   }
 
 

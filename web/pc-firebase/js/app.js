@@ -1488,9 +1488,9 @@ function showResult() {
   if (resultShown !== key) {
     resultShown = key;
     { const rp = $('#result'); if (rp) rp.classList.remove('review'); reviewKey = null; }
-    // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時はすぐ鳴らす
+    // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時は、最後の手の動きが終わった時に鳴らす(前は、駒が着く前に鳴っていた)
     const endSound = () => sfx.play(pass ? (o.winner < 0 ? 'DRAW' : 'WIN') : win ? 'WIN' : o.winner < 0 && !solo ? 'DRAW' : 'LOSE');
-    if (!S.set.cutin || S.set.reduce) endSound();
+    if (!S.set.cutin || S.set.reduce) api().after(endSound);
     recordStat(win, !win && o.winner >= 0);
     const winnerName = o.winner >= 0 ? (solo ? meName() : cur.id === 'goita' && view.seats.length === 4 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)}` : seatName(o.winner)) : '';
     // 降参で終わった時は、勝ち負けの前に「○○ 降参」のカットインを全員に出す(降参した本人の画面には出さない)
