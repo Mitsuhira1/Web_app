@@ -374,6 +374,7 @@ const FILES = [
 "./js/mines.js",
 "./js/mine-noguess.js",
 "./js/sfx.js",
+"./js/soft.js",
 "./js/state.js",
 "./js/version.js",
 "./licenses.html",

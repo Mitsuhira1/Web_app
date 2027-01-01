@@ -183,13 +183,16 @@ function plateGeo(w, d, r) { const k = ['p', w, d, r].join(); if (markGeo.has(k)
 function ringGeo(r0, r1) { const k = ['r', r0, r1].join(); if (markGeo.has(k)) return markGeo.get(k); const g = r0 ? new THREE.RingGeometry(r0, r1, 56) : new THREE.CircleGeometry(r1, 48); g.rotateX(-Math.PI / 2); markGeo.set(k, g); return g; }
 const markMat = new Map();
 const mmat = (c, o) => { const k = c + o; if (!markMat.has(k)) markMat.set(k, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); return markMat.get(k); };
+const markKey = (m) => { const c = m.children[0]; return c && c.userData.mk ? [m.userData.mark, c.geometry.id, c.userData.mk, c.position.toArray().map((v) => v.toFixed(3))].join() : ''; };
+/** 印の濃さ(0〜1)。材質は段ごとに 1 つずつ使い回す */
+const tone = (m, q) => { const c = m.children[0], [col, o] = c.userData.mk; m.userData.q = q = Math.round(q * 6) / 6; c.material = mmat(col, q >= 1 ? o : +(o * q).toFixed(3)); };
 /** kind: sel/hover/last = 角の印、can/cap/from/able = 面。shape: 'cell'(四角) | 'spot'(丸) */
 export function mark(kind, at, { w = 1, d = 1, shape = 'cell', r = .3, color, op, thin = .16, ring = /^(sel|hover|last|win)$/.test(kind) } = {}) {
   const [c0, o0] = MARK[kind], c = color || c0, o = op ?? o0, k = Math.min(w, d), g = new THREE.Group(); let m;
   if (shape === 'spot') m = new THREE.Mesh(ring ? ringGeo(r * (1 - thin), r) : ringGeo(0, r), mmat(c, o));
   else if (ring) m = new THREE.Mesh(cornerGeo(w, d, k * .075, k * .26, k * (kind === 'hover' ? -.01 : .035)), mmat(c, o));
   else m = new THREE.Mesh(plateGeo(w * .93, d * .93, k * .05), mmat(c, o));
-  m.renderOrder = kind === 'hover' ? 6 : 4; m.position.copy(at); g.add(m); g.userData.mark = kind; return g;
+  m.renderOrder = kind === 'hover' ? 6 : 4; m.position.copy(at); g.add(m); g.userData.mark = kind; m.userData.mk = [c, o]; return g;
 }
 
 // ------------------------------------------------------------ 場面
@@ -243,8 +246,23 @@ export class Table {
   /** 途中の動きを全部終わらせる(次の手が来た・設定で動きを止めている) */
   finish() { let n = 0; for (const p of [...this.pieces.values()]) { while (p.segs.length) { const s = p.segs.shift(); n++; if (typeof s.ease === 'function') { if (!s.from) s.from = { p: p.g.position.clone(), q: p.g.quaternion.clone(), s: p.g.scale.x }; s.ease(1, p, s.from, s.to); } this.pose(p, s.to); if (s.land) s.land(p); if (p.gone) break; } } this.busyTo = 0; return n; }
   /** 印を置く。after = この時刻まで、次の人の印(置ける所・選べる駒)を出さない(前の手の動きの途中に出すと、石と重なって見える) */
-  setMarks(list, after = 0) { this.marks.clear(); const late = after > performance.now(); this.lateAt = late ? after : 0; for (const m of list) { this.marks.add(m); if (late && /^(can|cap|able)$/.test(m.userData.mark)) { m.visible = false; m.userData.late = 1; } } dirty(); }
-  showLate(now) { if (!this.lateAt) return false; if (now < this.lateAt) return true; this.lateAt = 0; for (const m of this.marks.children) if (m.userData.late) m.visible = true; return false; }
+  setMarks(list, after = 0) {
+    const now = performance.now(), late = after > now, soft = !/\b(reduce|lite)\b/.test(document.documentElement.className), was = new Map(); this.lateAt = late ? after : 0;
+    // 前と同じ印はそのまま、無くなった印は薄れさせ、新しい印はふわっと出す(1 コマで付いたり消えたりしないように)
+    for (const m of [...this.marks.children]) { if (list.includes(m)) continue; const k = markKey(m); if (!soft || !k || !m.visible || m.userData.fo) this.marks.remove(m); else if (!was.has(k)) was.set(k, m); else this.marks.remove(m); }
+    for (const m of list) {
+      const k = markKey(m), o = k && was.get(k), nu = m.parent !== this.marks; if (nu) this.marks.add(m);
+      if (late && /^(can|cap|able)$/.test(m.userData.mark)) { m.visible = false; m.userData.late = 1; } else if (o) { this.marks.remove(o); was.delete(k); } else if (nu && soft && k) { m.userData.fa = now; tone(m, 0); }
+    }
+    for (const m of was.values()) { m.userData.fo = now; delete m.userData.fa; } this.fading = true; dirty();
+  }
+  showLate(now) { if (!this.lateAt) return false; if (now < this.lateAt) return true; this.lateAt = 0; for (const m of this.marks.children) if (m.userData.late) { m.visible = true; m.userData.late = 0; if (markKey(m)) { m.userData.fa = now; tone(m, 0); this.fading = true; } } return false; }
+  /** 印の濃さを進める。まだ途中なら true */
+  fadeMarks(now) {
+    if (!this.fading) return false; let on = false;
+    for (const m of [...this.marks.children]) { const u = m.userData; if (u.fa) { const q = clamp((now - u.fa) / 130, 0, 1); tone(m, q); if (q < 1) on = true; else delete u.fa; } else if (u.fo) { const q = 1 - (now - u.fo) / 120; if (q <= 0) this.marks.remove(m); else { tone(m, q); on = true; } } }
+    return (this.fading = on);
+  }
 }
 let rsq = null; const ringSquare = () => rsq || (rsq = flat(1, 1));
 
@@ -452,7 +470,7 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 // ------------------------------------------------------------ 1 コマ
 const fsz = new THREE.Vector2();
 function frame() {
-  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
+  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, mk = cur.fadeMarks(now), L = LV[lv], light = lite();
   need = false; if ((live || ex || fx || dragging || cur.zFast) && !fineOn(cur)) setStill(false); if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
   const fast = !w && !!cur.zFast, anim = !!(live || ex || fx || dragging), ao = !light && (L.ao || !!cur.still);
   let drew = false, fm = false;
@@ -482,7 +500,7 @@ function frame() {
       else if (stat.moved > 0) cur.baseDirty = true;
     }
   }
-  const more = zLive || live || need || ex || fx || dragging; if (!more && !cur.zFast && !cur.fnWas) rest(cur); pace(now, more, drew && !w && !cm); if (more || fm || probe) raf = requestAnimationFrame(frame);
+  const more = zLive || live || need || ex || fx || dragging; if (!more && !cur.zFast && !cur.fnWas) rest(cur); pace(now, more, drew && !w && !cm); if (more || fm || probe || mk) raf = requestAnimationFrame(frame);
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
 // 段 0 は、4K でも画面の画素とちょうど同じ細かさ。下げるのは動いている間だけで、止まれば still の細かさで描き直す

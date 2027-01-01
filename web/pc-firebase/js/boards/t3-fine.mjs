@@ -125,7 +125,7 @@ function compose(R, t, camera, F, rect, now) {
   } finally { kit.scissor(R, null); G.under.removeFromParent(); G.over.removeFromParent(); back(); hemi.intensity = h0; hemi.groundColor.copy(gc); for (const x of M) x[0].envMapIntensity = x[1]; }
   kit.present([rect ? XY(rect) : [0, 0, W, H]]);
 }
-const markSig = (t) => { let s = t.hover ? 'h' + t.hover.id : ''; for (const m of t.marks.children) s += ',' + m.id + (m.visible ? '' : '-'); return s; };
+const markSig = (t) => { let s = t.hover ? 'h' + t.hover.id : ''; for (const m of t.marks.children) s += ',' + m.id + (m.visible ? '' : '-') + (m.userData.q ?? ''); return s; };
 // ---- 描く機械の進み具合に合わせる: 前に頼んだ分が終わるまで次を頼まない(頼みすぎると、操作した時に待たされる)。1 コマの間に終われば枚数を増やし、遅ければ減らす
 let fence = null, batch = 1, sentAt = 0;
 function idle(R, now) { if (!fence) return true; const gl = R.getContext(), r = gl.clientWaitSync(fence, 0, 0); if (r === gl.TIMEOUT_EXPIRED && now - sentAt < 4000) return false; gl.deleteSync(fence); fence = null; const d = now - sentAt; batch = d > 45 ? 1 : d > 24 ? Math.max(1, batch - 1) : Math.min(4, batch + 1); return true; }

@@ -389,7 +389,8 @@ svg.stamp{width:100%;height:100%;--face:#F6D77A;--skin:#F2C79A;--walnut:#4A3220;
 .cutin .txt small{font-family:var(--font);font-weight:900;font-size:4.2cqh;letter-spacing:.2em;text-shadow:none;opacity:.9}
 /* 消えていく途中の帯・「○○の番です」の帯は、押しても後ろの盤に届くように(QA5) */
 .cutlayer .cutin.out,.cutlayer .cutin.soft{pointer-events:none}
-.cutin.out .veil{animation:fxfade .26s reverse both}
+@keyframes veilOut{to{opacity:0}}
+.cutin.out .veil{animation:veilOut .26s both} /* 出る時と同じ名前の動きを逆向きにすると、動き直さずに 1 コマで消える */
 .cutin.out .band{animation:bandOut .26s cubic-bezier(.6,0,.9,.4) both}
 .cutin.out .txt{animation:txtOut .22s cubic-bezier(.6,0,.9,.4) both}
 @keyframes fxfade{from{opacity:0}}
@@ -3610,7 +3611,7 @@ html.demo-mode .play-settings{display:none!important}
 .goires-left{opacity:.6}
 .pkres.hd li{grid-template-columns:7em auto 1fr 4em}
 .hdboard{display:flex;gap:4px;justify-content:center;margin:6px 0}
-body.passhold #boardwrap,body.passhold #acts{display:none !important}
+body.passhold #boardwrap:not(.sgone),body.passhold #acts{display:none !important}
 .passgate{position:fixed;inset:0;z-index:9000;background:var(--bg,#efe7d6);display:grid;place-items:center}
 .passgate .pgbox{text-align:center;display:grid;gap:14px;padding:32px 40px;border-radius:16px;background:var(--surface,#fffdf8);color:var(--ink,#2a2118);box-shadow:0 10px 40px rgba(0,0,0,.18)}
 .passgate h2{margin:0}
@@ -3661,7 +3662,20 @@ body.passhold #boardwrap,body.passhold #acts{display:none !important}
 /* 小さい札は、隅の小さいマークが真ん中のマークと重なるので、数字だけにする */
 .pc.mini:not(.joker):not(.svgc) .ix{height:1.02em;overflow:hidden;font-size:calc(var(--cw)*.5)}.pc.mini:not(.joker):not(.svgc)>b{font-size:calc(var(--cw)*.56)}
 @media (min-width:921px) and (max-width:1180px){.play-screen .side .status{white-space:normal;line-height:1.35;font-size:14px;min-height:54px;height:auto;word-break:auto-phrase}}
-@media (min-width:921px){.play-screen.mpg-holdem #acts,.play-screen #acts:has(>.btn:nth-child(6)){gap:7px}.play-screen #acts:has(>.btn:nth-child(6)) .btn{min-width:122px;padding-inline:10px}.play-screen #acts:has(>.btn:nth-child(7)) .btn{min-width:106px;padding-inline:8px}}
+@media (min-width:921px){.play-screen.mpg-holdem #acts,.play-screen #acts:has(>.btn:nth-child(6)){gap:7px}.play-screen #acts:has(>.btn:nth-child(6)) .btn{min-width:122px;padding-inline:10px}.play-screen #acts:has(>.btn:nth-child(7)) .btn{min-width:106px;padding-inline:8px}
+/* テキサスポーカー: 額が出ても 2 段にならないように、幅を決めて 1 段に(2 段になると、番が替わるたびに卓の大きさが変わった) */
+.play-screen:not(.mp) #acts[data-g="holdem"]{display:grid;grid-template-columns:76px 96px 96px 128px 98px 88px;justify-content:center;gap:6px}.play-screen:not(.mp) #acts[data-g="holdem"] .btn{min-width:0;padding-inline:4px;font-size:14px;letter-spacing:-.01em;white-space:nowrap}}
 @media (max-width:480px){.pkres.five li{grid-template-columns:minmax(0,4.4em) auto 1fr;gap:6px;padding:4px 6px}.pkres.five .pkr{gap:3px}.pkres.five .pc.mini{--cw:31px}.pkres.five li>i{white-space:nowrap;font-size:13px;text-align:right}}
 .pkr .pc.mini,.pkres .pc.mini{--cw:34px;width:var(--cw);height:calc(var(--cw)*1.36);aspect-ratio:auto;flex:none}
 @media (max-width:480px){.pkr .pc.mini,.pkres .pc.mini{--cw:31px}}@media (max-height:480px){.pkr .pc.mini,.pkres .pc.mini{--cw:25px}}
+
+/* ---- 場面の切り替わり(js/soft.js): 前の画面・閉じた窓・前の盤を上に残して、薄れさせる ---- */
+.sgone{pointer-events:none!important}
+.sgone *,.sgone *::before,.sgone *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important} /* 動きは「終わった形」で止める(none にすると、動きで出していた物が消える) */
+.sgone.spage{position:fixed;left:0;right:0;top:0;bottom:0;z-index:2500;overflow:hidden;background:var(--bg)}
+.sgone.sboard{z-index:12}
+.sgone.passgate,.sgone.modal,.sgone.resultlayer{animation:none}
+.modal.pop.swap .mback{animation:none} /* 窓から窓へ替わる時は、後ろの暗さを出し直さない */
+.sgone.modal .mback{transition:none}
+.passgate{animation:mfade .2s ease-out both}
+html.reduce .passgate{animation:none}

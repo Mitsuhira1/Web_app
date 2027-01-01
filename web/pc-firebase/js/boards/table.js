@@ -678,7 +678,7 @@
     const seats = others.map((seat, i) => seatHtml(A, { seat, x: OP[others.length][i][0], y: OP[others.length][i][1] }, { extra: `<div class="bjo">${handsHtml(seat, 'small')}</div>` })).join('');
     const table = pot ? '' : `<div class="bjd"><small>ディーラー</small><div class="bjc">${t.dealer.length ? t.dealer.map((c, i) => pc(c, nf.includes(8000 + i * 60 + c) ? (c >= 0 ? 'new' : 'new') : '')).join('') : '<span class="pc slot"></span><span class="pc slot"></span>'}</div>${t.dealer.length ? `<span class="bjt ${dTot > 21 ? 'bust' : ''}">${dTot > 21 ? 'バースト' : dTot}</span>` : ''}</div>`;
     const tableAll = `${table}${pot || mb(A) ? '' : `<span class="shoe">${pc(-1)}</span>`}
-      ${seats}<div class="bjme ${A.view.toMove === me && !A.view.outcome ? 'turn' : ''}"><span class="bjwho">${A.face ? A.face(24) : ''}${esc(A.name(me))}</span>${t.hands[me].length ? `<div class="bjrow">${handsHtml(me, '')}</div>` : ''}</div>`;
+      ${seats}<div class="bjme ${A.view.toMove === me && !A.view.outcome ? 'turn' : ''}"><span class="bjwho">${A.face ? A.face(24) : ''}${esc(A.name(me))}</span>${t.hands[me].length ? `<div class="bjrow">${handsHtml(me, '')}</div>` : mb(A) ? '' : `<div class="bjrow" style="visibility:hidden"><div class="bjh"><div class="bjc">${pc(-1)}${pc(-1)}</div><span class="bjt">0</span>${chip(0)}</div></div>` /* 札が無い間も、名札の場所を変えない */}</div>`;
     A.board(wrap('oval bjt2', tableAll, null), () => {});
     // 札はプレイヤー → ディーラーの順に着く。合計・勝ち負けの札と所持金は、その札が着いてから替える(前は、札が飛んでいる間に「勝ち」と出た 2026-12-22)
     let landed = 0;
@@ -697,7 +697,9 @@
       const seatsEl = [...document.querySelectorAll('#boardwrap .bjo')]; others.forEach((p, i) => boxes(p, seatsEl[i])); boxes(me, document.querySelector('#boardwrap .bjme'));
       const dEl = document.querySelector('#boardwrap .bjd'); if (dEl) was(dEl, t.dealer, (c, i) => nf.includes(8000 + i * 60 + c));
       const wr = document.getElementById('boardwrap'), ctx = DESK.poseCtx(wr), T = wr.querySelector('.tw .table').getBoundingClientRect(), shoe = wr.querySelector('.shoe'), snaps = order.map((e) => DESK.measure(e, ctx)), from = shoe ? DESK.pose(shoe, ctx) : { x: T.right - T.width * .1, y: T.top + T.height * .12, w: snaps[0].to.w * .8, rot: -24, z: 1 };
-      order.forEach((e, i) => { if (!e.matches('.back')) A.flipCard(e, 260, 'pc', i * 110 + 60); e.style.opacity = 0; setTimeout(() => { e.style.opacity = ''; }, i * 110 * A.speed); DESK.glide(e, from, A, { ms: 360, delay: i * 110, lift: .6, z: 0, snap: snaps[i] }); if (i) A.sfx('CARD', i * 110, { volume: .5 }); }); A.anim(340 + nf.length * 110);
+      // ディーラーの伏せ札は、山から配り直さず、その場でめくる
+      const dPc = [...wr.querySelectorAll('.bjd .bjc .pc')], hole = prevBj && prevBj.h === A.handle && prevBj.hid ? prevBj.hid.map((i) => dPc[i]) : [];
+      order.forEach((e, i) => { if (hole.includes(e) && !e.matches('.back')) { A.flipCard(e, 320, 'pc', i * 110); A.sfx('CARD', i * 110, { volume: .5 }); return; } if (!e.matches('.back')) A.flipCard(e, 260, 'pc', i * 110 + 60); e.style.opacity = 0; setTimeout(() => { e.style.opacity = ''; }, i * 110 * A.speed); DESK.glide(e, from, A, { ms: 360, delay: i * 110, lift: .6, z: 0, snap: snaps[i] }); if (i) A.sfx('CARD', i * 110, { volume: .5 }); }); A.anim(340 + nf.length * 110);
     }
     // 回の結果: 数が決まったらすぐに自分の勝ち負けをカットインで表示。終わったら札を引き上げて、次に賭ける
     const newRes = t.delta && (!prevBj || prevBj.h !== A.handle || prevBj.r !== t.round);
@@ -707,7 +709,7 @@
       const r0 = t.round; A.later(landed + 2100, () => { bjCleared[A.handle + ':' + r0] = true; const T = document.querySelector('#boardwrap .tw .table'); if (T && !A.reduce) { const r = T.getBoundingClientRect(), to = { left: r.left + r.width * .1, top: r.top + r.height * .1, width: 0, height: 0 }; document.querySelectorAll('#boardwrap .bjc').forEach((g) => FLY.gather([...g.querySelectorAll('.pc:not(.slot)')], to, A, { meet: 150, ms: 280, small: .6 })); A.sfx('CARD', 120, { volume: .5 }); } setTimeout(() => A.redraw(), 440 * A.speed); });
       A.anim(landed + 2500); A.info(landed + 120);
     }
-    prevBj = { h: A.handle, r: t.round };
+    prevBj = { h: A.handle, r: t.round, hid: t.dealer.map((c, i) => (c < 0 ? i : -1)).filter((i) => i >= 0) };
     A.acts(b.buttons.map((x) => ({ label: x.label, move: x.m, enabled: human && x.en !== false, cls: /ヒット|50賭/.test(x.label) ? 'gold' : '' })));
   }
 

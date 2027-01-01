@@ -110,6 +110,7 @@ function go(screen) {
   // 対局の画面から「部屋に戻る」時は、ロビー(部屋の画面)ではなく、部屋の中のゲームを選ぶ画面へ(2026-12-03 ユーザーの指示)
   if (screen === 'room' && typeof roomActive === 'function' && roomActive() && /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen)) screen = 'menu';
   const m = $('.main'); if (m) (S.scrollMem = S.scrollMem || {})[S.screen] = m.scrollTop;
+  if (screen !== S.screen) SOFT.hold(); // 前の画面を、薄れさせながら替える(1 コマで替わらないように)
   // 前の画面で出す予定だった結果は出さない(QA PC-SLIDE-01: 完成の直後に出て同じパズルを始めると、新しい盤に前の「完成！」が出た)
   if (screen !== S.screen) clearTimeout(setExtraResult.t);
   if (S.screen === 'play' && screen !== 'play') leavePlay();
@@ -395,7 +396,7 @@ async function startMatch(forceSeat, again = false) {
   const prevCfg = again && pcfg && cur && cur.id === S.setup.id ? JSON.parse(JSON.stringify(pcfg)) : null;
   pendingClock = null; if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   online = false; token++; passWait = false; sel = null; prevView = null; view = null; drawnView = null; resultShown = -1; stopClock();
-  { const p = $('#result'); if (p) p.hidden = true; }
+  { const p = $('#result'); if (p) { if (SOFT.on()) p.inert = true; else p.hidden = true; } } // 結果の画面は、次の画面と一緒に薄れさせる(enterPlay の SOFT.hold)
   const g = cur = gInfo(S.setup.id); const c = pcfg = prevCfg || cfg(g.id);
   const single = rouletteSolo(g.id, c);
   mode = !single && c.mode === 'pass' && range(g.players)[1] >= 2 ? 'pass' : 'cpu';
@@ -436,12 +437,12 @@ async function enterPlay(resumed = false) {
   concurrent = (online && !isSoloIdleMatch() && cur.id !== 'roulette') ? false : await call('isConcurrent', h); S.screen = 'play'; S.modal = null;
   // リロードした時に、この対局へ戻れるように覚えておく(通信対戦は部屋に入り直して戻る)
   if (!window.__DEMO__) try { if (!online) sessionStorage.setItem('asobi-play', cur.id); else sessionStorage.removeItem('asobi-play'); } catch (e) {}
-  if (!window.__DEMO__) bgCtx(); render();
+  if (!window.__DEMO__) bgCtx(); SOFT.hold(); render();
   const fresh = !resumed && (!view || !view.moves);
   dealPending = SHUFFLE_GAMES.has(cur.id) && fresh && (!online || isSoloIdleMatch()) ? 1 : 0;
   if (SHUFFLE_GAMES.has(cur.id) && fresh) transientAudio.later(sfxShuffle, 250);
   const myTok = token;
-  if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }), 150);
+  if (fresh) setTimeout(() => SOFT.then(() => cut({ text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok })), 150);
   refresh();
 }
 function leavePlay() {
@@ -605,7 +606,7 @@ async function refresh() {
       view = nv;
     }
   }
-  if (!view.outcome) { const rp = $('#result'); if (rp && !rp.hidden) { rp.hidden = true; resultShown = -1; } }
+  if (!view.outcome) { const rp = $('#result'); if (rp && !rp.hidden) { SOFT.ghost(rp); rp.hidden = true; resultShown = -1; } }
   detectEvents(previous, view);
   turnCut(previous, view);
   prevView = view;
@@ -826,15 +827,16 @@ const PASS_GATE = new Set(['hitblow', 'battleship', 'mahjong', 'hanafuda', 'daif
 // 覆っている間は盤を display:none にして、読み上げにも出さない(QA 2026-12-04 2 回目: Esc で閉じると次の人の秘密が見えた)
 function passGate(name) {
   passGateClear();
+  SOFT.board($('#boardwrap'), 200); // 前の人の盤は、幕と入れ替わりに薄れさせる
   document.body.classList.add('passhold');
   app.setAttribute('inert', '');
   document.body.insertAdjacentHTML('beforeend', `<div class="passgate" id="passgate" role="dialog" aria-modal="true" aria-labelledby="pgTitle"><div class="pgbox"><h2 id="pgTitle">${esc(name)} に交代</h2><p>画面を渡してから押してください。</p><button class="btn gold" id="passOk">受け取った</button></div></div>`);
   const ok = $('#passOk'); ok.onclick = () => { passGateClear(); if (S.screen === 'play') drawPlay(); };
   setTimeout(() => ok.focus(), 0);
-  const w = $('#boardwrap'); if (w) w.innerHTML = '';
+  const w = $('#boardwrap'); if (w) { w.innerHTML = ''; }
 }
 function passGateClear() {
-  const g = document.getElementById('passgate'); if (g) g.remove();
+  const g = document.getElementById('passgate'); if (g) SOFT.bye(g, 200);
   document.body.classList.remove('passhold'); app.removeAttribute('inert');
 }
 const passGateOn = () => !!document.getElementById('passgate');
@@ -879,7 +881,7 @@ function api() {
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) && !(window.T3D && view.board && T3D.on(view.board.kind)) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       if (window.DESK) DESK.before(wrap, h, DESK.CLOTH[cur.id]);
-      wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html; MARKS();
+      const soft = SOFT.before(wrap); wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html; SOFT.after(soft); MARKS();
       if (MOBUI.on()) MOBUI.place();
       if (window.DESK) DESK.mount(wrap, cur.id);   // カードゲームの机(木の卓・敷物)と、本物の絵柄の札
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
@@ -1048,7 +1050,7 @@ function drawPlay(force) {
   else { infoRelease(false); if (infoMoves.t === token && infoMoves.s === mySeat && view.moves > infoMoves.m && !OWN_INFO.has(cur.id) && !concurrent && !dealPending) old = infoSnap(); infoMoves = { t: token, m: view.moves, s: mySeat }; infoAt = 0; }
   // 描き直す間に、ボタンの欄が一度つぶれて盤の大きさが変わらないように、高さを保つ(札の動きの出る所がずれた)
   const actBox = $('#acts'); actBox.style.minHeight = actBox.offsetHeight + 'px';
-  actBox.innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
+  const softActs = SOFT.before(actBox); actBox.dataset.g = cur.id; actBox.innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
   if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
   if (b) {
@@ -1061,7 +1063,7 @@ function drawPlay(force) {
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
   drawClock();
-  MOBUI.dock();
+  MOBUI.dock(); SOFT.after(softActs); SOFT.ready();
   const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = MOBUI.on() ? '' : `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
   if (!infoWait(old)) updateStatus();
   else if (cur.id === 'chinchiro') setStatus(''); // 振っている間は空に(1 回目の「目なし…」が残ると、2 回目の結果が先に出たように見える)
@@ -1602,7 +1604,7 @@ function revealResult(key) {
 // 終わった後に盤を見返す(結果の欄を隠し、「結果に戻る」だけ出す)
 // 見返しの間に描き直しても(テーマを変えた時など)、見返しのままにする(QA B2-REVIEW-THEME)
 let reviewKey = null;
-function resultReview(on) { reviewKey = on ? resultShown : null; const p = $('#result'); if (p) p.classList.toggle('review', on); const b = on ? $('#result [data-rback]') : $('#result [data-review]'); if (b) b.focus(); }
+function resultReview(on) { reviewKey = on ? resultShown : null; const p = $('#result'); if (p) { if (on) SOFT.ghost(p); p.classList.toggle('review', on); } const b = on ? $('#result [data-rback]') : $('#result [data-review]'); if (b) b.focus(); }
 
 // 盤の上の出来事(カットイン)
 function detectEvents(a, b) {
@@ -2076,6 +2078,7 @@ let ddOpen = null;
 function ddClose(focusBtn) { const k = ddOpen; if (!k) return; ddOpen = null; const w = $(`.dd.open`); if (w) { w.classList.remove('open'); const l = w.querySelector('.ddlist'); if (l) l.remove(); const b = w.querySelector('.ddbtn'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus({ preventScroll: true }); } }
 function render() {
   window.RULE_DEMO_HOST?.destroy?.();
+  if (lastScreen && lastScreen !== S.screen) SOFT.hold();
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
   if (S.screen !== 'play') window.T3D?.leave();
@@ -2106,7 +2109,10 @@ function render() {
   // 出ているカットインは、描き直しで消さない(クリックで飛ばされないように)
   const keepCut = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && $('#cutlayer') && $('#cutlayer').firstChild && !$('#cutlayer').firstChild.classList?.contains('out') ? $('#cutlayer').firstChild : null;
   const mpSnap = MOBUI.snap();
+  const shut = lastModal && !S.modal && !SOFT.held() ? app.querySelector(':scope > .modal:not(#sheetwrap)') : null; // 閉じた窓は、薄れさせて消す
+  SOFT.leave(app, S.screen === 'play');
   app.innerHTML = (screens[S.screen] || menu)(); MARKS();
+  if (shut) SOFT.bye(shut);
   if (keepCut && $('#cutlayer')) $('#cutlayer').appendChild(keepCut);
   if (typeof keepStampScroll === 'function') keepStampScroll();
   const newMain = $('.main'); if (newMain) newMain.scrollTop = keepTop != null ? keepTop : ((S.scrollMem || {})[S.screen] || 0);
@@ -2135,7 +2141,7 @@ function render() {
   if (S.modal === 'padcfg') { app.insertAdjacentHTML('beforeend', PADCFG.modalHtml()); PADCFG.paintPad(); }
   if (faTop && fKey && S.modal) { const top = app.querySelector(':scope > .modal:last-of-type'), f = top && top.querySelector(fKey); if (f) f.focus({ preventScroll: true }); }
   // 窓を開いた時だけ、ふわっと出す(中身の描き直しでは出し直さない)
-  if (S.modal && S.modal !== lastModal) { const m = app.querySelector(':scope > .modal:last-of-type'); if (m) m.classList.add('pop'); }
+  if (S.modal && S.modal !== lastModal) { const m = app.querySelector(':scope > .modal:last-of-type'); if (m) m.classList.add('pop', ...(lastModal ? ['swap'] : [])); }
   // ルールを閉じたら、開いた「ルール」ボタンを選んだ状態に戻す(QA PC-RULE-02: 次の Enter で対局の設定へ進んだ)
   if (!S.modal && lastModal === 'rules' && S.ruleOpener) { const f = $(S.ruleOpener); S.ruleOpener = null; if (f) f.focus({ preventScroll: true }); }
   lastModal = S.modal;
@@ -2161,16 +2167,16 @@ function askQuitApp() {
 }
 let sheetOpener = null, sheetReturn = null, sheetOpenerKey = '';
 function openSheet(html) {
-  const prev = $('#sheetwrap'); if (prev) prev.remove();
+  const prev = $('#sheetwrap'); if (prev) SOFT.bye(prev);
   else { const a = document.activeElement; sheetOpener = a && a !== document.body && !a.closest('.modal') ? a : null; sheetOpenerKey = sheetOpener ? Object.entries(sheetOpener.dataset).slice(0, 2).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('') : ''; }
-  app.insertAdjacentHTML('beforeend', `<div class="modal pop" id="sheetwrap"><button class="mback" data-sheetback aria-label="閉じる"></button><div class="mbox sheet" id="sheet" role="dialog">${html}</div></div>`);
+  app.insertAdjacentHTML('beforeend', `<div class="modal pop ${prev ? 'swap' : ''}" id="sheetwrap"><button class="mback" data-sheetback aria-label="閉じる"></button><div class="mbox sheet" id="sheet" role="dialog">${html}</div></div>`);
   syncAppHistory();
 }
 let sheetClosedAt = 0;
 function closeSheet() {
   const s = $('#sheetwrap'); sheetClosedAt = performance.now();
   const back = sheetReturn; sheetReturn = null;
-  if (s) { s.remove(); syncAppHistory(); }
+  if (s) { SOFT.bye(s); syncAppHistory(); }
   // 対局の設定の中から開いた確認は、閉じたら設定に戻る(QA PC-DATA-01: キャンセルで設定まで閉じて時計が動き出した)
   if (s && back) { back(); return; }
   // 閉じたら、開いたボタン(歯車など)へ戻す。前はページ本体に落ちていた
@@ -2280,7 +2286,7 @@ app.addEventListener('click', async (e) => {
   if (d.resume != null) return resume(savedList()[+d.resume]);
   if (d.allsaves != null) { S.allSaves = !S.allSaves; return render(); }
   if (d.start != null) return startGame();
-  if (d.again != null) { const p = $('#result'); if (p) p.hidden = true; return startMatch(+d.again, true); }
+  if (d.again != null) { return startMatch(+d.again, true); }
   if (d.piece != null) { RULES.setPiece(+d.piece); if (S.modal === 'rules') fillRules(); else fillList(); return; }
   if (d.rule) { S.rulesId = d.rule; if (S.ruleVar) delete S.ruleVar[d.rule]; S.ruleOpener = `[data-rule="${d.rule}"]`; S.modal = 'rules'; return render(); }
   if (d.list != null) { S.modal = 'list'; return render(); }
