@@ -5,7 +5,7 @@ window.rouletteReady = Promise.all([
 ]).then(([{ ROULETTE_SPOTS, pocketColor }, { makeRouletteSpin, restingPose }]) => {
   const C = { red: '#a92930', black: '#272326', green: '#237954' };
   const LABEL = { 'out:even': '偶数', 'out:odd': '奇数', 'out:red': '赤', 'out:black': '黒' };
-  const DENOMS = ['#e4dac7', '#a83d41', '#378257', '#49435d', '#b6873b'];
+  const DENOMS = [['#ddd3bf', '#5f7480'], ['#9c2f33', '#efe3cb'], ['#2c6b4a', '#efe3cb'], ['#2f2b33', '#d9c48f'], ['#6a3f72', '#efe3cb']]; // チップの色と、縁の差し色
   const fmt = n => Number(n).toLocaleString('ja-JP');
   const signed = n => n > 0 ? '+' + fmt(n) : fmt(n);
   const dot = seat => SEAT_COLORS[seat % SEAT_COLORS.length];
@@ -142,10 +142,10 @@ window.rouletteReady = Promise.all([
   }
 
   // 賭けたチップの印: 大きさは桁によらず同じ丸。桁が多い時は字だけを小さくする
-  function chipMark(color, amount) {
+  function chipMark(color, amount, key = '') {
     // 1,000 以上は「1k」「1.5k」(正確な枚数は枠の説明に出ている)
     const text = amount >= 1000 ? `${Math.floor(amount / 100) / 10}k` : fmt(amount), k = [1, 1, 1, .8, .66, .56, .5][Math.min(6, text.length)];
-    return `<span style="--chip:${color};--k:${k}">${text}</span>`;
+    return `<span${key ? ` data-chip="${key}"` : ''} style="--chip:${color};--k:${k}">${text}</span>`;
   }
 
   // 回し終わった後の、自分のチップの増減(賭けていない回は出さない)
@@ -156,9 +156,9 @@ window.rouletteReady = Promise.all([
     return `<div class="rq-net ${net > 0 ? 'up' : net < 0 ? 'down' : 'even'}" role="status"><b>${net > 0 ? '+' : net < 0 ? '−' : '±'}${fmt(Math.abs(net))}</b><small>枚</small></div>`;
   }
 
-  function renderTable(b, seats, can, chipIndex, spinning) {
+  function renderTable(b, seats, can, chipIndex, spinning, showLast) {
     const positions = layouts[Number(b.wheelType === 'amer')];
-    const bets = spinning ? b.lastRound.bets : b.bets;
+    const bets = showLast ? b.lastRound.bets : b.bets;
     return `<section class="rq-felt" aria-label="ベッティングテーブル">
       <div class="rq-table${ui.remove ? ' removing' : ''}">
         ${positions.map(s => {
@@ -175,7 +175,7 @@ window.rouletteReady = Promise.all([
             aria-disabled="${!available}" ${available ? '' : 'tabindex="-1"'} aria-label="${esc(label)}" title="配当 ${s.mult}倍"
             style="--x:${s.x};--y:${s.y};--w:${s.w || 0};--h:${s.h || 0}">
             ${s.pin ? '<span class="rq-pinmark" aria-hidden="true"></span>' : `<span class="rq-spotlabel">${visible}</span>`}
-            ${stakes.length ? `<span class="rq-stakes" aria-hidden="true">${stakes.map(([p, amt]) => chipMark(p.color, amt)).join('')}</span>` : ''}
+            ${stakes.length ? `<span class="rq-stakes" aria-hidden="true">${stakes.map(([p, amt]) => chipMark(p.color, amt, `${p.seat}-${s.id}`)).join('')}</span>` : ''}
           </button>`;
         }).join('')}
       </div>
@@ -191,6 +191,68 @@ window.rouletteReady = Promise.all([
       <td class="${round.nets[seat] > 0 ? 'rq-profit' : ''}">${signed(round.nets[seat])}</td></tr>`).join('');
     return `<section class="rq-result"><h3><span class="rq-pocket-tag ${round.color}">${round.pocketStr}</span>第${round.roundNo}ラウンドの精算 <span>単位：枚</span></h3>
       <table><thead><tr><th scope="col">プレイヤー</th><th scope="col">賭け</th><th scope="col">受取</th><th scope="col" title="受取に含まれるラ・パルタージュの返還">うち返還</th><th scope="col">収支</th></tr></thead><tbody>${rows}</tbody></table><div class="rq-history" aria-label="出目履歴">${history}</div></section>`;
+  }
+
+  // ---- チップの動き。盤の外(手元のチップ)からも飛ぶので、舞台(.stage)の上に写しを置いて動かす。動かすのは位置だけ
+  let shown = null; // 前に描いた賭け {match, round, bets}
+  const HAND = 'cubic-bezier(.3,.05,.25,1)';
+  function stageBox() { const el = $('#boardwrap')?.closest('.stage'); if (!el) return null; const r = el.getBoundingClientRect(); return { el, r, z: r.width / el.offsetWidth || 1 }; }
+  const centre = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
+  /** chip の写しを、points(画面の座標)の順に動かす。{x, y, at: 0〜1, up: 浮かせる高さ} */
+  function fly(box, chip, points, { delay = 0, ms }) {
+    const size = centre(chip).w / box.z, g = document.createElement('i');
+    g.className = 'rq-chip rq-fly'; g.style.cssText = chip.style.cssText; g.textContent = chip.textContent;
+    g.style.width = g.style.height = `${size}px`; g.style.setProperty('--z', `${size}px`); g.style.left = `${(points[0].x - box.r.left) / box.z - size / 2}px`; g.style.top = `${(points[0].y - box.r.top) / box.z - size / 2}px`;
+    box.el.append(g);
+    const a = g.animate(points.map(p => ({ offset: p.at, easing: p.ease || HAND, transform: `translate(${(p.x - points[0].x) / box.z}px,${(p.y - points[0].y) / box.z - (p.up || 0)}px) scale(${p.up ? 1.14 : 1})` })), { duration: ms, delay, fill: 'both' });
+    const end = () => g.remove(); a.onfinish = end; a.oncancel = end; setTimeout(end, delay + ms + 400);
+  }
+  // 手前の人は手元のチップから、ほかの人は盤の奥から
+  function homeOf(seat, box) {
+    const own = seat === ui.me, pick = own && ($('#acts [data-roulette-chip][aria-pressed="true"]') || $('#acts .rq-denoms'));
+    return pick ? centre(pick) : { x: own ? box.r.left + box.r.width / 2 : box.r.right - 20 * box.z, y: own ? box.r.bottom - 30 * box.z : box.r.top + 30 * box.z };
+  }
+  function moveChips(b, A, root, match) {
+    const old = shown, bets = b.bets.map(x => ({ ...x })), fresh = !old || old.match !== match;
+    shown = { match, round: b.roundNo, bets, at: new Map() };
+    const box = !A.reduce && !fresh && !document.hidden && stageBox(), marks = [...root.querySelectorAll('[data-chip]')];
+    for (const m of marks) shown.at.set(m.dataset.chip, m);
+    if (!box) return;
+    const was = old.round === b.roundNo ? old.bets : [], t = ms => ms * A.speed;
+    let n = 0;
+    for (const m of marks) {
+      const cut = m.dataset.chip.indexOf('-'), seat = +m.dataset.chip.slice(0, cut), id = m.dataset.chip.slice(cut + 1), before = was[seat]?.[id] || 0;
+      if (bets[seat][id] <= before) continue;
+      const to = centre(m), from = homeOf(seat, box), delay = t(Math.min(n++, 10) * 28);
+      if (seat === ui.me) { fly(box, m, [{ ...from, at: 0 }, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, at: .5, up: 22, ease: 'cubic-bezier(.3,.6,.4,1)' }, { ...to, at: 1 }], { delay, ms: t(300) }); if (!before) m.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + t(300) }); }
+      else m.animate([{ opacity: 0, transform: 'translate(5px,-16px) scale(1.2)' }, { opacity: 1, transform: 'translate(2px,-7px) scale(1.1)', offset: .35 }, { opacity: 1, transform: 'none' }], { duration: t(240), delay, easing: HAND, fill: 'backwards' });
+    }
+    // 戻す・クリア・撤去: 置いた所から手元へ
+    n = 0;
+    for (const [key, m] of old.at) {
+      const cut = key.indexOf('-'), seat = +key.slice(0, cut), id = key.slice(cut + 1);
+      if (old.round !== b.roundNo || bets[seat]?.[id] || !m.__c) continue;
+      const to = homeOf(seat, box); fly(box, m.__g, [{ ...m.__c, at: 0 }, { x: (m.__c.x + to.x) / 2, y: (m.__c.y + to.y) / 2, at: .5, up: 14, ease: 'cubic-bezier(.3,.6,.4,1)' }, { ...to, at: 1 }], { delay: t(Math.min(n++, 10) * 22), ms: t(260) });
+    }
+  }
+  // 描き直すと前の印は消えるので、その前に場所と写しを取っておく
+  function keepChips() {
+    if (!shown) return;
+    for (const m of shown.at.values()) if (m.isConnected) { m.__c = centre(m); m.__g = m.cloneNode(true); m.__g.getBoundingClientRect = () => ({ left: m.__c.x - m.__c.w / 2, top: m.__c.y - m.__c.w / 2, width: m.__c.w, height: m.__c.w }); }
+  }
+  /** 精算: 外れたチップは奥の胴元へ下げ、当たった所には配当を足して、持ち主へ寄せる */
+  function payOut(w) {
+    const box = !w.A.reduce && !document.hidden && stageBox(), felt = $('#boardwrap .rq-felt'), last = w.last; if (!box || !felt || !last) return;
+    const f = felt.getBoundingClientRect(), bank = { x: f.left + f.width / 2, y: f.top + 12 * box.z }, hit = new Set(layouts[1].filter(s => s.nums.includes(String(last.pocketStr))).map(s => s.id)), t = ms => ms * w.A.speed;
+    let lose = 0, win = 0;
+    for (const m of felt.querySelectorAll('[data-chip]')) {
+      const cut = m.dataset.chip.indexOf('-'), seat = +m.dataset.chip.slice(0, cut), c = centre(m);
+      if (!hit.has(m.dataset.chip.slice(cut + 1))) { fly(box, m, [{ ...c, at: 0 }, { ...bank, at: 1 }], { delay: t(Math.min(lose++, 12) * 18), ms: t(420) }); continue; }
+      const home = homeOf(seat, box), side = { x: c.x + c.w * .7, y: c.y }, d = t(Math.min(win++, 8) * 60);
+      fly(box, m, [{ ...c, at: 0 }, { ...c, at: .62 }, { ...home, at: 1 }], { delay: d, ms: t(1250) });
+      fly(box, m, [{ ...bank, at: 0 }, { ...bank, at: .24 }, { ...side, at: .54 }, { ...side, at: .62 }, { ...home, at: 1 }], { delay: d, ms: t(1250) });
+    }
+    if (win) { w.A.sfx('CHIP', t(560), { volume: .7 }); w.A.sfx('CHIP', t(1150), { volume: .55 }); }
   }
 
   // 浮かせた回転盤を、フェードで閉じる(閉じている間に描き直しても、続きから消えるように leaveUntil で覚える)
@@ -210,6 +272,7 @@ window.rouletteReady = Promise.all([
       if (wheel !== current) return;
       current.leaveUntil = 0;
       $('#boardwrap .rq-layout')?.classList.remove('is-leaving');
+      if (current.A && S.screen === 'play') { payOut(current); current.A.redraw(); }
     }, LEAVE_MS);
   }
 
@@ -239,7 +302,7 @@ window.rouletteReady = Promise.all([
       stopSpin();
       const duration = A.reduce || (document.hidden && !S.set.bgSound) ? 0 : plan.duration * A.speed;
       const pre = duration ? PRE_MS : 0;
-      wheel = { match, round, angle: rest.rotor, orbit: rest.orbit, plan, started: now + pre, duration, pre };
+      wheel = { match, round, angle: rest.rotor, orbit: rest.orbit, plan, started: now + pre, duration, pre, last: b.lastRound };
       $('#boardwrap').scrollTop = 0;
       if (duration) {
         // CPU は回転盤の表示が消えるまで(回る間+止まってから見せる間+消える間)次の手を打たない
@@ -337,7 +400,7 @@ window.rouletteReady = Promise.all([
     dock.insertAdjacentHTML('afterbegin', `<div class="rq-tools"><div class="rq-wallet"><span>手元</span><b>${spinning || me < 0 ? '—' : fmt(b.chips[me] ?? 0)}</b> 枚</div>
       <div class="rq-denoms" role="group" aria-label="チップの額面">
         ${b.spotChips.map((n, i) => `<button type="button" class="rq-denom" data-roulette-chip="${i}" aria-label="${n}枚のチップ"
-          aria-pressed="${!ui.remove && chipIndex === i}" ${can(i * 200) ? '' : 'disabled'} style="--chip:${DENOMS[i]}">${n}</button>`).join('')}
+          aria-pressed="${!ui.remove && chipIndex === i}" ${can(i * 200) ? '' : 'disabled'} style="--chip:${DENOMS[i][0]};--spot:${DENOMS[i][1]}"><span>${n}</span></button>`).join('')}
       </div>
       <button type="button" class="btn rq-remove" data-roulette-remove aria-pressed="${ui.remove}" ${hasRemovable ? '' : 'disabled'}>撤去</button></div>`);
     dock.querySelectorAll('[data-roulette-chip]').forEach(button => {
@@ -389,11 +452,12 @@ window.rouletteReady = Promise.all([
     }
     const settling = !spinning && wheel.settleUntil > performance.now();
     const leaving = !spinning && !settling && wheel.leaveUntil > performance.now();
+    keepChips();
     A.board(`<div class="rq-layout${spinning ? ' is-spinning' : settling ? ' is-settling' : leaving ? ' is-leaving' : ''}" data-ready="${ready}"${leaving ? ` style="--rq-leave-delay:${Math.round(performance.now() - wheel.leaveUntil + LEAVE_MS) * -1}ms"` : ''}>
       <section class="rq-wheel-panel" aria-label="${b.wheelType === 'amer' ? 'アメリカン' : 'ヨーロピアン'}ルーレット">
         ${wheelGraphic(b)}${(settling || leaving) ? netBadge(b, A) : ''}
       </section>
-      <div class="rq-bets">${renderTable(b, seats, can, chipIndex, spinning)}
+      <div class="rq-bets">${renderTable(b, seats, can, chipIndex, spinning, spinning || settling || leaving)}
         ${!spinning ? resultPanel(last, seats, history) : ''}</div>
       </div>`, (data, button) => { if (data.rouletteSpot != null && button.getAttribute('aria-disabled') === 'false') A.play(ui.enc(Number(data.m))); });
     root.oncontextmenu = event => {
@@ -403,6 +467,7 @@ window.rouletteReady = Promise.all([
       const move = 1000 + Number(spot.dataset.rouletteSpot);
       if (can(move)) A.play(ui.enc(move));
     };
+    if (!spinning && !settling && !leaving) moveChips(b, A, root, match);
     const panel = root.querySelector('.rq-wheel-panel');
     if (panel) panel.onclick = () => closeWheel();
     controls(b, A, can, chipIndex, spinning);
@@ -413,5 +478,5 @@ window.rouletteReady = Promise.all([
       if (button && !button.disabled && button.getAttribute('aria-disabled') !== 'true') button.focus({preventScroll: true});
     }
   };
-  window.RENDER.roulette.leave = () => { stopSpin(); wheel = null; };
+  window.RENDER.roulette.leave = () => { stopSpin(); wheel = null; shown = null; document.querySelectorAll('.rq-fly').forEach(e => e.remove()); };
 });

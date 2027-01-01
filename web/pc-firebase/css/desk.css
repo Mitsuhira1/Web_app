@@ -3,7 +3,7 @@
 .stage.desk[data-desk="mousen"]{background:#a9a268 url("../assets/table3d/tatami.webp") 0 0/520px auto}
 .stage.desk .stagehead h2,.stage.desk .mp-top,.stage.desk .mp-top h2{color:var(--t3ink);text-shadow:0 1px 2px rgba(30,14,4,.55)}
 .stage.desk .stagehead span,.stage.desk .dimtxt,.stage.desk .clockbar,.stage.desk .mp-info,.stage.desk .mp-top #hround{color:var(--t3sub);text-shadow:0 1px 2px rgba(30,14,4,.5)}
-.stage.desk .stagehead :is(.hchip,.myturn){color:#2b2118;text-shadow:none}
+.stage.desk .stagehead :is(.hchip,.myturn){color:#2b2118;text-shadow:none;background:#fbf3df;border-color:#d8c7a2}
 
 /* ---- 札 */
 .f{--k:0;--s:0}

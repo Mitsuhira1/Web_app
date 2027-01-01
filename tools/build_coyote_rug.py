@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """コヨーテの敷物(毛織物)の画像を作る。 python3 tools/build_coyote_rug.py [出力フォルダ]
 織物は、縦糸と横糸の 1 目ずつに色を決め、1 本ごとの色むらと、目の凹凸の陰を付けて描く(ぼかし・光沢・グラデーションは使わない)。
-PC・横向き用 rug.webp(872×540 の 2 倍)、スマホ縦用 rug-v.webp(532×860 の 2 倍)。"""
+PC・横向き用 rug.webp(776×544 の 2 倍)、スマホ縦用 rug-v.webp(532×860 の 2 倍)。"""
 import sys, os
 import numpy as np
 from PIL import Image
 K = int(os.environ.get('SCALE', 1)); AT = '@2x' if K == 2 else ''   # SCALE=2 で、4K などの細かい画面用の 2 倍の絵(名前に @2x)。模様は同じ
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '../web/pc-firebase/assets/coyote')
-C = dict(field=(124, 104, 84), brick=(150, 74, 52), cream=(222, 205, 172), char=(58, 48, 43), ochre=(196, 146, 66), teal=(70, 100, 98))
+C = dict(field=(50, 66, 82), brick=(150, 74, 52), cream=(222, 205, 172), char=(58, 48, 43), ochre=(196, 146, 66), teal=(70, 100, 98), deep=(38, 50, 64))
 
 def rug(length, width, seed=7):
     """length 方向の両端に帯がある織物。画素は 2 倍。戻り値は RGBA"""
@@ -36,6 +36,11 @@ def rug(length, width, seed=7):
         i += 1
     for name, n in (('char', 1), ('cream', 1), ('brick', 2), ('field', 2), ('brick', 1)):
         for _ in range(n): band(i, name); i += 1
+    # 真ん中の大きい段々の菱形(宣言の吹き出しが乗る所)。2 目×3 段ずつの階段
+    R = nl // 2; e = np.abs(np.arange(nl) - (nl - 1) / 2) // (3 * K); q = np.abs(v - (nw - 1) / 2) // (4 * K); T = 23
+    for k in range(R - T * 3 * K, R + T * 3 * K):
+        t = e[k] + q; row = col[k]
+        for lim, name in ((T, 'cream'), (T - 1, 'brick'), (T - 4, 'ochre'), (T - 5, 'deep')): row[t < lim] = C[name]
     # 横糸 1 本ごとの染めむら + 1 目ごとのわずかな差
     # 手で紡いだ糸は、色が少しずつ変わりながら続く
     walk = np.cumsum(rng.normal(0, .012, nl)); walk -= np.convolve(walk, np.ones(31) / 31, 'same')
@@ -66,6 +71,6 @@ def rug(length, width, seed=7):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    a = rug(1744, 1080); Image.fromarray(np.transpose(a, (1, 0, 2)), 'RGBA').save(os.path.join(OUT, f'rug{AT}.webp'), quality=82, method=6)
+    a = rug(1552, 1088); Image.fromarray(np.transpose(a, (1, 0, 2)), 'RGBA').save(os.path.join(OUT, f'rug{AT}.webp'), quality=82, method=6)
     b = rug(1720, 1064, 11); Image.fromarray(b, 'RGBA').save(os.path.join(OUT, f'rug-v{AT}.webp'), quality=82, method=6)
     for f in (f'rug{AT}.webp', f'rug-v{AT}.webp'): print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')

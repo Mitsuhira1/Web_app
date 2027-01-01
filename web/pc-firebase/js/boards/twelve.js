@@ -381,15 +381,17 @@ boards.vulture = (b,A) => {
   html+=at(450,87,lab(round))+at(450,490,row(b.myHand.map(n=>move(A,n,bid(n),n+'を出す')),5));
   return table(html,'handtable');
 };
-const piece=(v,b,size=56)=>`<svg class="goita-piece" style="--p:${typeof size==='number'?size+'px':size}" viewBox="-23 -34 46 71" aria-hidden="true">${goitaStone(0,0,0,v<0?'':esc(b.pieceNames[v]))}</svg>`;
+// 駒の絵は、つげの駒を立体で撮った物(assets/tiles/。作り方は tools/tiles/)
+const GOITA='・し香馬銀金角飛王';
+const piece=(v,b,size=56)=>{ const n=v<0?'':b.pieceNames[v]; return `<span class="goita-piece" style="--p:${typeof size==='number'?size+'px':size};--g:url(../assets/tiles/goita-${Math.max(0,GOITA.indexOf(n||'・'))}.webp)" ${n?`role="img" aria-label="${esc(n)}"`:'aria-hidden="true"'}></span>`; };
 boards.goita = (b,A) => {
   let html='<div class="goita-table"></div>';
-  const places=[[450,342],[201,223],[450,104],[699,223]];
+  const places=[[450,338],[201,216],[450,112],[699,216]];
   for(let i=0;i<4;i++){
     const seat=relSeat(b,A,i),[x,y]=places[i];
     html+=at(x,y-46,`<span class="goita-name team${seat%2}" data-public-seat="${seat}">${esc(A.name(seat))}</span>`);
     const role=(j)=>(b.playedRoles&&b.playedRoles[seat]&&b.playedRoles[seat][j])||'attack';
-    const pairs=b.played[seat].map((p,j)=>`<div class="goita-play${role(j)==='hide'?' hid':''}" data-piece="goita-${seat}-${j}">${piece(p,b,30)}<small>${{hide:'伏せ',block:'受け',attack:'攻め'}[role(j)]}</small></div>`);
+    const pairs=b.played[seat].map((p,j)=>`<div class="goita-play${role(j)==='hide'?' hid':''}" data-piece="goita-${seat}-${j}">${piece(p,b,36)}<small>${{hide:'伏せ',block:'受け',attack:'攻め'}[role(j)]}</small></div>`);
     // 8 枚まで出るので 4 枚ずつ 2 段にして、卓の外へはみ出さないようにする(2026-12-05 レビュー)
     // 1 段目の位置を決めて下へ伸ばす(真ん中で合わせると、2 段になった時に上の名前の札に重なった)
     html+=at(x,y+14,`<div class="goita-grid" style="transform:translateY(calc(50% - 40px))">${pairs.join('')}</div>`);
@@ -610,7 +612,7 @@ boards.rummikub = (b,A) =>{
  }).join('');
  const hand=b.racks[b.me]||[],cut=Math.ceil(hand.length/2);
  const rack=hand.map((t,i)=>move(A,100+i,tile(t),t.t+'を選ぶ',b.selected?.src==='rack'&&b.selected.idx===i?'tile-picked':''));
- const rackHtml=b.me<0?'':at(450,470,`<div class="tile-rack">${row(rack.slice(0,cut),4)}${cut<rack.length?row(rack.slice(cut),4):''}</div>`);
+ const rackHtml=b.me<0?'':at(450,472,`<div class="tile-rack">${row(rack.slice(0,cut),4)}${cut<rack.length?row(rack.slice(cut),4):''}</div>`);
  return table(at(450,67,lab('山 '+b.poolCount+'枚'))+at(450,224,`<div class="tile-melds ${scrollTable?'scroll-table':''}">${groups}</div>`)+rackHtml,'rect tile-table');
 };
 // 取った駒の順番。盤の記録には数しか無いので、この画面で見た順に覚える(数が合わない時は種類ごとに並べる)

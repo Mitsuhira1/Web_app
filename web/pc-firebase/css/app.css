@@ -2604,9 +2604,8 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 
 .rq-bets { display:grid; gap:10px; min-width:0; }
 .rq-felt {
-  border:1px solid #bd8a54; border-radius:16px; box-shadow:0 3px 9px #21100538; color:#fff4dc;
-  padding:12px clamp(8px, 1.45cqw, 18px) 10px;
-  background:repeating-linear-gradient(120deg,#ffffff04 0 1px,transparent 1px 4px),radial-gradient(ellipse at 40% 0%,#235c47,#12362d 95%);
+  --rl:22px; color:#fff4dc; padding:0; background:none; border:var(--rl) solid transparent; border-radius:calc(var(--rl)*.94);
+  border-image:url("../assets/desk/rail-green.webp") 120 fill / var(--rl) round; box-shadow:0 1px 1px rgba(20,8,0,.5),0 4px 7px rgba(20,8,0,.34),0 14px 22px rgba(20,8,0,.24);
 }
 .rq-legend { color:#f4e4c6; font-size:11px; }
 .rq-table { position:relative; width:100%; height:clamp(254px,29cqw,364px); --cx:calc(100% / 14); --cy:calc(100% / 5.6); }
@@ -2619,15 +2618,15 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 .rq-spot[data-remove="true"] { cursor:context-menu; }
 .rq-spot:focus-visible { z-index:7; outline:2px solid #fff1a8; outline-offset:-2px; }
 .rq-spot[aria-disabled="false"]:hover, .rq-spot[aria-disabled="false"]:focus-visible {
-  box-shadow:inset 0 0 0 2px #ffda80, inset 0 0 14px #ffe4925e;
+  box-shadow:inset 0 0 0 2px #fff1c9;
 }
 .rq-table.removing .rq-spot[aria-disabled="false"] { box-shadow:inset 0 0 0 2px #ffae8b; }
 .rq-cell {
-  width:calc(var(--w) * var(--cx)); height:calc(var(--h) * var(--cy)); background:#28664e66;
-  border:1px solid #d6c89caa; border-radius:2px;
+  width:calc(var(--w) * var(--cx)); height:calc(var(--h) * var(--cy)); background:none;
+  border:1px solid #e9dfc0cc; border-radius:0; margin:0;
   font-size:clamp(11px,2.15cqw,25px); line-height:1;
 }
-.rq-cell.is-hit { z-index:1; box-shadow:inset 0 0 0 2px #ffe393; }
+.rq-cell.is-hit { z-index:1; box-shadow:inset 0 0 0 3px #fff1c9; }
 .rq-cell .rq-spotlabel { align-self:start; padding-top:5px; }
 .rq-pin {
   z-index:3; transform:translate(-50%, -50%); width:min(var(--cx) * .51,27px); height:24px;
@@ -2635,16 +2634,15 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 }
 .rq-table .rq-spot.rq-cpu-target, .rq-tools .rq-denom.rq-cpu-denom, .rq-actions .rq-cpu-target {
   outline:3px solid #ffdf82; outline-offset:-2px; z-index:7; opacity:1;
-  box-shadow:0 0 0 2px #56381d,0 0 10px #ffd78699;
 }
 .rq-pin.has-stakes { z-index:4; }
 .rq-pin.has-stakes:hover, .rq-pin.has-stakes:focus-visible { z-index:8; }
-.rq-pinmark, .rq-legend i { display:inline-block; width:7px; height:7px; background:#f1d89c; border:1px solid #695831; border-radius:50%; box-shadow:0 0 0 1px #23312588; }
+.rq-pinmark, .rq-legend i { display:inline-block; width:7px; height:7px; background:#efe2bd; opacity:.8; border-radius:50%; }
 .rq-pinmark, .rq-spotlabel, .rq-stakes { pointer-events:none; }
 .rq-pinmark { width:8px; height:8px; }
 .rq-pinmark, .rq-legend i { vertical-align:middle; }
 .rq-pin.corner .rq-pinmark, .rq-legend .corner { border-radius:1px; transform:rotate(45deg); }
-.rq-pin.street .rq-pinmark, .rq-legend .street { border-radius:2px; background:#ffe1aa; }
+.rq-pin.street .rq-pinmark, .rq-legend .street { border-radius:1px; }
 .rq-pin.line .rq-pinmark, .rq-legend .line { border-radius:2px; width:11px; height:5px; }
 .rq-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:1px 12px; margin-top:8px; }
 .rq-legend i { margin-right:4px; }
@@ -2656,14 +2654,13 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 .rq-pin.has-stakes .rq-pinmark{opacity:0}
 .rq-stakes span {
   width:15px; height:15px; padding:0; display:grid; place-items:center; white-space:nowrap; letter-spacing:-.03em;
-  border:1px dashed #fff8dd; border-radius:50%; color:#fff; background:color-mix(in srgb,var(--chip) 66%,#1b130e);
-  box-shadow:0 1px 2px #000d; font-size:calc(9px * var(--k, 1)); line-height:1; text-shadow:0 1px 1px #000;
+  box-shadow:0 1px 0 color-mix(in srgb,var(--chip) 60%,#1a100a),0 2px 2px #0c1a1066; font-size:calc(9px * var(--k, 1)); line-height:1;
 }
 @media(min-width:1000px){
   .rq-cell .rq-spotlabel{padding-top:4px}
   .rq-stakes span{
     width:21px; height:21px; font-size:calc(11px * var(--k, 1));
-    box-shadow:0 2px 0 #422d1b, 0 3px 3px #000b, inset 0 0 0 1px #fff4d67d;
+    box-shadow:0 1.5px 0 color-mix(in srgb,var(--chip) 60%,#1a100a),0 3px 3px #0c1a1066;
   }
   .rq-stakes:has(span:only-child) span{width:24px; height:24px; font-size:calc(12px * var(--k, 1))}
   .rq-stakes:has(span:nth-child(3)) { grid-template-columns:repeat(3,max-content); }
@@ -2673,7 +2670,7 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
   .rq-denom{width:44px;height:44px;font-size:14px}
 }
 
-.rq-result { padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.rq-result { --line:#cdb98f; --sub:#6b553a; --ink:#2b2118; --green:#2c6b3f; padding:8px 10px; border:0; border-radius:4px; background:#fbf3df; color:var(--ink); box-shadow:0 1px 0 #c9b792,0 3px 6px rgba(24,10,2,.4); }
 .rq-result h3 { display:flex; align-items:center; gap:8px; margin:0 0 5px; font-size:14px; }
 .rq-result h3 > :last-child:not(.rq-pocket-tag) { margin-inline-start:auto; color:var(--sub); font-size:11px; font-weight:600; }
 .rq-result h3 .rq-pocket-tag { min-width:28px; height:28px; font-size:13px; }
@@ -2687,17 +2684,13 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 
 .play-screen.h-rq #acts { flex-direction:column; flex-wrap:nowrap; gap:5px; align-items:center; flex:none; min-height:0; }
 .rq-tools, .rq-actions { display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; }
-.rq-wallet { min-width:76px; white-space:nowrap; font-size:11px; color:var(--sub); }
+.rq-wallet { min-width:76px; white-space:nowrap; font-size:11px; color:var(--t3sub,var(--sub)); }
 .rq-wallet span { margin-right:3px; }
-.rq-wallet b { color:var(--ink); font-size:15px; }
+.rq-wallet b { color:var(--t3ink,var(--ink)); font-size:15px; }
 .rq-denoms { display:flex; gap:5px; padding-top:16px; } /* 選んだチップは浮いて輪が付くので、その分の余白 */
 .rq-denom {
   display:grid; place-items:center; width:38px; height:38px; padding:0; font-weight:850; font-size:12px; font-variant-numeric:tabular-nums;
-  border:3px dashed #fff4db; border-radius:50%; background:var(--chip); color:#fffaf0;
-  box-shadow:inset 0 0 0 2px #2a140b55, 0 2px 3px #1a120d55;
 }
-.rq-denom:first-child { color:#26201b; }
-.rq-denom[aria-pressed="true"] { outline:2px solid #ac681b; outline-offset:1px; }
 .rq-denom:not(:disabled) { cursor:pointer; }
 .rq-denom:disabled { opacity:.48; }
 #acts .rq-tools .btn, #acts .rq-actions .btn { min-width:0; white-space:nowrap; }
@@ -2709,7 +2702,9 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 @container (max-width:610px) or ((max-width:875px) and (max-height:440px)) {
   .rq-layout { max-width:480px; }
   /* 盤の高さに収める(スクロールさせない)。とても低い画面だけ、押せる大きさ(1 段 22px)を下回らないようにスクロールを残す */
-  .rq-table { height:max(308px, calc(100cqh - 72px)); --cx:calc(100% / 5.6); --cy:calc(100% / 14); }
+  .rq-felt { --rl:20px; }
+  .rq-cell .rq-spotlabel { padding-top:3px; }
+  .rq-table { height:max(308px, calc(100cqh - 106px)); --cx:calc(100% / 5.6); --cy:calc(100% / 14); }
   .rq-result { display:none; }
   .rq-spot { left:calc(var(--y) * var(--cx)); top:calc(var(--x) * var(--cy)); }
   .rq-cell { width:calc(var(--h) * var(--cx)); height:calc(var(--w) * var(--cy)); font-size:clamp(13px,4.3cqw,20px); }
@@ -2739,13 +2734,13 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 /* 回し終わった後の自分の増減(+は緑、−は赤)。回転盤の下寄りに大きく */
 .rq-net {
   position:absolute; left:50%; bottom:7%; z-index:2; display:flex; align-items:baseline; gap:.15em; padding:.12em .55em .16em;
-  border-radius:999px; background:#140b07d9; border:2px solid currentColor; box-shadow:0 6px 18px #000a;
+  border-radius:8px; background:#fbf3df; box-shadow:0 2px 0 #c9b792,0 6px 12px #0008;
   font:400 clamp(30px, 9cqh, 64px)/1 "Cinzel","Zen Maru Gothic",serif; transform:translateX(-50%); pointer-events:none;
   animation:rqNetIn .42s cubic-bezier(.2,1.4,.4,1) both;
 }
 .rq-net b { font-weight:700; font-variant-numeric:tabular-nums; }
 .rq-net small { font:900 .42em/1 var(--font); }
-.rq-net.up { color:#7ee08b; } .rq-net.down { color:#ff8a7a; } .rq-net.even { color:#f2d68e; }
+.rq-net.up { color:#2c6b3f; } .rq-net.down { color:#a3321f; } .rq-net.even { color:#5b4632; }
 .rq-layout.is-leaving .rq-net { animation:rqFall .34s ease-in var(--rq-leave-delay,0ms) both; }
 @keyframes rqNetIn { from { opacity:0; transform:translateX(-50%) translateY(14px) scale(.7); } }
 .reduce .rq-net { animation:none; }
@@ -2753,16 +2748,22 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
 /* ベッティングテーブルの字: 数字は Cinzel(ローマン体)、言葉はしっぽり明朝。金色がかった白で彫ったように */
 .rq-felt { --rq-num:"Cinzel","Shippori Mincho B1",serif; --rq-jp:"Shippori Mincho B1","Cinzel",serif; }
 .rq-legend { font-family:var(--rq-jp); font-weight:800; letter-spacing:.04em; color:#ecdcb6; }
-.rq-cell { font-family:var(--rq-num); font-weight:700; color:#fbf1d6; text-shadow:0 1px 0 #000a, 0 0 6px #0005; border-color:#dcc58dbb; }
+.rq-cell { font-family:var(--rq-num); font-weight:700; color:#fbf1d6; text-shadow:none; }
+/* 布に刷った赤・黒の枠。布の織り目が少しすける */
+.rq-spot:is(.red,.black,.green) { background:none; }
+.rq-cell:is(.red,.black,.green)::before { content:""; position:absolute; z-index:-1; inset:7% 7%; border-radius:16%/20%; background:#a5262be0; }
+.rq-cell.black::before { background:#1f1d20db; } .rq-cell.green::before { background:#145238d9; }
+.rq-cell { z-index:0; }
 .rq-cell.dozen, .rq-cell.outside, .rq-cell.column { font-family:var(--rq-jp); font-weight:800; letter-spacing:.04em; }
 .rq-cell.column .rq-spotlabel, .rq-cell.dozen .rq-spotlabel { font-family:var(--rq-num); }
 /* 広い画面: 回転盤の分が空いたので、テーブルを盤いっぱいに大きく(縦横の比は保つ) */
 @container (min-width:876px), (min-width:611px) and (min-height:441px) {
-  .rq-layout { --tw:min(100cqw - 8px, (100cqh - 255px) * 2.5 + 40px); gap:8px; margin:0 auto; }
+  .rq-layout { --tw:min(100cqw - 8px, (100cqh - 267px) * 2.5 + 40px); gap:8px; margin:0 auto; }
   .rq-result { padding:6px 12px; }
   .rq-result th, .rq-result td { padding:2px 4px; }
   .rq-bets { width:min(var(--tw), 100%); margin-inline:auto; }
-  .rq-felt { padding:14px 18px 12px; border-radius:20px; border:2px solid #c79a5e; box-shadow:inset 0 0 0 4px #0d2a2140, 0 6px 16px #21100540; }
+  .rq-felt { --rl:clamp(24px, calc(var(--tw) * .048), 54px); }
+  .rq-legend { margin-top:5px; }
   .rq-table { height:auto; aspect-ratio:14 / 5.6; }
   .rq-legend { font-size:clamp(11px, calc(var(--tw) * .013), 14px); }
   .rq-cell { font-size:clamp(14px, calc(var(--tw) * .031), 36px); }
@@ -2772,20 +2773,39 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
   .rq-pinmark { width:10px; height:10px; }
   .rq-pin.line .rq-pinmark { width:14px; height:6px; }
 }
-/* チップ: 大きく。選んでいるチップは浮かせて、白と金の二重の輪と光で目立たせる */
-.rq-denom { font-family:"Cinzel",serif; font-weight:700; transition:transform .14s ease-out, box-shadow .14s ease-out; position:relative; }
+@container (max-height:400px) { .play-screen.play-screen.mp-v.mpg-roulette .rq-table { height:calc(100cqh - 62px); } }
+/* 横持ちのスマホも、同じ布と革のふち */
+.play-screen.play-screen.mp-h.mpg-roulette .rq-felt { --rl:16px; border:var(--rl) solid transparent; border-image:url("../assets/desk/rail-green.webp") 120 fill / var(--rl) round; border-radius:15px; box-shadow:0 1px 1px rgba(20,8,0,.5),0 4px 7px rgba(20,8,0,.34); }
+.play-screen.play-screen.mp-h.mpg-roulette .rq-bets { width:min(100cqw - 24px,(100cqh - 154px)*2.5 + 32px); }
+/* チップ: 焼いた土の円盤。縁に差し色を 8 か所、真ん中は紙の円に額面。選んだ物は手で持ち上げた形(影が離れる) */
+.rq-denom, .rq-chip, .rq-stakes span {
+  --paper:#f4ead4; border:0; border-radius:50%; color:#2b2118; text-shadow:none; font-family:"Cinzel",serif; font-weight:800; font-style:normal;
+  background:
+    radial-gradient(circle closest-side,var(--paper) 0 var(--in,60%),#0005 calc(var(--in,60%) + 2.5%),transparent calc(var(--in,60%) + 6%)),
+    radial-gradient(circle closest-side,transparent 92%,#0003 97%),
+    linear-gradient(150deg,#fff3 8%,transparent 38%,transparent 66%,#0003),
+    repeating-conic-gradient(from -11deg,var(--spot,#efe3cb) 0 calc(var(--sw,22deg) - .6deg),var(--chip) calc(var(--sw,22deg) + .6deg) calc(var(--st,45deg) - .6deg),var(--spot,#efe3cb) var(--st,45deg));
+}
+.rq-denom { transition:transform .16s cubic-bezier(.2,.8,.3,1.2), box-shadow .16s ease-out; position:relative; box-shadow:0 2px 0 color-mix(in srgb,var(--chip) 62%,#1a100a),0 3px 0 #0003,0 5px 6px #1a0c0470; }
+.rq-denom:first-child { color:#2b2118; }
 .rq-denom[aria-pressed="true"] {
-  outline:none; transform:translateY(-6px) scale(1.1); z-index:1;
-  box-shadow:inset 0 0 0 2px #2a140b55, 0 0 0 3px #fffaf0, 0 0 0 6px #f0a81c, 0 0 18px 6px #ffc83dcc, 0 8px 10px #1a120d66;
+  outline:3px solid #fff3d8; outline-offset:2px; transform:translateY(-7px) scale(1.08); z-index:1;
+  box-shadow:0 2px 0 color-mix(in srgb,var(--chip) 62%,#1a100a),0 13px 11px #1a0c0478;
 }
-.rq-denom[aria-pressed="true"]::after {
-  content:""; position:absolute; left:50%; bottom:-17px; width:0; height:0; transform:translateX(-50%);
-  border:6px solid transparent; border-bottom:8px solid #e2951a;
+.rq-chip, .rq-stakes span { --in:61%; --sw:18deg; --st:60deg; }
+/* 卓に置いたチップは盤の大きさに合わせる。数字が上に少し見えるように、枠の下寄りに置く */
+.rq-stakes span, .rq-stakes:has(span:only-child) span { width:var(--z); height:var(--z); font:800 calc(var(--z) * .46 * var(--k, 1))/1 var(--font); }
+.rq-stakes { --z:17px; } .rq-stakes:has(span:nth-child(2)) { --z:14px; } .rq-stakes:has(span:only-child) { bottom:0; }
+@container (min-width:876px), (min-width:611px) and (min-height:441px) {
+  .rq-stakes { --z:clamp(20px, calc(var(--tw) * .036), 34px); } .rq-stakes:has(span:nth-child(2)) { --z:clamp(16px, calc(var(--tw) * .027), 26px); } .rq-stakes:has(span:nth-child(3)) { --z:clamp(13px, calc(var(--tw) * .021), 20px); }
+  .rq-cell:is(.dozen,.outside) .rq-stakes { justify-content:end; bottom:auto; right:3px; }
 }
+.rq-chip { display:grid; place-items:center; line-height:1; letter-spacing:-.03em; }
+.rq-fly { position:absolute; z-index:30; pointer-events:none; will-change:transform; font:800 calc(var(--z) * .46 * var(--k, 1))/1 var(--font); box-shadow:0 1.5px 0 color-mix(in srgb,var(--chip) 60%,#1a100a),0 6px 6px #0c1a1066; }
 .rq-denom:not(:disabled):not([aria-pressed="true"]):hover { transform:translateY(-2px); }
 @media(min-width:1000px){
   .rq-denoms { gap:14px; padding:12px 8px 4px; }
-  .rq-denom { width:60px; height:60px; font-size:17px; border-width:4px; }
+  .rq-denom { width:60px; height:60px; font-size:16px; }
   .rq-wallet { font-size:13px; min-width:96px; }
   .rq-wallet b { font-family:"Cinzel",serif; font-size:21px; }
   .play-screen.h-rq #acts { gap:8px; }

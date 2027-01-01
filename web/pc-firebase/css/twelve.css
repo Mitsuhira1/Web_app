@@ -28,14 +28,16 @@
 :is(.twelve-scene,.mp-scene) .bid i{font-size:11px;color:#bc8750}
 :is(.twelve-scene,.mp-scene) .prize{width:110px;height:154px;display:grid;align-content:center;justify-items:center;color:#f9d79b;border-radius:11px;background:radial-gradient(ellipse at 40% 25%,#70524d,#392c38 75%);box-shadow:var(--sh-piece),inset 0 0 0 3px #f2d8a3,inset 0 0 0 6px #49363a,inset 0 0 0 7px #b98c5a}
 :is(.twelve-scene,.mp-scene) .prize b{font:400 45px/.95 "Zen Antique",serif}
-:is(.twelve-scene,.mp-scene) .wood-rack,:is(.twelve-scene,.mp-scene) .tile-rack{padding:12px 22px 14px;border-radius:10px;background:var(--grain),linear-gradient(0deg,#a5764d 0 5%,#593a28 8%,#866345 69%,#725038);box-shadow:inset 0 2px 0 #d6aa79,0 6px 0 #4b3426,0 12px 18px #271e1855}
-:is(.twelve-scene,.mp-scene) .goita-table{position:absolute;inset:18px 59px 122px;border-radius:20px;background:repeating-linear-gradient(0deg,#d2ba823b 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#9d89513d 0 1px,transparent 1px 3px),radial-gradient(ellipse at 40% 36%,#e9d9af,#c7b885);border:12px solid #705035;outline:2px solid #473827;box-shadow:inset 0 0 0 5px #526653,inset 0 0 0 7px #d4c694,inset 0 0 22px #796f4b,var(--sh-board)}
-:is(.twelve-scene,.mp-scene) .goita-name{display:block;border-radius:4px;background:#344d41;color:#fff3d5;padding:4px 14px;font-weight:700}
-:is(.twelve-scene,.mp-scene) .goita-name.team1{background:#70462e}
-:is(.twelve-scene,.mp-scene) .goita-piece { display:block; width:var(--p); height:calc(var(--p)*1.29); overflow:visible; }
-:is(.twelve-scene,.mp-scene) .goita-play{display:grid;justify-items:center;gap:5px;color:#5b513e;font-weight:700}
-:is(.twelve-scene,.mp-scene) .attack-name{display:inline-flex;align-items:center;gap:15px;color:#6f523a;border-block:1px solid #aa9067;padding:5px 16px;font-weight:700}
-:is(.twelve-scene,.mp-scene) .attack-name strong{font:800 36px/1.25 "Zen Antique",serif;color:#3d2c1d}
+/* 手駒・牌の台、ごいたの盤と駒、ラミィキューブの牌: 立体を撮った絵(tools/tiles/)。影も絵に入っているので、CSS の影は付けない */
+:is(.twelve-scene,.mp-scene) :is(.wood-rack,.tile-rack){padding:0;border:solid transparent;border-width:31px 33px 32px;border-image:url(../assets/tiles/rack-1.webp) 75 78 78 78 fill stretch}
+:is(.twelve-scene,.mp-scene) .goita-table{position:absolute;left:39px;right:39px;top:0;height:446px;background:url(../assets/tiles/goita-board.webp) 50% 50%/100% 100% no-repeat}
+:is(.twelve-scene,.mp-scene) .goita-name{display:block;border-radius:5px;background:#fbf3df;color:#2b2118;padding:3px 12px 3px 9px;font-weight:700;border-left:6px solid #3f7350;box-shadow:0 1px 0 #c9b792,0 2px 4px #180a0261}
+:is(.twelve-scene,.mp-scene) .goita-name.team1{border-left-color:#a5552c}
+.goita-piece{position:relative;display:block;width:var(--p);height:calc(var(--p)*1.44)}
+.goita-piece::before{content:"";position:absolute;left:-12.5%;top:-10.5%;width:125%;height:123%;background:var(--g) 50% 50%/100% 100% no-repeat}
+:is(.twelve-scene,.mp-scene) .goita-play{display:grid;justify-items:center;gap:1px;color:#4a2c17;font-weight:700;font-size:11.5px;line-height:1.2}
+:is(.twelve-scene,.mp-scene) .attack-name{display:inline-flex;align-items:center;gap:15px;color:#3a2012;border-block:1px solid #5a341c;padding:5px 16px;font-weight:700}
+:is(.twelve-scene,.mp-scene) .attack-name strong{font:800 36px/1.25 "Zen Antique",serif;color:#1d0f07}
 .twelve-scene .qtray{width:244px;text-align:center;padding:13px 10px 14px;border-radius:19px;background:var(--grain),linear-gradient(110deg,#9e744e,#62432f);border:5px solid #674832;box-shadow:inset 0 1px 1px #e1bc90,var(--sh-board);color:#fff1cd}
 .twelve-scene .tray-title{font-size:15px;font-weight:700}
 .twelve-scene .qpool{display:grid;grid-template-columns:repeat(4,50px);grid-auto-rows:58px;justify-content:center;background:#4b382d;border-radius:11px;padding:5px 3px;box-shadow:inset 0 3px 5px #2b1e18;margin-top:8px}
@@ -51,10 +53,11 @@
 .twelve-scene .dest-dot{position:absolute;bottom:6px;right:6px;border:2px solid #7c5f30;background:#ffe2a3;border-radius:50%;width:13px;height:13px}
 :is(.twelve-scene,.mp-scene) .tile-melds{display:grid;grid-template-columns:repeat(3,max-content);gap:22px 36px;align-items:start;justify-items:start}
 .twelve-scene .tile-table{bottom:168px}
-:is(.twelve-scene,.mp-scene) .rummi-tile{position:relative;display:grid;align-items:start;justify-items:center;padding-top:6px;width:43px;height:61px;border:1px solid #bba782;border-radius:6px;background:linear-gradient(130deg,#fff9e5,#ede0bc);box-shadow:inset 0 2px #fff9e9,1px 3px 0 #ad9b78,1px 5px 3px #1a221f75;color:#aa3930;font:900 32px/1 var(--font)}
+:is(.twelve-scene,.mp-scene) .rummi-tile{position:relative;isolation:isolate;display:grid;align-items:start;justify-items:center;padding-top:6px;width:44px;height:60px;color:#b3261a;font:900 32px/1 var(--font);text-shadow:0 1px 0 #fffdf4}
+:is(.twelve-scene,.mp-scene) .rummi-tile::before{content:"";position:absolute;z-index:-1;left:-13.2%;top:-10%;width:126.3%;height:123%;background:url(../assets/tiles/rum.webp) 50% 50%/100% 100% no-repeat}
 :is(.twelve-scene,.mp-scene) .rummi-tile i{position:absolute;bottom:6px;width:11px;height:2px;border-radius:2px;background:currentColor}
-:is(.twelve-scene,.mp-scene) .rummi-tile.t1{color:#2a5e9d}:is(.twelve-scene,.mp-scene) .rummi-tile.t2{color:#302d28}:is(.twelve-scene,.mp-scene) .rummi-tile.t3{color:#a36712}:is(.twelve-scene,.mp-scene) .rummi-tile.t4{color:#a73d60}
-:is(.twelve-scene,.mp-scene) .tile-rack{min-width:568px;display:grid;justify-items:start;gap:11px;padding:12px 25px 15px}
+:is(.twelve-scene,.mp-scene) .rummi-tile.t1{color:#1c4f97}:is(.twelve-scene,.mp-scene) .rummi-tile.t2{color:#26231f}:is(.twelve-scene,.mp-scene) .rummi-tile.t3{color:#c06a00}:is(.twelve-scene,.mp-scene) .rummi-tile.t4{color:#a73d60}
+:is(.twelve-scene,.mp-scene) .tile-rack{min-width:568px;display:grid;justify-items:start;gap:15px;border-image-source:url(../assets/tiles/rack-2.webp)}
 :is(.twelve-scene,.mp-scene) .tile-rack .rummi-tile{width:42px;height:54px;padding-top:5px;font-size:31px}
 .twelve-scene .peg-board {
   width:498px; height:498px; border-radius:50%; position:relative;
@@ -106,13 +109,9 @@
 :is(.twelve-scene,.mp-scene) .tile-set .piece-row{max-width:228px;flex-wrap:wrap}
 :is(.twelve-scene,.mp-scene) .tile-add{border:1px dashed #ffdd91;color:#ffebb8;border-radius:5px;width:26px;height:40px}
 :is(.twelve-scene,.mp-scene) .tile-picked { z-index:1; }
-:is(.twelve-scene,.mp-scene) .tile-picked .rummi-tile {
-  border-color:#6e4017; outline:2px solid #ffe184; outline-offset:1px;
-  background:linear-gradient(145deg,#fff3c9,#f3d58e);
-  box-shadow:inset 0 0 0 2px #a16628, inset 0 3px #fff6d0, 0 4px 6px #1b17179c;
-}
+:is(.twelve-scene,.mp-scene) .tile-picked .rummi-tile{outline:3px solid #ffce45;outline-offset:1px;border-radius:7px}
 :is(.twelve-scene,.mp-scene) .tile-melds.scroll-table{width:740px;max-height:256px;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;column-gap:20px;justify-items:center;padding:6px}
-:is(.twelve-scene,.mp-scene) .tile-rack{max-width:814px;max-height:156px;overflow:auto;min-height:70px}
+:is(.twelve-scene,.mp-scene) .tile-rack{max-width:832px;max-height:230px;overflow:auto;min-height:70px;border-width:23px 27px 25px;padding:4px 8px 3px}
 :is(.twelve-scene,.mp-scene) .tile-rack .piece-row{justify-content:flex-start;flex-wrap:wrap}
 :is(.twelve-scene,.mp-scene) .bid-reveal.won{outline:3px solid var(--mark);outline-offset:3px;border-radius:8px}
 
@@ -133,14 +132,14 @@
 /* コヨーテ */
 /* コヨーテ(2026-12-22 作り直し): 織物の上の印刷した札。光・金の縁・色のぼかし変わりは使わない。札の数字の字は --cy-num */
 .nine-scene[data-game="coyote"]{--cy-num:"Bevan";font-family:var(--font);color:#F1E7D2}
-.cy3-rug{position:absolute;left:14px;top:10px;width:872px;height:540px;background:url(../assets/coyote/rug.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/96.900% 100% no-repeat;filter:drop-shadow(0 1px 1px #0005) drop-shadow(0 3px 4px #0003)}
-.cy3-rug.v{left:14px;top:8px;width:532px;height:860px;background:url(../assets/coyote/rug-v.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/100% 96.900% no-repeat}
-.cy3-card{display:block;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.06);font-family:var(--cy-num),"Zen Antique",serif;box-shadow:0 1px 1px #0007,0 2px 4px #0004}
+.cy3-rug{position:absolute;left:12px;top:8px;width:776px;height:544px;background:url(../assets/coyote/rug.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1px 0 #2a1c12) drop-shadow(0 2px 2px rgba(20,8,0,.5)) drop-shadow(0 4px 5px rgba(20,8,0,.28))}
+.cy3-rug.v{left:14px;top:8px;width:532px;height:860px;background-image:url(../assets/coyote/rug-v.webp)}
+.cy3-card{position:relative;display:block;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.06);font-family:var(--cy-num),"Zen Antique",serif;box-shadow:0 .8px 0 #d6c8a6,0 1.8px 0 #a4936f,0 3px 3px rgba(14,8,4,.5),0 5px 8px rgba(14,8,4,.28)}
 .cy3-card:empty{box-shadow:none}
 .cy3-card svg{display:block;width:100%;height:100%}
 .cy3-name{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.3;white-space:nowrap;padding:1px 8px 2px;color:#F1E7D2}
 .cy3-name b{font-weight:700;max-width:128px;overflow:hidden;text-overflow:ellipsis}
-.cy3-name.turn{background:#F1E7D2;color:#2B2420}
+.cy3-name.turn{background:#F1E7D2;color:#2B2420;border-radius:4px;text-shadow:none;box-shadow:0 1px 2px rgba(20,8,0,.5)}
 .cy3-name.dead{opacity:.5}
 .cy3-lives{display:flex;gap:4px}
 .cy3-lives i{width:8px;height:8px;border-radius:50%;background:#D9A046;border:1px solid #2B2420}
@@ -153,7 +152,18 @@
 .cy3-say b{font:400 54px/1 var(--cy-num),"Zen Antique",serif;color:#2B2420}
 .cy3-before{display:flex;gap:12px;font:400 21px/1 var(--cy-num),"Zen Antique",serif;color:#F1E7D2;justify-content:flex-end;width:120px}
 .cy3-before s{text-decoration:none;opacity:.72}
-.cy3-reveal.cy-reveal{background:#F1E7D2;color:#2B2420;border-radius:4px;padding:18px 24px 16px;gap:10px;box-shadow:0 0 0 1px #2B2420,0 3px 8px #0006;font-size:15px}
+.cy3-reveal.cy-reveal{background:#F1E7D2;color:#2B2420;border-radius:4px;padding:18px 24px 16px;gap:10px;box-shadow:0 0 0 1px #2B2420,0 2px 1px rgba(20,8,0,.5),0 6px 12px rgba(20,8,0,.4);font-size:15px;animation-name:cy3Paper}
+/* 紙と字だけが出て消える。札は席から運ばれて来て、消えずに次の片付けへつながる */
+@keyframes cy3Paper{0%,100%{opacity:1;background-color:transparent;box-shadow:none}8%,86%{opacity:1;background-color:#F1E7D2;box-shadow:0 0 0 1px #2B2420,0 2px 1px rgba(20,8,0,.5),0 6px 12px rgba(20,8,0,.4)}}
+@keyframes cy3Text{0%,8%,98%,100%{opacity:0}16%,86%{opacity:1}}
+.cy3-rcards,.cy3-rcell{animation-duration:inherit;animation-delay:inherit}
+.cy3-calc,.cy3-verdict,.cy3-rcell>span:last-child{animation:cy3Text 1.75s both;animation-duration:inherit;animation-delay:inherit}
+html.reduce :is(.cy3-calc,.cy3-verdict,.cy3-rcell>span:last-child){animation:none}
+.nine-was.open [data-piece^="cy-card-"]{visibility:hidden}
+/* 運んでいる間の影(濃さだけ動かす)・裏返す間に上に載る面・片付けで出ていく札 */
+.cy3-lift{position:absolute;inset:0;border-radius:inherit;box-shadow:0 16px 18px rgba(14,8,4,.42);opacity:0;pointer-events:none}
+.cy3-cover{position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;pointer-events:none}
+.cy3-ghost{position:absolute;z-index:8;pointer-events:none}
 .cy3-rcards{display:flex;gap:12px;justify-content:center}
 .cy3-rcell{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:700}
 .cy3-rcell>span:last-child{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
@@ -164,21 +174,18 @@
 .cy3-verdict b{color:#8C4332}
 /* スカル(2026-12-22 作り直し): 木のテーブルに席の色の布を敷き、版木で刷った丸い札を置いた形。名前・吹き出し・結果の紙はコヨーテと同じ部品(.cy3-) */
 .nine-scene[data-game="skull"]{--cy-num:"Bevan";font-family:var(--font);color:#F1E7D2}
-.sk3-table{position:absolute;inset:0;border-radius:10px;background:#8C6F52 url(../assets/board/table.webp) 50% 50%/100% 100% no-repeat;box-shadow:inset 0 0 0 1px #4A3524,0 1px 2px #0005,0 4px 8px #0003}
-.sk3-table.v{background-image:url(../assets/board/table-v.webp)}
-.sk3-cloth{display:grid;place-items:center;background:0 0/100% 100% no-repeat;border-radius:3%;box-shadow:0 1px 1px #0006,0 2px 4px #0003}
+.sk3-cloth{display:grid;place-items:center;background:0 0/100% 100% no-repeat;border-radius:3%;box-shadow:0 1px 0 #2a1c12,0 2px 2px rgba(20,8,0,.5),0 4px 7px rgba(20,8,0,.32)}
 .sk3-cloth.dead{opacity:.45}
 .sk3-pile{position:relative;display:block}
 .sk3-at{position:absolute;top:0}
-.sk3-disc{position:relative;display:block;border-radius:50%;background:#F1E7D2;box-shadow:0 1px 0 #B9A98B,0 2px 1px #0006,0 3px 5px #0004}
+.sk3-disc{position:relative;display:block;border-radius:50%;background:#F1E7D2;box-shadow:0 1px 0 #d2c29c,0 2.6px 0 #9f8d68,0 4px 3px rgba(14,8,4,.48),0 6px 8px rgba(14,8,4,.26)}
 .sk3-disc svg,.sk3-pts svg,.sk3-pips svg{display:block;width:100%;height:100%}
 .sk3-disc.next{box-shadow:0 0 0 4px #F1E7D2,0 0 0 5.5px #2B2420,0 4px 6px #0005}
 .sk3-peek{position:absolute;left:1%;top:35%;width:30%;height:30%;border-radius:50%;box-shadow:0 0 0 1.5px #2B2420}
-.sk3-turning{position:absolute;inset:0}
 .sk3-turnbtn,.sk3-handbtn{border-radius:50%}
 .sk3-turnbtn:hover .next,.sk3-handbtn:hover .sk3-disc{transform:translateY(-6px)}
 .sk3-turnbtn .sk3-disc,.sk3-handbtn .sk3-disc{transition:transform .12s}
-.sk3-name{gap:7px;color:#FFF6E3;background:#4A3524}
+.sk3-name{gap:7px;color:#FFF6E3;text-shadow:0 1px 2px rgba(20,8,0,.7)}
 .sk3-name.dead{opacity:.6}
 .sk3-pts{display:flex;gap:3px}
 .sk3-pts i{width:17px;height:17px;border-radius:50%}
@@ -570,8 +577,8 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-ftag.mine{color:var(--bi);grid-column:1/-1;justify-self:start;margin-bottom:2px}
 
 /* ごいた: 伏せた駒(自分の物は表で見えるが、伏せていると分かるよう薄く)。手駒の台は 8 枚分の幅で固定し、出すたびに縮まないように(2026-12-05) */
-:is(.twelve-scene,.mp-scene) .goita-play.hid .goita-piece,.goires-pc.hid .goita-piece{opacity:.55}
-:is(.twelve-scene,.mp-scene) .goita-play.hid small,.goires-pc.hid small{color:#7a6a8a}
+.goita-play.hid .goita-piece,.goires-pc.hid .goita-piece{opacity:.55}
+:is(.twelve-scene,.mp-scene) .goita-play.hid small,.goires-pc.hid small{color:#4a2c17}
 :is(.twelve-scene,.mp-scene) .wood-rack{min-width:calc(8 * 63px + 7 * 12px + 44px);box-sizing:border-box;display:flex;justify-content:center}
 :is(.twelve-scene,.mp-scene) .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
 html.reduce .cy-reveal{animation:none!important;opacity:1}

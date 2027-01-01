@@ -106,7 +106,7 @@ function stage(A, b, inner, onTap, anim) {
   const prev = ninePrev, boxes = readBoxes(wrap);
   if (prev && prev.handle === A.handle && prev.moves + 1 === A.view.moves && !A.reduce) {
     // 前の画面と同じ data-piece が新しい場所にあれば、そこから滑らかに動かす
-    wrap.querySelectorAll('[data-piece]').forEach((node) => {
+    if (!/^(coyote|skull)$/.test(b.kind)) wrap.querySelectorAll('[data-piece]').forEach((node) => {
       const from = prev.boxes.get(node.dataset.piece);
       if (from) animateFrom(node, from, boxes.get(node.dataset.piece), A, node.dataset.flip === '1');
     });
@@ -132,6 +132,46 @@ const moveBtn = (A, m, html, label, cls = '') => control(html, `data-m="${m}"`, 
 // カードや駒を押した時の共通処理(data-m の手を実行、data-src はゲーム側で処理)
 const tapMove = (A) => (d) => { if (d.m != null && A.legal.has(Number(d.m))) A.play(Number(d.m)); };
 
+// ---- 札を手で運ぶ動き(コヨーテ・スカル)。from = 場面の中の { x, y }(中心)。行き過ぎず、着く前に遅くなる。影は濃さだけ動かす
+const hndEase = (t) => 1 - Math.pow(1 - t, 2.8);
+function carry(node, from, to, A, { ms = 420, delay = 0, rot = 0, s0 = 1, lift = .14, fade = 0, flip = null } = {}) {
+  if (!node || !from || !to || A.reduce) return 0;
+  const N = 18, dx = from.x - to.x, dy = from.y - to.y, fr = [], T = { duration: ms * A.speed, delay: delay * A.speed, fill: 'backwards' };
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, p = hndEase(t), u = Math.sin(Math.PI * Math.min(1, t * 1.12)), f = { offset: t, transform: `translate3d(${(dx * (1 - p)).toFixed(2)}px,${(dy * (1 - p)).toFixed(2)}px,0) rotate(${(rot * (1 - p)).toFixed(2)}deg) scale(${((s0 + (1 - s0) * p) * (1 + lift * Math.max(0, u))).toFixed(4)})` };
+    if (fade) f.opacity = Math.min(1, t * fade); fr.push(f);
+  }
+  const a = node.animate(fr, T), sh = document.createElement('s'); sh.className = 'cy3-lift'; node.append(sh);
+  sh.animate([0, .25, .5, .75, 1].map((t) => ({ opacity: Math.max(0, Math.sin(Math.PI * Math.min(1, t * 1.12))) })), T);
+  const host = node.closest('.anchor'); if (host) host.style.zIndex = 9;
+  const off = () => { sh.remove(); if (host) host.style.zIndex = ''; }; a.finished.then(off, off);
+  if (flip) turnOver(node, flip, A, { ms: ms * .62, delay: delay + ms * .3, hop: 0 });
+  A.anim(delay + ms); return delay + ms;
+}
+// その場で裏返す: 上に載せた「前の面」を半分まで回し、そこで下の面に替わる。中の絵だけを回すので、運ぶ動きと重ねてよい
+function turnOver(node, was, A, { ms = 420, delay = 0, hop = 10 } = {}) {
+  if (!node || A.reduce) return 0;
+  const face = node.firstElementChild, cover = document.createElement('span'), T = { duration: ms * A.speed, delay: delay * A.speed, fill: 'both' };
+  cover.className = 'cy3-cover'; cover.innerHTML = was; node.append(cover);
+  const mv = (y, x) => ({ transform: `perspective(700px) translateY(${y}px) rotateY(${x}deg)` });
+  const c = cover.animate([{ ...mv(0, 0), easing: 'cubic-bezier(.5,0,.9,.6)' }, { ...mv(-hop, 90), offset: .5 }, mv(-hop, 90)], T);
+  const a = face.animate([mv(-hop, -90), { ...mv(-hop, -90), offset: .5, easing: 'cubic-bezier(.1,.5,.4,1)' }, mv(0, 0)], T);
+  const off = () => { cover.remove(); a.cancel(); }; c.finished.then(off, off);
+  A.anim(delay + ms); return delay + ms;
+}
+// 片付けで出ていく札(描き直した後の盤に、絵だけを置いて動かす)
+function ghost(scene, html, d, h, from, to, A, { ms = 420, delay = 0, rot = 0, s1 = .8 } = {}) {
+  const g = document.createElement('div'); g.className = 'cy3-ghost'; g.style.cssText = `left:${from.x - d / 2}px;top:${from.y - h / 2}px;width:${d}px;height:${h}px`; g.innerHTML = html; scene.append(g);
+  const k = (p, o) => ({ transform: `translate3d(${((to.x - from.x) * p).toFixed(1)}px,${((to.y - from.y) * p).toFixed(1)}px,0) rotate(${(rot * p).toFixed(1)}deg) scale(${1 + (s1 - 1) * p})`, opacity: o });
+  const a = g.animate([k(0, 1), { ...k(.78, 1), offset: .72 }, k(1, 0)], { duration: ms * A.speed, delay: delay * A.speed, easing: 'cubic-bezier(.45,.05,.55,1)', fill: 'both' });
+  const off = () => g.remove(); a.finished.then(off, off); A.anim(delay + ms);
+}
+const hndScene = () => { const w = document.getElementById('boardwrap'); return w && w.querySelector('.nine-scene'); };
+/** 場面の大きさを決めて描く */
+const sized = (size, fn) => { nineSizeOverride = size; try { return fn(); } finally { nineSizeOverride = null; } };
+// 前に描いた時のこと(ラウンドの変わり目・宣言の変わり目を見つける)
+let cyWas = null, skWas = null;
+
 // ================================================================ コヨーテ
 // 織物の上に、印刷した札を並べた形(2026-12-22 作り直し。前は緑の楕円の台・黒い板に金の縁・♥で、「AI 臭い」と言われた)。
 // 札・吹き出しの絵は js/boards/coyote-cards.js、見た目は css/twelve.css の .cy3-。盤の中の名前は、横の欄と同じ字を使う
@@ -153,37 +193,37 @@ function renderCoyote(b, A) {
     2: [[150, 160], [410, 160]],
     3: [[104, 160], [280, 160], [456, 160]],
     4: [[82, 160], [214, 160], [346, 160], [478, 160]],
-    5: [[104, 156], [280, 156], [456, 156], [104, 342], [456, 342]],
+    5: [[104, 156], [280, 156], [456, 156], [104, 328], [456, 328]],
   } : {
-    1: [[450, 98]],
-    2: [[240, 120], [660, 120]],
-    3: [[166, 250], [450, 98], [734, 250]],
-    4: [[160, 320], [262, 108], [638, 108], [740, 320]],
-    5: [[160, 340], [190, 120], [450, 98], [710, 120], [740, 340]],
+    1: [[400, 102]],
+    2: [[206, 140], [594, 140]],
+    3: [[176, 244], [400, 102], [624, 244]],
+    4: [[170, 356], [246, 108], [554, 108], [630, 356]],
+    5: [[162, 358], [206, 118], [400, 96], [594, 118], [638, 358]],
   })[opps.length] || [];
-  const oppW = mob ? (many ? 78 : opps.length === 4 ? 88 : 96) : 88, myW = mob ? 122 : 104;
-  const lives = (i) => `<span class="cy3-lives">${Array.from({ length: b.maxLives }, (_, k) => `<i${k < b.lives[i] ? '' : ' class="off"'}></i>`).join('')}</span>`;
+  const oppW = mob ? (many ? 88 : opps.length === 4 ? 100 : 116) : [0, 118, 118, 114, 110, 100][opps.length], myW = mob ? 142 : 120;
+  const lives = (i) => `<span class="cy3-lives" data-lives="${i}">${Array.from({ length: b.maxLives }, (_, k) => `<i${k < b.lives[i] ? '' : ' class="off"'}></i>`).join('')}</span>`;
   const seat = (i, x, y, w) => {
     const dead = !b.alive[i], turn = i === b.turn && !b.done;
     return at(x, y, `<div class="cy3-seat${dead ? ' dead' : ''}">${cyCard(dead ? null : b.cards[i], w, 'cy-card-' + i)}</div>`) +
       at(x, y + w * .7 + (mob ? 20 : 17), `<div class="cy3-name${turn ? ' turn' : ''}${dead ? ' dead' : ''}"><b>${esc(A.name(i))}</b>${lives(i)}</div>`);
   };
-  const [cx, cy] = mob ? [280, many ? 492 : 410] : [450, 268], [mx, my] = mob ? [280, 664] : [450, 432];
+  const [cx, cy] = mob ? [280, many ? 466 : 400] : [400, 272], [mx, my] = mob ? [280, 644] : [400, 436];
   let html = `<div class="cy3-rug${mob ? ' v' : ''}"></div>`;
   opps.forEach((i, k) => { html += seat(i, slotList[k][0], slotList[k][1], oppW); });
-  html += at(mob ? 440 : 588, cy, `<div class="cy3-deck">${[2, 1, 0].map((k) => `<span style="left:${k * 2}px;top:${k * 2}px">${cyCard({ hidden: true }, mob ? 62 : 52)}</span>`).join('')}</div>`);
+  html += at(mob ? 456 : 508, many && mob ? 506 : cy, `<div class="cy3-deck" data-deck>${[2, 1, 0].map((k) => `<span style="left:${k * 2}px;top:${k * 2}px">${cyCard({ hidden: true }, mob ? 68 : 56)}</span>`).join('')}</div>`);
   if (b.currentBid > 0) {
     const k = opps.indexOf(b.lastBidder), [tx, ty] = k < 0 ? [mx, my] : slotList[k] || [cx, 0];
     const W = mob ? 150 : 124, H = mob ? 104 : 84;
     html += at(cx, cy, `<div class="cy3-say">${CoyoteArt.balloon(W, H, tx - cx, ty - cy)}<b>${b.currentBid}</b></div>`);
-    const before = b.bidHistory.slice(-5, -1).map((h) => h.bid);
-    if (before.length) html += at(mob ? 98 : 292, cy, `<div class="cy3-before">${before.map((v) => `<s>${v}</s>`).join('')}</div>`);
+    const before = b.bidHistory.slice(mob ? -5 : -4, -1).map((h) => h.bid);
+    if (before.length) html += at(mob ? 98 : 270, cy, `<div class="cy3-before">${before.map((v) => `<s>${v}</s>`).join('')}</div>`);
   }
   if (b.me >= 0) html += seat(b.me, mx, my, myW);
   else html += at(mx, my, note('観戦中(全員のカードは見えません)'));
   const lr = b.lastRound; let show = '';
   if (lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo) {
-    const cards = lr.cards.map((c, i) => c ? `<div class="cy3-rcell${i === lr.loser ? ' lose' : ''}">${cyCard(c, mob ? 72 : 76)}<span>${esc(A.name(i))}</span></div>` : '').join('');
+    const cards = lr.cards.map((c, i) => c ? `<div class="cy3-rcell${i === lr.loser ? ' lose' : ''}" data-rc="${i}">${cyCard(c, mob ? 72 : 84)}<span>${esc(A.name(i))}</span></div>` : '').join('');
     const calc = [];
     if (lr.mysteryCard) calc.push(`「?」で ${esc(lr.mysteryCard.short)} を追加`);
     if (lr.maxZeroedId != null) calc.push(`最大の ${lr.maxZeroedValue} を 0 に`);
@@ -195,8 +235,12 @@ function renderCoyote(b, A) {
     A.sfx('CARD_FLIP', 60);
     if (lr.reshuffled) A.sfx('SHUFFLE', 500);
   }
-  stageReveal(A, b, html, show, tapMove(A));
+  const spots = new Map(opps.map((i, k) => [i, slotList[k]])); if (b.me >= 0) spots.set(b.me, [mx, my]);
+  const old = cyWas && cyWas.h === A.handle && b.me === cyWas.me ? cyWas : null;
+  sized(mob ? { w: 560, h: 880 } : { w: 800, h: 560 }, () => stageReveal(A, b, html, show, tapMove(A)));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
+  const laid = cyMotion(A, b, { show: !!show, old, spots, deck: [mob ? 456 : 508, many && mob ? 506 : cy], bub: [cx, cy], lr });
+  cyWas = { h: A.handle, me: b.me, round: show && !A.reduce ? old && old.round : b.roundNo, bid: b.currentBid, laid };
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
   A.acts([
@@ -207,12 +251,35 @@ function renderCoyote(b, A) {
     { label: 'コヨーテ!', move: 0, cls: 'danger', enabled: !!(b.canCoyote && A.legal.has(0)) },
   ]);
 }
+// 動き: 山札から 1 枚ずつ配る(自分の札は伏せたまま額へ)/ 宣言は言った人の方から出る / 公開は、みんなの札が席から真ん中へ集まり、自分の札だけ裏返る
+function cyMotion(A, b, { show, old, spots, deck, bub, lr }) {
+  const scene = hndScene(); if (!scene || A.reduce) return;
+  const P = ([x, y]) => ({ x, y });
+  if (show) {
+    const box = scene.querySelector('.cy3-reveal'), Z = scene.getBoundingClientRect().width / +scene.dataset.w, o = scene.getBoundingClientRect();
+    if (!box || !Z) return; scene.querySelector('.nine-was')?.classList.add('open'); const laid = [];
+    [...box.querySelectorAll('[data-rc]')].forEach((cell, k) => {
+      const i = +cell.dataset.rc, c = cell.firstElementChild, r = c.getBoundingClientRect(), s = spots.get(i), to = { x: (r.left + r.width / 2 - o.left) / Z, y: (r.top + r.height / 2 - o.top) / Z }; laid.push({ at: to, w: c.offsetWidth, html: c.outerHTML }); if (!s) return;
+      carry(c, P(s), to, A, { ms: 430, delay: k * 35, s0: 1.3, lift: .1, flip: i === b.me ? CoyoteArt.back : null });
+    });
+    return laid;
+  }
+  if (old ? old.round !== b.roundNo : A.view.moves === 0) { // 配る
+    if (old && old.laid) old.laid.forEach((c, i) => ghost(scene, c.html, c.w, c.w * 1.4, c.at, { x: -60, y: deck[1] - 20 + i * 8 }, A, { ms: 380, delay: i * 25, rot: -14, s1: .9 })); // 前のラウンドの札は左へ片付ける
+    let k = old && old.laid ? 3 : 0; const first = b.turn >= 0 ? b.turn : 0;
+    for (let j = 0; j < b.n; j++) { const i = (first + j) % b.n, c = scene.querySelector(`[data-piece="cy-card-${i}"]`), s = spots.get(i); if (!c || !s || !b.alive[i]) continue; carry(c, P(deck), P(s), A, { ms: 430, delay: k * 85, rot: s[0] < deck[0] ? 24 : -24, s0: .5, lift: .12, flip: i === b.me ? null : CoyoteArt.back }); if (k < 6) A.sfx('DEAL', k * 85, { volume: .6 }); k++; }
+    if (old && lr && lr.loser >= 0) { const e = scene.querySelector(`[data-lives="${lr.loser}"] i.off`); if (e) e.animate([{ transform: 'scale(2.1)', background: '#D9A046', opacity: 1 }, { transform: 'none', background: 'transparent', opacity: .55 }], { duration: 620 * A.speed, easing: 'ease-in' }); }
+  } else if (old && b.currentBid > 0 && old.bid !== b.currentBid) {
+    const e = scene.querySelector('.cy3-say'), s = spots.get(b.lastBidder) || bub, dx = (s[0] - bub[0]) * .45, dy = (s[1] - bub[1]) * .45;
+    if (e) { e.animate([{ transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 260 * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)' }); A.anim(260); }
+  }
+}
 window.RENDER = window.RENDER || {};
 window.RENDER.coyote = renderCoyote;
 
 // ================================================================ スカル
 // 木のテーブルに、席の色の布を敷いて、丸い札を伏せて置いた形(2026-12-22 作り直し。前は紺の台に金の光る枠)。
-// 札の絵は js/boards/skull-cards.js、布は assets/skull/、テーブルは assets/board/table.webp、見た目は css/twelve.css の .sk3-
+// 札の絵は js/boards/skull-cards.js、布は assets/skull/(机の木にじかに敷く)、見た目は css/twelve.css の .sk3-
 // PC 900×560・スマホ縦 560×880。札の大きさは 1 枚でも 4 枚でも同じ(枚数で変えると、置くたびに大きさが変わって不自然)
 const skDisc = (seat, face, d, cls = '', key = '', extra = '') => `<span class="sk3-disc ${cls}" style="width:${d}px;height:${d}px"${key ? ` data-piece="${key}"` : ''}>${face == null ? SkullArt.back[seat % 6] : SkullArt.face[face]}${extra}</span>`;
 function renderSkull(b, A) {
@@ -240,14 +307,14 @@ function renderSkull(b, A) {
     4: [[74, 104], [211, 104], [349, 104], [486, 104]],
     5: [[98, 96], [280, 96], [462, 96], [98, 286], [462, 286]],
   } : {
-    2: [[222, 140], [678, 140]],
-    3: [[132, 262], [450, 98], [768, 262]],
-    4: [[122, 326], [248, 104], [652, 104], [778, 326]],
-    5: [[112, 336], [186, 104], [450, 92], [714, 104], [788, 336]],
+    2: [[140, 126], [620, 126]],
+    3: [[104, 196], [380, 92], [656, 196]],
+    4: [[86, 224], [266, 84], [494, 84], [674, 224]],
+    5: [[78, 238], [214, 78], [380, 78], [546, 78], [682, 238]],
   })[n] || [];
-  const oppS = (mob ? { 2: 190, 3: 166, 4: 128, 5: 148 } : { 2: 176, 3: 160, 4: 150, 5: 138 })[n] || 150;
-  const [mx, my, myS] = mob ? [280, 556, 290] : [450, 420, 204];
-  const [cx, cy] = mob ? [280, n === 5 ? 286 : 318] : [450, 254];
+  const oppS = (mob ? { 2: 190, 3: 166, 4: 128, 5: 148 } : { 2: 206, 3: 176, 4: 156, 5: 142 })[n] || 150;
+  const [mx, my, myS] = mob ? [280, 556, 290] : [494, 404, 218];
+  const [cx, cy] = mob ? [280, n === 5 ? 286 : 318] : [380, n === 2 ? 150 : 238];
   const dOf = (s) => Math.round(s * .46);
   const seatHtml = (i, x, y, s) => {
     const st = b.stacks[i] || [], len = st.length, d = dOf(s), step = [0, 0, .4, .22, .147][len] * s || 0, mine = i === b.me;
@@ -264,7 +331,7 @@ function renderSkull(b, A) {
       (b.passed[i] && b.phase === 'bidding' ? at(x, y - s / 2 + 6, '<span class="sk3-pass">パス</span>') : '') +
       at(x, y + s / 2 + (mob ? 18 : 15), `<div class="cy3-name sk3-name${turn ? ' turn' : ''}${b.alive[i] ? '' : ' dead'}${mine ? ' mine' : ''}"><b>${esc(A.name(i))}</b><span class="sk3-pts">${pts}</span></div>`);
   };
-  let html = `<div class="sk3-table${mob ? ' v' : ''}"></div>`;
+  let html = '';
   opps.forEach((i, k) => { html += seatHtml(i, slots[k][0], slots[k][1], oppS); });
   html += seatHtml(me, mx, my, myS);
   // 宣言: 言った人の方を向いた吹き出し。めくっている間は、めくれた花の数だけ花が並ぶ
@@ -277,11 +344,12 @@ function renderSkull(b, A) {
   }
   // 手札
   if (b.me >= 0 && b.myHand) {
-    const hand = [...Array(b.myHand.flowers).fill(0), ...Array(b.myHand.skulls).fill(1)], d = dOf(myS), step = mob ? 126 : 67, hy = mob ? 804 : 495;
-    const x0 = mob ? 280 - step * (hand.length - 1) / 2 : 26 + d / 2, seen = [0, 0];
+    const hand = [...Array(b.myHand.flowers).fill(0), ...Array(b.myHand.skulls).fill(1)], d = dOf(myS), step = mob ? 130 : 110;
+    const x0 = 280 - step * (hand.length - 1) / 2, seen = [0, 0]; // PC は布の左に 2 枚ずつ 2 段
     hand.forEach((c, k) => {
       const one = skDisc(b.me, c, d, '', `sk-hand-${c}-${seen[c]++}`);
-      html += at(x0 + k * step, hy, placing && A.view.toMove === b.me ? moveBtn(A, 100 + c, one, c === 0 ? '花を置く' : 'ドクロを置く', 'sk3-handbtn') : one);
+      const [hx, hy] = mob ? [x0 + k * step, 800] : [212 + (k % 2) * step, hand.length > 2 ? 350 + (k >> 1) * step : 404];
+      html += at(hx, hy, placing && A.view.toMove === b.me ? moveBtn(A, 100 + c, one, c === 0 ? '花を置く' : 'ドクロを置く', 'sk3-handbtn') : one);
     });
   }
   const lr = b.lastRound; let show = '';
@@ -293,10 +361,12 @@ function renderSkull(b, A) {
     A.anim(1750); nineStillReveal(A);
     A.sfx(lr.success ? 'TAKE' : 'CARD_FLIP', 60);
   }
-  const prev = ninePrev && ninePrev.handle === A.handle && ninePrev.moves + 1 === A.view.moves && !A.reduce && !show ? ninePrev : null;
-  stageReveal(A, b, html, show, tapMove(A));
-  if (prev) skMotion(A, b, prev, [cx, cy]);
+  const prev = ninePrev && ninePrev.handle === A.handle && ninePrev.moves + 1 === A.view.moves && !A.reduce ? ninePrev : null, old = skWas && skWas.h === A.handle && skWas.me === b.me ? skWas : null;
+  sized(mob ? { w: 560, h: 880 } : { w: 760, h: 560 }, () => stageReveal(A, b, html, show, tapMove(A)));
+  const home = new Map(opps.map((i, k) => [i, slots[k]])); home.set(me, [mx, my]);
+  let laid = null; if (prev || (old && old.round !== b.roundNo)) laid = skMotion(A, b, { prev, old, home, s: oppS, d: [dOf(oppS), dOf(myS)], c: [cx, cy], show: !!show, lr });
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
+  skWas = show && !A.reduce ? old && { ...old, laid } : { h: A.handle, me: b.me, round: b.roundNo, bid: b.currentBid, stacks: b.stacks, hand: b.myHand, rev: b.revealedCount };
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const acts = [];
   if ((b.phase === 'play_or_bid' || b.phase === 'bidding') && b.totalPlaced > 0) {
@@ -312,29 +382,52 @@ function renderSkull(b, A) {
   }
   A.acts(acts);
 }
-// 置いた札は手もとから滑ってきて、めくった札は裏から表へ返る
-function skMotion(A, b, prev, [cx, cy]) {
-  const wrap = document.getElementById('boardwrap'), scene = wrap && wrap.querySelector('.nine-scene');
-  if (!scene) return;
-  wrap.querySelectorAll('[data-piece^="sk-"]').forEach((node) => {
-    const [, seat, j] = node.dataset.piece.split('-');
-    if (seat === 'hand') return;
-    const was = prev.board.stacks[seat] || [], now = b.stacks[seat][j];
-    if (!was[j]) { // 今置いた札
-      const to = pieceSpot(node, scene); if (!to) return;
-      let from = null;
-      if (+seat === b.me) { const c = now.card, k = prev.board.myHand ? (c === 0 ? prev.board.myHand.flowers : prev.board.myHand.skulls) - 1 : 0; from = prev.boxes.get(`sk-hand-${c}-${k}`); }
-      if (!from) { const L = Math.hypot(to.x - cx, to.y - cy) || 1; from = { x: to.x + (to.x - cx) / L * 130, y: to.y + (to.y - cy) / L * 130 }; node.animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 380 * A.speed }); }
-      animateFrom(node, from, to, A);
-    } else if (now.revealed && !was[j].revealed) { // 今めくった札
-      const back = document.createElement('span'); back.className = 'sk3-turning'; back.innerHTML = SkullArt.back[seat % 6]; node.append(back);
-      const ms = 420 * A.speed;
-      node.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scaleX(0)', offset: .5 }, { transform: 'none' }], { duration: ms, easing: 'linear' });
-      const a = back.animate([{ opacity: 1 }, { opacity: 1, offset: .499 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
-      a.finished.then(() => back.remove(), () => back.remove());
-      A.anim(440);
+// 動き: 手札をつまんで布に伏せる / めくる / 宣言は言った人の方から出る / 結果は、めくった札が布から集まる / 次のラウンドは、場の札がそれぞれの手もとへ帰り、失った札は裏のまま机の外へ出る
+function skMotion(A, b, { prev, old, home, s, d, c: [cx, cy], show, lr }) {
+  const scene = hndScene(); if (!scene || A.reduce) return;
+  // 席の外側(画面のふちの方)。相手の札はここから出て、ここへ帰る
+  const rim = (i) => { const [x, y] = home.get(i), W = +scene.dataset.w, H = +scene.dataset.h, dx = x - W / 2, dy = y - H / 2, L = Math.hypot(dx, dy) || 1; return { x: x + dx / L * s * .8, y: y + dy / L * s * .8 }; };
+  const size = (i) => d[i === b.me ? 1 : 0], Z = scene.getBoundingClientRect().width / +scene.dataset.w, o = scene.getBoundingClientRect();
+  if (show) {
+    const box = scene.querySelector('.sk3-reveal'), seq = lr.revealedSeq || [], left = {}, laid = new Map(); if (!box || !Z || !prev) return;
+    [...box.querySelectorAll('.sk3-disc')].forEach((e, k) => {
+      const q = seq[k], i = q.seat ?? q.player ?? q.owner; if (i == null) return; const st = (old && old.stacks[i]) || [], j = st.length - 1 - (left[i] = (left[i] ?? -1) + 1), from = prev.boxes.get(`sk-${i}-${j}`), r = e.getBoundingClientRect(); if (!from) return; const src = scene.querySelector(`.nine-was [data-piece="sk-${i}-${j}"]`); if (src) src.style.visibility = 'hidden';
+      const to = { x: (r.left + r.width / 2 - o.left) / Z, y: (r.top + r.height / 2 - o.top) / Z, w: e.offsetWidth }; laid.set(`${i}-${j}`, { ...to, html: SkullArt.face[q.card] });
+      carry(e, from, to, A, { ms: 430, delay: Math.min(300, k * 40), s0: size(i) / e.offsetWidth, lift: .1, flip: st[j] && !st[j].revealed ? SkullArt.back[i % 6] : null });
+    });
+    return laid;
+  }
+  if (old && old.round !== b.roundNo) { // 片付け
+    let k = 0; const boxes = prev ? prev.boxes : new Map();
+    old.stacks.forEach((st, i) => (st || []).forEach((c, j) => { // 結果の紙に並んだ札は、そこから帰る
+      const l = old.laid && old.laid.get(`${i}-${j}`), from = l || boxes.get(`sk-${i}-${j}`), w = l ? l.w : size(i); if (!from || (i === b.me && !l)) return;
+      const to = i === b.me ? { x: home.get(i)[0], y: home.get(i)[1] } : rim(i);
+      ghost(scene, `<span class="sk3-disc" style="width:${w}px;height:${w}px">${l ? l.html : SkullArt.back[i % 6]}</span>`, w, w, from, to, A, { ms: 420, delay: k++ * 28, s1: size(i) / w });
+    }));
+    const [mx, my] = home.get(b.me >= 0 ? b.me : 0), had = [old.hand ? old.hand.flowers : 9, old.hand ? old.hand.skulls : 9]; let n = 0;
+    scene.querySelectorAll('[data-piece^="sk-hand-"]').forEach((e) => { const [, , c, j] = e.dataset.piece.split('-').map(Number), to = pieceSpot(e, scene); if (to && j >= had[c]) carry(e, { x: mx, y: my }, to, A, { ms: 420, delay: 60 + n++ * 45 }); });
+    if (lr && !lr.success && lr.challenger != null) { const i = lr.challenger, p = home.get(i); if (p) ghost(scene, `<span class="sk3-disc" style="width:${size(i)}px;height:${size(i)}px">${SkullArt.back[i % 6]}</span>`, size(i), size(i), { x: p[0], y: p[1] }, { x: p[0] + (cx - p[0]) * .7, y: p[1] + (cy - p[1]) * .7 }, A, { ms: 620, delay: 160, rot: 60, s1: .45 }); }
+    A.sfx('CARD', 40, { volume: .6 }); return;
+  }
+  if (!prev) return;
+  let n = 0;
+  scene.querySelectorAll('[data-piece^="sk-"]').forEach((node) => {
+    const key = node.dataset.piece, [, seat, j] = key.split('-'), to = pieceSpot(node, scene); if (!to) return;
+    const from = prev.boxes.get(key);
+    if (seat === 'hand') { if (from && Math.hypot(from.x - to.x, from.y - to.y) > 3) carry(node, from, to, A, { ms: 260, lift: .02 }); return; }
+    const st = b.stacks[seat], now = st[j], was = ((old && old.stacks[seat]) || [])[j];
+    if (!was) { // 今置いた札
+      let at0 = null, mine = +seat === b.me; if (mine) { const c = now.card, h = old && old.hand, k = h ? (c === 0 ? h.flowers : h.skulls) - 1 : 0; at0 = prev.boxes.get(`sk-hand-${c}-${k}`); }
+      carry(node, at0 || rim(+seat), to, A, { ms: 430, rot: mine ? 0 : +seat % 2 ? 50 : -50, fade: at0 ? 0 : 5, flip: mine ? SkullArt.face[now.card] : null }); A.land(330);
+    } else {
+      if (from && Math.hypot(from.x - to.x, from.y - to.y) > 1.5) carry(node, from, to, A, { ms: 300, lift: 0 }); // 山が広がる・寄る
+      if (now.revealed && !was.revealed) { turnOver(node, SkullArt.back[seat % 6], A, { ms: 460, delay: Math.min(500, n++ * 130), hop: 14 }); }
     }
   });
+  if (old && b.currentBid > 0 && old.bid !== b.currentBid) {
+    const e = scene.querySelector('.cy3-say'), p = home.get(b.challenger) || [cx, cy];
+    if (e) { e.animate([{ transform: `translate(${(p[0] - cx) * .45}px,${(p[1] - cy) * .45}px) scale(.35)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 260 * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)' }); A.anim(260); }
+  }
 }
 window.RENDER.skull = renderSkull;
 

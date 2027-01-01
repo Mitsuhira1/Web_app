@@ -6,6 +6,9 @@
 
 ---
 
+## 2027-01-02 ごいた・ラミィキューブ・スカル・コヨーテ・ルーレットの見た目(Claude、pc-firebase。規則は不変。公開はまだ)
+- `assets/tiles/`・`assets/coyote/`、`js/boards/twelve.js`・`nine.js`・`roulette.js`・`desk.js`、CSS 4 つ。
+
 ## 2027-01-01 人生すごろく: 選択肢を配る動きの間のスクロール棒(Claude、pc-firebase。規則は不変。公開はまだ)
 - `js/boards/life.mjs` の `animPanel`・`settle`。人生すごろくを移す時は必ず含める。
 
