@@ -194,7 +194,7 @@
 .sk3-rcards{flex-wrap:wrap;max-width:580px}
 /* 6ニムト(2026-12-22 作り直し): 木のテーブルに藍の綾織りの布(assets/take6/。tools/build_denim.py)を敷き、牛の札を置いた形 */
 .nine-scene[data-game="take6"]{font-family:var(--font);color:#F3EAD6}
-.t63-mat{position:absolute;left:90px;top:10px;width:720px;height:442px;background:url(../assets/take6/mat.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1px 1px #0006) drop-shadow(0 3px 4px #0003)}
+.t63-mat{position:absolute;left:12px;top:10px;width:720px;height:442px;background:url(../assets/take6/mat.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1px 1px #0006) drop-shadow(0 3px 4px #0003)}
 .t63-mat.v{left:12px;top:8px;width:536px;height:624px;background-image:url(../assets/take6/mat-v.webp)}
 .t63-slots{position:absolute;left:0;top:0;pointer-events:none}
 .t63-slots path{fill:none;stroke-width:1.5;stroke-dasharray:6 2.6;stroke-linecap:butt}

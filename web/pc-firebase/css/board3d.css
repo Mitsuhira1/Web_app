@@ -154,7 +154,7 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .boardwrap .t3view .komadai::before{content:none}
 .t3n{position:absolute;transform:translate(-50%,-50%);min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fffdf6;color:#2b2118;font-size:13px;line-height:20px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(40,24,8,.45);pointer-events:none}
 /* マンカラの石の数(盤の木に焼き付けた字) */
-.play-screen.mp .boardwrap .mp-table:has(>.t3view){flex:1 1 0;width:auto;margin:0 -8px;padding:0}
+.play-screen.mp .boardwrap .mp-table:has(>.t3view){flex:1 1 0;width:auto;margin:0 -8px;padding:0;background:none;border:0;box-shadow:none}
 .play-screen.mp .boardwrap .t3view{inset:0}
 /* 縦持ち: 取った駒を盤の上下に並べるので、その分だけ欄を縦に伸ばす */
 .play-screen.mp-v .stage[data-t3="connect"] .boardwrap{--ar:1.22}
@@ -224,3 +224,13 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .hb3-key i.h{background:radial-gradient(circle at 35% 30%,#ff8a76,#c8281e 55%,#96180f)}
 .play-screen.mp .hb3-lab{font-size:13px}
 .play-screen.mp .hb3-key{font-size:13px;gap:6px}.play-screen.mp .hb3-key span{gap:4px}.play-screen.mp .hb3-key i{width:13px;height:13px}
+/* 麻雀の立体の卓(js/boards/t3-mahjong.mjs) */
+.mjw3{position:absolute;inset:0}
+.mjw3>.mjinfo{position:absolute;left:0;right:0;bottom:-2px;text-align:center;color:var(--t3ink);font-size:15px;line-height:20px;min-height:0;pointer-events:none}
+.mjw3>.mjinfo em{color:#b3261e}
+/* チンチロリンの立体の盤(js/boards/t3-chinchiro.mjs) */
+.cc4{position:absolute;inset:0}
+.cc4 .cc4-a{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;white-space:nowrap;pointer-events:none}
+.cc4.mob .cc3-seat{zoom:.72}
+.cc4.mob.many .cc3-seat{zoom:.62}
+.cc4.mob .cc-settle{zoom:.72}

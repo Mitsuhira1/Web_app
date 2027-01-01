@@ -199,3 +199,11 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .mp-scene .bid i{display:none}
 .play-screen:not(.mp) .stage.desk .upass{width:12cqh;height:12cqh;font-size:3.4cqh;border-width:.6cqh;margin-left:-2cqh}
 .play-screen.mp-v.mpg-rummikub .mp-dock #acts .btn{padding-inline:4px;font-size:13px;letter-spacing:-.02em}
+
+/* ---- 敷物がゲームの側にある物(6ニムトの布・インカの黄金の盤・バトルシップの海図): 木の卓にじかに置く */
+.stage.desk[data-cloth="own"] .t63-mat{filter:drop-shadow(0 1px 1px rgba(20,8,0,.6)) drop-shadow(0 5px 7px rgba(20,8,0,.4))}
+.stage.desk[data-cloth="own"] .t63-card{box-shadow:0 0 0 .6px rgba(40,20,6,.4),0 1px 1px rgba(20,8,0,.5),0 3px 5px rgba(20,8,0,.38)}
+.stage.desk[data-cloth="own"] .ig3-board{box-shadow:0 1px 0 #a48f6b,0 2px 0 #8a7656,0 3px 0 #6d5b40,0 5px 3px rgba(20,8,0,.55),0 12px 22px rgba(20,8,0,.42)}
+.stage.desk[data-cloth="own"] .nine-scene .bs-table{box-shadow:0 1px 1px rgba(20,8,0,.5),0 3px 5px rgba(20,8,0,.36),0 9px 18px rgba(20,8,0,.26)}
+/* スマホの盤の上の数字(山札の枚数など)は、木の卓の上でも読める明るい字に */
+.play-screen.mp .stage:is(.desk,.t3on) .mp-info .kv b{color:var(--t3ink)}

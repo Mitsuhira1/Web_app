@@ -42,6 +42,13 @@ function run(o) {
       if (t < c.lid && l[1] > c.h - R) hit(r, l, [0, -1, 0], l[1] - c.h + R, .1, .1, 'cup'); }
     const m = rot(iq, b.p[0] - k1.p[0], b.p[1] - k1.p[1], b.p[2] - k1.p[2]); if (t >= c.lid && m[1] > c.h + .1) { b.in = false; out[i] = t; }
   };
+  // 置いてある茶碗(o.bowl): 内側の底と斜面・口の丸いふち・外側。f(r) = 内側の高さと傾き、top = 口の高さ、R = 口の輪の半径、th = ふちの太さの半分、ro(y) = 外側の半径
+  const inBowl = (b, i, t, R0, w) => { const hit = (r, n, pen, be, m) => { const c = [r[0] - n[0] * R, r[1] - n[1] * R, r[2] - n[2] * R], v = vel(b, c); hear(i, t, push(b, c, n, v[0] * n[0] + v[1] * n[1] + v[2] * n[2], pen, be, m, .5), 'bowl'); };
+    for (const r of R0) { const x = b.p[0] + r[0], y = b.p[1] + r[1], z = b.p[2] + r[2], d = Math.hypot(x, z) || 1e-6, ax = x / d, az = z / d; if (d > w.R + 1.2 || y > w.top + .8) continue;
+      const a = d - w.R, h = y - w.top + w.th, l = Math.hypot(a, h) || 1e-6; if (h > 0) { if (l < w.th + R) hit(r, [ax * a / l, h / l, az * a / l], w.th + R - l, .42, .22); continue; }
+      if (d < w.R) { const [fy, k] = w.f(d), n = Math.hypot(1, k), g = (y - fy) / n - R; if (g < 0) hit(r, [-ax * k / n, 1 / n, -az * k / n], -g, .4, w.mu); } else { const g = d - w.ro(y) - R; if (g < 0) hit(r, [ax, 0, az], -g, .35, .25); } }
+  };
+  const ground = (b) => (o.bowl && Math.hypot(b.p[0], b.p[2]) < o.bowl.R ? o.bowl.y0 : 0);
   const snap = () => F.push(B.map((b) => [...b.p, ...b.q])); snap(); const max = o.max || 3.4, n = Math.round(max / DT); let end = 0;
   for (let s = 1; s <= n; s++) {
     const t = s * DT; let live = false; if (o.cup) { K0 = K1; K1 = o.cup.at(t); }
@@ -50,6 +57,7 @@ function run(o) {
     for (let it = 0; it < (o.cup && B.some((b) => b.in) ? 4 : 2); it++) {
       B.forEach((b, i) => {
         if (t < b.t0 || b.off) return; const R0 = b.Q.slice(0, 8); if (b.in) { inCup(b, i, t, R0, o.cup, K0, K1); return; }
+        if (o.bowl) inBowl(b, i, t, R0, o.bowl);
         for (const r of R0) { const y = b.p[1] + r[1] - R; if (y < .004) { const c = [r[0], r[1] - R, r[2]], v = vel(b, c), j = push(b, c, [0, 1, 0], v[1], -y, e, mu, .5); hear(i, t, j, 'floor'); } }
         if (b.p[1] < (o.wallH || 9)) for (const [nx, nz, d] of walls) for (const r of R0) { const x = (b.p[0] + r[0]) * nx + (b.p[2] + r[2]) * nz - d - R; if (x < 0) { const c = [r[0] - nx * R, r[1], r[2] - nz * R], v = vel(b, c), j = push(b, c, [nx, 0, nz], v[0] * nx + v[2] * nz, -x, .42, .22, .5); hear(i, t, j, 'wall'); } }
         if (o.round) for (const r of R0) { const X = b.p[0] + r[0], Z = b.p[2] + r[2], l = Math.hypot(X, Z), x = o.round - l - R; if (x < 0) { const nx = -X / l, nz = -Z / l, c = [r[0] - nx * R, r[1], r[2] - nz * R], v = vel(b, c), j = push(b, c, [nx, 0, nz], v[0] * nx + v[2] * nz, -x, .4, .22, .5); hear(i, t, j, 'wall'); } }
@@ -65,17 +73,17 @@ function run(o) {
         }
       }
     }
-    for (const b of B) { if (t < b.t0 || b.off) continue; const m = Math.hypot(...b.v) + Math.hypot(...b.w) * .5, u = top(b.q), low = b.p[1] < H + .03; if (low && u.y > .985 && m < 3) { b.v[0] *= .93; b.v[2] *= .93; b.w[0] *= .86; b.w[1] *= .9; b.w[2] *= .86; } b.still = m < .9 && low && u.y > .995 ? b.still + 1 : 0; if (b.still > 8) { b.off = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; end = Math.max(end, t); } live = true; }
+    for (const b of B) { if (t < b.t0 || b.off) continue; const m = Math.hypot(...b.v) + Math.hypot(...b.w) * .5, u = top(b.q), g0 = ground(b), low = b.p[1] < g0 + H + (g0 ? .16 : .03); if (low && u.y > (g0 ? .955 : .985) && m < 3) { b.v[0] *= .93; b.v[2] *= .93; b.w[0] *= .86; b.w[1] *= .9; b.w[2] *= .86; } b.still = m < .9 && low && u.y > (g0 ? .965 : .995) ? b.still + 1 : 0; if (b.still > 8) { b.off = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; end = Math.max(end, t); } live = true; }
     if (s % 4 === 0) snap(); if (!live || B.every((b) => b.off)) break;
   }
   const ok = B.every((b) => b.off && !b.in); return { F, hits, end, ok, B, out };
 }
 /** 目 vals で止まる動き。o.start(rnd, i) → { p, q, v, w, t0 }。返り値 { f: コマの列, dur: 秒, hits: 音の時刻, rest: 止まった姿 } */
 export function throwDice(vals, o) {
-  let r = null; for (let k = 0; k < (o.tries || 14); k++) { const rnd = rng((o.seed || 1) * 31 + k * 977), x = Object.assign({}, o, o.make ? o.make(rnd, k) : null), c = run(Object.assign(x, { dice: vals.map((_, i) => o.start(rnd, i)) })); c.x = x; if (c.ok && (!o.fit || o.fit(c.B))) { r = c; break; } if (!r || c.B.filter((b) => b.off).length > r.B.filter((b) => b.off).length) r = c; }
+  let r = null; for (let k = 0; k < (o.tries || 14); k++) { const rnd = rng((o.seed || 1) * 31 + k * 977), x = Object.assign({}, o, o.make ? o.make(rnd, k) : null), c = run(Object.assign(x, { dice: vals.map((_, i) => o.start(rnd, i)) })); c.x = x; if (c.ok && (!o.fit || o.fit(c.B, c.end))) { r = c; break; } if (!r || c.B.filter((b) => b.off).length > r.B.filter((b) => b.off).length) r = c; }
   if (o.keep) o.keep(r.x); if (o.log) o.log(r);
   // 止まった時に上の面へ、出る目が来るように付ける。最後の数コマで、まっすぐ(面が床に付く)に合わせる
-  const fix = r.B.map((b, i) => { const t = top(b.q).v; return qm(inv(up(t)), up(vals[i])); }), n = r.F.length; const rest = r.B.map((b, i) => { const t = top(b.q), q = qm(b.q, inv(up(t.v))), y = 2 * Math.atan2(q[1], q[3]), Q = qm(axis(0, 1, 0, y), up(vals[i])); return { p: [b.p[0], H, b.p[2]], q: Q, yaw: y }; });
+  const fix = r.B.map((b, i) => { const t = top(b.q).v; return qm(inv(up(t)), up(vals[i])); }), n = r.F.length; const rest = r.B.map((b, i) => { if (o.bowl) return { p: b.p.slice(), q: qn(qm(b.q, fix[i])), yaw: 0 }; const t = top(b.q), q = qm(b.q, inv(up(t.v))), y = 2 * Math.atan2(q[1], q[3]), Q = qm(axis(0, 1, 0, y), up(vals[i])); return { p: [b.p[0], H, b.p[2]], q: Q, yaw: y }; });
   const f = r.F.map((s, k) => s.map((d, i) => { let q = qm(d.slice(3), fix[i]); const g = Math.max(0, 1 - (n - 1 - k) / 5); let p = d.slice(0, 3); if (g > 0) { const Q = rest[i].q, s0 = q.reduce((a, v, j) => a + v * Q[j], 0) < 0 ? -1 : 1; q = qn(q.map((v, j) => v * s0 * (1 - g) + Q[j] * g)); p = p.map((v, j) => v * (1 - g) + rest[i].p[j] * g); } return { p, q }; }));
   return { f, fix, out: r.out, dur: (n - 1) * STEP, hits: r.hits, rest, ok: r.ok };
 }

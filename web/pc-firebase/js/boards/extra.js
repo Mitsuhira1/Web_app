@@ -362,7 +362,7 @@
     if (n === 1) return `<path d="M15 8c5 0 8 4 8 9 0 6-4 9-8 15-4-6-8-9-8-15 0-5 3-9 8-9z" fill="#1F7A45"/><circle cx="12.5" cy="15" r="1.6" fill="#fff"/><path d="M15 16v14M11 30h8" stroke="#C8362E" stroke-width="1.8"/>`;
     return SOU[n].map(([x, y], i) => `<rect x="${x - 1.6}" y="${y - 6.5}" width="3.2" height="13" rx="1.6" fill="${r || (n === 9 && i % 3 === 1) || (n === 7 && i === 0) || (n === 5 && i === 2) ? '#C8362E' : '#1F7A45'}"/><path d="M${x - 1.6} ${y}h3.2" stroke="#fff" stroke-width=".7"/>`).join('');
   }
-  // 牌の絵(SVG)。画面には出さず、tools/build_mahjong_tiles.cjs が影ごと画像(assets/mj/<種類>.webp)にする時に使う
+  // 牌の絵(SVG)。今は使っていない(牌の画像は tools/mahjong_tiles/)
   const tileArt = (id, red) => `<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="0" y="0" width="30" height="40" rx="4" fill="url(#xIv)" stroke="#B9AC8C" stroke-width=".8"/>${tileFace(id, red)}</svg>`;
   // 画像の名前: 種類(0〜33)。赤の五は r4・r13・r22。裏は back
   const tileKey = (id, red) => (isRedTile(id, red) ? 'r' : '') + (id >> 2);
@@ -485,7 +485,8 @@
     });
     if (end) A.anim(end + 60);
   }
-  function mahjong(b, A) {
+  // draw = 立体の卓(t3-mahjong.mjs)。卓と手牌だけを描き、点数・ボタン・結果の窓はここの物を使う
+  function mahjong(b, A, draw) {
     const me = b.me, legal = new Set(A.view.legal), red = b.red;
     const st = A.sel && A.sel.mj ? A.sel : { mj: 1, tile: -1, riichi: false };
     if (st.tile < 0 && b.riichi[me] != null && b.turn === me && b.drawn >= 0) st.tile = b.drawn;
@@ -516,14 +517,17 @@
     const mjOld = mjSnap();
     const pl = (p) => ({ seat: p, sub: `<i class="mp-wind">${wind(p)}</i>${b.points[p].toLocaleString()}`, tag: b.riichi[p] != null ? 'リーチ' : p === me && b.furiten ? 'フリテン' : '' });
     // スマホ: 手牌は 7 枚 × 2 段(横向きは 1 列)。鳴いた牌は手牌の右に小さく並べ、足した幅が 14 枚分を超えないようにする
-    A.board(A.mob ? A.mob.layout({ opps: [3, 2, 1].map((k) => pl((me + k) % 4)), me: pl(me), cls: 'mjwrap', board: `<div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div>`, hand: `<div class="mp-hand mjhand m${b.melds[me].length}">${hand}${myMelds}</div>` }) : `<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
+    const tap = (d) => {
       if (d.t != null && myTurn) {
         const t = +d.t;
         if (st.tile === t && legal.has(t + (st.riichi ? RIICHI : 0))) { A.sel = null; return A.play(t + (st.riichi ? RIICHI : 0)); }
         A.sel = Object.assign({}, st, { tile: t }); return A.redraw();
       }
-    });
-    if (!mjDeal(b, A, me)) mjMoves(b, A, me, mjOld);
+    };
+    const mobile = (board) => A.mob.layout({ opps: [3, 2, 1].map((k) => pl((me + k) % 4)), me: pl(me), cls: 'mjwrap', board, hand: `<div class="mp-hand mjhand m${b.melds[me].length}">${hand}${myMelds}</div>` });
+    if (draw) draw({ b, A, me, red, st, myTurn, legal, RIICHI, wind, info, order, tap, mobile });
+    else A.board(A.mob ? mobile(`<div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div>`) : `<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, tap);
+    if (!draw && !mjDeal(b, A, me)) mjMoves(b, A, me, mjOld);
     const chi = [...legal].filter((m) => m >= CHI && m < PON), pon = [...legal].filter((m) => m >= PON && m < OPEN_KAN);
     const kan = [...legal].filter((m) => (m >= OPEN_KAN && m <= OPEN_KAN + 33) || (m >= ANKAN && m <= ANKAN + 33) || (m >= ADDED_KAN && m <= ADDED_KAN + 135));
     const discard = st.tile >= 0 ? st.tile + (st.riichi ? RIICHI : 0) : -1;
@@ -566,5 +570,6 @@
   }
 
   Object.assign(window.RENDER, { speed, solitaire, mahjong });
+  window.MJ = { main: mahjong, isRed: isRedTile };
   window.PCARD = { cardHtml, backHtml };
 })();

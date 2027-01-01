@@ -1,6 +1,6 @@
 // PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
 // 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
-const CACHE = "asobipcfb-20270101-2";
+const CACHE = "asobipcfb-20270101-3";
 const FILES = [
 "./js/boards/t3-dots.mjs",
 "./js/boards/t3-geister.mjs",
@@ -61,6 +61,7 @@ const FILES = [
 "./js/boards/t3-post.mjs",
 "./js/boards/t3-draw.mjs",
 "./assets/table3d/bishop.bin",
+"./assets/table3d/mj.webp",
 "./assets/table3d/yosegi.webp",
 "./assets/table3d/quarto.webp",
 "./assets/table3d/endgrain.webp",
@@ -360,7 +361,7 @@ const FILES = [
 "./js/boards/life-art.mjs",
 "./js/boards/life-map.mjs",
 "./js/boards/life-models.mjs","./js/boards/life-spin.mjs",
-"./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-liars.mjs","./js/boards/t3-hit.mjs","./js/boards/t3-connect.mjs","./js/boards/t3-hex.mjs","./js/boards/t3-chinese.mjs","./js/boards/t3-hare.mjs","./js/boards/t3-quoridor.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs",
+"./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-liars.mjs","./js/boards/t3-hit.mjs","./js/boards/t3-connect.mjs","./js/boards/t3-hex.mjs","./js/boards/t3-chinese.mjs","./js/boards/t3-hare.mjs","./js/boards/t3-quoridor.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs","./js/boards/t3-peg.mjs","./js/boards/t3-mahjong.mjs","./js/boards/t3-chinchiro.mjs","./js/boards/chin-bowl.mjs",
 "./js/boards/table.js",
 "./js/net.js",
 "./js/online.js",

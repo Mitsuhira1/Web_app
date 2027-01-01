@@ -685,18 +685,20 @@ window.RENDER.incangold = renderIncangold;
 // ================================================================ 6ニムト
 // (2026-12-22 作り直し) 札の絵は js/boards/take6-cards.js、藍の布は tools/build_denim.py。
 // 左(スマホは真ん中)= 4 つの列、右(スマホは上)= みんなが 1 枚ずつ出す所、下 = 手札。札の大きさはどこでも同じ。
+// 場面の大きさ。敷物は木の卓(desk.js)にじかに置くので、左右の余りを付けずに、そのぶん札を大きく出す
+const T63 = { size: (mob) => (mob ? { w: 560, h: 880 } : { w: 744, h: 560 }), stage(...a) { nineSizeOverride = T63.size(mobV()); try { return stage(...a); } finally { nineSizeOverride = null; } } };
 const t63Geo = (n) => {
   const mob = mobV();
   if (mob) { const p = n > 5 ? 86 : 100; return { mob, w: 76, h: 107, row: (r, i) => [100 + i * 90, 217.5 + r * 116], tray: (k) => [280 + (k - (n - 1) / 2) * p, 70], nm: 66, nw: p - 4 }; }
   const per = n <= 3 ? n : Math.ceil(n / 2), p = per > 2 ? 88 : 106;
-  return { mob, w: 68, h: 96, row: (r, i) => [146 + i * 78, 72 + r * 106], tray: (k) => { const r = Math.floor(k / per), m = Math.min(per, n - r * per); return [664 + (k - r * per - (m - 1) / 2) * p, n > per ? 118 + r * 196 : 216]; }, nm: 63, nw: p - 4 };
+  return { mob, w: 68, h: 96, row: (r, i) => [68 + i * 78, 72 + r * 106], tray: (k) => { const r = Math.floor(k / per), m = Math.min(per, n - r * per); return [586 + (k - r * per - (m - 1) / 2) * p, n > per ? 118 + r * 196 : 216]; }, nm: 63, nw: p - 4 };
 };
 const t63Card = (G, n, attr = '') => `<span class="t63-card" style="width:${G.w}px;height:${G.h}px" ${attr}>${n ? Take6Art.face(n) : Take6Art.back}</span>`;
 // 場面。o = { me, rows, tray: 席ごとの { card(0 = 伏せ札) } か null, hand, pick(列を選べる), turn(列を選んでいる席), live(押せる) }
 function t63Scene(A, b, o) {
   const G = t63Geo(b.n), { w, h } = G, seats = Array.from({ length: b.n }, (_, k) => (o.me + k) % b.n);
-  const W = G.mob ? 560 : 900, H = G.mob ? 880 : 560, spots = [];
-  let html = `<div class="sk3-table${G.mob ? ' v' : ''}"></div><div class="t63-mat${G.mob ? ' v' : ''}"></div>`;
+  const { w: W, h: H } = T63.size(G.mob), spots = [];
+  let html = `<div class="t63-mat${G.mob ? ' v' : ''}"></div>`;
   for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) spots.push(G.row(r, i));
   seats.forEach((_, k) => spots.push(G.tray(k)));
   // 札を置く所: 布に縫い付けた糸の枠(札と同じ大きさ)
@@ -714,7 +716,7 @@ function t63Scene(A, b, o) {
   }
   const n = o.hand.length, half = G.mob && n > 5 ? Math.ceil(n / 2) : n, pitch = G.mob ? 90 : n > 9 ? 72 : 76;
   o.hand.forEach((c, i) => {
-    const r = i < half ? 0 : 1, m = r ? n - half : half, x = (G.mob ? 280 : 450) + (i - r * half - (m - 1) / 2) * pitch, y = G.mob ? (n > 5 ? 695 + r * 116 : 753) : 507;
+    const r = i < half ? 0 : 1, m = r ? n - half : half, x = (G.mob ? 280 : 372) + (i - r * half - (m - 1) / 2) * pitch, y = G.mob ? (n > 5 ? 695 + r * 116 : 753) : 507;
     const card = t63Card(G, c, `data-piece="t6-card-${c}"`);
     html += at(x, y, o.live && b.phase === 'choose' ? moveBtn(A, c, card, `${c} を出す`, 't63-handbtn') : card);
   });
@@ -805,7 +807,7 @@ function renderTake6(b, A) {
     plan.cards.forEach((c) => { open[c.seat] = { card: c.card }; });
     const film = t63Scene(A, b, { me: was.me, rows: was.rows, tray: open, hand: was.me === me ? was.hand.filter((c) => !out.has(c)) : [], turn: -1 });
     const boxes = prev.boxes, k = { ...prev, boxes: new Map([...boxes].filter(([n]) => !out.has(+n.slice(8)))) };
-    ninePrev = k; stage(A, b, `<div class="nine-was" inert>${film}</div>`, () => {});
+    ninePrev = k; T63.stage(A, b, `<div class="nine-was" inert>${film}</div>`, () => {});
     t63Play(A, b, plan, was, boxes);
     ninePrev.t6 = now; A.after(() => A.redraw());
     return;
@@ -818,7 +820,7 @@ function renderTake6(b, A) {
     const mv = A.view.moves, hd = A.handle;
     setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd) document.querySelectorAll('#boardwrap .t63-still').forEach((e) => e.remove()); }, 1800);
   }
-  stage(A, b, html, tapMove(A), (wrap) => {
+  T63.stage(A, b, html, tapMove(A), (wrap) => {
     const G = t63Geo(b.n); if (!was) return;
     wrap.querySelectorAll('[data-piece^="t6-back-"]').forEach((e) => { if (!was.tray[+e.dataset.in]) { t63Enter(e, A, G); A.anim(330); } });
   });
@@ -1741,12 +1743,12 @@ function renderBattleship(b, A) {
     const onEnemy = fxOn && la.seat === me, onOwn = fxOn && la.seat !== me;
     const fxHide = (on) => on ? new Set([la.cell]) : null;
     const eGeo = G.big, oGeo = G.small;
-    html += plate(mob ? 30 : 44, mob ? 23 : 29, '敵の海域', b.shotsLeft > 1 ? `あと ${b.shotsLeft} 発` : '');
+    html += plate(mob ? 30 : 44, mob ? 23 : 31, '敵の海域', b.shotsLeft > 1 ? `あと ${b.shotsLeft} 発` : '');
     html += bsBoardSvg({ id: 'e', x: eGeo.x, y: eGeo.y, cell: eGeo.cell, labels: true, board: b.enemyBoard, ships: b.enemyShips, tap: myTurn ? 'unknown' : null, hide: fxHide(onEnemy), hideShip: onEnemy && la.sunk ? la.shipIdx : undefined });
     // 敵の艦隊(見つかっていない艦は点線の輪郭)
     const ec = mob ? 15 : 15;
     html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 562 : 502}px"><span class="bs-ftag foe">敵の艦隊<b>${alive(b.enemyShips)}</b></span>${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
-    html += mob ? plate(30, 605, '自分の海域') : plate(560, 35, '自分の海域');
+    html += mob ? plate(30, 605, '自分の海域') : plate(560, 31, '自分の海域');
     html += bsBoardSvg({ id: 'o', sea: 2, x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: !isMob(), board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
     // 自分の艦隊(被弾したマスに赤い点、沈んだ艦は黒ずんだ絵と赤い斜線)
     const mc = mob ? 21 : 22;
@@ -1794,7 +1796,8 @@ function renderBattleship(b, A) {
 window.RENDER.battleship = renderBattleship;
 
 // ================================================================ チンチロリン
-function renderChinchiro(b, A) {
+// t3 = 立体の場面(t3-chinchiro.mjs)。あれば、茶碗とサイコロはそちらが描き、席の札・精算の札・ボタンはここの物を使う
+function renderChinchiro(b, A, t3) {
   prep(A);
   const me = Math.max(0, b.me);
   const mob = mobV();
@@ -1809,9 +1812,9 @@ function renderChinchiro(b, A) {
   // cleared b.dice for the next round. A repaint or spectator join retains it.
   const diceShow = b.dice.length ? b.dice : (la ? la.dice : []);
   const rollKey = `${A.handle}:${A.view.moves}:${JSON.stringify(la)}`;
-  const session = diceShow.length === 3 ? ChinchiroTable.prepare({
+  const session = diceShow.length === 3 ? (t3 || ChinchiroTable).prepare({
     key: rollKey, values: diceShow, seed: `${A.view.moves}:${JSON.stringify(la)}`,
-    escaped: !!(la && la.shonben), animate: willAnim, speed: A.speed || 1, reduce: A.reduce
+    escaped: !!(la && la.shonben), by: la ? la.seat : 0, animate: willAnim, speed: A.speed || 1, reduce: A.reduce
   }) : null;
   const resultDelay = session ? session.resultDelay : 0;
   const settleDelay = lrJust && session ? session.settleDelay : 0;
@@ -1821,15 +1824,16 @@ function renderChinchiro(b, A) {
   const bowlCx = mob ? 280 : 450, bowlCy = mob ? 470 : 276;
   const ownTurn = A.canPlay && b.turn === b.me && !b.reason;
   const canRoll = ownTurn && !holdDelay;
-  let html = `<div class="nine-table ntable rect cc-table"><div class="feltin"></div></div>`;
-  html += at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
+  let html = '';
+  if (!t3) html = `<div class="nine-table ntable rect cc-table"><div class="feltin"></div></div>` + at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
   // 席のパネル(自分以外は周囲、自分は下)
   const POS = mob
     ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[113, 116], [280, 82], [447, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
     : { 2: [[450, 77]], 3: [[150, 120], [750, 120]], 4: [[140, 126], [450, 77], [760, 126]], 5: [[140, 176], [252, 77], [648, 77], [760, 176]], 6: [[136, 176], [228, 77], [450, 77], [672, 77], [764, 176]] };
   // ラウンドの最後の一振り: 精算の札を見せ終えるまで、席のチップ・役・親は振る前のままにし、止まったら最後の人の役だけ足す
   // (前は、サイコロが転がっている間にチップ数と親が次のラウンドの物に変わり、勝ち負けが先に分かった 2026-12-22)
-  const was = lrJust && willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : null;
+  const was = !lrJust ? null : willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : settleDelay > 0 && session.was || null; // 転がっている間に描き直しても、前のまま
+  if (session && was) session.was = was;
   const sb = was ? { ...was, results: was.results.map((r, i) => i === la.seat ? lr.results[i] : r) } : b;
   // 席の光る枠も、サイコロが止まるまでは振っている人のまま(先に次の人へ移ると、役が決まったと分かってしまう)
   const turnSeat = rolling && la ? la.seat : sb.turn;
@@ -1862,8 +1866,9 @@ function renderChinchiro(b, A) {
     html += at(bowlCx, bowlCy, `<div class="cc-settle${settleDelay ? ' delay' : ''}"${settleDelay ? ` style="animation-delay:${Math.round(settleDelay)}ms"` : ''}><div class="cc-settle-t">第 ${lr.roundNo} ラウンド 精算</div>${instant}<div class="cc-entry banker"><span class="cc-entry-nm">親 ${esc(A.name(lr.banker))}</span><span class="cc-entry-res ${bk ? bk.kind : ''}">${bk ? esc(bk.label) : '―'}</span></div>${rows}</div>`);
   }
   if (holdDelay) A.anim(holdDelay / (A.speed || 1));
-  stage(A, b, html, (d) => { if (canRoll && d.m === '0') A.play(0); });
-  if (session) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, () => {
+  const tap = (d) => { if (canRoll && d.m === '0') A.play(0); };
+  if (t3) { t3.draw({ b, A, html, tap, canRoll, session, hold: lrJust ? 4800 : 700, W: mob ? 560 : 900, H: mob ? 880 : 560, mob }); ninePrev = { handle: A.handle, moves: A.view.moves, boxes: new Map(), board: b }; } else stage(A, b, html, tap);
+  if (session && !t3) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, () => {
     if (document.querySelector('.k-chinchiro')) A.redraw();
   }, lrJust ? 4800 : 700);
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
@@ -1871,6 +1876,7 @@ function renderChinchiro(b, A) {
   A.acts([{ label: '振る', move: 0, cls: 'gold', enabled: canRoll }]);
 }
 window.RENDER.chinchiro = renderChinchiro;
+window.CHINCHIRO = { main: renderChinchiro };
 
 // ================================================================ 共通フック(app.js / twelve.js から呼ばれる)
 const NINE_STATUS = {

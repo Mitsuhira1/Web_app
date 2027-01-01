@@ -3,12 +3,12 @@
  * 画像が読めるまで(読めない時も)は、これまでの字の札をそのまま出す(html.pcimg が付いたら絵柄に替わる)。 */
 window.DESK = (() => {
   const CLOTH = { daifugo: 'wine', hearts: 'indigo', war: 'moss', sevens: 'teal', memory: 'slate', uno: 'slate', oldmaid: 'plum', butanoshippo: 'earth', ginrummy: 'forest', vulture: 'earth', takoyaki: 'wine', rummikub: 'teal',
-    speed: 'indigo', solitaire: 'forest', poker: 'rail-red', holdem: 'rail-blue', blackjack: 'rail-green', hanafuda: 'mousen' };
+    speed: 'indigo', solitaire: 'forest', poker: 'rail-red', holdem: 'rail-blue', blackjack: 'rail-green', hanafuda: 'mousen', take6: 'own', incangold: 'own', battleship: 'own' }; // own = 敷物はゲームの側にある(木の卓だけ)
   const R = document.documentElement, IMG = ['faces', 'faces-j', 'back', 'joker'].map((n) => `assets/cards/${n}.webp`);
   let ready = null;
   const load = () => ready || (ready = Promise.all(IMG.map((s) => { const i = new Image(); i.src = s; return i.decode(); })).then(() => R.classList.add('pcimg'), () => { ready = null; }));
   // 遊ぶ前(設定の画面)に、卓と敷物の絵も読んでおく(始めた時に、絵の無い卓が見えないように)
-  const warm = (id) => { const c = CLOTH[id]; if (!c) return; load(); for (const u of [c === 'mousen' ? 'assets/table3d/tatami.webp' : 'assets/desk/wood.webp', `assets/desk/${/^(rail|mousen)/.test(c) ? c : 'cloth-' + c}.webp`]) new Image().src = u; };
+  const warm = (id) => { const c = CLOTH[id]; if (!c) return; if (c === 'own') { new Image().src = 'assets/desk/wood.webp'; return; } load(); for (const u of [c === 'mousen' ? 'assets/table3d/tatami.webp' : 'assets/desk/wood.webp', `assets/desk/${/^(rail|mousen)/.test(c) ? c : 'cloth-' + c}.webp`]) new Image().src = u; };
   // 小さく出る札は、角の字が大きい札(実物の「大きい字のトランプ」)にする。幅は画面の上の大きさで決める
   const SEL = '.pc.f,.pcard.f';
   function sizes(root) {
@@ -20,7 +20,7 @@ window.DESK = (() => {
   function mount(wrap, id) {
     const st = wrap.closest('.stage'), c = CLOTH[id]; if (!st) return;
     if (!c) { if (st.classList.contains('desk')) { st.classList.remove('desk'); delete st.dataset.desk; } return; }
-    load(); st.classList.add('desk'); st.dataset.desk = c; st.dataset.cloth = c.startsWith('rail') ? 'rail' : c === 'mousen' ? 'mousen' : 'cloth';
+    if (c !== 'own') load(); st.classList.add('desk'); st.dataset.desk = c; st.dataset.cloth = c === 'own' ? 'own' : c.startsWith('rail') ? 'rail' : c === 'mousen' ? 'mousen' : 'cloth';
     queueMicrotask(() => sizes(wrap));
   }
   addEventListener('resize', () => { const w = document.querySelector('.stage.desk #boardwrap'); if (w) requestAnimationFrame(() => sizes(w)); });

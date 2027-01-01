@@ -1059,7 +1059,7 @@ function prep(b,A) {
     return `<div class="pl${A.view.toMove===i?' turn':''}">${avatar}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(seatDetail(b,i))}</span></span></div>`;
   }).join(''));
 }
-window.TWELVE={prep,qName,acts:(b,A)=>A.acts(actionList(b,A))};
+window.TWELVE={prep,qName,acts:(b,A)=>A.acts(actionList(b,A)),select,seqOf,pegFinish,pegHoleKind};
 function renderTwelve(b,base) {
   const A=base;
   prep(b,A);
