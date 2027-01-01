@@ -210,9 +210,9 @@ mobBoards.war = (b,A) => {
     const i=relSeat(b,A,offset);
     const face=b.faceUp[i] || (b.war && !b.faceUp[0] && !b.faceUp[1] ? b.lastRevealed[i] : null);
     const stack=b.totalCounts[i] ? deck(b.deckCounts[i],'var(--dw)','war-deck-'+i) : slot('var(--dw)');
-    return `<div class="mp-war ${offset?'t':'s'}"><div>${i===b.turn?move(A,0,stack,'札を出す'):stack}${note('山札 '+b.deckCounts[i]+'枚')}</div>`+
+    return `<div class="mp-war ${offset?'t':'s'}" data-warrow="${i}"><div>${i===b.turn?move(A,0,stack,'札を出す'):stack}${note('山札 '+b.deckCounts[i]+'枚')}</div>`+
       `<div>${face?card(face,'var(--tw)',i===b.lastWinner?'hi':'','war-face-'+i):slot('var(--tw)')}</div>`+
-      `<div>${b.wonCounts[i]?`<div class="mp-won">${card(null,'var(--dw)')}</div>`:slot('var(--dw)')}${note('獲得 '+b.wonCounts[i]+'枚')}${b.war?note('伏せ札 あと'+b.warBlindLeft[i]+'枚'):''}</div></div>`;
+      `<div>${b.wonCounts[i]?`<div class="mp-won" data-warwon="${i}">${card(null,'var(--dw)')}</div>`:`<div data-warwon="${i}">${slot('var(--dw)')}</div>`}${note('獲得 '+b.wonCounts[i]+'枚')}${b.war?note('伏せ札 あと'+b.warBlindLeft[i]+'枚'):''}</div></div>`;
   };
   const n=Math.max(1,b.battles+(b.war||(!!b.faceUp[0])!==(!!b.faceUp[1])?1:0));
   const board=`<div class="mp-warb">${rowOf(1)}<div class="mp-warm">${lab(b.war?'戦争　場札 '+b.potCount+'枚':'第'+n+'戦')}</div>${rowOf(0)}</div>`;
@@ -822,6 +822,8 @@ function animateFrom(node,from,A,flip=false) {
   A.land(160);
   A.anim(380);
 }
+// スマホの名前の札のうち、丸い顔の所(札の幅をそのまま渡すと、出した札が名前の札の幅まで大きくなって現れた)
+function seatSpot(wrap,seat) { const p=wrap.querySelector(`[data-mpseat="${seat}"]`), r=p&&(p.querySelector('.mp-av')||p).getBoundingClientRect(); return r&&{left:r.left+r.width/2,top:r.top+r.height/2,width:0,height:0}; }
 function animateMove(wrap,b,A,last) {
   if (!last || last.handle!==A.handle || last.moves+1!==A.view.moves) return;
   // 「アニメーションの省略」でも、ハゲタカの全員の出した札は止めた絵で見せる(QA PC-VULT-02)
@@ -839,7 +841,7 @@ function animateMove(wrap,b,A,last) {
   const boxes=last.boxes;
   const pile=(side)=>point(side,.37);
   // スマホの新しい形: 動かした人の札(名前の所)
-  const seatBox=A.mob?wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect():actor!==b.me?DESK.seatPose(wrap,actor):null;
+  const seatBox=A.mob?seatSpot(wrap,actor):actor!==b.me?DESK.seatPose(wrap,actor):null;
   // 残った手札・相手の扇は、詰まった所へすべらせる
   DESK.settle(wrap,A);
   if(!A.mob&&b.kind!=='butanoshippo') slideBatch(wrap.querySelectorAll('.piece-row .pc[data-piece]'),boxes,A,el=>/hand/.test(el.dataset.piece));

@@ -36,7 +36,7 @@
     let list = [];
     try { list = document.getAnimations(); } catch (e) { return; }
     for (const a of list) {
-      if (a.playState !== 'running' || held.has(a) || inOverlay(a) || a.id === 'mp-flip') continue;
+      if (a.playState !== 'running' || held.has(a) || inOverlay(a) || a.id === 'mp-flip' || a.id === 'soft') continue; // soft = 場面の切り替わりの薄れ(soft.js)。止めると、途中の姿のまま残って 1 コマで替わる
       try { a.pause(); held.add(a); } catch (e) {}
     }
   }

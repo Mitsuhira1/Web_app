@@ -596,6 +596,7 @@
     pokerResult(t, A); holdemResult(t, A);
     const pkInfo = (center.match(/<div class="pinfo">[\s\S]*?<\/div>/) || [''])[0], pkOld = prevPk && prevPk.h === A.handle ? prevPk.info : '';
     A.board(wrap('oval pk', seats + center + mybet, handHtml), (d) => { if (d.k == null || !human) return; const c = mine[+d.k]; if (c && c.tog >= 0) { A.sel = mask ^ (1 << c.tog); A.sfx('TAP'); A.redraw(); } });
+    { const w = document.getElementById('boardwrap'); if (w) w.classList.toggle('waitdeal', pkWait === A.handle + ':' + t.hand); } // 前のゲームの結果の窓が出ている間は、次の手札をまだ配らない(前は窓の後ろに出ていて、閉じた時に 1 コマで消えて配り直した)
     const newComm = nf.filter((k) => k >= 9000).length, turned = /flipin/.test(seats); // 場に出た札・見せ合いでめくれた札
     if (nf.length && (nf.length <= 5 || newComm) && !(prevPk && prevPk.h === A.handle && prevPk.n !== (hold ? t.round : t.hand))) fly(A, '.comm .pc.new, .hand2 .pc.new', 99, 340);
     if (hold && (newComm || turned)) {
@@ -641,14 +642,15 @@
 
   // ポーカー(ドロー): 勝負が終わると、すぐ次のゲームが配られる。前のゲームの全員の手札は卓に出さず(新しい手札と混ざる)、
   // 結果の画面で見せる(QA 2026-12-04: 同じ札が 2 枚見えた)
-  const pkSeen = new Set();
+  const pkSeen = new Set(); let pkWait = null;
   function pokerResult(t, A) {
     if (!t.prev || t.g !== 'poker') return;
-    const key = A.handle + ':' + t.hand; if (pkSeen.has(key)) return; pkSeen.add(key);
+    const key = A.handle + ':' + t.hand; if (pkSeen.has(key)) return; pkSeen.add(key); if (!A.reduce) pkWait = key;
     const win = new Set(t.prevWin || []);
     const rows = t.prev.map((cs, p) => `<li class="${win.has(p) ? 'win' : ''} ${t.prevFold && t.prevFold[p] ? 'fold' : ''}"><b>${esc(A.name(p))}</b><span class="pkr">${cs.map((c) => pc(t.prevFold && t.prevFold[p] && p !== A.mySeat ? -1 : c, 'mini')).join('')}</span>${win.has(p) ? '<i>勝ち</i>' : t.prevFold && t.prevFold[p] ? '<i class="f">降り</i>' : ''}</li>`).join('');
     setTimeout(() => A.sheet(`<h2>${t.hand}ゲーム目の結果${t.result ? '・' + esc(t.result) : ''}</h2><ul class="pkres five">${rows}</ul><div class="btns"><button class="btn gold" id="pkResOk">次のゲームへ</button></div>`, (box) => {
-      const ok = box.querySelector('#pkResOk'); if (ok) { ok.onclick = () => { A.closeSheet(); redeal(A); }; setTimeout(() => ok.focus(), 0); }
+      const deal = () => { clearInterval(tm); if (pkWait === key) pkWait = null; const w = document.getElementById('boardwrap'); if (w && w.classList.contains('waitdeal')) { w.classList.remove('waitdeal'); redeal(A); } }, tm = setInterval(() => { if (!box.isConnected || box.closest('.sgone')) deal(); }, 100);
+      const ok = box.querySelector('#pkResOk'); if (ok) { ok.onclick = () => { A.closeSheet(); deal(); }; setTimeout(() => ok.focus(), 0); }
     }), 0);
   }
 

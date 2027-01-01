@@ -356,10 +356,11 @@ const poetCards = (() => {
     // 横の欄(枚数・だれの番か・勝ち)。札がめくれて動き終わってから替える(前は、めくれる前に枚数が変わった 2026-12-22)
     if (panelHold) { const f=panelHold; panelHold=null; f(); }
     const panel=()=>{
-      if(!table.isConnected)return;
+      if(!table.isConnected)return; const soft=SOFT.plates();
       const st=$('#poetStatus'); if (st) st.textContent=state.finish?winners.join('・')+'の勝ち':active.name+(state.extra?'がもう1枚':'の番');
       if (MOBUI.onPage()) MOBUI.seats(state.seats.map((p,i)=>({name:p.name,av:seatIcon(state,p,i),on:!state.finish&&i===state.turn,num:`${nonNegInt(p.score)}<small>枚</small>`})),mine);
       else $('#poetScores').innerHTML=state.seats.map((p,i)=>`<div class="seat ${!state.finish && i===state.turn?'turn':''}">${seatIcon(state,p,i)}<span class="nm">${esc(p.name)}</span><b>${nonNegInt(p.score)}枚</b></div>`).join('');
+      if(soft)soft();
     };
     if(pile<0 || state.last<0 || document.hidden || !consecutive || !prev)return panel();
     const reduced=S.set.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;

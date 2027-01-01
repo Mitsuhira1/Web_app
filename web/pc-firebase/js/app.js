@@ -957,11 +957,11 @@ function infoSnap() {
 function infoRelease(show = true) {
   const g = infoHold; if (!g) return;
   infoHold = null; clearTimeout(g.timer);
-  infoShow(g); g.acts.forEach((f) => f());
+  infoShow(g); const sa = show && g.acts.length ? SOFT.before($('#acts')) : null; const ds = show && $('#mpDock') ? SOFT.spots([...$('#mpDock').querySelectorAll(':scope>button:not(.sgone)')], $('#mpDock')) : null; g.acts.forEach((f) => f()); SOFT.after(sa);
   if (!show || S.screen !== 'play' || !view) return;
-  setStatus(statusText()); drawClock(); MOBUI.dock();
+  setStatus(statusText()); drawClock(); MOBUI.dock(); if (ds) ds();
 }
-function infoShow(g) { g.shown = true; g.back.splice(0).forEach((f) => f()); }
+function infoShow(g) { const p = SOFT.plates(); g.shown = true; g.back.splice(0).forEach((f) => f()); if (p) p(); }
 // 盤を描いた直後に呼ぶ。old = 動く前の中身
 function infoWait(old) {
   const wait = animUntil - performance.now();
@@ -1049,7 +1049,7 @@ function drawPlay(force) {
   if (infoMoves.t === token && infoMoves.m === view.moves) { if (infoHold) { old = infoHold.old; infoRelease(false); } }
   else { infoRelease(false); if (infoMoves.t === token && infoMoves.s === mySeat && view.moves > infoMoves.m && !OWN_INFO.has(cur.id) && !concurrent && !dealPending) old = infoSnap(); infoMoves = { t: token, m: view.moves, s: mySeat }; infoAt = 0; }
   // 描き直す間に、ボタンの欄が一度つぶれて盤の大きさが変わらないように、高さを保つ(札の動きの出る所がずれた)
-  const actBox = $('#acts'); actBox.style.minHeight = actBox.offsetHeight + 'px';
+  const actBox = $('#acts'), lockBox = $('#mpDock') || actBox, plates = SOFT.plates(), dockSoft = $('#mpDock') && SOFT.spots([...$('#mpDock').querySelectorAll(':scope>button:not(.sgone)')], $('#mpDock')); lockBox.style.minHeight = lockBox.offsetHeight + 'px'; // スマホはボタンの欄が下の列(#mpDock)の中で溶けているので、列の方の高さを保つ
   const softActs = SOFT.before(actBox); actBox.dataset.g = cur.id; actBox.innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
   if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
@@ -1058,12 +1058,12 @@ function drawPlay(force) {
     if (r) r(b, api());
     else $('#boardwrap').innerHTML = '<div class="empty">この盤はまだ描けません</div>';
   }
-  actBox.style.minHeight = '';
+  lockBox.style.minHeight = '';
   if (!window.__DEMO__ && !online && cur && DRAFT_SEL.has(cur.id) && typeof lastRecord === 'string' && lastRecord) { try { localStorage.setItem('asobi-sel', JSON.stringify({ id: cur.id, r: lastRecord, seat: mySeat, sel: sel ?? null })); } catch (e) {} }
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
   drawClock();
-  MOBUI.dock(); SOFT.after(softActs); SOFT.ready();
+  MOBUI.dock(); if (plates) plates(); SOFT.after(softActs); if (dockSoft) dockSoft(); SOFT.ready();
   const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = MOBUI.on() ? '' : `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
   if (!infoWait(old)) updateStatus();
   else if (cur.id === 'chinchiro') setStatus(''); // 振っている間は空に(1 回目の「目なし…」が残ると、2 回目の結果が先に出たように見える)

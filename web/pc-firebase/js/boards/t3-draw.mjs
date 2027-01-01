@@ -225,7 +225,7 @@ export function draw(R, t, camera, { whole = false, camOnly = false, lite = fals
     try {
       if (t.def.under) t.def.under(R, t, camera, lite, r ? [r] : null, W, H);
       R.setRenderTarget(null); scissor(R, r, W, H); R.render(t.scene, camera);
-      if (ao && f !== false) finish(R, t.scene, camera, t.region, f, r, fast);
+      if (!lite && f !== false) finish(R, t.scene, camera, t.region, f, r, fast || !ao); // 陰を省く時も、卓の明かりのむらは掛ける(外すと、動き出した所で背景の明るさが 1 コマで変わる)
     } finally { uncull(); }
   }
   scissor(R, null); if (!present(c.rects || [[0, 0, W, H]])) return draw(R, t, camera, { whole: true, lite, ao, samples }); stat.frames++; if (!c.rects) stat.full++; stat.rects += list.length; stat.px += c.rects ? c.rects.reduce((n, r) => n + r[2] * r[3], 0) : W * H; return true;

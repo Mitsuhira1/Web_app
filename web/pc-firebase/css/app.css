@@ -3671,7 +3671,7 @@ body.passhold #boardwrap:not(.sgone),body.passhold #acts{display:none !important
 
 /* ---- 場面の切り替わり(js/soft.js): 前の画面・閉じた窓・前の盤を上に残して、薄れさせる ---- */
 .sgone{pointer-events:none!important}
-.sgone *,.sgone *::before,.sgone *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important} /* 動きは「終わった形」で止める(none にすると、動きで出していた物が消える) */
+.sgone *,.sgone *::before,.sgone *::after{animation-duration:.001s!important;animation-delay:-1s!important;animation-iteration-count:1!important;transition:none!important} /* 動きは「終わった形」で止める(none にすると、動きで出していた物が消える) */
 .sgone.spage{position:fixed;left:0;right:0;top:0;bottom:0;z-index:2500;overflow:hidden;background:var(--bg)}
 .sgone.sboard{z-index:12}
 .sgone.passgate,.sgone.modal,.sgone.resultlayer{animation:none}
@@ -3679,3 +3679,4 @@ body.passhold #boardwrap:not(.sgone),body.passhold #acts{display:none !important
 .sgone.modal .mback{transition:none}
 .passgate{animation:mfade .2s ease-out both}
 html.reduce .passgate{animation:none}
+.boardwrap.waitdeal .scards,.boardwrap.waitdeal .hand2{visibility:hidden}

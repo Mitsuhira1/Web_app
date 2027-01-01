@@ -48,7 +48,7 @@ export function life(b, A, stage) {
     }, true);
   }
   if (!running) stage.sync(st.P, fresh ? 0 : b.lastSpin); if (stage.at0) stage.at0(st.P); strip(); side();
-  if (running) return; clearOv(fresh); if (fresh) { start(b); return; } settle();
+  if (running) return; clearOv(true); if (fresh) { start(b); return; } settle();
 }
 export function leaveLife() {
   if (st && st.run) { st.run.dead = true; st.run = null; }
@@ -58,7 +58,7 @@ const clone = (P) => P.map((p) => Object.assign({}, p, { cards: p.cards.slice(),
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return document.adoptNode(t.content.firstElementChild); };
 const mineSeat = (i) => { const s = st.A.view.seats[i]; return st.A.isOnline ? i === st.A.mySeat : !!(s && s.human); };
 const meSeat = () => { const { A, b } = st; if (A.isOnline) return A.mySeat; if (b.turn >= 0 && mineSeat(b.turn)) return b.turn; return A.view.seats.findIndex((s) => s.human); };
-const clearOv = (keepPanel) => { [...st.ov.children].forEach((e) => { if (!(e.classList.contains('lf-info') || keepPanel && e.classList.contains('lf-panel') || keepPanel && e.classList.contains('lf-band'))) e.remove(); }); };
+const clearOv = (keepPanel) => { [...st.ov.children].forEach((e) => { if (!(e.classList.contains('lf-info') || keepPanel && e.classList.contains('lf-panel') || keepPanel && e.classList.contains('lf-band'))) gone(e); }); };
 
 // ------------------------------------------------------------ 席の札・右の欄
 function chips(p) {
@@ -81,7 +81,7 @@ function side() {
   A.side(`<div class="lf-side"><div class="lf-hand">${L.map((q) => `<button class="lf-hcard" data-lm="${M_CARD + q.c}" ${q.on ? '' : 'disabled'}>${svg(CARDS[q.c].id)}<span><b>${CARDS[q.c].name}${q.n > 1 ? ` ×${q.n}` : ''}</b><small>${CARDS[q.c].text}</small></span></button>`).join('')}</div><div class="lf-go">${p && p.loans ? `<button class="btn" data-repay="1" ${canPay ? '' : 'disabled'}>借用書を 1 枚返す<small>${man(LOAN)}</small></button>` : ''}<button class="btn gold lf-spin" data-spin="1" ${canSpin ? '' : 'disabled'}>回す</button></div></div>`, (d) => { if (!live) return; if (d.repay != null) return A.play(3); if (d.spin != null) return canSpin && A.play(0); if (d.lm != null) return A.play(+d.lm); });
 }
 function handSheet(i) { // スマホ・通信対戦: 手札を盤の上に広げる
-  const old = st.ov.querySelector('.lf-panel.hand'); if (old) { old.remove(); return; } const run = st.run && !st.run.dead, live = !run && !st.pending && st.A.view.human && !st.A.view.outcome && st.b.turn === i, L = hand(i, live); const e = el(`<div class="lf-panel hand up" data-noz><div class="lf-opts col">${L.map((q) => `<button class="lf-opt lf-row" data-lm="${M_CARD + q.c}" ${q.on ? '' : 'disabled'}>${svg(CARDS[q.c].id)}<span><b>${CARDS[q.c].name}${q.n > 1 ? ` ×${q.n}` : ''}</b><small>${CARDS[q.c].text}</small></span></button>`).join('')}</div><button class="btn lf-x">閉じる</button></div>`); e.querySelector('.lf-x').onclick = (v) => { v.stopPropagation(); e.remove(); }; st.ov.append(e); st.A.sfx('CARD'); pop(e);
+  const old = st.ov.querySelector('.lf-panel.hand'); if (old) { gone(old); return; } const run = st.run && !st.run.dead, live = !run && !st.pending && st.A.view.human && !st.A.view.outcome && st.b.turn === i, L = hand(i, live); const e = el(`<div class="lf-panel hand up" data-noz><div class="lf-opts col">${L.map((q) => `<button class="lf-opt lf-row" data-lm="${M_CARD + q.c}" ${q.on ? '' : 'disabled'}>${svg(CARDS[q.c].id)}<span><b>${CARDS[q.c].name}${q.n > 1 ? ` ×${q.n}` : ''}</b><small>${CARDS[q.c].text}</small></span></button>`).join('')}</div><button class="btn lf-x">閉じる</button></div>`); e.querySelector('.lf-x').onclick = (v) => { v.stopPropagation(); gone(e); }; st.ov.append(e); st.A.sfx('CARD'); pop(e);
 }
 function count(i, to, ms) { // 所持金を数え上げる
   const from = st.money[i], t0 = performance.now(), my = st; st.money[i] = to; const f = () => { if (st !== my || st.money[i] !== to) return; const u = Math.min(1, (performance.now() - t0) / ms), v = Math.round((from + (to - from) * (1 - Math.pow(1 - u, 3))) / 10) * 10; document.querySelectorAll(`[data-lfm="${i}"]`).forEach((e) => { e.textContent = man(u < 1 ? v : to); e.classList.toggle('long', to >= 10000); e.classList.toggle('up', u < 1 && to > from); e.classList.toggle('dn', u < 1 && to < from); }); if (u < 1) requestAnimationFrame(f); }; if (ms > 0 && !document.hidden) requestAnimationFrame(f); else document.querySelectorAll(`[data-lfm="${i}"]`).forEach((e) => { e.textContent = man(to); });
@@ -176,17 +176,22 @@ const b_house = (P, i) => P[i].house;
 
 /** 動きが終わった後の画面: 選ぶ画面・ルーレットの札・番の印 */
 function settle() {
-  const { A, b, stage } = st; [...st.ov.querySelectorAll('.lf-panel,.lf-band,.lf-final')].forEach((e) => e.remove()); if (stage.glow) stage.glow([]);
-  if (b.done) { closeInfo(); stage.turn(-1); if (b.final) st.ov.append(finalSheet(b)); return; } if (A.view.outcome) { stage.turn(-1); return; } stage.turn(b.turn);
-  if (!b.ask) return; if (SPINS.has(b.ask.t)) { const e = bandOf(b); if (e) { st.ov.append(e); pop(e, 'top'); } return; }
-  const e = panelOf(b); if (e) { st.ov.append(e); pop(e); animPanel(e, b); } // 札の動きは、画面に入れてから掛ける(入れる前だと、Chrome・Edge で透明のまま残る)
+  const { A, b, stage } = st, old = [...st.ov.querySelectorAll('.lf-panel,.lf-band,.lf-final')]; if (stage.glow) stage.glow([]);
+  // 同じ窓がもう出ている時はそのまま。替わる時は、前の窓を薄れさせて消す
+  const put = (e, f) => { if (!e) return; e.__k = e.outerHTML; const o = old.findIndex((q) => q.__k === e.__k); if (o >= 0) { old.splice(o, 1); return; } st.ov.append(e); if (f) f(e); };
+  try {
+  if (b.done) { closeInfo(); stage.turn(-1); if (b.final) put(finalSheet(b)); return; } if (A.view.outcome) { stage.turn(-1); return; } stage.turn(b.turn);
+  if (!b.ask) return; if (SPINS.has(b.ask.t)) { put(bandOf(b), (e) => pop(e, 'top')); return; }
+  put(panelOf(b), (e) => { pop(e); animPanel(e, b); }); } finally { old.forEach(gone); } // 札の動きは、画面に入れてから掛ける(入れる前だと、Chrome・Edge で透明のまま残る)
 }
 
 // ------------------------------------------------------------ 盤の上に出す物
 const pct = (i) => { const [x, y] = st.stage.at(i); return [x * 100, y * 100]; };
 const clampP = (v, a, z) => Math.max(a, Math.min(z, v));
 function pop(e, from) { if (still()) return; const at = 'translate(var(--tx,0),var(--ty,0))'; e.animate([{ transform: `${at} ${from === 'top' ? 'translateY(-24px)' : 'scale(.92)'}` }, { transform: at }], { duration: 300, easing: 'cubic-bezier(.3,.9,.4,1.2)' }); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); } // 透け方は同じ速さで(はじめが速いと、1 コマで出たように見える)
-function shut(e) { if (!e || !e.isConnected) return; if (still()) { e.remove(); return; } const a = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }); a.onfinish = () => e.remove(); setTimeout(() => e.remove(), 400); }
+/** 窓や札をしまう: 1 コマで消さず、上に重ねた別の層へ移して薄れさせる(移した後は、もう無い物として扱える) */
+function gone(e) { if (!e || !e.isConnected) return; if (still() || document.hidden || e.parentNode !== st.ov) { e.remove(); return; } const g = st.ov.cloneNode(false); g.inert = true; g.append(e); st.ov.after(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 1200); }
+const shut = gone;
 /** ほかの字とかぶらない高さまで上げて置く(上に余りが無ければ下へ) */
 function free(e) { const H = st.ov.clientHeight || 1, o = st.ov.getBoundingClientRect(), L = [...st.ov.querySelectorAll('.lf-fl,.lf-tag')].map((q) => q.__r).filter(Boolean); st.ov.append(e); const w = e.offsetWidth, h = e.offsetHeight, x = parseFloat(e.style.left) / 100 * o.width - w / 2; let y = parseFloat(e.style.top) / 100 * H - h; const y0 = y, hit = () => L.find((r) => x < r.x + r.w - 2 && x + w > r.x + 2 && y < r.y + r.h - 2 && y + h > r.y + 2); for (let q, n = 0; n < 12 && (q = hit()); n++) y = q.y - h; if (y < H * .02) { y = y0; for (let q, n = 0; n < 12 && (q = hit()); n++) y = q.y + q.h; } e.style.top = (y + h) / H * 100 + '%'; e.__r = { x, y, w, h }; }
 function rise(e, ms) { const a = e.animate(still() ? [{ opacity: 1, transform: 'translate(-50%,-100%)' }, { opacity: 1, transform: 'translate(-50%,-100%)' }] : [{ opacity: 0, transform: 'translate(-50%,-40%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,-100%) scale(1.12)', offset: .14 }, { opacity: 1, transform: 'translate(-50%,-105%) scale(1)', offset: .24 }, { opacity: 1, transform: 'translate(-50%,-140%)', offset: .8 }, { opacity: 0, transform: 'translate(-50%,-165%)' }], { duration: ms, fill: 'forwards' }); a.onfinish = () => e.remove(); setTimeout(() => e.remove(), ms + 1500); }
@@ -202,7 +207,7 @@ function landCard(t, i) { const title = t.type === 'payday' ? '給料日' : t.ti
 async function showCard(c, D, i) { const C = CARDS[c], e = el(`<div class="lf-play ${halfOf(i)}"><div class="lf-pcard">${svg(C.id)}<b>${C.name}</b><small>${C.text}</small></div></div>`); st.ov.append(e); if (!still()) e.firstElementChild.animate([{ transform: 'translateY(60px) rotateY(180deg) scale(.5)', opacity: 0 }, { transform: 'rotateY(0) scale(1.05)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' }); await sleep((mineSeat(i) ? 1100 : 1400) * st.h0, D, true); shut(e); await act(120 * K(), D); }
 /** マスを押した時の説明 */
 function tileTap(key) { if (!key || !/^sq/.test(key) ) return; const id = +key.slice(2); closeInfo(); const t = TILES[id], [x, y] = pct(key), i = st.b.turn; void i; const [bg, fg] = tintOf(t); const e = el(`<div class="lf-info ${y < 50 ? 'below' : 'above'}" data-noz style="left:${clampP(x, 24, 76)}%;top:${y}%"><div class="lf-hd" style="background:${bg};color:${fg}">${svg(t.icon)}<b>${E(t.title || t.label)}</b></div><p>${E(t.text.startsWith((t.title || t.label) + '。') ? t.text.slice((t.title || t.label).length + 1) : t.text)}</p></div>`); st.ov.append(e); st.pinfo = id; st.A.sfx('TAP'); if (!still()) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); }
-function closeInfo() { st.ov.querySelectorAll('.lf-info').forEach((e) => e.remove()); st.pinfo = null; }
+function closeInfo() { st.ov.querySelectorAll('.lf-info').forEach(gone); st.pinfo = null; }
 
 // ------------------------------------------------------------ 選ぶ画面
 const opt = (m, html, cls = '') => { const { A } = st, ok = A.view.legal.includes(m), hu = A.view.human; return `<button class="lf-opt ${cls}" data-lm="${m}" ${hu && !ok ? 'disabled' : ''} ${hu ? '' : 'tabindex="-1"'}>${html}</button>`; };
@@ -236,9 +241,9 @@ function animPanel(e, b) {
 }
 /** 選ばれた物を残して、ほかを消す */
 async function leavePanel(e, b, D) {
-  if (e.classList.contains('hand')) { e.remove(); return; } const ev = b.ev, f = (n) => ev.find((x) => x.e === n), J = f('job'), H = f('house'), R = f('road'), N = f('picked'), W = f('marry') || f('cat'), V = f('vs'); let m = null; const opts = [...e.querySelectorAll('[data-lm]')];
+  if (e.classList.contains('hand')) { gone(e); return; } const ev = b.ev, f = (n) => ev.find((x) => x.e === n), J = f('job'), H = f('house'), R = f('road'), N = f('picked'), W = f('marry') || f('cat'), V = f('vs'); let m = null; const opts = [...e.querySelectorAll('[data-lm]')];
   if (J) { const c = opts.find((o) => o.querySelector('b') && o.querySelector('b').textContent === JOBS[J.j].name); m = c && +c.dataset.lm; } else if (H) m = M_CHOOSE + H.h; else if (R) m = M_CHOOSE + R.k; else if (N) m = M_PICK + N.n; else if (W) m = M_CHOOSE + (W.e === 'cat' ? 1 : 0); else if (V && b.ask && b.ask.vs != null) { const c = opts.find((o) => o.querySelector('b') && o.querySelector('b').textContent === st.A.name(V.q)); m = c && +c.dataset.lm; } else m = st.A.lastMove;
-  const pick = opts.find((o) => +o.dataset.lm === m); if (pick && !still()) { pick.classList.add('chosen'); opts.forEach((o) => { if (o !== pick) o.classList.add('fade'); }); await sleep((mineSeat(b.evBy) ? 260 : 520) * st.k, D); } shut(e);
+  const pick = opts.find((o) => +o.dataset.lm === m); if (pick && !still()) { opts.forEach((o) => o.getAnimations().forEach((a) => a.finish())); void pick.offsetWidth; pick.classList.add('chosen'); opts.forEach((o) => { if (o !== pick) o.classList.add('fade'); }); await sleep((mineSeat(b.evBy) ? 260 : 520) * st.k, D); } shut(e);
 }
 /** ルーレットで決まる物: 出た数ごとの結果 */
 function bandOf(b) {

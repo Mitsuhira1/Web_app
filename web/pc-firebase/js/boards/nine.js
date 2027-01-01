@@ -240,7 +240,7 @@ function renderCoyote(b, A) {
   sized(mob ? { w: 560, h: 880 } : { w: 800, h: 560 }, () => stageReveal(A, b, html, show, tapMove(A)));
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
   const laid = cyMotion(A, b, { show: !!show, old, spots, deck: [mob ? 456 : 508, many && mob ? 506 : cy], bub: [cx, cy], lr });
-  cyWas = { h: A.handle, me: b.me, round: show && !A.reduce ? old && old.round : b.roundNo, bid: b.currentBid, laid };
+  cyWas = { h: A.handle, me: b.me, round: show && !A.reduce ? old && old.round : b.roundNo, bid: b.currentBid, laid, w: [oppW, myW], say: sayOf(html) };
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const setBid = (v) => { A.sel = { kind: 'coyote', moves: A.view.moves, bid: clamp(v, b.minBid, b.maxBid) }; A.redraw(); };
   A.acts([
@@ -251,6 +251,12 @@ function renderCoyote(b, A) {
     { label: 'コヨーテ!', move: 0, cls: 'danger', enabled: !!(b.canCoyote && A.legal.has(0)) },
   ]);
 }
+// 前の宣言(数の入った吹き出し)は、次の宣言が出る間に、その場で薄れて消える
+const sayOf = (html) => (html.match(/<div class="(cy3-say[^"]*)">([\s\S]*?)<\/div>/) || null);
+function oldSay(e, was) {
+  if (!e || !was || !window.SOFT || !SOFT.on()) return; const o = document.createElement('div'); o.className = was[1]; o.innerHTML = was[2]; o.setAttribute('aria-hidden', 'true');
+  o.style.cssText = 'position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none'; e.before(o); o.animate([{ opacity: 1 }, { opacity: 0 }], { id: 'soft', duration: 170, easing: 'ease-in', fill: 'forwards' }).finished.then(() => o.remove(), () => o.remove());
+}
 // 動き: 山札から 1 枚ずつ配る(自分の札は伏せたまま額へ)/ 宣言は言った人の方から出る / 公開は、みんなの札が席から真ん中へ集まり、自分の札だけ裏返る
 function cyMotion(A, b, { show, old, spots, deck, bub, lr }) {
   const scene = hndScene(); if (!scene || A.reduce) return;
@@ -260,7 +266,7 @@ function cyMotion(A, b, { show, old, spots, deck, bub, lr }) {
     if (!box || !Z) return; scene.querySelector('.nine-was')?.classList.add('open'); const laid = [];
     [...box.querySelectorAll('[data-rc]')].forEach((cell, k) => {
       const i = +cell.dataset.rc, c = cell.firstElementChild, r = c.getBoundingClientRect(), s = spots.get(i), to = { x: (r.left + r.width / 2 - o.left) / Z, y: (r.top + r.height / 2 - o.top) / Z }; laid.push({ at: to, w: c.offsetWidth, html: c.outerHTML }); if (!s) return;
-      carry(c, P(s), to, A, { ms: 430, delay: k * 35, s0: 1.3, lift: .1, flip: i === b.me ? CoyoteArt.back : null });
+      carry(c, P(s), to, A, { ms: 430, delay: k * 35, s0: old && old.w ? old.w[i === b.me ? 1 : 0] / c.offsetWidth : 1.3, lift: .1, flip: i === b.me ? CoyoteArt.back : null });
     });
     return laid;
   }
@@ -271,6 +277,7 @@ function cyMotion(A, b, { show, old, spots, deck, bub, lr }) {
     if (old && lr && lr.loser >= 0) { const e = scene.querySelector(`[data-lives="${lr.loser}"] i.off`); if (e) e.animate([{ transform: 'scale(2.1)', background: '#D9A046', opacity: 1 }, { transform: 'none', background: 'transparent', opacity: .55 }], { duration: 620 * A.speed, easing: 'ease-in' }); }
   } else if (old && b.currentBid > 0 && old.bid !== b.currentBid) {
     const e = scene.querySelector('.cy3-say'), s = spots.get(b.lastBidder) || bub, dx = (s[0] - bub[0]) * .45, dy = (s[1] - bub[1]) * .45;
+    oldSay(e, old.say);
     if (e) { e.animate([{ transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 260 * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)' }); A.anim(260); }
   }
 }
@@ -366,7 +373,7 @@ function renderSkull(b, A) {
   const home = new Map(opps.map((i, k) => [i, slots[k]])); home.set(me, [mx, my]);
   let laid = null; if (prev || (old && old.round !== b.roundNo)) laid = skMotion(A, b, { prev, old, home, s: oppS, d: [dOf(oppS), dOf(myS)], c: [cx, cy], show: !!show, lr });
   if (ninePrev) ninePrev.lr = lr ? lr.roundNo : ninePrev.lr;
-  skWas = show && !A.reduce ? old && { ...old, laid } : { h: A.handle, me: b.me, round: b.roundNo, bid: b.currentBid, stacks: b.stacks, hand: b.myHand, rev: b.revealedCount };
+  skWas = show && !A.reduce ? old && { ...old, laid } : { h: A.handle, me: b.me, round: b.roundNo, bid: b.currentBid, stacks: b.stacks, hand: b.myHand, rev: b.revealedCount, say: sayOf(html) };
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   const acts = [];
   if ((b.phase === 'play_or_bid' || b.phase === 'bidding') && b.totalPlaced > 0) {
@@ -426,6 +433,7 @@ function skMotion(A, b, { prev, old, home, s, d, c: [cx, cy], show, lr }) {
   });
   if (old && b.currentBid > 0 && old.bid !== b.currentBid) {
     const e = scene.querySelector('.cy3-say'), p = home.get(b.challenger) || [cx, cy];
+    oldSay(e, old.say);
     if (e) { e.animate([{ transform: `translate(${(p[0] - cx) * .45}px,${(p[1] - cy) * .45}px) scale(.35)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 260 * A.speed, easing: 'cubic-bezier(.2,.8,.3,1)' }); A.anim(260); }
   }
 }

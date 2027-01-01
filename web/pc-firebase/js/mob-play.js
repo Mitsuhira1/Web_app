@@ -169,7 +169,7 @@
     const on = online && view && !view.outcome && typeof myAutoCpuOn === 'function' && myAutoCpuOn();
     if (on && !rel) d.insertAdjacentHTML('beforeend', '<button type="button" class="btn gold" id="mpAuto" data-autocpu>CPU操作を解除</button>');
     else if (!on && rel) rel.remove();
-    const bs = [...d.querySelectorAll('#acts button')];
+    const bs = [...d.querySelectorAll('#acts button')].filter((b) => !b.closest('.sgone')); // 薄れて消えていく途中の前のボタン(soft.js)は数えない
     // 場面ごとに使うボタンが分かれるゲーム(賭ける・引く・次へ)は、今の場面のボタンだけを大きく出す。ほかの人の番の間は、前に出していた物を薄いまま残す
     if (PHASED.test(cur.id)) {
       if (lastActs.id !== cur.id) lastActs = Object.assign([], { id: cur.id });
