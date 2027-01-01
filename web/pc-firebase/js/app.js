@@ -1766,6 +1766,7 @@ function aimSteps(mv) {
   const b = view && view.board; if (!b || NO_CURSOR.has(cur.id)) return [];
   const W = $('#boardwrap'), q = (sel) => (sel ? W?.querySelector(sel) || $(sel) : null), seat = view.toMove;
   const btn = (re) => [...document.querySelectorAll('#acts button, #boardwrap [data-roll]')].find((x) => re.test(x.textContent) || (x.dataset.roll != null && re.test('roll')));
+  { const e = window.T3D && T3D.aim(b.kind, mv); if (e) return e; } // 立体の盤で、置き場所が多すぎてボタンを全部は置かないゲーム(ブロックス)
   if (window.TWELVE_HAS(b.kind)) return window.TWELVE_AIM(b,mv,seat,q,btn);
   switch (b.kind) {
     case 'shogi': { const N = b.w * b.w, f = (mv >> 1) >> 7, t = (mv >> 1) & 127; return [f >= N ? q(`.komadai.top [data-hand="${f - N}"]`) : q(`[data-i="${f}"]`), q(`[data-i="${t}"]`)]; }

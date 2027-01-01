@@ -349,7 +349,7 @@ function moveSound(id, m) {
     case "liarsdice": return m < 100 ? ["CARD_FLIP"] : ["TILE"];
     case "incangold": return m === 1 ? ["MARBLE"] : ["CARD"];
     case "take6": return ["CARD"];
-    case "blokus": return m === 999999 ? null : ["TILE"];
+    case "blokus": return m === 999999 ? null : ["WOOD", { rate: 1.12 }];
     case "quoridor": return ["WOOD", { rate: m >= 100 ? 0.88 : 1.2 }];
     case "battleship": return null;
     case "chinchiro": return null; // 衝突アニメーションから専用の器・サイコロ音を鳴らす

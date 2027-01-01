@@ -1,7 +1,7 @@
 /* 立体の盤(js/boards/table3d.mjs と t3-*.mjs)のつなぎ。window.RENDER の 2D の描き方を包み、立体が使える時はそちらで描く。
  * 使えない時(WebGL が無い・読み込めない)は、今までの 2D の盤のまま。?no3d を付けて開くと、いつも 2D。 */
 (() => {
-  const SCENES = { shogi: 'shogi', chess: 'chess', checkers: 'chess', reversi: 'stones', go: 'stones', gomoku: 'stones', morris: 'stones', backgammon: 'backgammon', quarto: 'quarto', mancala: 'mancala', life: 'life', yacht: 'yacht', ludo: 'ludo', liarsdice: 'liars', hitblow: 'hit', c4: 'connect', hex: 'hex', chinese: 'chinese', hare: 'hare', quoridor: 'quoridor' };
+  const SCENES = { shogi: 'shogi', chess: 'chess', checkers: 'chess', reversi: 'stones', go: 'stones', gomoku: 'stones', morris: 'stones', backgammon: 'backgammon', quarto: 'quarto', mancala: 'mancala', life: 'life', yacht: 'yacht', ludo: 'ludo', liarsdice: 'liars', hitblow: 'hit', c4: 'connect', hex: 'hex', chinese: 'chinese', hare: 'hare', quoridor: 'quoridor', blokus: 'blokus' };
   const mods = {}, state = {}, off = /[?&]no3d\b/.test(location.search); let core = null, bad = off;
   const load = (k) => state[k] || (state[k] = Promise.all([import('./table3d.mjs'), import(`./t3-${SCENES[k]}.mjs`)]).then(async ([t, m]) => { core = t; const v = typeof view !== 'undefined' && view && view.board; await Promise.all((m.defs ? m.defs(k, v) : [m.defOf((v && v.w) || 9)]).map((d) => t.ready(d))); if (t.failed()) throw new Error('3D'); mods[k] = m; }).catch((e) => { console.warn('[t3]', k, e && e.message); state[k] = null; mods[k] = null; bad = true; }));
   const wrap = (k, flat) => (b, A) => {
@@ -11,5 +11,5 @@
   };
   for (const k of Object.keys(SCENES)) if (window.RENDER[k]) window.RENDER[k] = wrap(k, window.RENDER[k]);
   // wrap = 後から読まれる 2D の描き方(mancala.mjs)を包む時に使う
-  window.T3D = { wrap, leave: () => core && core.leave(), warm: (kind) => { if (!bad && SCENES[kind]) load(kind); }, on: (kind) => !!mods[kind] && !bad, get core() { return core; } };
+  window.T3D = { wrap, leave: () => core && core.leave(), warm: (kind) => { if (!bad && SCENES[kind]) load(kind); }, on: (kind) => !!mods[kind] && !bad, aim: (kind, mv) => (mods[kind] && !bad && mods[kind].aim ? mods[kind].aim(mv) : null), get core() { return core; } };
 })();

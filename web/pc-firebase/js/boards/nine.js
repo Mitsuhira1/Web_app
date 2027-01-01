@@ -874,10 +874,9 @@ const bkShapeSvg = (shape, cs, bw, bh, k) => {
 };
 // 選んだピースの枠の角に出す「もう一度押すと回る」の印
 const BK_ROT_ICON = `<svg class="bk-rot" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-function renderBlokus(b, A) {
+// 札・横の欄(平面の盤と、立体の盤 t3-blokus.mjs で共通)。my = 今、自分が置ける
+function bkSide(b, A) {
   prep(A);
-  const NC = window.__nineCore && window.__nineCore.blokus;
-  const myTurn = !b.finished && b.currentSeat === b.me && A.view.human;
   // 共通のプレイヤー一覧に、色の印と残りマス(大きな数字)をまとめて出す(色は見て分かるので名前は書かない。盤の中には別の札を作らない)
   A.strip(A.view.seats.map((_, i) => {
     const cols = b.seatOfColor.map((s, c) => s === i ? c : -1).filter((c) => c >= 0);
@@ -888,6 +887,21 @@ function renderBlokus(b, A) {
   A.round('');
   // 手番は上のプレイヤーの札と盤の中の残りマスの札で分かるので、側板の下には何も出さない(空の枠も CSS で隠す)
   A.side('');
+  return { my: A.canPlay && !b.finished && b.currentSeat === b.me };
+}
+// 置ける場所がなくて飛ばされた色・人の知らせ(無ければ空)
+const bkNote = (b, A) => (b.lastAction && b.lastAction.skipped && b.lastAction.skipped.length && !b.finished ? `${esc(b.lastAction.skipped.map((c) => BK_NAMES[c]).join('・'))} は置ける場所がなくパス` : b.lastAction && b.lastAction.type === 'pass' ? `${esc(A.name(b.lastAction.seat))} は置ける場所がなくパス` : '');
+// 自分の置けるブロックがなくなったら、対局に1回だけカットインで知らせる
+let bkStuckCut = null;
+function bkStuck(b, A, stuck) {
+  if (!stuck || b.finished || bkStuckCut === A.handle) return; bkStuckCut = A.handle;
+  A.cut({ text: '置けるブロックがありません', sub: 'この手番はパスしてください', tone: 'red', font: 'mo', ms: 1900 });
+}
+window.BLOK = { side: bkSide, note: bkNote, stuck: bkStuck, rot: BK_ROT_ICON };
+function renderBlokus(b, A) {
+  bkSide(b, A);
+  const NC = window.__nineCore && window.__nineCore.blokus;
+  const myTurn = !b.finished && b.currentSeat === b.me && A.view.human;
   const mob = mobV();
   const G = mob ? bkMobGeo() : BK_GEO.pc;
   const size = b.boardSize;
@@ -1001,8 +1015,7 @@ function renderBlokus(b, A) {
     const grid = `<div class="bk-slots" style="width:${gridW}px;height:${gridH}px;grid-template-columns:repeat(${G.cols},${G.slotW}px);grid-auto-rows:${G.slotH}px;gap:${G.gap}px">${slots}${over}</div>`;
     html += `<div class="bk-col" style="left:${G.colX}px;top:${G.colY}px">${head}${grid}</div>`;
   }
-  if (b.lastAction && b.lastAction.skipped && b.lastAction.skipped.length && !b.finished) html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(b.lastAction.skipped.map((c) => BK_NAMES[c]).join('・'))} は置ける場所がなくパス</span>`);
-  else if (b.lastAction && b.lastAction.type === 'pass') html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${esc(A.name(b.lastAction.seat))} は置ける場所がなくパス</span>`);
+  { const note = bkNote(b, A); if (note) html += at(G.bcx, G.bcy + G.frame / 2 - 34, `<span class="bk-note">${note}</span>`); }
   if (!NC) setTimeout(() => { if (document.querySelector('.nine-scene[data-game="blokus"]')) drawPlay(true); }, 350);
   nineSizeOverride = { w: G.W, h: G.H };
   stage(A, b, html, (d) => {
@@ -1098,13 +1111,7 @@ function renderBlokus(b, A) {
       boardEl.addEventListener('pointercancel', endPtr);
     }
   }
-  // 自分の置けるブロックがなくなったら、対局に1回だけカットインで知らせる
-  if (NC && myTurn && A.canPlay && remaining.length > 0 && byPiece.size === 0 && !b.finished) {
-    if (ninePrev && ninePrev.bkStuckCut !== A.handle) {
-      ninePrev.bkStuckCut = A.handle;
-      A.cut({ text: '置けるブロックがありません', sub: 'この手番はパスしてください', tone: 'red', font: 'mo', ms: 1900 });
-    }
-  }
+  bkStuck(b, A, NC && myTurn && A.canPlay && remaining.length > 0 && byPiece.size === 0);
   // ゲームパッド(キーの割り当て)用: 回転と反転(左右の鏡の向きへ切り替える)
   window.__bkPadRotate = canRotate ? rotate : null;
   if (NC && myTurn && selPiece != null && byPiece.get(selPiece)) {
