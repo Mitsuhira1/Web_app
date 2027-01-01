@@ -1,14 +1,17 @@
-/* カードゲームの机(2026-12-28)。木の卓の上に、そのゲームの敷物(ポーカーは革のふちの卓・花札は畳の上の毛氈)を敷く。
+/* カードゲームの机(2026-12-28)。布や革の机の上に、そのゲームの敷物(ポーカーは革のふちの卓・花札は畳の上の毛氈)を敷く。
  * 札は本物の絵柄の画像(assets/cards/。作り方は tools/cards/)。見た目は css/desk.css。
  * 画像が読めるまで(読めない時も)は、これまでの字の札をそのまま出す(html.pcimg が付いたら絵柄に替わる)。 */
 window.DESK = (() => {
   const CLOTH = { daifugo: 'wine', hearts: 'indigo', war: 'moss', sevens: 'teal', memory: 'slate', uno: 'slate', oldmaid: 'plum', butanoshippo: 'earth', ginrummy: 'forest', vulture: 'earth', takoyaki: 'wine', rummikub: 'teal',
-    speed: 'indigo', solitaire: 'forest', poker: 'rail-red', holdem: 'rail-blue', blackjack: 'rail-green', hanafuda: 'mousen', take6: 'own', incangold: 'own', battleship: 'own', goita: 'own', skull: 'own', coyote: 'own', roulette: 'own' }; // own = 敷物はゲームの側にある(木の卓だけ)
+    speed: 'indigo', solitaire: 'forest', poker: 'rail-red', holdem: 'rail-blue', blackjack: 'rail-green', hanafuda: 'mousen', take6: 'own', incangold: 'own', battleship: 'own', goita: 'own', skull: 'own', coyote: 'own', roulette: 'own' }; // own = 敷物はゲームの側にある(机だけ)
+  // 机の背景: [素材, 色]。木の板は使わない(2027-01-02 ユーザー「背景が全部木の板なのをやめて」)。無いもの(花札・ごいた)は畳
+  const GROUND = { daifugo: ['linen', '#eadfca'], hearts: ['linen', '#e2dccf'], war: ['linen', '#e8dcc0'], sevens: ['linen', '#ead9b8'], memory: ['linen', '#ece3d0'], uno: ['linen', '#ecd9a8'], oldmaid: ['linen', '#d9d3dc'], butanoshippo: ['linen', '#b9cbd0'], ginrummy: ['linen', '#e6dcc6'], vulture: ['linen', '#c3cfc9'], takoyaki: ['linen', '#e9dcc0'], rummikub: ['linen', '#eadfca'], speed: ['linen', '#d5dadb'], solitaire: ['linen', '#dfd6c4'], poker: ['damask', '#2f3f5c'], holdem: ['damask', '#6a2231'], blackjack: ['damask', '#63202e'], roulette: ['damask', '#2c3a55'], take6: ['linen', '#eee2c8'], incangold: ['linen', '#9fbdb9'], battleship: ['hide', '#33475c'], skull: ['hide', '#3d4349'], coyote: ['linen', '#eadcc2'] };
+  const under = (id) => GROUND[id] ? `assets/ground/${GROUND[id][0]}.webp` : 'assets/table3d/tatami.webp';
   const R = document.documentElement, IMG = ['faces', 'faces-j', 'back', 'joker'].map((n) => `assets/cards/${n}.webp`);
   let ready = null;
   const load = () => ready || (ready = Promise.all(IMG.map((s) => { const i = new Image(); i.src = s; return i.decode(); })).then(() => R.classList.add('pcimg'), () => { ready = null; }));
   // 遊ぶ前(設定の画面)に、卓と敷物の絵も読んでおく(始めた時に、絵の無い卓が見えないように)
-  const warm = (id) => { const c = CLOTH[id]; if (!c) return; if (c === 'own') { new Image().src = 'assets/desk/wood.webp'; return; } load(); for (const u of [c === 'mousen' ? 'assets/table3d/tatami.webp' : 'assets/desk/wood.webp', `assets/desk/${/^(rail|mousen)/.test(c) ? c : 'cloth-' + c}.webp`]) new Image().src = u; };
+  const warm = (id) => { const c = CLOTH[id]; if (!c) return; if (c === 'own') { new Image().src = under(id); return; } load(); for (const u of [under(id), `assets/desk/${/^(rail|mousen)/.test(c) ? c : 'cloth-' + c}.webp`]) new Image().src = u; };
   // 小さく出る札は、角の字が大きい札(実物の「大きい字のトランプ」)にする。幅は画面の上の大きさで決める
   const SEL = '.pc.f,.pcard.f';
   function sizes(root) {
@@ -19,8 +22,8 @@ window.DESK = (() => {
   const jit = (id, k = 1) => { const x = Math.sin((+id + 1) * 12.9898 + k * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
   function mount(wrap, id) {
     const st = wrap.closest('.stage'), c = CLOTH[id]; if (!st) return;
-    if (!c) { if (st.classList.contains('desk')) { st.classList.remove('desk'); delete st.dataset.desk; } return; }
-    if (c !== 'own') load(); st.classList.add('desk'); st.dataset.desk = c; st.dataset.cloth = c === 'own' ? 'own' : c.startsWith('rail') ? 'rail' : c === 'mousen' ? 'mousen' : 'cloth';
+    if (!c) { if (st.classList.contains('desk')) { st.classList.remove('desk'); delete st.dataset.desk; delete st.dataset.ground; delete st.dataset.tone; } return; }
+    if (c !== 'own') load(); st.classList.add('desk'); const g = GROUND[id] || ['tatami', '#a9a268'], n = parseInt(g[1].slice(1), 16); st.dataset.ground = g[0]; st.dataset.tone = (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 125 ? 'dark' : 'light'; st.style.setProperty('--gr', g[1]); st.dataset.desk = c; st.dataset.cloth = c === 'own' ? 'own' : c.startsWith('rail') ? 'rail' : c === 'mousen' ? 'mousen' : 'cloth';
     queueMicrotask(() => sizes(wrap));
   }
   addEventListener('resize', () => { const w = document.querySelector('.stage.desk #boardwrap'); if (w) requestAnimationFrame(() => sizes(w)); });

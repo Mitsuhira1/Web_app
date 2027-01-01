@@ -13,10 +13,10 @@ let revG = null, revM = null;
 function revStone() { return T.mesh(revG, revM); }
 const rackPose = (t, mine, k) => { const s = mine ? 1 : -1, l = RSTEP * (RACKN - 1); return { p: V(s * RACKX, RT + .16 + SR, s * (l / 2 - k * RSTEP)), q: QX(Math.PI / 2), floor: RT + .16 }; };
 const revDef = {
-  name: 'reversi', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
-  need() { T.tex('rosewood'); T.tex('oak'); T.tex('felt'); T.tex('felt-n', { color: false }); },
+  name: 'reversi', ink: ['#2b2118', '#463721'], bg: '#e3d8c2', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
+  need() { T.tex('rosewood');  T.tex('felt'); T.tex('felt-n', { color: false }); },
   build(sc) {
-    P.oakTable(sc, RT); const f = 1 / 3.2;
+    P.ground(sc, RT, 'linen', '#e3d8c2'); const f = 1 / 3.2;
     const felt = T.mesh(T.flat(8.5, 8.5), T.std({ map: T.tex('felt', { rep: [8.5 * f, 8.5 * f] }), normalMap: T.tex('felt-n', { color: false, rep: [8.5 * f, 8.5 * f] }), normalScale: new THREE.Vector2(.28, .28), color: '#12a350', roughness: .95, envMapIntensity: .4 }), { cast: false }); sc.add(felt);
     sc.add(T.drawn(8.5, 8.5, 110, (g) => { g.strokeStyle = '#06331a'; g.fillStyle = '#06331a'; g.lineWidth = .036; g.beginPath(); for (let i = 0; i <= 8; i++) { g.moveTo(i - 4, -4); g.lineTo(i - 4, 4); g.moveTo(-4, i - 4); g.lineTo(4, i - 4); } g.stroke(); for (const x of [-2, 2]) for (const z of [-2, 2]) { g.beginPath(); g.arc(x, z, .085, 0, 7); g.fill(); } })).position.y = .002;
     const wood = T.phy({ map: T.tex('rosewood'), color: '#a97a68', roughness: .3, clearcoat: .55, clearcoatRoughness: .18 });
@@ -113,10 +113,10 @@ const MP = [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 
 const ML = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23], [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23]];
 const MT = -.62, MH = .25, MF = 4.2; let mG = null, mM = null;
 const morDef = {
-  name: 'morris', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
-  need() { for (const k of ['walnut', 'maple', 'oak', 'rosewood', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
+  name: 'morris', ink: ['#fff6e4', '#ecdcc2'], bg: '#39567a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
+  need() { for (const k of ['walnut', 'maple', 'rosewood', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
   build(sc) { // 作り直し(2026-12-29「安っぽい」「プラスチック感を消す」): 木目が辺にそう 4 枚はぎを三重に、線は黒檀と楓の象嵌、交点は真ちゅうの輪、枠は紫檀に菱形の帯
-    P.oakTable(sc, MT); const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)), rose = w('rosewood', 1, '#e3b99c'), brass = P.brass(), F = 3.62;
+    P.ground(sc, MT, 'twill', '#39567a'); const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)), rose = w('rosewood', 1, '#e3b99c'), brass = P.brass(), F = 3.62;
     // 面: 外から 楓・桜色・楓、真ん中はくるみ。辺ごとに木目の向きを変えて、角は斜めに合わせる
     const zone = (r0, r1, mat, sd) => { const sq = (r) => [[-r, -r], [r, -r], [r, r], [-r, r]], A = sq(r0), B = sq(r1); sc.add(T.mesh(T.merge([0, 1, 2, 3].map((i) => { const j = (i + 1) % 4; return P.plate(r1 ? [A[i], A[j], B[j], B[i]] : [A[i], A[j], [0, 0]], { uvs: .17, rot: i % 2 ? 0 : Math.PI / 2, off: [T.rnd(sd + i) * 3, T.rnd(sd * 7 + i) * 3] }); })), mat)); };
     zone(F, 3, w('maple', 1, '#e6cda2', { grain: 1.2 }), 3); zone(3, 2, w('maple', 1, '#bb8a5e', { grain: 1.6 }), 11); zone(2, 1, w('maple', 1, '#e6cda2', { grain: 1.2 }), 23); zone(1, 0, w('walnut', 1, '#b58d72'), 31);

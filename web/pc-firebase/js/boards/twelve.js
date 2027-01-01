@@ -2,6 +2,7 @@
 // 盤面と操作の対応。ルールと合法手の判定はコアが担当する。
 const at = (x,y,html) => `<div class="anchor" style="left:${x}px;top:${y}px">${html}</div>`;
 const lab = (s) => `<span class="board-label">${s}</span>`;
+  const deskLab=(...a)=>lab(...a).replace('board-label','board-label on-desk'); // 敷物の外(机の上)の字
 const note = (s) => `<span class="board-note">${s}</span>`;
 const labelAt=(x,y,s)=>at(x,y,lab(s));
 const card = (c,w=74,cls='',key='') => {
@@ -155,7 +156,7 @@ boards.hearts = (b,A) => {
       const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,72):slot(72);
     })));
   }
-  html+=at(450,417,lab(passing?'手札交換':'第'+b.trickNo+'トリック'));
+  html+=at(450,417,deskLab(passing?'手札交換':'第'+b.trickNo+'トリック'));
   const w=handWidth(78,Math.min(9,b.myHand.length),5), lap=b.myHand.length>1?Math.min(6,(850-w*b.myHand.length)/(b.myHand.length-1)):0;
   // 交換の札を 3 枚選んだ後は、ほかの札は押せない(押しても何も変わらないのに手数と時計だけ進んだ。QA PC-HEARTS-01)。選んだ札を押すと外せる
   const full=passing&&b.myPassPicks.length>=3;
@@ -360,7 +361,7 @@ boards.ginrummy = (b,A) => {
     const face=card(c,w,selected?'hi':'','gin-hand-'+c.id);
     return b.phase==='discard'?control(face,`data-src="${c.id}"`,c.t+'を選ぶ',A.canPlay&&(A.legal.has(10+c.id)||A.legal.has(100+c.id))):face;
   }),1)}</div>`);
-  if (b.me>=0) html+=at(450,417,lab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
+  if (b.me>=0) html+=at(450,417,deskLab('デッドウッド '+b.myDeadwood+'点'))+at(450,489,row(hand,12));
   ginResult(b,A);
   return table(html,'handtable');
 };

@@ -87,10 +87,10 @@ const TG = new Map(); function trayGeo(kind, w, h) {
 const defs1 = new Map();
 /** n = 盤の 1 辺のマス(20 か 14) */
 const defOf = (n) => defs1.get(n) || (defs1.set(n, {
-  name: 'blokus' + n, ink: ['#2b1a0e', '#3f2814'], bg: '#c79656', light: { at: [-7, 14, -7.5], key: 2.5, color: '#fff2de', fill: .55, sky: '#fffaf2', ground: '#b8966a', env: .5, span: 11.5, soft: 2.6 }, finish: { up: 1.06 },
-  need() { for (const k of ['oak', 'maple', 'walnut', 'rosewood']) T.tex(k); },
+  name: 'blokus' + n, ink: ['#2b2118', '#463721'], bg: '#c9d0d3', light: { at: [-7, 14, -7.5], key: 2.5, color: '#fff2de', fill: .55, sky: '#fffaf2', ground: '#b8966a', env: .5, span: 11.5, soft: 2.6 }, finish: { up: 1.06 },
+  need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k); },
   build(sc) {
-    P.oakTable(sc, TY, { off: [.22, .37] }); const dy = (c, o) => P.dyed(c, Object.assign({ map: T.tex('maple'), grain: 2.8, roughness: .5, clearcoat: .55, clearcoatRoughness: .3 }, o)), mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+    P.ground(sc, TY, 'linen', '#c9d0d3'); const dy = (c, o) => P.dyed(c, Object.assign({ map: T.tex('maple'), grain: 2.8, roughness: .5, clearcoat: .55, clearcoatRoughness: .3 }, o)), mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
     sc.M = { rose: wood('rosewood', '#e0b89c'), pale: P.lay(wood('maple', '#fff1d6')), pale2: P.lay(wood('maple', '#fff1d6'), 3), dark: P.lay(wood('walnut', '#47301f')), dark2: P.lay(wood('walnut', '#6a4a36'), 3), mid: P.lay(wood('walnut', '#b58662'), 3), top: wood('walnut', '#ecc7a0', { roughness: .46 }), floor: T.std({ map: T.tex('walnut'), color: '#5b4030', roughness: .7 }) };
     sc.pm = DYE.map((c) => dy(c)); sc.pd = DYE.map((c) => dy(mix(c, '#4b3a2c', .68), { grain: 2 })); sc.dye = DYE.map((c) => P.lay(dy(c), 3)); sc.deep = DYE.map((c) => P.lay(dy(mix(c, '#140c06', .4)), 3));
     const g = sc.brd = new THREE.Group(), E = n * C / 2; g.add(T.mesh(T.flat(E * 2 + .1, E * 2 + .1), T.std({ color: '#3a281b', roughness: .9 }), { at: [0, -.006, 0], cast: false })); g.add(T.mesh(veneer(n), P.dyed('#dcc6a2', { map: T.tex('maple'), vertexColors: true, grain: 1.2, roughness: .56 }), { cast: false })); frame(sc, g, n); sc.add(g); sc.soft = new Set();

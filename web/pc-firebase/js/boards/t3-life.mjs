@@ -250,11 +250,11 @@ const shapeIs = () => { const w = document.querySelector('#boardwrap'); return !
 // ------------------------------------------------------------ 場面
 const VIEW = { land: { turn: 0, face: 0 }, port: { turn: Math.PI / 2, face: -Math.PI / 2 } };
 const make = (k) => ({
-  name: 'life-' + k, ink: ['#fff4e2', '#e8d6bd'], bg: '#54392a', zoom: 3.6,
+  name: 'life-' + k, ink: ['#2b2118', '#463721'], bg: '#f0e4c6', zoom: 3.6,
   light: { at: k === 'port' ? [-6, 13, -6] : [-6, 13, 6], key: 2.35, color: '#fff3df', fill: .72, sky: '#fffaf0', ground: '#b79a72', env: .42, span: 13, soft: 2.4 },
   need() { T.tex('walnut'); T.wait(document.fonts.load('900 40px "Zen Maru Gothic"', M.LABELS).catch(() => {})); },
   build(sc) {
-    let lite = false; try { lite = S.set.look === '軽量' || Math.min(screen.width, screen.height) < 500; } catch (e) {} sc.kind = k; const { turn, face } = VIEW[k]; P.darkTable(sc, FLOOR, { color: '#a8806a' }); const map = print(turn, lite); land(sc, map); scenery(sc, face); wheel(sc, face);
+    let lite = false; try { lite = S.set.look === '軽量' || Math.min(screen.width, screen.height) < 500; } catch (e) {} sc.kind = k; const { turn, face } = VIEW[k]; P.ground(sc, FLOOR, 'linen', '#f0e4c6'); const map = print(turn, lite); land(sc, map); scenery(sc, face); wheel(sc, face);
   },
   view({ port }) { const p = []; for (const x of [-HW - .2, HW + .2]) for (const z of [-HD - .2, HD + .2]) p.push([x, .1, z]); return port ? { pitch: 1.2, yaw: -Math.PI / 2, fov: 20, pts: p, pad: [.005, .005, .005, .005], key: 'v' } : { pitch: 1.04, fov: 20, pts: p, pad: [.005, .005, .005, .005] }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, ROAD); return p ? hitAt(p.x, p.z) : null; },

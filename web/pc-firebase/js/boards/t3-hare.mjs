@@ -49,11 +49,11 @@ function crestTex(kind) {
 }
 
 const def = {
-  name: 'hare', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a',
+  name: 'hare', ink: ['#2b2118', '#463721'], bg: '#d9a94e',
   light: { at: [-4.8, 10.5, -4.2], key: 2.35, color: '#fff4e4', fill: .55, sky: '#fffaf0', ground: '#b99a6a', env: .44, span: 6, soft: 2.8 },
-  need() { for (const k of ['walnut', 'maple', 'oak', 'rosewood']) T.tex(k); },
+  need() { for (const k of ['walnut', 'maple', 'rosewood']) T.tex(k); },
   build(sc) {
-    P.oakTable(sc, TB);
+    P.ground(sc, TB, 'linen', '#d9a94e');
     const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .48, clearcoat: .35, clearcoatRoughness: .3 }, o));
     const rose = w('rosewood', 1, '#d8aa8a'), brass = P.brass(), FW = 4.94, FD = 3.0;
     // 内側の盤面(明るい楓の一枚板・木目は横方向)

@@ -42,12 +42,12 @@ const view = ({ port, mob }) => {
   return { pitch: 1.0, fov: 19, pts: [...P, [6.62, TY, 4.6], [-6.62, TY, -4.6], [6.62, TY, 0], [-6.62, TY, 0], [-3.5, 1.05, -3.6], [3.5, 1.05, -3.6]], pad: [.0, .0, .012, .0], key: 'w' };
 };
 const chessDef = {
-  name: 'chess', fine: true, ink: ['#fff4e2', '#e6cdb8'], bg: '#5a2e24',
+  name: 'chess', fine: true, ink: ['#fff6e4', '#ecdcc2'], bg: '#5a2e24',
   light: { at: [-5.8, 10.5, -4.2], key: 2.45, color: '#fff3df', fill: .5, sky: '#fff8ec', ground: '#8a5a48', env: .46, span: 9.5 },
   need() { T.model('knight'); T.model('bishop'); for (const k of ['maple', 'walnut', 'rosewood', 'ornament']) T.tex(k, k === 'ornament' ? { color: false } : {}); T.tex('cloth'); },
   build(sc) {
     SH = shapes(); MT = [P.marble('#fbf7ee', '#bdb3a0', { rough: .24, k: .85, s: 3.4 }), P.marble('#2a2c32', '#8a8f9a', { rough: .22, k: .62, s: 3.0, thin: .8 }), P.gold()];
-    P.darkTable(sc, TY - .06, { color: '#8a5e4c' }); P.runner(sc, TY - .05, 15.4, { color: '#8f1424' });
+    P.ground(sc, TY - .06, 'hide', '#2e2422'); P.runner(sc, TY - .05, 15.4, { color: '#8f1424' });
     boardOf(sc, { light: T.std({ map: T.tex('maple'), color: '#f6e8cf', roughness: .36 }), dark: T.std({ map: T.tex('walnut'), color: '#9d7560', roughness: .34 }), frame: T.phy({ map: T.tex('rosewood'), color: '#c79a80', roughness: .34, clearcoat: .35, clearcoatRoughness: .25 }), trim: P.gold() });
   },
   view, cell: (ray, t, on, cx, cy) => cell(on(cx, cy, 0), t),
@@ -106,11 +106,11 @@ function chess(b, A) {
 let CG = null, CM = null; const MH = .2;
 function man(v) { const g = new THREE.Group(), m = CM[v >= 3 ? 1 : 0]; T.mesh(CG, m, { parent: g, at: [0, MH / 2, 0] }); if (v % 2 === 0) T.mesh(CG, m, { parent: g, at: [0, MH * 1.5 + .004, 0] }); return g; }
 const checkDef = {
-  name: 'checkers', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.6, 11, -4.6], key: 2.4, color: '#fff4e2', fill: .56, ground: '#c09a6c', env: .42, span: 9.5 },
-  need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k); T.tex('oak'); },
+  name: 'checkers', ink: ['#fff6e4', '#ecdcc2'], bg: '#35506e', light: { at: [-5.6, 11, -4.6], key: 2.4, color: '#fff4e2', fill: .56, ground: '#c09a6c', env: .42, span: 9.5 },
+  need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k);  },
   build(sc) {
     CG = P.discGeo(.4, MH, { groove: [.82, .60, .34] }); CM = [T.phy({ color: '#26262a', roughness: .42, clearcoat: .25, clearcoatRoughness: .3 }), T.phy({ color: '#f2e9d3', roughness: .38, clearcoat: .3, clearcoatRoughness: .25 })];
-    P.oakTable(sc, TY, {}); boardOf(sc, { light: T.std({ map: T.tex('maple'), color: '#fbf0da', roughness: .38 }), dark: T.std({ map: T.tex('maple'), color: '#a3281f', roughness: .34 }), frame: T.phy({ map: T.tex('walnut'), color: '#6e4a3c', roughness: .36, clearcoat: .3, clearcoatRoughness: .3 }), trim: T.std({ color: '#ead9b4', roughness: .5 }), line: '#4a1a10' });
+    P.ground(sc, TY, 'twill', '#35506e'); boardOf(sc, { light: T.std({ map: T.tex('maple'), color: '#fbf0da', roughness: .38 }), dark: T.std({ map: T.tex('maple'), color: '#a3281f', roughness: .34 }), frame: T.phy({ map: T.tex('walnut'), color: '#6e4a3c', roughness: .36, clearcoat: .3, clearcoatRoughness: .3 }), trim: T.std({ color: '#ead9b4', roughness: .5 }), line: '#4a1a10' });
   },
   view: (o) => { const v = view(o); return Object.assign(v, { pitch: o.port ? 1.12 : 1.08, pts: v.pts.map(([x, y, z]) => [x, Math.min(y, .3), z]) }); }, cell: chessDef.cell, hover: chessDef.hover, cancel: chessDef.cancel,
 };

@@ -1,6 +1,6 @@
 // PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
 // 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
-const CACHE = "asobipcfb-20270101-5";
+const CACHE = "asobipcfb-20270102-1";
 const FILES = [
 "./js/boards/t3-dots.mjs",
 "./js/boards/t3-geister.mjs",
@@ -39,7 +39,7 @@ const FILES = [
 "./assets/desk/rail-blue.webp",
 "./assets/desk/rail-green.webp",
 "./assets/desk/rail-red.webp",
-"./assets/desk/wood.webp",
+
 "./css/fonts-split.css",
 "./fonts/ZenMaruGothic-Black-Core.woff2",
 "./fonts/ZenMaruGothic-Bold-Extra-Core.woff2",
@@ -76,8 +76,8 @@ const FILES = [
 "./assets/table3d/leather-n.webp",
 "./assets/table3d/leather.webp",
 "./assets/table3d/maple.webp",
-"./assets/table3d/hexwood.webp", "./assets/table3d/oak-n.webp",
-"./assets/table3d/oak.webp",
+"./assets/table3d/hexwood.webp", 
+
 "./assets/table3d/ornament.webp",
 "./assets/table3d/rosewood.webp",
 "./assets/table3d/slate.webp",
@@ -362,7 +362,7 @@ const FILES = [
 "./js/boards/life-art.mjs",
 "./js/boards/life-map.mjs",
 "./js/boards/life-models.mjs","./js/boards/life-spin.mjs",
-"./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-liars.mjs","./js/boards/t3-hit.mjs","./js/boards/t3-connect.mjs","./js/boards/t3-hex.mjs","./js/boards/t3-blokus.mjs","./assets/tiles/goita-0.webp","./assets/tiles/goita-1.webp","./assets/tiles/goita-2.webp","./assets/tiles/goita-3.webp","./assets/tiles/goita-4.webp","./assets/tiles/goita-5.webp","./assets/tiles/goita-6.webp","./assets/tiles/goita-7.webp","./assets/tiles/goita-8.webp","./assets/tiles/goita-board-v.webp","./assets/tiles/goita-board.webp","./assets/tiles/plank.webp","./assets/tiles/rack-1.webp","./assets/tiles/rack-2.webp","./assets/tiles/rum.webp","./js/boards/t3-chinese.mjs","./js/boards/t3-hare.mjs","./js/boards/t3-quoridor.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs","./js/boards/t3-peg.mjs","./js/boards/t3-mahjong.mjs","./js/boards/t3-chinchiro.mjs","./js/boards/chin-bowl.mjs",
+"./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-liars.mjs","./js/boards/t3-hit.mjs","./js/boards/t3-connect.mjs","./js/boards/t3-hex.mjs","./js/boards/t3-blokus.mjs","./assets/ground/damask.webp","./assets/ground/hide.webp","./assets/ground/linen.webp","./assets/ground/twill.webp","./assets/tiles/goita-0.webp","./assets/tiles/goita-1.webp","./assets/tiles/goita-2.webp","./assets/tiles/goita-3.webp","./assets/tiles/goita-4.webp","./assets/tiles/goita-5.webp","./assets/tiles/goita-6.webp","./assets/tiles/goita-7.webp","./assets/tiles/goita-8.webp","./assets/tiles/goita-board-v.webp","./assets/tiles/goita-board.webp","./assets/tiles/plank.webp","./assets/tiles/rack-1.webp","./assets/tiles/rack-2.webp","./assets/tiles/rum.webp","./js/boards/t3-chinese.mjs","./js/boards/t3-hare.mjs","./js/boards/t3-quoridor.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs","./js/boards/t3-peg.mjs","./js/boards/t3-mahjong.mjs","./js/boards/t3-chinchiro.mjs","./js/boards/chin-bowl.mjs",
 "./js/boards/table.js",
 "./js/net.js",
 "./js/online.js",

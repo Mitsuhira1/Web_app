@@ -31,10 +31,10 @@ function rackAt(id, port) { const dark = id & 1, tall = id & 2, k = (id >> 2) & 
 const dishAt = (mine, port) => V(0, CT, (mine ? 1 : -1) * (B + (port ? .7 : .82)));
 
 const def = {
-  name: 'quarto', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-5.4, 10.5, 5.2], key: 2.35, color: '#fff4e2', fill: .6, ground: '#d6ab7a', env: .5, span: 8, soft: 2.4 },
-  need() { for (const k of ['oak', 'walnut', 'maple', 'rosewood', 'quarto', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
+  name: 'quarto', ink: ['#2b2118', '#463721'], bg: '#e6ddcb', light: { at: [-5.4, 10.5, 5.2], key: 2.35, color: '#fff4e2', fill: .6, ground: '#d6ab7a', env: .5, span: 8, soft: 2.4 },
+  need() { for (const k of ['walnut', 'maple', 'rosewood', 'quarto', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
   build(sc) {
-    P.oakTable(sc, TY, {}); G = {}; const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .36, clearcoat: .4, clearcoatRoughness: .18 }, o)), end = T.tex('endgrain'), brass = P.brass();
+    P.ground(sc, TY, 'linen', '#e6ddcb'); G = {}; const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .36, clearcoat: .4, clearcoatRoughness: .18 }, o)), end = T.tex('endgrain'), brass = P.brass();
     M = [{ side: w('maple', 1, '#fff4de'), top: T.phy({ map: end, color: '#fffaf0', roughness: .42, clearcoat: .3, clearcoatRoughness: .2 }), band: w('walnut', 1, '#7a5644'), well: T.std({ map: T.tex('maple'), color: '#a88a64', roughness: .8 }) }, { side: w('walnut', 1, '#7d5442', { clearcoat: .55, clearcoatRoughness: .12 }), top: T.phy({ map: end, color: '#7a4a34', roughness: .36, clearcoat: .5, clearcoatRoughness: .14 }), band: w('maple', 1, '#fff1d8'), well: T.std({ map: T.tex('walnut'), color: '#4a3026', roughness: .8 }) }]; M.brass = brass;
     const rose = w('rosewood', 1, '#e3b99c', { roughness: .32, clearcoat: .6, clearcoatRoughness: .14 }), felt = T.std({ map: T.tex('felt', { rep: [1.6, 1.6] }), normalMap: T.tex('felt-n', { color: false, rep: [1.6, 1.6] }), color: '#3a66a4', roughness: .95, envMapIntensity: .35 });
     // 盤: 寄せ木の面(くぼみ 16)と、紫檀の枠

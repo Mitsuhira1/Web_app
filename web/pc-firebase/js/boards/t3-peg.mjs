@@ -15,11 +15,11 @@ function outPose(k, port, tri, N) { const t = trayAt(port, tri, N), c = k % t.c,
 
 const cache = {};
 const def = (kind, N, holes) => cache[kind + N] || (cache[kind + N] = {
-  name: 'peg-' + kind + N, ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a',
+  name: 'peg-' + kind + N, ink: ['#2b2118', '#463721'], bg: '#8fb5b3',
   light: { at: [-5.2, 10.5, -4.6], key: 2.3, color: '#fff5e6', fill: .58, sky: '#fffaf0', ground: '#bd9c6c', env: .46, span: 9, soft: 2.7 },
-  need() { for (const k of ['oak', 'walnut', 'maple', 'rosewood']) T.tex(k); },
+  need() { for (const k of ['walnut', 'maple', 'rosewood']) T.tex(k); },
   build(sc) {
-    P.oakTable(sc, TY); const tri = kind === 'tri', w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .42, clearcoat: .4, clearcoatRoughness: .24 }, o));
+    P.ground(sc, TY, 'linen', '#8fb5b3'); const tri = kind === 'tri', w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .42, clearcoat: .4, clearcoatRoughness: .24 }, o));
     const wal = w('walnut', 1, '#bd8a68'), brass = P.brass(), mouth = HR + .055, R = 4.16, B = bound(tri, N);
     const cir = (r, n = 40) => holes.map(([x, z]) => T.circlePts(r, n).map((p) => [p[0] + x, p[1] + z])), many = (g) => T.merge(holes.map(([x, z]) => { const c = g.clone(); c.translate(x, 0, z); return c; }));
     // 盤の形: 上の面(穴あき)と、角を落とした側面

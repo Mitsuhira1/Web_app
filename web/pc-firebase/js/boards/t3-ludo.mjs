@@ -64,10 +64,10 @@ function board(g) {
   return lots;
 }
 const def = {
-  name: 'ludo', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
-  need() { for (const k of ['oak', 'walnut', 'maple', 'rosewood', 'leather']) T.tex(k); T.tex('leather-n', { color: false }); },
+  name: 'ludo', ink: ['#2b2118', '#463721'], bg: '#f2e8d4', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
+  need() { for (const k of ['walnut', 'maple', 'rosewood', 'leather']) T.tex(k); T.tex('leather-n', { color: false }); },
   build(sc) {
-    BODY = null; P.oakTable(sc, TY); const wood = (n, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(n, { rep: [rep, rep] }), color, roughness: .42, clearcoat: .35, clearcoatRoughness: .25 }, o)), dye = (c, o) => P.dyed(c, Object.assign({ map: T.tex('maple', { rep: [1, 1] }) }, o));
+    BODY = null; P.ground(sc, TY, 'linen', '#f2e8d4'); const wood = (n, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(n, { rep: [rep, rep] }), color, roughness: .42, clearcoat: .35, clearcoatRoughness: .25 }, o)), dye = (c, o) => P.dyed(c, Object.assign({ map: T.tex('maple', { rep: [1, 1] }) }, o));
     const g = sc.brd = new THREE.Group(); sc.add(g); const M = { line: P.lay(wood('maple', 1, '#fff0d2')), dark: P.lay(wood('walnut', 1, '#4a3226'), 2), edge: P.lay(wood('walnut', 1, '#4a3226')), starA: P.lay(wood('maple', 1, '#fff2d8'), 3), starC: P.lay(wood('maple', 1, '#d9b98c'), 3), starB: P.lay(wood('walnut', 1, '#a87856'), 3), starD: P.lay(wood('walnut', 1, '#6e4a36'), 3) };
     PALE.forEach((c, i) => { M['pale' + i] = dye(c, { grain: 1.3 }); }); for (let k = 0; k < 4; k++) { M['dye' + k] = dye(DYE[k]); M['deep' + k] = dye(DEEP[k]); M['inA' + k] = P.lay(dye(DYE[k]), 2); M['inB' + k] = P.lay(dye(DEEP[k]), 2); }
     g.add(T.mesh(grain(T.flat(15.04, 15.04), .16), wood('walnut', 1, '#3d291f'), { at: [0, -.045, 0], cast: false })); for (const [k, l] of Object.entries(board(g))) g.add(T.mesh(T.merge(l), M[k], { cast: false }));

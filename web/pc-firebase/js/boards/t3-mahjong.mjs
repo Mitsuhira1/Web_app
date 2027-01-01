@@ -31,11 +31,11 @@ const mix = (b, h) => { let n = b.round * 31 + b.honba * 17 + (b.dealer + 1) * 7
 
 const defs0 = {};
 const def = (big) => defs0[big] || (defs0[big] = {
-  name: 'mahjong' + (big ? '' : 's'), ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a',
+  name: 'mahjong' + (big ? '' : 's'), ink: ['#fff6e4', '#ecdcc2'], bg: '#4a2f3c',
   light: { at: [-8, 16, 5], key: 2.25, color: '#fff5e6', fill: .6, sky: '#fffdf6', ground: '#8d9c80', env: .5, span: 18, soft: 2.6 },
-  need() { for (const k of ['oak', 'walnut']) T.tex(k); T.tex('mj', { clamp: true }); T.tex('felt', { rep: [9, 9] }); T.tex('felt-n', { color: false, rep: [9, 9] }); },
+  need() { for (const k of ['walnut']) T.tex(k); T.tex('mj', { clamp: true }); T.tex('felt', { rep: [9, 9] }); T.tex('felt-n', { color: false, rep: [9, 9] }); },
   build(sc) {
-    P.oakTable(sc, TY); bodyG = null; geoOf.clear(); const F = sc.F = big ? 11.9 : 9.3, w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }, o));
+    P.ground(sc, TY, 'twill', '#4a2f3c'); bodyG = null; geoOf.clear(); const F = sc.F = big ? 11.9 : 9.3, w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }, o));
     const bo = { fin: false, vertexColors: true, roughness: .3, clearcoat: .55, clearcoatRoughness: .2 }, ink = { map: inkTex(), transparent: true, roughness: 1, envMapIntensity: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     M = { body: T.phy(bo), dim: T.phy({ ...bo, color: '#a8a49a' }), ink: T.std(ink), inkDim: T.std({ ...ink, opacity: .55 }) };
     const felt = T.std({ map: T.tex('felt', { rep: [9, 9] }), normalMap: T.tex('felt-n', { color: false, rep: [9, 9] }), color: '#2f7f5a', roughness: .95, envMapIntensity: .35 }), rim = w('walnut', 1, '#9a6c52');

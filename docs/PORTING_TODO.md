@@ -6,6 +6,9 @@
 
 ---
 
+## 2027-01-02 背景の木の板をやめた・マンカラの数(Claude、pc-firebase。規則は不変。公開はまだ)
+- `assets/ground/`、`js/boards/t3-parts.mjs`(`ground`)・各 `t3-*.mjs`・`desk.js`・`twelve.js`、`css/desk.css`・`board3d.css`・`app.css`、`sw.js`。
+
 ## 2027-01-02 ごいた・ラミィキューブ・スカル・コヨーテ・ルーレットの見た目(Claude、pc-firebase。規則は不変。公開)
 - `assets/tiles/`・`assets/coyote/`、`js/boards/twelve.js`・`nine.js`・`roulette.js`・`desk.js`、CSS 4 つ。
 

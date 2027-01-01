@@ -2787,7 +2787,7 @@ html.reduce .chatpop,html.reduce .chatpop-back,html.reduce .chatfab.has-unread{a
     repeating-conic-gradient(from -11deg,var(--spot,#efe3cb) 0 calc(var(--sw,22deg) - .6deg),var(--chip) calc(var(--sw,22deg) + .6deg) calc(var(--st,45deg) - .6deg),var(--spot,#efe3cb) var(--st,45deg));
 }
 .rq-denom { transition:transform .16s cubic-bezier(.2,.8,.3,1.2), box-shadow .16s ease-out; position:relative; box-shadow:0 2px 0 color-mix(in srgb,var(--chip) 62%,#1a100a),0 3px 0 #0003,0 5px 6px #1a0c0470; }
-.rq-denom:first-child { color:#2b2118; }
+.rq-denom { --in:60%; --sw:22deg; --st:45deg; } /* スマホの画面(mob-play.css)が同じ名前を別の意味で使うので、ここで決める */
 .rq-denom[aria-pressed="true"] {
   outline:3px solid #fff3d8; outline-offset:2px; transform:translateY(-7px) scale(1.08); z-index:1;
   box-shadow:0 2px 0 color-mix(in srgb,var(--chip) 62%,#1a100a),0 13px 11px #1a0c0478;

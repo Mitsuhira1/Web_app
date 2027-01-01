@@ -60,10 +60,10 @@ function fallY(h, t) { let a = Math.sqrt(2 * h / G); if (t < a) return h - G * t
 const fallMs = (h) => { const a = Math.sqrt(2 * h / G); return (a + 2 * a * (E1 + E1 * E1 + E1 * E1 * E1)) * 1000; };
 
 const def = {
-  name: 'connect', ink: ['#f6ead6', '#d8c3a4'], bg: '#38231a', light: { at: [-5.2, 9.5, 11.5], key: 2.35, color: '#fff1dc', fill: .6, sky: '#fdf6ea', ground: '#7a5a44', env: .46, span: 9.5, soft: 2.8 },
-  need() { for (const k of ['oak', 'maple', 'walnut', 'rosewood']) T.tex(k); },
+  name: 'connect', ink: ['#2b2118', '#463721'], bg: '#a9c0c6', light: { at: [-5.2, 9.5, 11.5], key: 2.35, color: '#fff1dc', fill: .6, sky: '#fdf6ea', ground: '#7a5a44', env: .46, span: 9.5, soft: 2.8 },
+  need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k); },
   build(sc) {
-    { const m = P.darkTable(sc, 0, { s: 1, color: '#b89a88' }); m.position.z = -24;
+    { const m = P.ground(sc, 0, 'linen', '#a9c0c6'); m.position.z = -24;
       // 灯の届かない奥は暗い(板の筋が遠くで詰まって、ちらつかないように)
       const zs = [-3, -6, -9, -13, -19, -69], al = [0, .16, .42, .72, .94, 1], pos = [], col = [], ix = [], c = new THREE.Color(def.bg); zs.forEach((z, i) => { for (const x of [-70, 70]) { pos.push(x, .01 + i * .012, z); col.push(c.r, c.g, c.b, al[i]); } if (i) { const a = i * 2 - 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); const f = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); f.renderOrder = -1; sc.add(f); }

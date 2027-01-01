@@ -201,11 +201,11 @@ export function defOf(n) {
   n = n || 4;
   if (defsCache[n]) return defsCache[n];
   return (defsCache[n] = {
-    name: 'dots' + n, ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a',
+    name: 'dots' + n, ink: ['#fff6e4', '#ecdcc2'], bg: '#3c5877',
     light: { at: [-5.4, 13, -4.4], key: 2.25, color: '#fff6e8', fill: .64, sky: '#fffdf8', ground: '#c2a478', env: .42, span: 10, soft: 2.8 },
-    need() { for (const k of ['oak']) T.tex(k); },
+    need() {  },
     build(sc) {
-      P.oakTable(sc, TY);
+      P.ground(sc, TY, 'twill', '#3c5877');
       const craft = T.std({ color: '#6b533d', roughness: .82 });
       const pageSide = T.std({ color: '#ebe3d0', roughness: .86 });
       const wire = T.std({ color: '#3b3530', metalness: .82, roughness: .28, envMapIntensity: 1.5 });

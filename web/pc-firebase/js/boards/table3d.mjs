@@ -441,7 +441,7 @@ function place() {
     for (const a of [-.5, .5]) for (const b of [-.5, .5]) for (const c of h ? [0, h] : [0]) { const [px, py] = toRegion(pv2.set(x + a * w, y + c, z + b * d)); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
     e.style.cssText = `left:${(x0 * 100).toFixed(3)}%;top:${(y0 * 100).toFixed(3)}%;width:${((x1 - x0) * 100).toFixed(3)}%;height:${((y1 - y0) * 100).toFixed(3)}%`;
   });
-  root.querySelectorAll('[data-at]').forEach((e) => { const [x, y, z] = e.dataset.at.split(',').map(Number), [px, py] = toRegion(pv2.set(x, y, z)); e.style.left = (px * 100).toFixed(3) + '%'; e.style.top = (py * 100).toFixed(3) + '%'; });
+  root.querySelectorAll('[data-at]').forEach((e) => { const [x, y, z] = e.dataset.at.split(',').map(Number); let [px, py] = toRegion(pv2.set(x, y, z)); if (e.dataset.al) { const [v, a, b, c] = e.dataset.al.split(',').map(Number), q = toRegion(pv2.set(a, b, c)); if (v) py = q[1]; else px = q[0]; } /* al = 画面の上で、縦か横をそろえる相手 */ e.style.left = (px * 100).toFixed(3) + '%'; e.style.top = (py * 100).toFixed(3) + '%'; });
   if (cur.def.placed) cur.def.placed(cur, root);
 }
 const pv2 = new THREE.Vector3();

@@ -24,10 +24,10 @@ const stoneGeo = (port) => { const h = .256, hex = (r) => hexPts(r, port), line 
   P.inlay([hex(line)], { y: h - .022, uvs: .55 }), T.loft(T.rounded(hex(line - .024), .02, 2), [{ y: h - .022, d: 0 }, { y: h - .008, d: 0 }, { y: h - .002, d: .004, a: .8 }, { y: h, d: .012, a: 1.57 }], { uvs: .55 })]); };
 const defs0 = {};
 const defOf = (n, port) => defs0[n + (port ? 'p' : '')] || (defs0[n + (port ? 'p' : '')] = {
-  name: 'hex' + n + (port ? 'p' : ''), n, /* 大きさごとに別の場面(同じ名前だと、大きさを変えた時に前のカメラのままになる) */ ink: ['#2b1a0e', '#3f2814'], bg: '#d9bf92', light: { at: [-5.6, 11, -4.8], key: 2.35, color: '#fff2df', fill: .55, sky: '#fff8ee', ground: '#b99b74', env: .46, span: n * .95 + 1.5, soft: 2.8 },
-  need() { for (const k of ['walnut', 'oak', 'maple', 'rosewood', 'hexwood']) T.tex(k); },
+  name: 'hex' + n + (port ? 'p' : ''), n, /* 大きさごとに別の場面(同じ名前だと、大きさを変えた時に前のカメラのままになる) */ ink: ['#2b2118', '#463721'], bg: '#c3d0d8', light: { at: [-5.6, 11, -4.8], key: 2.35, color: '#fff2df', fill: .55, sky: '#fff8ee', ground: '#b99b74', env: .46, span: n * .95 + 1.5, soft: 2.8 },
+  need() { for (const k of ['walnut', 'maple', 'rosewood', 'hexwood']) T.tex(k); },
   build(sc) {
-    P.oakTable(sc, RT); const wood = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .34, clearcoat: .5, clearcoatRoughness: .16 }, o)), wal = wood('walnut', 1, '#c79c80'), rose = wood('rosewood', 1, '#e3b99c', { clearcoat: .6 }), brass = P.brass(), sw = ([x, z]) => (port ? [z, x] : [x, z]);
+    P.ground(sc, RT, 'linen', '#c3d0d8'); const wood = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .34, clearcoat: .5, clearcoatRoughness: .16 }, o)), wal = wood('walnut', 1, '#c79c80'), rose = wood('rosewood', 1, '#e3b99c', { clearcoat: .6 }), brass = P.brass(), sw = ([x, z]) => (port ? [z, x] : [x, z]);
     // 台: くるみの板と、紫檀の玉ぶち。あいている 2 つの角に丸いくぼみ(左下 = 自分、右上 = 相手)
     const [hw, hd] = half(n), z0 = hd - .26 - WR, x1 = -hw + .26 + WR, x2 = z0 / Math.sqrt(3) - (n - 1) / 2 - (A1 + .2 + WR) / S3, x0 = x1 * .62 + x2 * .38, wells = [1, -1].map((s) => (port ? [-z0 * s, -x0 * s] : [x0 * s, z0 * s])), ring = (r, [cx, cz]) => Array.from({ length: 56 }, (_, i) => { const a = -i / 56 * Math.PI * 2; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; });
     const [BW, BD] = port ? [hd, hw] : [hw, hd], e = .13; sc.add(T.mesh(grain(T.loft(T.rounded(T.rectPts((BW - e) * 2 + .04, (BD - e) * 2 + .04), .14, 6), [{ y: -.012, d: 0, a: 1.57 }], { uvs: 1, hole: wells.map((w) => ring(WR + .02, w)) }), .13, .2, .1, !port), wal));

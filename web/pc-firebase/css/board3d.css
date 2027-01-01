@@ -234,3 +234,6 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .cc4.mob .cc3-seat{zoom:.72}
 .cc4.mob.many .cc3-seat{zoom:.62}
 .cc4.mob .cc-settle{zoom:.72}
+/* マンカラの石の数(盤の外の札) */
+.mc-n{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:4px;background:#fbf3df;color:#2b2118;font:700 16px/24px var(--font,inherit);font-variant-numeric:tabular-nums;text-align:center;box-shadow:0 1px 3px rgba(20,10,0,.45);pointer-events:none}
+.mc-n[hidden]{display:none}.mc-n.s0,.mc-n.s1{min-width:36px;height:30px;font-size:20px;line-height:30px;color:#fff8ea}.mc-n.s0{background:#2b4f8c}.mc-n.s1{background:#b23a2e}

@@ -1,8 +1,10 @@
-/* カードゲームの机(js/boards/desk.js)。木の卓・敷物・本物の絵柄の札。絵は tools/cards/ で作る */
-.stage.desk{--t3ink:#fff6e4;--t3sub:#f0dfc4;--ink-c:#2b2118;isolation:isolate;background:#5d3b27 url("../assets/desk/wood.webp") 42% 40%/cover no-repeat}
-.stage.desk[data-desk="mousen"]{background:#a9a268 url("../assets/table3d/tatami.webp") 0 0/520px auto}
-.stage.desk .stagehead h2,.stage.desk .mp-top,.stage.desk .mp-top h2{color:var(--t3ink);text-shadow:0 1px 2px rgba(30,14,4,.55)}
-.stage.desk .stagehead span,.stage.desk .dimtxt,.stage.desk .clockbar,.stage.desk .mp-info,.stage.desk .mp-top #hround{color:var(--t3sub);text-shadow:0 1px 2px rgba(30,14,4,.5)}
+/* カードゲームの机(js/boards/desk.js)。布・革の机・敷物・本物の絵柄の札。札の絵は tools/cards/、机の素材は tools/table3d/grounds.py で作る */
+.stage.desk{--t3ink:#2b2118;--t3sub:#463721;--tsh:none;--ink-c:#2b2118;isolation:isolate;background:var(--gr) url("../assets/ground/linen.webp") 50% 0/512px auto;background-blend-mode:multiply}
+.stage.desk[data-tone="dark"]{--t3ink:#fff6e4;--t3sub:#f0dfc4;--tsh:0 1px 2px rgba(10,6,4,.55)}
+.stage.desk[data-ground="damask"]{background-image:url("../assets/ground/damask.webp")}.stage.desk[data-ground="hide"]{background-image:url("../assets/ground/hide.webp")}
+.stage.desk[data-ground="tatami"]{background:#a9a268 url("../assets/table3d/tatami.webp") 0 0/520px auto;background-blend-mode:normal}
+.stage.desk .stagehead h2,.stage.desk .mp-top,.stage.desk .mp-top h2{color:var(--t3ink);text-shadow:var(--tsh)}
+.stage.desk .stagehead span,.stage.desk .dimtxt,.stage.desk .clockbar,.stage.desk .mp-info,.stage.desk .mp-top #hround{color:var(--t3sub);text-shadow:var(--tsh)}
 .stage.desk .stagehead :is(.hchip,.myturn){color:#2b2118;text-shadow:none;background:#fbf3df;border-color:#d8c7a2}
 
 /* ---- 札 */
@@ -58,6 +60,7 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .stage.desk .pinfo .pill:not(.warn) b{color:#8a3a1c}
 .stage.desk .pinfo .pill.warn{border-radius:6px;text-shadow:none}
 .stage.desk :is(.twelve-scene,.mp-scene) .board-label{background:none;border:0;color:#fff6e4;padding:0;border-radius:0;text-shadow:0 1px 2px rgba(20,8,0,.65)}
+.stage.desk[data-tone="light"] :is(.twelve-scene,.mp-scene) .hand2 .board-label,.stage.desk[data-tone="light"] .board-label.on-desk{color:var(--t3ink);text-shadow:none}
 .stage.desk :is(.twelve-scene,.mp-scene) .board-note{color:#f6e9cf;text-shadow:0 1px 2px rgba(20,8,0,.6)}
 .stage.desk :is(.twelve-scene,.mp-scene) .versus{border:0;color:#fff6e4;text-shadow:0 1px 2px rgba(20,8,0,.6)}
 /* 置き場の印: 布に織り込んだ細い線の四角(札と同じ大きさ) */

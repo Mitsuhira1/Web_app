@@ -87,11 +87,11 @@ function seqOf(key, handle, cap) {
 }
 
 const def = {
-  name: 'geister', ink: ['#2b1a0e', '#3f2814'], bg: '#d9b98a',
+  name: 'geister', ink: ['#fff6e4', '#ecdcc2'], bg: '#54406b',
   light: { at: [-5.6, 11.5, 4.8], key: 2.35, color: '#fff5e6', fill: .6, sky: '#fffaf2', ground: '#b99a6a', env: .48, span: 9, soft: 2.5 },
-  need() { for (const k of ['oak', 'walnut', 'maple', 'rosewood', 'felt']) T.tex(k); T.tex('felt-n', { color: false }); },
+  need() { for (const k of ['walnut', 'maple', 'rosewood', 'felt']) T.tex(k); T.tex('felt-n', { color: false }); },
   build(sc) {
-    P.oakTable(sc, TY);
+    P.ground(sc, TY, 'twill', '#54406b');
     const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .46, clearcoat: .26, clearcoatRoughness: .32 }, o));
     const brass = P.brass();
     const rose = w('rosewood', 1, '#c8987a', { roughness: .38, clearcoat: .42, clearcoatRoughness: .22 });
