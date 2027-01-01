@@ -359,6 +359,10 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
           <div class="atile" id="alOilLo">潤滑油圧 低</div>
           <div class="atile" id="alFuelLo">燃料ガス圧 低</div>
           <div class="atile" id="alStTrip">ST トリップ</div>
+          <div class="atile" id="alOvsp">過速度</div>
+          <div class="atile" id="alSurge">サージ 警戒</div>
+          <div class="atile" id="alCwpDmg">CWP 破損</div>
+          <div class="atile" id="alWHam">主蒸気管 水撃</div>
         </div><div class="almkeys">
             <button class="pbtn cream" id="btnAlmAck">確認</button>
             <button class="pbtn black" id="btnAlmTest">試験</button></div></div>
@@ -504,7 +508,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  <div class="pkc">
    <div class="panel v-turb"><div class="pttl"><span class="mp">昇速制御 (3000 rpm)</span><span class="tagplate">53-01</span></div><div class="kv4"><span class="lab">回転数</span><span class="dig big"><span data-bv="tbRpm">0</span><span class="unit">rpm</span></span><span class="lab">目標</span><span class="dig w104"><span data-bv="tbRef">0</span><span class="unit">rpm</span></span></div><div class="spd-wrap"><div class="spd-left"><div class="pps-cells "><div><span class="lab">保持回転数</span><span class="brow b3"><button data-bact="hold-1000" data-bo="h1000">1000</button><button data-bact="hold-2100" data-bo="h2100">2100</button><button data-bact="hold-3000" data-bo="h3000">3000</button></span></div><div><span class="lab">昇速率</span><span class="brow b3"><button data-bact="rate-1" data-bo="r1">遅</button><button data-bact="rate-2" data-bo="r2">中</button><button data-bact="rate-3" data-bo="r3">速</button></span></div><div><span class="lab">蒸気タービン</span><span class="brow b2"><button data-bact="st-trip" data-lens="rd" data-bo="stTrip">ST 停止</button><button data-bact="st-reset">ST 復帰</button></span></div></div></div></div></div>
    <div class="panel v-turb"><div class="pttl"><span class="mp">発電機</span><span class="tagplate">54-01</span></div><div class="gdials"><div><svg viewBox="0 0 100 100" id="dGenHz"></svg><span class="lab">周波数</span></div><div><svg viewBox="0 0 100 100" id="dGenKv"></svg><span class="lab">電圧</span></div><div><svg viewBox="0 0 100 100" id="dGenMW"></svg><span class="lab">電力</span></div></div><div class="genlow"><div class="syncwrap"><svg viewBox="0 0 100 100" id="syncSvg"></svg><div class="lab" style="text-align:center">同期検定器</div></div><div class="gsw"><div class="kvc"><div class="kv"><span class="lab">系統</span><span class="dig w104"><span data-bv="gridHz">0</span><span class="unit">Hz</span></span></div><div class="kv"><span class="lab">水素圧</span><span class="dig w104"><span data-bv="h2P">0</span><span class="unit">MPa</span></span></div></div><div class="gsw-row"><div class="pps-cells "><div><span class="lab">励磁 AVR</span><button data-bact="avr-on" data-bo="avrOn">入</button><button data-bact="avr-off" data-bo="avrOff">切</button></div><div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>
-   <div class="panel v-safe"><div class="pttl"><span class="mp">ブラックスタート DG</span><span class="tagplate">63-11</span></div><div class="pps-cells winb"><div><span class="lab">非常用 DG</span><button data-bact="edg-start" data-lens="gn" data-bo="edgOn">起動</button><button data-bact="edg-stop" data-lens="rd" data-bo="edgOff">停止</button><span class="dig"><span data-bv="edgRpm">0</span><span class="unit">rpm</span></span></div><div><span class="lab">並列状態</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="edgBrk">並列</span></span></div></div><div class="kv2col"><div class="kv"><span class="lab">DG 負荷</span><span class="dig "><span data-bv="edgLd">0</span><span class="unit">%</span></span></div></div></div>
+   <div class="panel v-safe"><div class="pttl"><span class="mp">ブラックスタート DG</span><span class="tagplate">63-11</span></div><div class="pps-cells winb"><div><span class="lab">非常用 DG</span><button data-bact="edg-start" data-lens="gn" data-bo="edgOn">起動</button><button data-bact="edg-stop" data-lens="rd" data-bo="edgOff">停止</button><span class="dig"><span data-bv="edgRpm">0</span><span class="unit">rpm</span></span></div><div><span class="lab">DG 速度</span><span class="brow b2"><button data-bact="edg-sp-dn">下げ</button><button data-bact="edg-sp-up">上げ</button></span></div><div><span class="lab">並列状態</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="edgBrk">並列</span></span></div></div><div class="kv2col"><div class="kv"><span class="lab">DG 負荷</span><span class="dig "><span data-bv="edgLd">0</span><span class="unit">%</span></span></div></div></div>
   </div>
 </div></section>
 
@@ -543,17 +547,6 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  </div>
  <!-- Col 3: 収支 + 偶発故障・外部電源・巻き戻し + 警報履歴 -->
  <div class="col">
-  <div class="panel fix">
-   <div class="pttl"><span class="mp">収支</span><span class="tagplate">71-01</span></div>
-   <div class="kvc">
-    <div class="kv"><span class="lab">売電</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mSales">0</span></span></div>
-    <div class="kv"><span class="lab">LNG 燃料</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mFuel">0</span></span></div>
-    <div class="kv"><span class="lab">薬品・純水</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mChem">0</span></span></div>
-    <div class="kv"><span class="lab">修理</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mRep">0</span></span></div>
-    <i class="kvsep"></i>
-    <div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mBal">50,000,000</span></span></div>
-   </div>
-  </div>
   <div class="panel grow" style="overflow:hidden">
    <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span></div>
 <div class="reprow ackrow" data-u="*"><div class="pps-cells"><div><span class="lab">警報</span><span class="brow"><button data-bact="ack-hist" data-lens="ye">確認</button></span></div></div></div>
@@ -602,7 +595,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/put.js"></script>
 <script src="../js/fluct.js"></script>
 <script src="../js/dial.js"></script>
-<script src="../js/bop-common.js"></script>
+<script src="../js/bop-common.js"></script><script src="../js/savewin.js"></script>
 <script src="../js/gtcc-bop.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
 <script src="../js/gtcc-ext-ui.js"></script>
 <script>
@@ -778,13 +771,17 @@ function render(){
     alVacLo:hasAlm("COND_VAC_LOW"),
     alOilLo:hasAlm("OIL_PRESS_LOW")||nOil===0,
     alFuelLo:fuelP<3.0&&(st.ignited||st.fuelValveOpen),
-    alStTrip:st.stTripped
+    alStTrip:st.stTripped,
+    alOvsp:hasAlm("OVERSPEED"),
+    alSurge:!!(bGt&&bGt.surgeMarginPct<9),
+    alCwpDmg:hasAlm("CWP_DAMAGE"),
+    alWHam:hasAlm("WATER_HAMMER")
   };
   const testing=performance.now()<lampTestUntil;
   Object.keys(al).forEach(k=>{
     const on=almLat.step(k,al[k]?1:0,currentIc==="cold"&&st.t<2),e=$(k);if(!e)return;
     if(testing){e.className="atile on-amber";return;}
-    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo";
+    const isRed=k==="alEgtHihi"||k==="alGtTrip"||k==="alStTrip"||k==="alLvlLo"||k==="alLvlHi"||k==="alOilLo"||k==="alOvsp"||k==="alCwpDmg"||k==="alWHam";
     PPPut.C(e,"atile"+(on?(isRed?" on-red":" on-amber")+(almLat.blink(k)?" blink":""):""));
   });
   if(almLat.fresh())buzzerSilenced=false;
@@ -868,7 +865,7 @@ document.querySelectorAll("[data-amb]").forEach(b=>b.addEventListener("click",()
 }));
 on("btnStRoll",()=>{if($("btnStRoll").classList.contains("nogo"))return;sim.resetST();render();});
 on("btnStStop",()=>{if($("btnStStop").classList.contains("nogo"))return;sim.tripST();render();});
-on("btnBrkClose",()=>{if($("btnBrkClose").classList.contains("nogo"))return;sim.commandSynchronize();render();});
+on("btnBrkClose",()=>{if($("btnBrkClose").classList.contains("nogo"))return;if(sim.syncOn===false&&!(window.__gtccBop&&__gtccBop._bypFlag("sync"))){PPPut.blocked(window.__gtccBop,"同期検定器が切");return}sim.commandSynchronize();render();});
 on("btnBrkOpen",()=>{if($("btnBrkOpen").classList.contains("nogo"))return;sim.openBreaker();render();});
 /* 補機ボタン (2026-12-09 監査で未実装だったものを実働化) */
 on("btnCoolIn",()=>{sim.setCoolIn(true);render();});

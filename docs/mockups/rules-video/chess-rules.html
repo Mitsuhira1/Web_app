@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="ch-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="ch-v4-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -84,9 +84,13 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 駒を選んで行き先をタップ", d: "駒を選ぶと行けるマスが表示され、相手の駒のマスへ動くと取れます。ナイトはL字に跳び越えます。", src: "ch-step1.mp4" },
-    { t: "2. チェックメイトで勝ち", d: "クイーンがポーンを取るとキングに王手。逃げ場がなければチェックメイトで勝ちです。", src: "ch-step2.mp4" },
-    { t: "3. キャスリングでキングを守る", d: "キングを2つ動かすと、ルークが跳び越えて隣に来ます。キングを隅へ逃がす特別な手です。", src: "ch-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "駒を交互に動かし、相手のキングを逃げられなくしたら勝ちです。これを「チェックメイト」と言います。", src: "ch-v4-step1.mp4" },
+    { t: "2. 駒の動かし方", d: "ポーンは前へ1マス（最初だけ2マスも可）、ナイトはL字に動いて間の駒を跳び越せます。ほかの駒の動きは、右の「駒の一覧」で見られます。", src: "ch-v4-step2.mp4" },
+    { t: "3. 相手の駒を取る", d: "相手の駒があるマスへ動くと、その駒を取れます。ポーンは、取るときだけ斜め前に進みます。", src: "ch-v4-step3.mp4" },
+    { t: "4. キャスリング", d: "キングとルークを同時に動かす特別な手です。キングを2マス横へ動かすと、ルークが反対側へ飛び越えます。", src: "ch-v4-step4.mp4" },
+    { t: "5. アンパッサン", d: "2マス進んで自分のポーンの真横に来た相手のポーンを、その直後の番だけ、斜め後ろの空きマスへ進んで取れます。", src: "ch-v4-step5.mp4" },
+    { t: "6. プロモーション", d: "ポーンが一番奥に着くと、好きな駒に変われます。最強の「クイーン」を選ぶのが基本です。", src: "ch-v4-step6.mp4" },
+    { t: "7. チェックとチェックメイト", d: "次にキングを取れる状態が「チェック」。どこへ逃げても取られる「チェックメイト」で勝負が決まります。", src: "ch-v4-step7.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

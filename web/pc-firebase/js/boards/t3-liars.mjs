@@ -1,5 +1,5 @@
 /* ライアーズダイスの場面(2026-12-29): 木の卓。席ごとに革の敷物と、伏せた革のコップ。手前は自分のダイスを並べる革の受け皿。長さの単位 = サイコロの 1 辺。
- * ラウンドの初め: 全員がコップを伏せたまま卓の上ですべらせて振り、自分のコップだけ開けて目を並べる。
+ * ラウンドの初め: 全員がコップを伏せたまま(飛び出さず、中も見えない)卓の上で強く振り、自分のコップだけ開けて目を並べる。
  * ダウト・ジャスト: 全員のコップを順に開け、合う目が 1 つずつ跳ねて数が上がる。ダイスを失う人の 1 個は、卓の外へはじかれる。
  * 名札・宣言の欄・ボタンは nine.js の LIARS.ui(平面の盤と同じ物)。相手の目は、見せる時まで場面に作らない。 */
 import * as T from './table3d.mjs';
@@ -7,7 +7,7 @@ import * as P from './t3-parts.mjs';
 import * as K from './t3-dice.mjs';
 const { THREE, V, ss } = T, H = .5, CR = 1.95, CH = 3.05, MAT = .09;
 const LEA = [['#8f5030', '#5d2f1a'], ['#4d6684', '#2c3d52'], ['#96413a', '#5b2320'], ['#5f7340', '#384624'], ['#775588', '#46304f'], ['#a0813a', '#5f4a1d']];
-const SHAKE = 1040, qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), X = V(1, 0, 0), Z = V(0, 0, 1);
+const SHAKE = 1250, qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), X = V(1, 0, 0), Z = V(0, 0, 1);
 /** 席の場所。k = 相手の人数、i = 左から何番目。port = 0(横長)・1(縦長)・2・3(縦長だが盤の高さが足りない。3 = 相手が 4 人以上) */
 function seatAt(i, k, port) {
   if (port >= 2) { const x = i - (k - 1) / 2; return V(x * (k > 3 ? 4.25 : k === 2 ? 6 : 5.4), 0, -3.7); }
@@ -40,6 +40,7 @@ function setOf(t, seat) {
   return (t.sets[i] = { cup: p, pad, dice: [] });
 }
 function diceOf(t, s, n, m = 1) { while (s.dice.length < n) { const p = t.piece(K.die(t.sk), 'die', { foot: 1.22, blobOp: .5 }); s.dice.push(p); } s.dice.forEach((p, i) => { if (i >= n) { p.g.visible = false; t.ground(p); } }); return s.dice.slice(0, n).map((p) => { p.rest = H * m; p.g.scale.setScalar(m); return p; }); }
+const cutOn3 = () => typeof S !== 'undefined' && S.set.cutin && !S.set.reduce; // 「対局開始」の帯が消えてから振る
 const show = (t, p, v) => { p.g.visible = v; t.ground(p); };
 const setCup = (t, c, p, q) => { c.g.visible = true; c.g.position.copy(p); c.g.quaternion.copy(q || T.Q0); t.ground(c); };
 /** 1 つの物を from(始める時の姿)から to へ。hop = 途中の高さ */
@@ -73,11 +74,13 @@ export function render(b, A) {
   /** ラウンドの初め: コップをかぶせる → 卓の上ですべらせて振る → 自分だけ開ける */
   function shake(L1) {
     t.count = null; let end = 0; seats.filter(live).forEach((s, j) => {
-      const x = S.get(s), c = at.get(s).clone().setY(s === me ? MAT : 0), n = b.diceCounts[s], a = j * 45 + (fresh ? 700 : 0), up = st && x.cup.g.visible && x.cup.g.position.distanceTo(c) > .4, cov = up ? 430 : 60, dice = x.dice.filter((d) => d.g.visible), hp = heap(n, b.roundNo * 31 + s * 7), M = ms(s);
+      const x = S.get(s), c = at.get(s).clone().setY(s === me ? MAT : 0), n = b.diceCounts[s], a = j * 18 + (fresh ? (A.view.moves === 0 && cutOn3() ? 1500 : 700) : 0), up = st && x.cup.g.visible && x.cup.g.position.distanceTo(c) > .4, cov = up ? 430 : 60, dice = x.dice.filter((d) => d.g.visible), hp = heap(n, b.roundNo * 31 + s * 7), M = ms(s);
       if (up) { dice.forEach((d, i) => { const h = heap(dice.length, b.roundNo * 17 + s)[i]; L1.push(slide(t, d, a * sp, 230 * sp, { p: V(c.x + h.x * M, c.y + H * M, c.z + h.z * M), q: d.g.quaternion.clone() })); }); L1.push(slide(t, x.cup, a * sp, cov * sp, { p: c, q: T.Q0 }, { hop: 2.6, spin: -.25, end: (cut) => { dice.forEach((d) => show(t, d, false)); if (!cut) K.clack('wood', .4, .9); } })); } else { setCup(t, x.cup, c); dice.forEach((d) => show(t, d, false)); }
-      // 伏せたまま 2 往復すべらせる(1 往復 約 0.45 秒)。最後にとんと止める
-      const t0 = a + cov, sd = T.rnd(s + b.roundNo * 3) < .5 ? -1 : 1; let last = -1; L1.push({ a: t0 * sp, b: (t0 + SHAKE) * sp, f: (u) => { const w = Math.sin(u * Math.PI * 4) * ss(0, .14, u) * (1 - ss(.86, 1, u)) * sd, z = Math.sin(u * Math.PI * 8) * .1 * ss(0, .2, u) * (1 - ss(.8, 1, u)); setCup(t, x.cup, V(c.x + w * .58, c.y + Math.abs(w) * .05, c.z + z), qa.setFromAxisAngle(Z, -w * .05)); const k = Math.floor(u * 4 + .5); if (j < 2 && k !== last && u > .05 && u < .97) { last = k; for (let q = 0; q < 2; q++) A.later(j * 40 + q * 46, () => K.clack('dice', .34 + T.rnd(k * 5 + q + j) * .26, .88 + T.rnd(k + q * 3) * .22)); } } });
-      const t1 = t0 + SHAKE; L1.push({ a: t1 * sp, b: (t1 + 170) * sp, f: (u) => setCup(t, x.cup, c.clone().add(V(0, Math.sin(Math.PI * u) * .22, 0))), end: (cut) => { if (!cut && j < 2) K.clack('wood', .5, .86); } }); end = Math.max(end, t1 + 170);
+      // 伏せたまま(飛び出さない・中は見えない)、1 秒に約 4 回の速さで強く振る。ヨットの筒と同じ速さ。最後にとんと止める
+      const t0 = a + cov, sd = T.rnd(b.roundNo * 3) < .5 ? -1 : 1, N = 5, own = s === me, ax = own ? .8 : .34, az = own ? .3 : .56; let last = 0; L1.push({ a: t0 * sp, b: (t0 + SHAKE) * sp, f: (u) => { const e = ss(0, .07, u) * (1 - ss(.9, 1, u)) * (.94 + .06 * Math.sin(u * 23 + s)), w = Math.sin(u * Math.PI * 2 * N) * e, z = (own ? Math.sin(u * Math.PI * 4 * N) : w * .9 + Math.cos(u * Math.PI * 2 * N) * e * .3), tl = w * (own ? .07 : .045);
+        setCup(t, x.cup, V(c.x + w * ax * sd, c.y + Math.abs(tl) * CR * M, c.z + z * az), qa.setFromAxisAngle(Z, -tl * sd).multiply(qb.setFromAxisAngle(T.Y, w * .16)));
+        const k = Math.floor(u * 2 * N + .5); if (j < 2 && k !== last && u < .96) { last = k; for (let q = 0; q < (own ? 3 : 2); q++) A.later(q * 31 + T.rnd(k * 3 + q) * 16, () => K.clack(q ? 'dice' : 'wall', (own ? .42 : .24) + T.rnd(k * 5 + q + j) * .28, .88 + T.rnd(k + q * 3) * .24)); } } });
+      const t1 = t0 + SHAKE; L1.push({ a: t1 * sp, b: (t1 + 130) * sp, f: (u) => setCup(t, x.cup, c.clone().add(V(0, Math.sin(Math.PI * u) * .13, 0))), end: (cut) => { if (!cut && j < 2) K.clack('wood', .55, .86); } }); end = Math.max(end, t1 + 170);
       if (s === me && mine.length) { const t2 = t1 + 210, ds = diceOf(t, x, mine.length, MS), o = mine.map((_, i) => (i * 3 + b.roundNo) % mine.length), ok = new Set(o).size === mine.length ? o : mine.map((_, i) => i); ds.forEach((d) => { if (!up) show(t, d, false); });
         L1.push({ a: t2 * sp, b: t2 * sp, f: () => ds.forEach((d, i) => { const h = hp[ok[i]]; K.paint(d.g, t.sk); d.g.visible = true; d.floor = MAT; t.pose(d, { p: V(c.x + h.x * M, MAT + H * M, c.z + h.z * M), q: lay(mine[i], h.yaw), s: MS }); }) });
         L1.push(slide(t, x.cup, (t2 + 20) * sp, 520 * sp, { p: sideAt(port), q: T.Q0 }, { hop: 2.5, spin: .5, end: (cut) => { if (!cut) K.clack('wood', .32, .95); } })); ds.forEach((d, i) => L1.push(slide(t, d, (t2 + 420 + i * 34) * sp, 330 * sp, myPose(i, mine.length, mine[i]), { hop: .12, end: (cut) => { if (!cut && i % 2 === 0) K.clack('floor', .22, 1.1); } }))); end = Math.max(end, t2 + 420 + 34 * 5 + 330); }

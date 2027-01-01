@@ -68,9 +68,27 @@ function glowMesh() {
 }
 const gc = new THREE.Color();
 function glows(t) {
-  if (!t.stones || !GLOW) return; let n = 0; for (const [id, p] of t.stones.entries()) { if (!p || !p.g.visible || n >= 60) continue; const o = p.g.position; let k = RY; gp.copy(o); for (let q = 0; q < 6; q++) { gp.copy(o).addScaledVector(KL, k); k += (gp.y - floorAt(gp.x, gp.z)) * .8; } gp.copy(o).addScaledVector(KL, k); const y = floorAt(gp.x, gp.z), e = .02; gn.set(floorAt(gp.x - e, gp.z) - floorAt(gp.x + e, gp.z), 2 * e, floorAt(gp.x, gp.z - e) - floorAt(gp.x, gp.z + e)); if (gn.y < .35 * Math.hypot(gn.x, gn.z)) gn.set(0, 1, 0); gn.normalize();
-    const f = Math.max(0, 1 - (k - RY) * 1.5); if (f <= 0) continue; gp.y = y; gp.addScaledVector(gn, .006); gq.setFromUnitVectors(T.Y, gn); gs.setScalar(RX * 1.75 * (1 + (k - RY) * .5)); gm.compose(gp, gq, gs); GLOW.setMatrixAt(n, gm); const h = HUES[hueOf(id)]; GLOW.setColorAt(n, gc.setRGB(h[0], h[1], h[2]).multiplyScalar(.5 * f)); n++; }
-  GLOW.count = n; GLOW.instanceMatrix.needsUpdate = true; if (GLOW.instanceColor) GLOW.instanceColor.needsUpdate = true;
+  if (!t.stones || !GLOW) return;
+  const n = Math.min(60, t.stones.length), fl = flip ? 1 : 0;
+  if (!t._gp || t._gp.g !== GLOW) t._gp = { g: GLOW, a: new Float32Array(60 * 4).fill(NaN), fl: -1, n: -1 };
+  const P0 = t._gp, force = P0.fl !== fl || P0.n !== n;
+  let dirty = force;
+  for (let id = 0; id < n; id++) {
+    const p = t.stones[id], vis = p && p.g.visible ? 1 : 0, o = vis ? p.g.position : g0, k4 = id * 4;
+    if (!force && P0.a[k4] === vis && (!vis || (P0.a[k4 + 1] === o.x && P0.a[k4 + 2] === o.y && P0.a[k4 + 3] === o.z))) continue;
+    P0.a[k4] = vis; P0.a[k4 + 1] = o.x; P0.a[k4 + 2] = o.y; P0.a[k4 + 3] = o.z; dirty = true;
+    let f = 0;
+    if (vis) {
+      let k = RY; gp.copy(o); for (let q = 0; q < 6; q++) { gp.copy(o).addScaledVector(KL, k); k += (gp.y - floorAt(gp.x, gp.z)) * .8; } gp.copy(o).addScaledVector(KL, k);
+      const y = floorAt(gp.x, gp.z), e = .02; gn.set(floorAt(gp.x - e, gp.z) - floorAt(gp.x + e, gp.z), 2 * e, floorAt(gp.x, gp.z - e) - floorAt(gp.x, gp.z + e)); if (gn.y < .35 * Math.hypot(gn.x, gn.z)) gn.set(0, 1, 0); gn.normalize();
+      f = Math.max(0, 1 - (k - RY) * 1.5);
+      if (f > 0) { gp.y = y; gp.addScaledVector(gn, .006); gq.setFromUnitVectors(T.Y, gn); gs.setScalar(RX * 1.75 * (1 + (k - RY) * .5)); gm.compose(gp, gq, gs); }
+    }
+    if (f <= 0) gm.makeScale(0, 0, 0);
+    GLOW.setMatrixAt(id, gm); const h = HUES[hueOf(id)]; GLOW.setColorAt(id, gc.setRGB(h[0], h[1], h[2]).multiplyScalar(.5 * f));
+  }
+  P0.fl = fl; P0.n = n; GLOW.count = n;
+  if (dirty) { GLOW.instanceMatrix.needsUpdate = true; if (GLOW.instanceColor) GLOW.instanceColor.needsUpdate = true; }
 }
 let GEMS = null; const MATS = new Map();
 

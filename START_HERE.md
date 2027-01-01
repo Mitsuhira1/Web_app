@@ -50,7 +50,7 @@
 | みんなで遊ぶ(部屋・同期・チャット・スタンプ・カーソル) | `js/online.js`(2240 行)・`js/net.js`(Firebase) |
 | 説明書・ルール動画を作る(更新したゲームの一覧) | [`docs/UPDATED_GAMES.md`](docs/UPDATED_GAMES.md) を最初に見る |
 | ルール説明 | `js/rules.js`(動画は `assets/rules/<id>.mp4`)。ステップ動画は `js/rules-steps.js`(`tools/build_rule_steps.cjs` で作る)・`assets/rule-steps/`。録り直しは `tools/rule_video/`(README)。**作り方の手引き `docs/RULE_VIDEO_GUIDE_FOR_AI.md`・依頼文 `docs/RULE_VIDEO_PROMPT_FOR_AI.md`・進み具合 `docs/RULE_VIDEO_STATUS.md`** |
-| 絵(アイコン・スタンプ・駒・札) | `js/art.js`(メニューのアイコンは画像 `assets/game-icons/`。絵を変えたら `node tools/build_game_icons.cjs`)。フェルトの地模様・マンカラの木枠は画像 `assets/tex/`(`node tools/build_textures.cjs`)、麻雀の牌は `assets/mj/`(`node tools/build_mahjong_tiles.cjs`) |
+| 絵(アイコン・スタンプ・駒・札) | `js/art.js`(メニューのアイコンは画像 `assets/game-icons/`、スタンプは `assets/stamps/`。どちらも `tools/game_art/` で作る)。フェルトの地模様・マンカラの木枠は画像 `assets/tex/`(`node tools/build_textures.cjs`)、麻雀の牌は `assets/mj/`(`tools/mahjong_tiles/`) |
 | 効果音 / BGM / ゲームパッド | `js/sfx.js` / `js/bgm.js` / `js/gamepad.js` |
 | オフラインの保存(ファイルを足した時) | `sw.js` の `FILES` とキャッシュ名 |
 | 読み込みの速さ(`<script>` は必ず `defer`・一覧 `js/catalog.js`・書体の `-Core`) | README4AI 5 章 2026-12-28「軽量化」。道具は `tools/build_catalog.mjs`・`build_split_fonts.py`・`build_hashes.cjs` |
@@ -71,6 +71,7 @@
 | `boards/table3d.mjs`(描く道具・カメラ・動き・影)・`boards/t3-ui.js`(つなぎ)・`boards/t3-parts.mjs`(畳・碁笥・石・サイコロなど)・`boards/t3-shogi.mjs`・`t3-chess.mjs`(チェッカーも)・`t3-stones.mjs`(リバーシ・碁・五目・モリス)・`t3-backgammon.mjs`・`t3-quarto.mjs`。素材は `assets/table3d/`、作る道具は `tools/table3d/` | **立体の盤 10 種**(5五将棋は将棋と同じ)(three.js。画面でその場で描く)。WebGL が使えない時・`?no3d` を付けた時は、下の表の平らな盤で描く。盤を直す時は両方を見る |
 | `boards/t3-mancala.mjs`・`t3-yacht.mjs`・`t3-ludo.mjs`・`t3-liars.mjs`・`t3-hit.mjs`・`t3-connect.mjs`・`t3-hex.mjs`・`t3-chinese.mjs`・`t3-hare.mjs`・`t3-quoridor.mjs`、サイコロの転がり `dice-sim.mjs`・`t3-dice.mjs`、仕上げの陰と明かり `t3-post.mjs` | 2026-12-29 に足した**立体の盤 10 種**。木の素材と机の板は `tools/table3d/textures.py`(使い方は中の説明)。ウサギと猟犬の彫った駒は `tools/table3d/carve.py` |
 | `boards/t3-draw.mjs` | **立体の盤の描き方**: 前のコマから変わった所の四角だけを描き直す(2026-12-29、「アニメーションが重すぎ」の直し)。盤を足す・直したら `node tools/table3d/check_partial.cjs <id>` で「変わった所だけ」と「全部」の絵が同じかを確かめる |
+| `boards/t3-fine.mjs` | **重ね描き**(チェスだけ。def の `fine: true`): 止まっている間に明かりを変えて何枚も平均し、動く間は駒と影だけを描く。README4AI 2027-01-01 |
 | `marks.js`(`MARKS`) | 画面の様子を印(`h-…` のクラス)で付ける。**`.stage`・`.play-screen`・`.tw`・`body` など大きい入れ物に CSS の `:has()` を付けない**(盤の中が 1 つ変わるたびに画面全体を計算・塗り直して重くなる)。代わりにここへ 1 行足す。試験 `tools/tests/test_css_no_big_has.mjs` |
 | `boards/fly.js`(`FLY`) | 駒・札を取る/集める/飛ばす動きの共通部品(平らな盤・カード) |
 | `boards/nine.js`(規則は `core/games/<id>.mjs`、状態・カーソル・音は twelve.js 経由で委譲) | コヨーテ・スカル・ライアーズダイス・インカの黄金・6ニムト・ブロックス・コリドール・バトルシップ・チンチロリン |

@@ -2,6 +2,17 @@
 'use strict';
 const STORE_KEY = 'asobi30pc';
 const store = (() => {
+  if (window.__DEMO__) {
+    let data = { firstDone: true, bgSoundOn1: true };
+    return {
+      get(k, d) { return k in data ? data[k] : d; },
+      set(k, v) { data[k] = v; },
+      del(k) { delete data[k]; },
+      fresh() {},
+      all() { return data; },
+      reset(keep) { const k = {}; (keep || []).forEach((x) => { if (x in data) k[x] = data[x]; }); data = k; },
+    };
+  }
   let data = {};
   const read = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return null; } };
   data = read() || {};
@@ -39,6 +50,11 @@ const S = {
   set: Object.assign({}, DEFAULT_SET, store.get('set', {})),
   chat: [], keys: Object.assign({ back: 'Escape', full: 'F11', undo: 'Ctrl+Z', chat: 'Enter', bgm: 'Ctrl+M', mute: 'Ctrl+Shift+M' }, store.get('keys', {})),
 };
+if (window.__DEMO__) {
+  const tm = location.search.match(/[?&]theme=(light|dark|auto)/);
+  if (tm) S.theme = tm[1];
+  Object.assign(S.set, { speed: 'ふつう', cutin: true, reduce: false, cursor: '手番のみ', cpuLen: 'ふつう', sound: false, hover: false, chatSnd: false, bgm: false, scale: '100%', look: '標準' });
+}
 // 2026-11-22: 「バックグラウンドでも音を鳴らす」を初期設定でオンにした。前の初期設定(オフ)のまま保存されている人も、1 回だけオンにする(その後は本人の選んだ通り)
-if (!store.get('bgSoundOn1', false)) { S.set.bgSound = true; store.set('bgSoundOn1', true); try { const saved = store.get('set', null); if (saved) store.set('set', Object.assign(saved, { bgSound: true })); } catch (e) {} }
-const saveSet = () => { store.set('set', S.set); store.set('theme', S.theme); store.set('vol', S.vol); store.set('bgmOff', S.off); store.set('keys', S.keys); };
+if (!window.__DEMO__ && !store.get('bgSoundOn1', false)) { S.set.bgSound = true; store.set('bgSoundOn1', true); try { const saved = store.get('set', null); if (saved) store.set('set', Object.assign(saved, { bgSound: true })); } catch (e) {} }
+const saveSet = () => { if (window.__DEMO__) return; store.set('set', S.set); store.set('theme', S.theme); store.set('vol', S.vol); store.set('bgmOff', S.off); store.set('keys', S.keys); };

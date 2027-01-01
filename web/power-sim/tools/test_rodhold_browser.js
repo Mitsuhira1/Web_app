@@ -8,7 +8,7 @@ const T = {
   rbmk: ["rbmk.html", "rated", "", [["挿入", '[data-act="rod-in"]'], ["引抜", '[data-act="rod-out"]']]],
   pwr: ["pwr/", "rated", "", [["D群 挿入", "#rodIn"], ["D群 引抜", "#rodOut"], ["S群 挿入", "#rodIn", "#rodGrpS"]]],
   bwr: ["bwr/", "rated", "", [["全棒 挿入", "#rodInBtn"], ["A群 挿入", "#rodInBtn", '[data-grp="1"]'], ["B群 挿入", "#rodInBtn", '[data-grp="2"]']]],
-  bn800: ["bn800/", "rated", "", [["КС 挿入", "#ksIn"], ["КС 引抜", "#ksOut"], ["РС 挿入", "#rsIn", "#rsMan"]]],
+  bn800: ["bn800/", "rated", "", [["SHR 挿入", "#ksIn"], ["SHR 引抜", "#ksOut"], ["RR 挿入", "#rsIn", "#rsMan"]]],
   candu6: ["candu6/", "rated", "candu6Sim().setRrsAuto(false)", [["MCA 挿入", '[data-a="mcaIn"]'], ["MCA 引抜", '[data-a="mcaOut"]'], ["調整棒 引抜", '[data-bact="adj-out"]'], ["調整棒 挿入", '[data-bact="adj-in"]']]],
   vver1200: ["vver1200/", "rated", "vverSim().setArm(false)", [["第10群 挿入", '[data-a="g10In"]'], ["第10群 引抜", '[data-a="g10Out"]'], ["順送り 挿入", '[data-bact="seq-in"]'], ["順送り 引抜", '[data-bact="seq-out"]']]],
   gthtr300: ["gthtr300/", "rated", "", [["炉心側 挿入", '[data-a="riIn"]'], ["炉心側 引抜", '[data-a="riOut"]'], ["反射体側 挿入", '[data-a="roIn"]'], ["反射体側 引抜", '[data-a="roOut"]']]]

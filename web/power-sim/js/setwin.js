@@ -351,7 +351,7 @@
         if (k.go) {
           var go = document.createElement("button"); go.type = "button"; go.className = "w7b"; go.textContent = T(k.go[0], k.go[1], k.go[2]);
           go.setAttribute("data-w7key", "go:" + r.key);
-          go.addEventListener("click", function () { var b = r.btns[+s.value]; if (b) b.click(); });
+          go.addEventListener("click", function () { var b = r.btns[+s.value]; if (!b) return; b.click(); var w = go.closest(".w7") || go.closest("[role=dialog]"), x = w && w.querySelector(".w7-cls"); if (x && r.key === "初期条件") x.click(); });   // 始めたら設定の窓は閉じる(盤の上に残っていた。2026-12-31)
           row.appendChild(go);
           // 選んだだけでは変えない。今の物を選び直した時は、ボタンを押すまでそのまま
           syncers.push(function () { if (document.activeElement === s) return; var i = r.btns.findIndex(isOn); if (i >= 0 && !s.dataset.touched) s.value = i; syncTitle(); });

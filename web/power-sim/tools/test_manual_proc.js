@@ -11,7 +11,7 @@ const books = ["manual", "quickstart", "alarm", "emergency", "guide"];
 const txt = h => h.replace(/<br\s*\/?>/g, "").replace(/<svg[^]*?<\/svg>/g, "").replace(/<[^>]*>/g, "").replace(/\u00a0/g, " ");
 // 盤の警報窓の字(置いてある順)
 const UNITS = {
-  pwr: { js: ["pwr-bop", "pwr-pipe", "pwr-sysdiag"], ann(src, bop) { const name = {}; for (const m of bop.matchAll(/id: '([A-Z_]+)'[^}\n]*?\bja: '([^']+)'/g)) name[m[1]] = m[2]; return src.match(/ALM_ORD="([A-Z_ ]+)"/)[1].split(" ").map(k => name[k]); } },
+  pwr: { js: ["pwr-bop", "pwr-pipe", "pwr-sysdiag"], ann(src, bop) { const name = {}; for (const m of bop.matchAll(/id: '([A-Z_]+)'[^}\n]*?\bja: '([^']+)'/g)) name[m[1]] = m[2]; const o = src.match(/ALM_ORD="([A-Z_ ]+)"/)[1].split(" "); return [...["FUEL_TEMP_HIGH", "MFP_DAMAGE", "WATER_HAMMER", "XE_HIGH"], ...o].map(k => name[k]); } }, // ALM_ORD に無い 4 枚は、盤では先に並ぶ
   bwr: { js: ["bwr-bop", "bwr-pipe", "bwr-sysdiag"], ann: src => [...src.match(/const ANN = \[([^]*?)\n\];/)[1].matchAll(/\["\w+","([^"]+)","\w"\]/g)].map(m => m[1]) }
 };
 const listed = (f, re) => (rd(f).match(re) || ["", ""])[1], win = listed("js/manwin.js", /PROC_UNITS = \[([^\]]*)\]/), men = listed("js/manuals.js", /PROC_KEYS = \{([^}]*)\}/);

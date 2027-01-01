@@ -74,7 +74,7 @@
     { k: 'opulo',   ja: '圧油圧低 保護停止',   sub: 'OPU < 2.8 MPa',          en: 'OPU LOW PRESS',   subEn: 'OPU < 2.8 MPa' },
     { k: 'airlo',   ja: '圧縮空気圧低 始動阻止', sub: '空気槽 < 0.50 MPa',     en: 'AIR PRESS LO',    subEn: 'AIR < 0.50 MPa' },
     { k: 'sync',    ja: '同期投入・相回転 保護', sub: '回転方向・位相一致',    en: 'SYNC / PHASE DS', subEn: 'DIR & PHASE' },
-    { k: 'cav',     ja: 'キャビテーション/ラフ域', sub: '振動 規定値超過 停止', en: 'CAVITATION PROT', subEn: 'VIBRATION HI' },
+    { k: 'cav',     ja: 'キャビテーション/振動域', sub: '振動 規定値超過 停止', en: 'CAVITATION PROT', subEn: 'VIBRATION HI' },
     { k: 'sump',    ja: '地下サンプ 浸水保護', sub: '排水ピット > 90% 停止',  en: 'CAVERN SUMP HI',  subEn: 'SUMP > 90%' }
   ];
 
@@ -84,7 +84,7 @@
     { id: 'RACK_DP_HI', ja: '取水口除塵 差圧高',   en: 'TRASH RACK DP' },
     { id: 'SURGE_HI',   ja: '水撃/サージ水位 高',  en: 'SURGE / HAMMER' },
     { id: 'OVERSPD',    ja: '水車 過速度',         en: 'TURB OVERSPEED' },
-    { id: 'CAV_ROUGH',  ja: 'キャビ/ラフ領域',     en: 'CAV / ROUGH ZONE' },
+    { id: 'CAV_ROUGH',  ja: 'キャビ/振動領域',     en: 'CAV / ROUGH ZONE' },
     { id: 'BRG_T_HI',   ja: 'スラスト軸受 温度高', en: 'THRUST BRG HI' },
     { id: 'OPU_P_LO',   ja: '圧油装置 OPU 圧低',   en: 'OPU PRESS LO' },
     { id: 'AIR_P_LO',   ja: '圧縮空気 圧力低',     en: 'AIR PRESS LO' },
@@ -331,14 +331,7 @@
     }
 
     // ブラックスタート EDG
-    if (aux.edg.run) {
-      aux.edg.rpm = clamp(aux.edg.rpm + dt * 150, 0, 1200);
-      aux.edg.brk = aux.edg.rpm >= 1170;
-      aux.edg.loadPct = aux.edg.brk ? relax(aux.edg.loadPct, gr.loopLost ? 55 : 10, dt, 1.5) : 0;
-    } else {
-      aux.edg.rpm = Math.max(0, aux.edg.rpm - dt * 180);
-      aux.edg.brk = false; aux.edg.loadPct = Math.max(0, aux.edg.loadPct - 20 * dt);
-    }
+    C.edgStep(aux.edg, dt, 1200, 150, 180, gr.loopLost, 55, 10);
 
     // 5. 6台ユニット個別熱・軸受・DFIM 可変速計算
     var brgTrip = false;
@@ -565,6 +558,7 @@
     if (name === 'sump-auto') { aux.sump.auto = true; return true; }
     if (name === 'sump-man') { aux.sump.auto = false; return true; }
     if ((m = /^sump-(start|stop)-(1|2)$/.exec(name))) { aux.sump.auto = false; return this._auxCmd('sump', +m[2] - 1, m[1] === 'start'); }
+    if (/^edg-sp-/.test(name)) return C.edgAct(name, [aux.edg]);
     if (name === 'edg-start') { aux.edg.run = true; return true; }
     if (name === 'edg-stop') { aux.edg.run = false; return true; }
 

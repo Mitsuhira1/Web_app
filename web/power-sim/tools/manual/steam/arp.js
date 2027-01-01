@@ -1,17 +1,16 @@
 /* 8号機 警報処置手順書。主操作盤の窓は steam/index.html の ALM、警報履歴だけの物は js/steam-bop.js の collectAlarms、保護は js/plants/engine-steam.js の値 */
 "use strict";
+const V = require("../arpvalve.js");
 module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
-  const ORD = ["lvlHH", "lvlLL", "dpH", "mtH", "rtH", "furnH", "flame", "fwL", "shmH", "vibH", "vacL", "o2H"], COL = [0, 1, 2, 3];   // 窓 12-01 の並び(4 列 × 3 段)
+  const ORD = ["lvlHH", "lvlLL", "dpH", "mtH", "rtH", "furnH", "flame", "fwL", "shmH", "vibH", "vacL", "o2H", "tgTrip", "mftTrip", "pmpDmg", "wHam"];   // 窓 12-01 の並び
   const E0 = "カバーを開け、「MFT」を押し、EOP-STEAM-00 へ。";
-  const docs = [], names = [], HT = [];
+  const P = require("../arppos.js"), docs = [], names = [], HT = [];
   const body = (auto, cause, acts, ref) => [h("自動動作"), auto.length ? L(auto) : p("なし"), h("考えられる原因"), L(cause), h("処置"), proc(acts), ...(ref ? [h("参照"), p(ref)] : [])];
   const A = (id, win, det, sets, auto, cause, acts, ref) => {
     const i = ORD.indexOf(id), no = "ARP-STEAM-" + String(i + 1).padStart(2, "0"), t = win.replace(/<br>/g, " ");
-    let g = "";
-    for (let r = 0; r < 3; r++) g += "<tr>" + COL.map(c => `<td${r * 4 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
     names[i] = [no, t];
     docs[i] = { no, title: t, rev: 0, alarm: id, blocks: [
-      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 12-01　${Math.floor(i / 4) + 1} 段 ${i % 4 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
+      raw(`<div class="al"><div class="wd">${win}</div>${P.wg("STEAM", i, ORD.length)}<table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>${P.at("12-01", i)}</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
       ...body(auto, cause, acts, ref)] };
   };
   // 警報窓が無く、警報履歴(記録 12-02)だけに出る警報
@@ -90,6 +89,16 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [S("燃焼を確かめる", [["O2トリム（32-01）", "AUTO", "「AUTO」を押す。"], ["排ガス O2（21-01）", "10 分以内に 6 % 以下", "ミル（燃焼 31-21）が「火炎」の消えたまま運転していないかを見て、EOP-STEAM-04 の手順 1 へ。"]]),
       N("O2 が低い時（2 % 未満）の警報窓は無い。未燃 CO（燃焼 32-14）が 100 ppm を超えたら、EOP-STEAM-03 の手順 3 へ。")],
     "EOP-STEAM-04");
+  A("tgTrip", "TG<br>トリップ", "トリップの信号", ["タービントリップ … 赤"],
+    ["加減弁が閉じ、遮断器が開く。", "燃料 66 t/h 以上で燃焼中なら MFT。"],
+    ["真空低（65 kPa 未満）、潤滑油の停止、EHC 制御油の停止。", "逆電力（主蒸気止め弁の閉など）、固定子温度 高（120 ℃）。", "振動 高（7.1 mm/s）、軸受温度 高（110 ℃）。", "発電機、タービン軸受の故障。", "MFT、「TG 停止」。"],
+    [S("燃焼中かを確かめる", [["バーナ（31-01）", "点灯。EOP-STEAM-09 の手順 3 へ。", "EOP-STEAM-00 の手順 1 へ。"]])],
+    "EOP-STEAM-00、EOP-STEAM-09");
+  A("mftTrip", "MFT<br>作動", "MFT の信号、または燃焼の停止", ["MFT の作動、または燃焼していなくてドラム圧力 3.0 MPa 超 … 赤"],
+    ["ARP-STEAM-07 と同じ。"], ["ARP-STEAM-07 と同じ。"],
+    [S("MFT の処置へ移る", [["EOP-STEAM-00 の手順 1 へ。"]])], "ARP-STEAM-07、EOP-STEAM-00");
+  A("pmpDmg", "ポンプ<br>破損", "給水ポンプ BFP（22-01）、循環水ポンプ（タービン 55-01）", ["1 台以上 破損 … 赤"], ...V.damage({ S }, { nm: "ポンプ", no: "記録 61-01", spare: [["BFP-A・BFP-B（22-01）", "2 台 運転", "EOP-STEAM-02 の手順 1 へ。"], ["復水器真空（タービン 55-02）", "94 kPa 以上", "EOP-STEAM-08 の手順 1 へ。"]] }), "EOP-STEAM-02、EOP-STEAM-08");
+  { const O = { S, plate: "41-21", main: "主蒸気元弁", add: (id, w, d, s, a, c, x) => id === "WATER_HAMMER" && A("wHam", w, d, [s + " … 赤"], a, c, x, "OP-STEAM-02") }; V.steam(O); }
 
   H("MILL_ABN", "ミル／バンカ 異常", "ミル出口温度（燃焼 33-21）、バンカ（燃焼 31-11）", ["ミル出口 80 ℃ 超、またはバンカ 15 % 未満"],
     ["ミル出口 85 ℃ 超 … そのミルを止める（ミル出口高温 保護が「使用」の時）。", "バンカ 0.5 % 以下 … そのミルを止める。"],
@@ -100,7 +109,7 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
   H("GAH_DP", "GAH 差圧・汚れ高", "GAH 差圧（排煙 33-12）、ボイラ汚れ（ボイラ 35-02）", ["GAH 差圧 2.8 kPa 超", "ボイラ汚れ 12 % 超"],
     [], ["アンモニアの入れすぎ。NH₃ スリップが 3 ppm を超えると、GAH の汚れが速く進む。", "GAH が 1 台になった。差圧が約 1.5 倍になる。", "缶水 pH が低いまま運転した。"],
     [S("GAH の汚れを落とす", [["GAH-A・GAH-B（排煙 33-11）", "2 台 運転", "「起動」を押す。"], ["GAH 煤吹（排煙 33-11）の「作動」を押す。", "差圧 2.8 kPa 以下", "汚れ・閉塞（排煙 33-13）が 6 % 以下になるまで繰り返す。"], ["NH₃ スリップ（排煙 61-24）", "3 ppm 以下", "NH₃ 制御（排煙 61-21）を「自動」に回す。"]]),
-      S("ボイラの汚れを落とす", [["ボイラ汚れ（ボイラ 35-02）", "5 % 以下", "炉壁スートと過熱器スート（ボイラ 35-01）の「作動」を押す。60 秒で約 13 % と 11 % 下がる。"], ["缶水 pH（ボイラ 35-12）", "8.8〜10.0", "ARP-STEAM-15 へ。"]])]);
+      S("ボイラの汚れを落とす", [["ボイラ汚れ（ボイラ 35-02）", "5 % 以下", "炉壁スートと過熱器スート（ボイラ 35-01）の「作動」を押す。60 秒で約 13 % と 11 % 下がる。"], ["缶水 pH（ボイラ 35-12）", "8.8〜10.0", "ARP-STEAM-19 へ。"]])]);
   H("CHEM_ABN", "ボイラ水質 異常", "缶水 pH（ボイラ 35-12）、復水の導電率（ボイラ 43-01）", ["pH 8.8 未満、または 10.0 超", "導電率 0.45 µS 超"],
     ["pH が外れたまま燃焼すると、ボイラ汚れが進む。"],
     ["リン酸塩、AVT 注入が「切」。", "復水脱塩器の樹脂が 8 % 以下になった。導電率は約 0.65 µS になる。", "冷態停止中（正常）。"],
@@ -139,24 +148,15 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [C("150 MW まで下がる前に負荷設定を上げないこと。冷却なしで高い出力を続けると、発電機の固定子を傷める。"),
       S("冷却を戻す", [["固定子冷却（タービン 52-01）の「起動」を押す。", "運転", "手順 2 へ。"], ["固定子冷却（タービン 52-01）", "5 分以内に 80 ℃ 以下", "手順 2 へ。"], ["負荷は、OP-STEAM-05 により戻す。", "", ""]]),
       S("冷却が戻らない時", [["電気出力（21-01）", "約 2 分で 150 MW", "負荷設定（41-02）を 150 MW にする。"], ["固定子冷却（タービン 52-01）", "約 80 ℃ で一定", "TG 停止（タービン 53-01）のカバーを開け、「停止」を押す。"]])]);
-  H("TG_TRIP", "タービントリップ", "トリップの信号", ["トリップ"],
-    ["加減弁が閉じ、遮断器が開く。", "燃料 66 t/h 以上で燃焼中なら MFT。"],
-    ["真空低（65 kPa 未満）、潤滑油の停止、EHC 制御油の停止。", "逆電力（主蒸気止め弁の閉など）、固定子温度 高（120 ℃）。", "振動 高（7.1 mm/s）、軸受温度 高（110 ℃）。", "発電機、タービン軸受の故障。", "MFT、「TG 停止」。"],
-    [S("燃焼中かを確かめる", [["バーナ（31-01）", "点灯。EOP-STEAM-09 の手順 3 へ。", "EOP-STEAM-00 の手順 1 へ。"]])],
-    "EOP-STEAM-00、EOP-STEAM-09");
-  H("MFT_TRIP", "MFT 主燃料遮断", "燃焼なし、ドラム圧力 3.0 MPa 超", ["MFT"],
-    ["ARP-STEAM-07 と同じ。"], ["ARP-STEAM-07 と同じ。"],
-    [S("MFT の処置へ移る", [["EOP-STEAM-00 の手順 1 へ。"]])], "ARP-STEAM-07、EOP-STEAM-00");
   H("DRUM_DT", "ドラム 上下温度差 大", "ドラム 上下温度差（ボイラ 35-21）", ["50 ℃ 超"],
     [], ["燃料が多く、昇圧が速い。水の循環が弱い間は、下の壁が遅れて熱くなる。", "「BPV 開」（01-01）などで、圧力を急に下げた。蒸気に触れる上の壁は冷めにくい。"],
     [S("圧力の変化を緩める", [["昇圧中は、ボイラマスタ（21-01）の「閉」を押して 8 % まで絞る。", "20 分以内に 50 ℃ 以下", "「閉」を短く押して、さらに 1 % 絞る。"], ["減圧中は、高圧・低圧バイパス（タービン 53-11・53-12）の「下げ」を押して 10 % にする。", "20 分以内に 50 ℃ 以下", "0 % にする。"], ["「BPV 開」（01-01）", "消灯", "もう一度押して消す。"]])],
     "OP-STEAM-02、OP-STEAM-06");
 
-  let map = "<table class=\"t am\"><tr><th></th>" + COL.map(c => `<th>${c + 1} 列</th>`).join("") + "</tr>";
-  for (let r = 0; r < 3; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => `<td class="m">${names[r * 4 + c][1]}<br><span style="font-size:.82em;white-space:nowrap">${names[r * 4 + c][0]}</span></td>`).join("") + "</tr>";
-  map += "</table>";
+  const map = P.map(names);
+  require("../arppos.js").bump(docs, "STEAM");
   return {
-    key: "alarm", kind: "alarm", no: "ARP-STEAM", rev: 2, name: "警報処置手順書", docs, noList: true,
+    key: "alarm", kind: "alarm", no: "ARP-STEAM", rev: 3, name: "警報処置手順書", docs, noList: true,
     front: [
       h("手順書の使い方"),
       L(["警報窓が点滅したら「警報 確認」（主操作盤の右下）を押し、下の表で文書を選ぶ。",
@@ -170,6 +170,6 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       tbl([70, 40, 0], ["警報", "タグ", "文書"], HT, { mid: [1, 2], whole: 1 }),
       p("警報履歴には、窓と同じ警報も、窓より早い設定値で出る。ドラム水位 高・低は ＋120 mm・−130 mm、ドラム圧力 高は 19.2 MPa、主蒸気／再熱 温度高は 548 ℃、復水器真空 低は 88 kPa（真空）。"),
     ],
-    history: [["2", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。"], ["1", "2026-12-24", "ARP-STEAM-24 を加えた。昇圧中の「排ガスO2 高」を加えた。"], ["0", "2026-12-23", "新規制定"]],
+    history: [["3", "2026-12-30", "警報窓の並びを今の盤に合わせ、窓の場所を「何番目」で書いた。増えた窓の文書を加えた。"], ["2", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。別の場所の操作を 1 行ずつに分けた。"], ["1", "2026-12-24", "ARP-STEAM-26 を加えた。昇圧中の「排ガスO2 高」を加えた。"], ["0", "2026-12-23", "新規制定"]],
   };
 };

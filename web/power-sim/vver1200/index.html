@@ -205,7 +205,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
    </div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column">
-   <div class="phead"><span class="t">制御棒 СУЗ</span><span class="tagno">13-01</span></div>
+   <div class="phead"><span class="t">制御棒 CPS</span><span class="tagno">13-01</span></div>
    <div class="strip"><span class="nm">第1〜9群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG19"></div></div><div class="dwin num"><span id="barG19V">0</span><small>%</small></div></div>
    <div class="strip"><span class="nm">第10群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG10"></div></div><div class="dwin num"><span id="wG10">0</span><small>%</small></div></div>
    <div class="strip"><span class="nm">第11・12群 引抜</span><div class="bar" data-range="0,100"><div class="mk" id="barG1112"></div></div><div class="dwin num"><span id="barG1112V">0</span><small>%</small></div></div>
@@ -213,9 +213,9 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
   </div>
   </div>
   <div class="panel opsec" style="margin-bottom:6px">
-   <div class="phead"><span class="t">出力自動調整器 АРМ・制御棒</span><span class="tagno">13-11</span></div>
+   <div class="phead"><span class="t">出力自動調整器 APC・制御棒</span><span class="tagno">13-11</span></div>
    <div class="c8rrs"><div class="pps-cells c8knobs">
-    <div data-col="k"><span class="lbl">АРМ</span><button data-a="armOff" id="bArmOff">切</button><button data-a="armOn" id="bArmOn">入</button></div>
+    <div data-col="k"><span class="lbl">APC</span><button data-a="armOff" id="bArmOff">切</button><button data-a="armOn" id="bArmOn">入</button></div>
     <div data-col="k"><span class="lbl">モード</span><button data-a="armN" id="bArmN">N</button><button data-a="armT" id="bArmT">T</button></div>
     <div data-col="k"><span class="lbl">変化率 %/分</span><button data-a="rr" data-v="0.0002">1.2</button><button data-a="rr" data-v="0.0005" class="on">3</button><button data-a="rr" data-v="0.001">6</button></div>
     <div><span class="lbl">第10群</span><button data-a="g10In">挿入</button><button data-a="g10Out">引抜</button></div>
@@ -229,7 +229,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  <div>
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">警報</span><span class="tagno">12-01</span></div>
-   <div class="almwrap"><div id="alarms"></div><div class="almkeys"><button id="almAck">確認</button><button id="almTest">試験</button></div></div>
+   <div class="almwrap"><div id="alarms"></div><div class="almkeys"><button id="almAck">確認</button><button id="almTest">試験</button><button id="buzOff">ブザー止</button></div></div>
   </div>
   <div class="panel" style="margin-bottom:6px">
    <div class="phead"><span class="t">指示</span><span class="tagno">21-01</span></div>
@@ -242,12 +242,12 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
  </div>
  <div>
   <div class="panel opsec">
-   <div class="phead"><span class="t">1 次冷却材ポンプ ГЦН</span><span class="tagno">31-01</span></div><div id="pOps" class="pps-cells npumps"></div>
+   <div class="phead"><span class="t">1 次冷却材ポンプ MCP</span><span class="tagno">31-01</span></div><div id="pOps" class="pps-cells npumps"></div>
   </div>
   <div class="panel opsec">
    <div class="phead"><span class="t">給水・蒸気</span><span class="tagno">37-01</span></div>
    <div class="pps-cells"><div><span class="lbl">給水ポンプ 1</span><button data-a="fwpOn0" id="fwpOn0" class="grn">起動</button><button data-a="fwpOff0" id="fwpOff0">停止</button></div><div><span class="lbl">給水ポンプ 2</span><button data-a="fwpOn1" id="fwpOn1" class="grn">起動</button><button data-a="fwpOff1" id="fwpOff1">停止</button></div><div><span class="lbl">給水ポンプ 3</span><button data-a="fwpOn2" id="fwpOn2" class="grn">起動</button><button data-a="fwpOff2" id="fwpOff2">停止</button></div><div><span class="lbl">循環水</span><button data-a="cwOn" id="cwOn" class="grn">入</button><button data-a="cwOff" id="cwOff">切</button></div></div>
-   <div class="vbox"><div class="vc"><span class="lbl pps-npl">БРУ-К</span><div class="dwin num" data-cells="3" id="wBk"><span id="wBkN">0</span><small>%</small></div></div></div>
+   <div class="vbox"><div class="vc"><span class="lbl pps-npl">TBV</span><div class="dwin num" data-cells="3" id="wBk"><span id="wBkN">0</span><small>%</small></div></div></div>
    <div class="row marow"><div class="ma" data-ma="v9fw"></div><div class="ma" data-ma="v9bk"></div><div class="ma" data-ma="v9ld"></div></div>
   </div>
   <div class="panel opsec">
@@ -260,16 +260,16 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 </div>
 <div id="desk">
  <div id="tripBox" style="min-width:0">
-  <div class="cvttl"><span class="lbl">緊急停止 АЗ・УПЗ</span><span class="tagno">63-01</span></div>
-  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">АЗ</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button data-a="upz" id="upzBtn" class="drk">УПЗ</button><button data-a="azRst">АЗ 復帰</button><button data-a="upzRst">УПЗ 復帰</button></div>
+  <div class="cvttl"><span class="lbl">緊急停止 EP・APP</span><span class="tagno">63-01</span></div>
+  <div class="tripops"><div class="azguard" id="azGuard"><div class="azwell"><button id="azBtn">EP</button></div><div class="azcover" id="azCover" role="button" tabindex="0" aria-label="カバー"><div class="azc-face"><span class="azc-tab"></span></div><div class="azc-top"></div><div class="azc-l"></div><div class="azc-r"></div><div class="azc-in"></div></div><div class="azhinge"><i></i><i></i><i></i></div></div><button data-a="upz" id="upzBtn" class="drk">APP</button><button data-a="azRst">EP 復帰</button><button data-a="upzRst">APP 復帰</button></div>
  </div>
  <div class="panel" style="min-width:0">
   <div class="phead"><span class="t">加圧器 (1 次圧)</span><span class="tagno">33-01</span></div>
   <div class="pps-cells winb"><div><span class="lbl">1 次圧</span><button data-a="pzA" id="bPzA" class="on">自動</button><button data-a="pzM" id="bPzM">手動</button><div class="dwin num"><span id="wP1">16.20</span><small>MPa</small></div></div></div>
  </div>
  <div class="panel" style="min-width:0">
-  <div class="phead"><span class="t">СПОТ・余熱除去</span><span class="tagno">34-01</span></div>
-  <div class="pps-cells"><div><span class="lbl">СПОТ</span><button data-a="spotOn" id="bSpotOn">入</button><button data-a="spotOff" id="bSpotOff">切</button></div><div><span class="lbl">余熱除去</span><button data-a="rhrOn" id="bRhrOn">入</button><button data-a="rhrOff" id="bRhrOff">切</button></div></div>
+  <div class="phead"><span class="t">PHRS・余熱除去</span><span class="tagno">34-01</span></div>
+  <div class="pps-cells"><div><span class="lbl">PHRS</span><button data-a="spotOn" id="bSpotOn">入</button><button data-a="spotOff" id="bSpotOff">切</button></div><div><span class="lbl">余熱除去</span><button data-a="rhrOn" id="bRhrOn">入</button><button data-a="rhrOff" id="bRhrOff">切</button></div></div>
  </div>
 </div>
 </div>
@@ -293,10 +293,10 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/plants/faults.js"></script>
 <script src="../js/plants/holdpoint.js"></script>
 <script src="../js/plants/pipe-valves.js"></script>
-<script src="../js/plants/engine-vver1200.js"></script>
+<script src="../js/plants/engine-vver1200.js"></script><script src="../js/plants/rated0.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
-<script src="../js/plants/sbo.js"></script>
+<script src="../js/plants/sbo.js"></script><script src="../js/plants/edg47.js"></script><script src="../js/plants/hepa47.js"></script>
 <script src="../js/op-limits.js"></script>
 <script src="../js/rodhold.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script>
 <script src="../js/scenario.js"></script>
@@ -309,7 +309,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="../js/sound.js"></script>
 <script src="../js/dial.js"></script>
 <script src="../js/ctlsw.js"></script>
-<script src="../js/bop-common.js"></script>
+<script src="../js/bop-common.js"></script><script src="../js/savewin.js"></script>
 <script src="../js/azcover.js"></script>
 <script src="../js/snap-delta.js"></script>
 <script src="../js/multiplayer.js"></script>
@@ -318,7 +318,7 @@ body.ppstd #alarms#alarms:is(#_,*){grid-template-columns:repeat(7,minmax(0,1fr))
 <script src="./vver1200-i18n.js"></script>
 <script src="../js/put.js"></script>
 <script src="./vver1200-ui.js"></script>
-<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="../js/fix-page.js"></script><script src="./vver1200-tabs.js"></script>
+<script src="../js/pr-lamps.js"></script><script src="../js/pack.js"></script><script src="../js/fix-page.js"></script><script src="../js/ops47.js"></script><script src="./vver1200-tabs.js"></script>
 <script src="../js/mimic.js"></script>
 <script src="../js/ia-page.js"></script>
 <script src="../js/np-sysdiag.js"></script>

@@ -236,7 +236,8 @@ function sync(id,ph,slip,t,on){
   var f=Math.max(Math.abs(slip)||0,Math.abs(s.pv)/360*.8);
   s.k=on===false||!isFinite(ph)?0:Math.max(0,Math.min(1,2.5-f)); s.ph=ph; s.t=t; s.at=now;
   var hid=!n.getClientRects().length;
-  if(s.first||hid||dr>.5){s.first=false;s.v=0;if(s.k>=1)s.a=wrap(ph)}   // 見えていない間は追いかけない
+  if(s.first||hid||dr>.5){if(s.first&&s.k<1)s.a=-128;s.first=false;s.v=0;if(s.k>=1)s.a=wrap(ph)}   // 電気が来ていない時は、最後に止まった所で休む。真上(同期)には置かない(2026-12-31)
+    // 見えていない間は追いかけない
   else{var m=Math.max(1,Math.ceil(dr/.004)),h=dr/m,i,p0=ph-s.pv*dr;
     for(i=1;i<=m;i++){s.v+=(s.k*WN*WN*57.3*Math.sin((p0+s.pv*h*i-s.a)*Math.PI/180)-2*.8*WN*(s.v-s.k*s.pv))*h;s.a+=s.v*h}
     s.a=wrap(s.a)}

@@ -5,8 +5,9 @@
  * - 変わった時だけ描く(動きが無い間は描かない)。時計は performance.now()(js/modal-pause.js が、窓を開いている間は止める)。
  * - ゲームごとの場面は js/boards/t3-*.mjs。つなぎは js/boards/t3-ui.js。 */
 import * as THREE from '../vendor/three.module.js';
-import { draw, hook, one, stat } from './t3-draw.mjs';
+import { draw, dropCache, hook, one, stat } from './t3-draw.mjs';
 import { prep } from './t3-post.mjs';
+import { fine, fineOn, fineReset, dropFine, destroyFine } from './t3-fine.mjs';
 export { THREE, stat };
 const DIR = new URL('../../assets/table3d/', import.meta.url).href;
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -27,7 +28,7 @@ export function tex(name, o = {}) {
   const t = loader.load(DIR + name + '.webp', () => { done(); redraw(); }, undefined, () => { fail(new Error('素材を読めません: ' + name)); done(); });
   t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
   if (o.rep) t.repeat.set(o.rep[0], o.rep[1]); if (o.rot) t.rotation = o.rot; if (o.off) t.offset.set(o.off[0], o.off[1]); if (o.mid) t.center.set(.5, .5);
-  t.anisotropy = 8; t.name = name; texes.set(k, t); return t;
+  t.anisotropy = 16; t.name = name; texes.set(k, t); return t;
 }
 const models = new Map();
 // tools/table3d/models.py が作った形
@@ -129,17 +130,20 @@ export function merge(list) {
 /** 位置と法線だけの形をまとめる(uv 無し。番号の有る・無しが混ざってもよい) */
 export function merge2(list) { const p = [], n = [], x = []; for (const g of list) { const at = p.length / 3, c = g.attributes.position.count; for (const v of g.attributes.position.array) p.push(v); for (const v of g.attributes.normal.array) n.push(v); if (g.index) for (const i of g.index.array) x.push(at + i); else for (let i = 0; i < c; i++) x.push(at + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(x); return g; }
 export function mesh(geo, mat, { cast = true, recv = true, at = null, parent = null } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; if (at) m.position.set(...at); if (parent) parent.add(m); return m; }
+/** 画面の細かさに合わせた、絵の細かさの倍率(フルHD で 1.3、WQHD で 1.7、4K で 2.2) */
+export const fineness = () => (lite() ? 1 : clamp(Math.max(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 2) / 1500, 1, 2.2));
 /** 絵(canvas)で描いた面: 盤の線・字など。w×d の大きさ、px = 1 の長さあたりの点の数 */
 export function drawn(w, d, px, draw, o = {}) {
+  px = Math.max(px, Math.min(px * fineness(), 4096 / Math.max(w, d))); // 大きい・細かい画面では、線や字も細かく描く(引き伸ばすとぼやける)
   const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(d * px); const g = c.getContext('2d'); g.scale(c.width / w, c.height / d); g.translate(w / 2, d / 2); draw(g);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   const m = mesh(flat(w, d), o.mat ? o.mat(t) : std({ map: t, transparent: true, roughness: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { cast: false }); m.renderOrder = o.order || 1; return m;
 }
 /** 上を向いた四角 */
 export const flat = (w, d) => { const n = w > 40 ? 10 : 1, g = new THREE.PlaneGeometry(w, d, n, n); /* 大きい卓は細かく分ける(1 枚の大きい三角だと、奥行きの誤差で上の布が隠れる) */ g.rotateX(-Math.PI / 2); return g; };
 
 // ------------------------------------------------------------ 描画器(1 つだけ)
-let R = null, canvas = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null, whole = true;
+let R = null, canvas = null, baseCanvas = null, baseCtx = null, camera = null, env = null, cur = null, stageEl = null, raf = 0, need = false, broken = false, ro = null, blobTex = null, whole = true, camDirty = false;
 export const failed = () => broken;
 function fail(e) { if (broken) return; broken = true; console.warn('[table3d]', e && e.message); leave(); try { if (S.screen === 'play') drawPlay(true); } catch (x) {} }
 function dirty() { need = true; if (!raf && cur) raf = requestAnimationFrame(frame); }
@@ -192,7 +196,7 @@ export function mark(kind, at, { w = 1, d = 1, shape = 'cell', r = .3, color, op
 /** def: { name, build(sc) … 場面を作る, light, view(o) → { pitch, yaw, fov, pts, lift } , cell(p, sc) → 押した所の名前, ink:[字, 薄い字] , bg } */
 export class Table {
   constructor(def) {
-    this.def = def; this.scene = new THREE.Scene(); this.scene.environment = env; this.pieces = new Map(); this.marks = new THREE.Group(); this.hover = null; this.btn = new Map(); this.nid = 1; this.busyTo = 0; this.state = null; this.badges = [];
+    this.def = def; this.scene = new THREE.Scene(); this.scene.environment = env; this.pieces = new Map(); this.marks = new THREE.Group(); this.hover = null; this.btn = new Map(); this.nid = 1; this.busyTo = 0; this.state = null; this.badges = []; this.still = true;
     this.scene.add(this.marks); this.root = new THREE.Group(); this.scene.add(this.root);
     const L = Object.assign({ at: [-5.5, 11, -5], color: '#fff1da', key: 2.35, sky: '#fffaf2', ground: '#b99b74', fill: .55, env: .4, span: 9 }, def.light);
     const k = this.key = new THREE.DirectionalLight(L.color, L.key); k.position.set(...L.at); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); const c = k.shadow.camera, s = L.span; Object.assign(c, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 }); k.shadow.bias = -.0004; k.shadow.normalBias = .018; k.shadow.radius = L.soft || 3.4; this.scene.add(k, k.target);
@@ -248,17 +252,31 @@ let rsq = null; const ringSquare = () => rsq || (rsq = flat(1, 1));
 function regionOf() {
   const el = document.querySelector('#boardwrap .t3view'); if (!el || !stageEl) return null;
   const s = stageEl.getBoundingClientRect(), r = el.getBoundingClientRect(), z = s.width / stageEl.offsetWidth || 1; if (!r.width || !r.height) return null;
-  return { x: (r.left - s.left) / z, y: (r.top - s.top) / z, w: r.width / z, h: r.height / z, W: stageEl.offsetWidth, H: stageEl.offsetHeight };
+  return { x: (r.left - s.left) / z, y: (r.top - s.top) / z, w: r.width / z, h: r.height / z, W: stageEl.offsetWidth, H: stageEl.offsetHeight, z };
 }
 // 画面の向き(縦・横・横持ちのスマホ)が変わったら、駒の置き場も変わるので描き直す
 let turnT = 0; const shapeNow = () => { const w = document.querySelector('#boardwrap'); const land = !!document.querySelector('.play-screen.mp-h'); return !w || !w.clientHeight ? '' : land ? 'hm' : w.clientWidth / w.clientHeight < 1.12 ? 'v' : 'h'; };
 function turned() { if (!cur || !cur.A || shapeNow() === cur.shape) return; let wait = false; try { wait = busy || performance.now() < animUntil; } catch (e) { } if (wait || dragging) { turnT = setTimeout(turned, 200); return; } cur.A.redraw(); }
 let lastFit = '';
+/** 画面の画素とちょうど同じ細かさになる倍率。g.z = 「文字と部品の大きさ」(body の zoom)で広がる分 */
+const sharp = (g) => Math.min(devicePixelRatio || 1, 2) * (g.z || 1) * (window.__t3px || 1);
+/** 今の段で描く倍率。still = 止まっている間(動きが無いので、遅い機械でも本来の細かさで描く) */
+function ratio(g, still) { const L = LV[lv], light = lite(), px = light ? 1.1e6 : still ? L.still : L.px; return Math.min(light ? 1 : sharp(g), Math.sqrt(px / (g.W * g.H))); }
+/** 動きが始まったら軽い細かさへ、止まったら本来の細かさへ(段が 0 の機械は、いつも本来の細かさなので切り替わらない) */
+let stillT = 0;
+function setStill(on) {
+  clearTimeout(stillT); stillT = 0; if (!cur || !cur.region || !!cur.still === on) return; cur.still = on;
+  const k = ratio(cur.region, on), ch = Math.abs(k - R.getPixelRatio()) >= .01;
+  if (!ch && LV[lv].ao) return;
+  if (ch) { R.setPixelRatio(k); R.setSize(cur.region.W, cur.region.H, false); }
+  whole = true; cur.baseOk = false; cur.zSnap = null;
+}
+function rest(t) { if (t.still || stillT || lite()) return; stillT = setTimeout(() => { stillT = 0; if (cur !== t || !canvas.isConnected) return; setStill(true); if (whole) dirty(); }, 260); }
 function layout(force) {
   if (!cur || !stageEl) return; const g = regionOf(); if (!g || g.w < 20 || g.h < 20) return;
-  const v = cur.def.view({ w: g.w, h: g.h, a: g.w / g.h, mob: !!stageEl.closest('.mp'), sc: cur, port: cur.port, W: g.W, H: g.H }), key = [g.x, g.y, g.w, g.h, g.W, g.H, v.key || '', cur.port ? 1 : 0, cur.def.name].map((q) => (typeof q === 'number' ? Math.round(q * 2) : q)).join();
+  const v = cur.def.view({ w: g.w, h: g.h, a: g.w / g.h, mob: !!stageEl.closest('.mp'), sc: cur, port: cur.port, W: g.W, H: g.H }), key = [g.x, g.y, g.w, g.h, g.W, g.H, v.key || '', cur.port ? 1 : 0, cur.def.name, Math.round(sharp(g) * 100)].map((q) => (typeof q === 'number' ? Math.round(q * 2) : q)).join();
   if (!force && key === lastFit) return; lastFit = key; redraw();
-  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.__t3px || 1), cap = lite() ? 1.1e6 : LV[lv].px, k = Math.min(lite() ? 1 : dpr, Math.sqrt(cap / (g.W * g.H))); R.setPixelRatio(k); R.setSize(g.W, g.H, false);
+  R.setPixelRatio(ratio(g, cur.still)); R.setSize(g.W, g.H, false);
   const pitch = v.pitch ?? 1.05, yw = v.yaw || 0, dir = V(Math.sin(yw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yw) * Math.cos(pitch)), pts = v.pts.map((p) => V(...p)), c = V(0, 0, 0); pts.forEach((p) => c.add(p)); c.divideScalar(pts.length);
   camera.fov = v.fov || 24; camera.aspect = g.w / g.h; camera.near = 1; camera.far = 300; camera.clearViewOffset();
   let d = 20; const pad = v.pad || [.0, .0, .0, .0], q = V(0, 0, 0), up = V(0, 0, 0), rt = V(0, 0, 0);
@@ -273,25 +291,133 @@ function layout(force) {
   camera.near = Math.max(.5, d - 30); camera.far = d + 80; camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); cur.region = g;
   // 卓の板: 1 枚の絵が、画面の幅と同じくらいになるように(盤の大きさの単位は場面ごとに違うので、ここでそろえる)
   if (cur.desk) { const px = Math.min(1250, Math.max(g.W, g.H) * 1.08) * cur.desk.s, r = cur.desk.w / (px * 2 * Math.tan(camera.fov * Math.PI / 360) * d / g.h); for (const t of cur.desk.maps) t.repeat.set(r, r); }
-  lens(); place();
+  clearPreview(); cur.baseOk = false; cur.baseDirty = false; cur.zSnap = null;
+  cur.zGoal = cur.zPending = null; cur.zFast = false; clearTimeout(cur.zSettle); cur.zSettle = 0;
+  lens(false); place();
+}
+function ensureBase() {
+  if (!baseCanvas) { baseCanvas = document.createElement('canvas'); baseCanvas.className = 't3base'; baseCanvas.setAttribute('aria-hidden', 'true'); baseCtx = baseCanvas.getContext('2d'); }
+  if (stageEl && baseCanvas.parentElement !== stageEl) stageEl.prepend(baseCanvas);
+  return baseCanvas;
+}
+function clearPreview() {
+  if (canvas) { canvas.style.transform = ''; canvas.style.visibility = ''; }
+  if (baseCanvas) { baseCanvas.style.display = 'none'; baseCanvas.style.transform = ''; }
+  if (stageEl) stageEl.classList.remove('t3zlive');
+}
+function snapBase(t) {
+  if (!t.def.zoom || !canvas || !canvas.width || !canvas.height) return;
+  const bc = ensureBase();
+  if (bc.width !== canvas.width || bc.height !== canvas.height) { bc.width = canvas.width; bc.height = canvas.height; }
+  baseCtx.drawImage(canvas, 0, 0); t.baseOk = true; t.baseDirty = false;
+}
+function previewZoom(t) {
+  const g = t.region, z = t.lens || { k: 1, x: 0, y: 0 }, z0 = t.zSnap;
+  if (!g || !z0) return false;
+  const s = z.k / z0.k, tx = g.x * (1 - s) + s * z0.x - z.x, ty = g.y * (1 - s) + s * z0.y - z.y;
+  const covers = tx <= .5 && ty <= .5 && tx + s * g.W >= g.W - .5 && ty + s * g.H >= g.H - .5;
+  if (covers) {
+    if (baseCanvas) { baseCanvas.style.display = 'none'; baseCanvas.style.transform = ''; }
+    canvas.style.visibility = '';
+    canvas.style.transform = Math.abs(s - 1) < 1e-4 && Math.abs(tx) < .05 && Math.abs(ty) < .05 ? '' : `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+    if (stageEl) stageEl.classList.add('t3zlive');
+    return true;
+  }
+  if (t.baseOk && !t.baseDirty) {
+    const bs = z.k, btx = g.x * (1 - bs) - z.x, bty = g.y * (1 - bs) - z.y, bc = ensureBase();
+    bc.style.display = 'block';
+    bc.style.transform = Math.abs(bs - 1) < 1e-4 && Math.abs(btx) < .05 && Math.abs(bty) < .05 ? '' : `translate3d(${btx.toFixed(2)}px,${bty.toFixed(2)}px,0) scale(${bs.toFixed(5)})`;
+    canvas.style.visibility = 'hidden'; canvas.style.transform = '';
+    if (stageEl) stageEl.classList.add('t3zlive');
+    return true;
+  }
+  return false;
 }
 /** 拡大(def.zoom = いちばん大きい倍率。無い場面はいつも 1 倍)。z = { k: 倍率, x, y: 拡大した絵の中の、枠の左上 } */
-function lens() { whole = true; const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }; z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01); if (cur.def.moved && cur.lens) cur.def.moved(); }
-/** 点(画面の px)を動かさずに k 倍にする */
-function zoomTo(k, cx, cy, from) { const z = cur.lens || (cur.lens = { k: 1, x: 0, y: 0 }), s = from || z, g = cur.region, r = stageEl.getBoundingClientRect(), u = r.width / stageEl.offsetWidth || 1, mx = (cx - r.left) / u - g.x, my = (cy - r.top) / u - g.y; k = clamp(k, 1, cur.def.zoom); const q = k / s.k; Object.assign(z, { x: (mx + s.x) * q - (from ? from.mx : mx), y: (my + s.y) * q - (from ? from.my : my), k }); if (k < 1.02) Object.assign(z, { k: 1, x: 0, y: 0 }); lens(); place(); dirty(); }
+function clampLens(t, k, x, y) {
+  const g = t.region; k = clamp(k, 1, t.def.zoom);
+  if (k < 1.015) return { k: 1, x: 0, y: 0 };
+  return { k, x: clamp(x, 0, g.w * (k - 1)), y: clamp(y, 0, g.h * (k - 1)) };
+}
+function lens(isZoom = false) {
+  if (isZoom) camDirty = true; else whole = true;
+  const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 };
+  if (z.k <= 1.001) { z.k = 1; z.x = 0; z.y = 0; } else { z.x = clamp(z.x, 0, g.w * (z.k - 1)); z.y = clamp(z.y, 0, g.h * (z.k - 1)); }
+  camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  if (stageEl) stageEl.classList.toggle('t3zoom', z.k > 1.01);
+  if (cur.def.moved && cur.lens) cur.def.moved();
+}
+function markZoomLive(t) {
+  t.zFast = true; clearTimeout(t.zSettle);
+  t.zSettle = setTimeout(() => {
+    t.zSettle = 0; if (!t.zFast) return;
+    if (t.zGrab || t.zGoal) { markZoomLive(t); return; }
+    t.zFast = false; if (cur === t) { camDirty = true; dirty(); }
+  }, 95);
+}
+function stepZoom(t, now) {
+  if (!t.def.zoom || !t.region) return false;
+  if (t.zPending) {
+    const p = t.zPending; t.zPending = null;
+    t.lens = clampLens(t, p.k, p.x, p.y); t.zLast = 0;
+    lens(true); place(); return false;
+  }
+  if (!t.zGoal) return false;
+  const z = t.lens || (t.lens = { k: 1, x: 0, y: 0 }), g = t.zGoal;
+  const dt = t.zLast ? Math.min(.05, Math.max(.004, (now - t.zLast) / 1000)) : 1 / 60; t.zLast = now;
+  const a = 1 - Math.exp(-dt * 18);
+  z.k += (g.k - z.k) * a; z.x += (g.x - z.x) * a; z.y += (g.y - z.y) * a;
+  const done = Math.abs(z.k - g.k) < .0015 && Math.abs(z.x - g.x) < .25 && Math.abs(z.y - g.y) < .25;
+  if (done) {
+    Object.assign(z, clampLens(t, g.k, g.x, g.y)); t.zGoal = null; t.zLast = 0;
+    lens(true); place(); markZoomLive(t); return false;
+  }
+  lens(true); place(); return true;
+}
 /** ホイール・2 本指で拡大、ドラッグ・1 本指で動かす(拡大している時) */
 function zooming(root, t, moved) {
   root.style.touchAction = 'none'; const pts = new Map(); let base = null, pan = null;
-  root.onwheel = (e) => { if (e.target.closest('[data-noz]')) return; e.preventDefault(); zoomTo((t.lens ? t.lens.k : 1) * Math.exp(-clamp(e.deltaY, -240, 240) * .0016), e.clientX, e.clientY); };
   const mid2 = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(12, Math.hypot(a.x - b.x, a.y - b.y)) }; };
   const local = (x, y) => { const r = stageEl.getBoundingClientRect(), u = r.width / stageEl.offsetWidth || 1; return [(x - r.left) / u - t.region.x, (y - r.top) / u - t.region.y, u]; };
+  const curLens = () => t.zPending || t.lens || { k: 1, x: 0, y: 0 };
+  root.onwheel = (e) => {
+    if (e.target.closest('[data-noz]') || !t.region) return; e.preventDefault();
+    let dy = e.deltaY; if (e.deltaMode === 1) dy *= 24; else if (e.deltaMode === 2) dy *= 240;
+    const s = t.zGoal || curLens(), [mx, my] = local(e.clientX, e.clientY);
+    const inst = e.ctrlKey || (typeof S !== 'undefined' && S.set && S.set.reduce);
+    const k = clamp(s.k * Math.exp(-clamp(dy, -240, 240) * (e.ctrlKey ? .008 : .0017)), 1, t.def.zoom), q = k / s.k;
+    const target = clampLens(t, k, (mx + s.x) * q - mx, (my + s.y) * q - my);
+    if (inst) { t.zGoal = null; t.zPending = target; } else { t.zPending = null; t.zGoal = target; }
+    markZoomLive(t); dirty();
+  };
   root.addEventListener('pointerdown', (e) => {
-    if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('[data-noz]')) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const z = t.lens || { k: 1, x: 0, y: 0 };
-    if (pts.size === 2) { const m = mid2(), [mx, my] = local(m.x, m.y); base = { k: z.k, x: z.x, y: z.y, d: m.d, mx, my }; pan = null; moved(); } else if (pts.size === 1) pan = { x: e.clientX, y: e.clientY, zx: z.x, zy: z.y, on: false };
+    if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('[data-noz]') || !t.region) return;
+    t.zGoal = null; t.zLast = 0; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const z = curLens();
+    if (pts.size === 2) { const m = mid2(), [mx, my] = local(m.x, m.y); base = { k: z.k, x: z.x, y: z.y, d: m.d, mx, my }; pan = null; t.zGrab = true; moved(); }
+    else if (pts.size === 1) pan = { x: e.clientX, y: e.clientY, zx: z.x, zy: z.y, k: z.k, on: false };
     if (pts.size > 1 && pts.live) return; pts.live = true;
-    const mv = (ev) => { if (!pts.has(ev.pointerId) || !root.isConnected) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (base && pts.size === 2) { const m = mid2(); zoomTo2(base, m); ev.preventDefault(); return; } if (pan && !dragging && t.lens && t.lens.k > 1.01) { const u = local(0, 0)[2], dx = (ev.clientX - pan.x) / u, dy = (ev.clientY - pan.y) / u; if (!pan.on && Math.hypot(dx, dy) < 6) return; pan.on = true; moved(); root.style.cursor = 'grabbing'; t.lens.x = pan.zx - dx; t.lens.y = pan.zy - dy; lens(); place(); dirty(); ev.preventDefault(); } };
-    const zoomTo2 = (s, m) => { const [mx, my] = local(m.x, m.y), z2 = t.lens || (t.lens = { k: 1, x: 0, y: 0 }), k = clamp(s.k * m.d / s.d, 1, t.def.zoom), q = k / s.k; Object.assign(z2, { k, x: (s.mx + s.x) * q - mx, y: (s.my + s.y) * q - my }); lens(); place(); dirty(); };
-    const up = (ev) => { pts.delete(ev.pointerId); if (pts.size < 2) base = null; if (pts.size) { pan = null; return; } pts.live = false; pan = null; root.style.cursor = ''; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    const mv = (ev) => {
+      if (!pts.has(ev.pointerId) || !root.isConnected) return; pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (base && pts.size === 2) {
+        const m = mid2(), [mx, my] = local(m.x, m.y), k = clamp(base.k * m.d / base.d, 1, t.def.zoom), q = k / base.k;
+        t.zGrab = true; t.zPending = clampLens(t, k, (base.mx + base.x) * q - mx, (base.my + base.y) * q - my);
+        markZoomLive(t); dirty(); ev.preventDefault(); return;
+      }
+      if (pan && !dragging && pan.k > 1.01) {
+        const u = local(0, 0)[2], dx = (ev.clientX - pan.x) / u, dy = (ev.clientY - pan.y) / u;
+        if (!pan.on && Math.hypot(dx, dy) < 6) return;
+        pan.on = true; t.zGrab = true; moved(); root.style.cursor = 'grabbing';
+        t.zPending = clampLens(t, pan.k, pan.zx - dx, pan.zy - dy);
+        markZoomLive(t); dirty(); ev.preventDefault();
+      }
+    };
+    const up = (ev) => {
+      pts.delete(ev.pointerId); if (pts.size < 2) base = null;
+      if (pts.size) { pan = null; return; }
+      pts.live = false; pan = null; t.zGrab = false; root.style.cursor = '';
+      if (t.zFast) markZoomLive(t);
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    };
     addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
 }
@@ -324,23 +450,56 @@ export const hit = (attr, box, on, label) => `<button class="t3b" ${attr} data-b
 export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.map((v) => +v.toFixed(3)).join()}">${n}</b>`;
 
 // ------------------------------------------------------------ 1 コマ
+const fsz = new THREE.Vector2();
 function frame() {
-  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
-  need = false; if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole; whole = false; const drew = draw(R, cur, camera, { whole: w, lite: light, ao: !light && L.ao, samples: light ? 2 : L.ms });
-  const more = live || need || ex || fx || dragging; pace(now, more, drew && !w); if (more || probe) raf = requestAnimationFrame(frame);
+  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, L = LV[lv], light = lite();
+  need = false; if ((live || ex || fx || dragging || cur.zFast) && !fineOn(cur)) setStill(false); if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
+  const fast = !w && !!cur.zFast, anim = !!(live || ex || fx || dragging), ao = !light && (L.ao || !!cur.still);
+  let drew = false, fm = false;
+  if (cur.def.zoom && fast && !anim) {
+    if (!previewZoom(cur)) {
+      const g = cur.region, z = cur.lens || { k: 1, x: 0, y: 0 }, k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
+      clearPreview();
+      camera.setViewOffset(g.w, g.h, -g.x, -g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      draw(R, cur, camera, { whole: false, camOnly: true, lite: light, ao, fast: false, samples: ms });
+      snapBase(cur); cur.zSnap = { k: 1, x: 0, y: 0 };
+      camera.setViewOffset(g.w * z.k, g.h * z.k, z.x - g.x, z.y - g.y, g.W, g.H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      previewZoom(cur);
+    }
+  } else {
+    clearPreview();
+    const k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
+    // 重ね描き(def.fine の場面だけ): 取っておいた絵で描けるコマは、ふつうの描き方をしない
+    if (w || cm) fineReset(cur); let fr = null;
+    if (cur.def.fine && !light && !w && !cm) { R.getDrawingBufferSize(fsz); fr = fine(R, cur, camera, { W: fsz.x, H: fsz.y, now, samples: ms, lv, quiet: !anim, still: cur.still || LV[lv].px === LV[lv].still, drag: !!dragging }); if (fr) { fm = fr.more; if (!fr.old) drew = fr.drew; } else if (cur.fnWas) whole = true; }
+    const was = cur.fnWas; cur.fnWas = fineOn(cur);
+    if (!cur.fnWas) drew = draw(R, cur, camera, { whole: w || whole || (was && !cur.fnWas), camOnly: cm && !w, lite: light, ao, fast, samples: ms }); whole = false;
+    if (cur.def.fine && !light && !fr && !anim && !cur.fineNo) { clearTimeout(cur.fnT); const t = cur; cur.fnT = setTimeout(() => { if (cur === t) dirty(); }, 320); }
+    if (cur.def.zoom && drew) {
+      const z = cur.lens || { k: 1, x: 0, y: 0 };
+      cur.zSnap = { k: z.k, x: z.x, y: z.y };
+      if (z.k <= 1.001) snapBase(cur);
+      else if (stat.moved > 0) cur.baseDirty = true;
+    }
+  }
+  const more = zLive || live || need || ex || fx || dragging; if (!more && !cur.zFast && !cur.fnWas) rest(cur); pace(now, more, drew && !w && !cm); if (more || fm || probe) raf = requestAnimationFrame(frame);
 }
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
-const LV = [{ px: 4.2e6, ms: 4, ao: true }, { px: 2.1e6, ms: 4, ao: true }, { px: 1.3e6, ms: 2, ao: true }, { px: .9e6, ms: 2, ao: false }], KEY = 'asobi-t3lv';
-let lv = 0, last = 0, probe = 0; const keep = () => { try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
-try { const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { }
+// 段 0 は、4K でも画面の画素とちょうど同じ細かさ。下げるのは動いている間だけで、止まれば still の細かさで描き直す
+const LV = [{ px: 9e6, still: 9e6, ms: 4, ao: true }, { px: 3.8e6, still: 9e6, ms: 4, ao: true }, { px: 2.2e6, still: 9e6, ms: 2, ao: true }, { px: 1.4e6, still: 6e6, ms: 2, ao: true }, { px: .9e6, still: 2.6e6, ms: 2, ao: false }], KEY = 'asobi-t3lv3';
+const samples = (L, k) => (stageEl && stageEl.closest('.mp') && k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
+let lv = 0, last = 0, probe = 0, wasMore = false; const keep = () => { if (window.__DEMO__) return; try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
+if (!window.__DEMO__) { try { localStorage.removeItem('asobi-t3lv'); localStorage.removeItem('asobi-t3lv2'); const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { } }
 const gaps = [], idle = [], mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 function pace(now, more, drew) {
-  const d = now - last; last = now; if (window.__t3fix) return;
+  const d = now - last, prevMore = wasMore; last = now; wasMore = !!more; if (window.__t3fix) return;
   if (probe) { // 何も描かないコマの間かくと比べる(電池の節約などで、もともと 1 秒 30 コマの画面もある)
     if (drew || more) { probe = 0; idle.length = 0; return; } if (d < 200) idle.push(d); if (--probe) return;
-    const a = mid(gaps), b = mid(idle) || 16.7; gaps.length = idle.length = 0; if (a > b * 1.5 && lv < LV.length - 1) { lv++; keep(); layout(true); } return;
+    const a = mid(gaps), b = mid(idle) || 16.7; gaps.length = idle.length = 0;
+    if (a > b * 1.65 && lv < LV.length - 1) { lv++; keep(); layout(true); } return;
   }
-  if (drew && d < 200) { gaps.push(d); if (gaps.length > 60) gaps.shift(); } if (!more && gaps.length >= 24 && !lite() && lv < LV.length - 1 && mid(gaps) > 22) probe = 10;
+  if (prevMore && more && drew && d < 200) { gaps.push(d); if (gaps.length > 60) gaps.shift(); }
+  if (!more && gaps.length >= 30 && !lite() && lv < LV.length - 1 && mid(gaps) > 28) probe = 12;
 }
 /** 場面を画面に出す。html = 押す所、onTap = 今までの 2D の盤と同じ形 */
 let cache = new Map();
@@ -350,7 +509,7 @@ export function show(def, A) {
   const st = document.querySelector('.stage'); if (!st) return null;
   if (stageEl !== st || canvas.parentElement !== st) { if (stageEl) ro.disconnect(); stageEl = st; st.prepend(canvas); st.classList.add('t3on'); ro.observe(st); lastFit = ''; }
   if (st.dataset.t3 !== def.name) { st.dataset.t3 = def.name; const [a, b] = def.ink || ['#2b2118', '#5b4a37']; st.style.setProperty('--t3ink', a); st.style.setProperty('--t3sub', b); st.style.setProperty('--t3bg', def.bg || '#54392a'); }
-  if (cur !== t) { cur = t; lastFit = ''; whole = true; R.setClearColor(t.bg); }
+  if (cur !== t) { clearPreview(); cur = t; t.baseOk = false; t.zSnap = null; lastFit = ''; whole = true; camDirty = false; wasMore = false; probe = 0; gaps.length = idle.length = 0; R.setClearColor(t.bg); }
   const w = document.querySelector('#boardwrap'); t.port = shapeNow() === 'v'; // 縦長の画面(取った駒は盤の上下へ)
   t.shape = shapeNow();
   return t;
@@ -359,13 +518,31 @@ export function board(t, A, html, onTap, o = {}) {
   const inner = `<div class="t3view" data-t3b="${t.def.name}">${html}</div>`;
   A.board(o.wrap ? o.wrap(inner) : inner, (d, el) => onTap(d, el)); const root = document.querySelector('#boardwrap .t3view'); if (!root) { dirty(); return; }
   t.btns = new Map(); root.querySelectorAll('.t3b').forEach((e) => { const k = o.keyOf ? o.keyOf(e.dataset) : Object.keys(e.dataset).filter((q) => q !== 'bx').map((q) => q + e.dataset[q])[0]; t.btns.set(k, e); });
-  t.A = A; t.drag = o.drag || null; layout(); place(); pointer(root, t); ro.observe(root); dirty();
+  t.A = A; t.drag = o.drag || null; clearTimeout(stillT); stillT = 0; layout(); place(); pointer(root, t); ro.observe(root); dirty();
 }
+export function relayout() { if (cur) layout(true); }
 export function leave() {
-  if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; for (const o of cache.values()) disposeTable(o); cache.clear();
+  clearTimeout(stillT); stillT = 0; wasMore = false; probe = 0; gaps.length = idle.length = 0;
+  if (raf) cancelAnimationFrame(raf); raf = 0; clearPreview(); if (ro) ro.disconnect(); if (canvas) canvas.remove(); if (baseCanvas) baseCanvas.remove(); if (stageEl) { stageEl.classList.remove('t3on'); delete stageEl.dataset.t3; } stageEl = null; cur = null; lastFit = ''; camDirty = false; for (const o of cache.values()) disposeTable(o); cache.clear();
+}
+export function destroy() {
+  leave(); destroyFine();
+  if (env) { try { env.dispose(); } catch (e) {} env = null; }
+  if (blobTex) { try { blobTex.dispose(); } catch (e) {} blobTex = null; }
+  if (R) { try { R.dispose(); R.forceContextLoss(); } catch (e) {} R = null; canvas = null; }
+  baseCanvas = null; baseCtx = null;
 }
 function disposeTable(t) {
-  t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose(); if (cur === t) cur = null;
+  clearTimeout(t.zSettle); t.zSettle = 0; t.zFast = false; t.zGrab = false; t.zGoal = t.zPending = null; t.baseOk = false; t.baseDirty = false; t.zSnap = null;
+  t.disposed = true;
+  if (cur === t) cur = null;
+  const finishDispose = () => {
+    if (t._disposedDone) return; t._disposedDone = true;
+    dropCache(t); clearTimeout(t.fnT); if (t.def.fine) dropFine(t);
+    t.scene.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && ![...models.values()].includes(m.geometry) && ![...markGeo.values()].includes(m.geometry) && m.geometry !== rsq) m.geometry.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (![...markMat.values()].includes(x)) { for (const k of ['map', 'alphaMap']) if (x[k] && x[k].isCanvasTexture && x[k] !== blobTex) x[k].dispose(); x.dispose(); } }); t.key.shadow.dispose();
+  };
+  if (t.priming && !t._primed) t.priming.finally(finishDispose);
+  else finishDispose();
 }
 /** 素材の読み込みを待つ。def.need() が素材を頼む */
 export async function ready(def) { if (!boot()) return false; if (def.need) def.need(); await loaded(); if (broken) return false; if (!cur && !cache.has(def.name)) { try { for (const o of cache.values()) disposeTable(o); cache.clear(); const t = new Table(def); cache.set(def.name, t); await prime(t); } catch (e) { console.warn('[table3d] 用意', e && e.message); } } return !broken; }
@@ -373,7 +550,7 @@ export async function ready(def) { if (!boot()) return false; if (def.need) def.
 function prime(t) {
   if (t.priming) return t.priming; const g = new THREE.Group(); for (const [k, o] of [['can', { shape: 'spot' }], ['last', {}], ['sel', {}], ['win', { shape: 'spot' }]]) g.add(mark(k, V(0, -99, 0), o)); g.add(t.blob(.01)); t.scene.traverse((m) => { if (m.isInstancedMesh) { const q = new THREE.Mesh(m.geometry, m.material); q.receiveShadow = m.receiveShadow; g.add(q); } }); /* たくさん並べた物は、1 個で動く時の分も */ t.scene.add(g);
   t.scene.traverse((m) => { for (const a of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) { one(a); for (const k of ['map', 'normalMap', 'bumpMap', 'alphaMap', 'roughnessMap']) if (a[k] && a[k].image && (a[k].image.complete ?? true)) R.initTexture(a[k]); } });
-  const cap = new Promise((r) => setTimeout(r, 6000)); return t.priming = Promise.race([Promise.all([R.compileAsync(t.scene, camera), prep(R)]), cap]).catch(() => {}).then(() => { g.removeFromParent(); t.ok = true; redraw(); });
+  const cap = new Promise((r) => setTimeout(r, 6000)); return t.priming = Promise.race([Promise.all([R.compileAsync(t.scene, camera), prep(R)]), cap]).catch(() => {}).then(() => { t._primed = true; g.removeFromParent(); if (t.disposed) return; t.ok = true; redraw(); });
 }
 /** ほかの準備(書体など)も、場面を作る前に待つ */
 export const wait = (p) => { waits.push(p); };

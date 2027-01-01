@@ -35,12 +35,13 @@
     ['FLOW_LO', 'He 流量 低'], ['COMP_IN_HI', '圧縮機入口 高'], ['REC_HI', '再生器入口 高'], ['OVSP', '過速度'],
     ['BYPASS', 'バイパス弁 開'], ['INV_MOVE', '在庫量 調整中'], ['TANK_LO', '貯蔵タンク 低'], ['ROD_BLOCK', '引抜阻止'],
     ['SCS', '停止時冷却 運転'], ['RSS', '後備停止 作動'], ['TG_TRIP', 'GT トリップ'], ['SCRAM', 'スクラム'],
-    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['STEP_OUT', '同期外れ'], ['SCS_REVFLOW', 'SCS 逆流'], ['VCS_CLOSED', 'VCS ダンパ 閉']
+    ['IA_LO', '計装空気圧 低'], ['VLV_FAULT', '弁 固着'], ['STEP_OUT', '同期外れ'], ['SCS_REVFLOW', 'SCS 逆流'], ['VCS_CLOSED', 'VCS ダンパ 閉'], ['AMB_HI', '外気温度 高'], ['GRID_LOST', '外部電源 喪失'], ['DG_FAIL', 'ディーゼル 故障'], ['VE_DP', '排気HEPA 差圧高'], ['VE_RAD', '排気 放射線高']
   ];
   var HEAVY = { SCRAM: 1, RSS: 1, N_HI: 1, PERIOD: 1, FUEL_HI: 1, T_OUT_HI: 1, P_LO: 1, OVSP: 1 };
   var almEls = {}, lat = PPPut.latch('main'), testUntil = 0;   // 停止・待機の状態で始めた時に、もう出ている警報は確認済みから始める(点灯だけ。下の g.t < 2。2026-12-23 ユーザーの指示)
   ALARMS.forEach(function (a) { var d = document.createElement('div'); d.className = 'atile'; d.textContent = a[1]; $('alarms').appendChild(d); almEls[a[0]] = d; });
-  $('almAck').onclick = function () { lat.ack(); };
+  $('almAck').onclick = function () { lat.ack(); window.buzzerSilenced = true; };
+  $('buzOff').onclick = function () { window.buzzerSilenced = true; };
   $('almTest').onclick = function () { testUntil = Date.now() + 3000; };
 
   // ---------------- 操作
@@ -81,7 +82,7 @@
   // ---------------- 設定・模擬速度・タブ
   $('setBtn').onclick = function () { $('setPop').hidden = !$('setPop').hidden; };
   Array.prototype.forEach.call(document.querySelectorAll('.icbtn'), function (b) {
-    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; lat.reset(); window.gthtrReset && window.gthtrReset(); document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+    b.onclick = function () { icId = b.dataset.ic; sim = E.createSimulator(icId); hist = []; simT = 0; lat.reset(); window.buzzerSilenced = false; window.gthtrReset && window.gthtrReset(); document.querySelectorAll('.icbtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.rateBtn'), function (b) {
     b.onclick = function () { rate = +b.dataset.r; document.querySelectorAll('.rateBtn').forEach(function (x) { x.classList.toggle('on', x === b); }); };
@@ -133,14 +134,15 @@
     var g = sim.getState();
     PPPut.T($('hMWe'), fmt(g.elecMW)); PPPut.T($('hMWt'), fmt(g.thermalMW)); PPPut.T($('hTo'), fmt(g.tCoreOut)); PPPut.T($('hClock'), hms(simT));
     PPPut.T($('tabStat'), 'He ' + fmt(g.tCoreIn) + '/' + fmt(g.tCoreOut) + ' ℃ ' + fmt(g.p, 2) + ' MPa  在庫 ' + fmt(g.inv * 100) + '%  ' + fmt(g.rpm) + ' rpm');
-    PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 5 : 1));
-    PPPut.T($('wPer'), Math.abs(g.period) > 9999 ? '∞' : fmt(g.period, 0));
+    PPPut.T($('wPow'), fmt(g.powerFrac * 100, g.powerFrac < 0.01 ? 3 : 1));
+    PPPut.T($('wPer'), Math.abs(g.period) >= 999 ? '∞' : fmt(g.period, 0));
     PPPut.T($('wRho'), fmt(g.rhoPcm.total, 1)); PPPut.T($('wTg'), fmt(g.tGraph));
     PPPut.S($('barIn'), 'left', PPPut.P((g.rodIn * 100))); PPPut.S($('barOut'), 'left', PPPut.P((g.rodOut * 100))); PPPut.T($('barOutV'), Math.round(g.rodOut * 100));
     PPPut.S($('barRss'), 'left', PPPut.P((g.rss * 100))); PPPut.T($('barRssV'), Math.round(g.rss * 100)); PPPut.S($('barXe'), 'left', PPPut.P(Math.min(100, g.xeRel / 2.5 * 100)));
     STRIPS.forEach(function (s, i) { var v = s[5](g); PPPut.S(stripEls[i].ptr, 'left', PPPut.P(Math.max(0, Math.min(100, (v - s[3]) / (s[4] - s[3]) * 100)))); PPPut.T(stripEls[i].val, fmt(v, s[7])); });
     var test = Date.now() < testUntil;
     for (var k in almEls) { var on = lat.step(k, g.alarms[k] ? 1 : 0, icId !== 'rated' && g.t < 2) || test; var e = almEls[k], ac = 'atile' + (on ? (HEAVY[k] ? ' r' : ' y') + (lat.blink(k) && !test ? ' blink' : '') : ''); if (e.className !== ac) e.className = ac; }   // 点滅は CSS (panel-std.css)。印は消さない
+    if (lat.fresh()) window.buzzerSilenced = false; $('buzOff').classList.toggle('on', !!window.buzzerSilenced);
     $('bRAuto').classList.toggle('on', g.rodAuto);
     PPPut.T($('wToSet'), fmt(g.tOutSet));
     PPPut.T($('wInv'), fmt(g.inv * 100));

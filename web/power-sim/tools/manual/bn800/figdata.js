@@ -1,7 +1,7 @@
 /* 図の値を計算で作る → figdata.json(約 2 分)。node tools/manual/bn800/figdata.js
- * az : 定格で АЗ の後の炉入口 Na。auto = 給水調節弁を自動のまま、f0 = 給水ポンプ全台停止、f3・f5 = 1 時間後に手動 3・5 %(給水ポンプ 2 台)。[時間, ℃]
- * p2 : 定格で ГЦН-2 を 1 台止めた時の 1 次 Na(АП が 55 % に下げる)。out = 炉出口、in = 炉入口。[分, ℃]
- * ks : КС の挿入率と反応度(rodWorthFrac と worthKS)。[%, pcm] */
+ * az : 定格で EP の後の炉入口 Na。auto = 給水調節弁を自動のまま、f0 = 給水ポンプ全台停止、f3・f5 = 1 時間後に手動 3・5 %(給水ポンプ 2 台)。[時間, ℃]
+ * p2 : 定格で MCP-2 を 1 台止めた時の 1 次 Na(RB が 55 % に下げる)。out = 炉出口、in = 炉入口。[分, ℃]
+ * ks : SHR の挿入率と反応度(rodWorthFrac と worthKS)。[%, pcm] */
 "use strict";
 const fs = require("fs"), path = require("path"), J = path.join(__dirname, "../../../js/plants/");
 const E = require(J + "engine-bn800.js"), mk = () => { const s = E.createSimulator("rated"); s.step(60, 1); return s; }, r1 = v => +v.toFixed(1);

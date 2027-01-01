@@ -13,7 +13,15 @@ let LANG = "ja"; try { LANG = localStorage.getItem("pps-lang") || "ja"; } catch 
 const _orig = new WeakMap(), _self = new WeakMap(), _attrOrig = new WeakMap();
 function _norm(s) { return s.replace(/\s+/g, " ").trim(); }
 let _inTr = false;   // 弁の表はこの表を引き返すことがある。行き来が続かないように
-function _word(core) {   // 1 つの言葉。表に無ければ null
+// 日本語・英語の盤は英語の略称(MCP・SG・EP など。2026-12-31)。ロシア語の盤では、4・6号機だけ元の略称で出す
+const _RUAB = /\/(bn800|vver1200)\//.test(location.pathname) ? { MCP: "ГЦН", SG: "ПГ", MSIV: "БЗОК", TBV: "БРУ-К", ADV: "БРУ-А", EP: "АЗ", PP: "ПЗ", APP: "УПЗ", APC: "АРМ", FWP: "ПЭН", PHRS: "СПОТ", HA: "ГЕ", HSR: "ПАЗ", SHR: "КС", RR: "РС", RB: "АП", MSR: "СПП", CPS: "СУЗ", NFM: "АКНП", SRD: "ИД", SPND: "ДПЗ", ICIS: "СВРК", MGV: "ГЗЗ", PSV: "ИПУ", PRZ: "КД" } : null;
+const _RUABRE = _RUAB && new RegExp("(^|[^A-Za-zА-Яа-я])(" + Object.keys(_RUAB).join("|") + ")(?![A-Za-zА-Яа-я])", "g");
+function _word(core) {
+  let v = _word0(core); if (!_RUAB || LANG !== "ru" || _inTr) return v;
+  if (v == null) { if (/[ぁ-んァ-ヶ一-龠]/.test(core)) return v; v = core; }
+  const o = v.replace(_RUABRE, (m, a, b) => a + _RUAB[b]); return o === core ? null : o;
+}
+function _word0(core) {   // 1 つの言葉。表に無ければ null
   if (core in I18N) return LANG === "ru" ? (I18N_RU[core] != null ? I18N_RU[core] : (window.PPS_ru && PPS_ru(I18N[core])) || I18N[core]) : I18N[core];
   for (const r of I18N_RE) if (r[0].test(core)) { const v = LANG === "ru" && r[2] != null ? r[2] : r[1]; return core.replace(r[0], v); }
   if (!_inTr && window.PPValves && PPValves.tr && /[ぁ-んァ-ヶ一-龠]/.test(core)) { let v; _inTr = true; try { v = PPValves.tr(core, LANG); } finally { _inTr = false; } if (v !== core && !/[ぁ-んァ-ヶ一-龠]/.test(v)) return v; }   // 弁・計装空気・現場報告の言葉は共通の表

@@ -15,6 +15,7 @@
   var M = initM(cold);
   function resetAux(sim) { cold = !!(sim && sim.ic && sim.ic.id === 'cold'); Object.assign(M, initM(cold)); }
   function step(dt) {
+    PPOps47.step(S(), dt, S().getState().powerFrac < 1e-3 ? S().getState().powerFrac * 1e9 : 0);
     var g = S().getState();
     M.vib = relax(M.vib, 0.3 + g.rpm / RPM * 0.9 + (Math.abs(g.rpm - 2200) < 150 ? 1.4 : 0), dt, 5);
     M.brgT = relax(M.brgT, 25 + g.rpm / RPM * 35, dt, 60);
@@ -39,7 +40,7 @@
       '</div></div><div class="mrecb"><div class="tbox"><canvas id="' + id + '"></canvas></div></div></div>' + (below || '') + '</div>';
   }
   function ann(tag, it) {
-    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/АЗ 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^ПЗ|УПЗ/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
+    return '<div class="panel grow">' + ttl('警報窓', tag) + '<div class="anng">' + it.map(function (a) { return '<span data-bo="' + a[1] + '"' + (/EP 作動|スクラム|SDS. 作動|トリップ|RSS 作動|^PP|APP/.test(a[0]) ? ' class="rd"' : '') + '>' + a[0].replace(/ (?![A-Za-z0-9(])|(?<![A-Za-z0-9)]) /g, '') + '</span>'; }).join('') + '</div></div>';
   }
   function ind(t, bo, lens) { return '<span class="ind sq" data-lens="' + (lens || 'am') + '" data-bo="' + bo + '">' + t + '</span>'; }
   function kv(lab, k, unit) { return '<span class="lab">' + lab + '</span><span class="dig"><span data-bv="' + k + '">0</span>' + (unit ? '<span class="unit">' + unit + '</span>' : '') + '</span>'; }
@@ -49,7 +50,7 @@
   /* ---- 核計装・反応度 ---- */
   var nis = '<div class="c8v"><div class="vgrid g3c">';
   nis += '<div class="col"><div class="panel fix">' + ttl('起動領域 (中性子源領域)', '13-31') + strip('13-32', 'SRM-1 計数率', 'su1', 0, 6, 'lg cps', rzH(83)) + strip('13-33', 'SRM-2 計数率', 'su2', 0, 6, 'lg cps', rzH(83)) +
-    '<div class="fz">' + kv('計数', 'suC', 'cps') + kv('起動率', 'sur', 'dpm') + '</div></div>';
+    '<div class="fz">' + kv('計数', 'suC', 'cps') + kv('起動率', 'sur', 'dpm') + '</div></div>' + PPOps47.su(ttl, '13-39', '%');
   nis += '<div class="panel fix">' + ttl('出力領域 (電離箱)', '13-34') + strip('13-35', 'PRM-A 出力', 'pa', 0, 120, '%', rzH(88)) + strip('13-36', 'PRM-B 出力', 'pb', 0, 120, '%', rzH(88)) + strip('13-37', 'PRM-C 出力', 'pc', 0, 120, '%', rzH(88)) +
     '<div class="fz">' + kv('対数率', 'lr', '%/s') + kv('周期', 'per', 's') + '</div></div>';
   nis += '<div class="panel fix">' + ttl('熱出力・崩壊熱', '13-41') + strip('13-42', '熱出力', 'th', 0, 700, 'MW', rzH(87)) + strip('13-43', '崩壊熱', 'dH', 0, 45, 'MW') + '</div>' +
@@ -116,7 +117,7 @@
     '<div class="genlow"><div class="syncwrap"><svg viewBox="0 0 100 100" id="c8sync"></svg><div class="lab" style="text-align:center">同期検定器</div></div><div class="gsw"><div class="kvc">' +
     '<div class="kv"><span class="lab">系統</span><span class="dig w104"><span data-bv="grid">60.00</span><span class="unit">Hz</span></span></div>' +
     '<div class="kv"><span class="lab">電気出力</span><span class="dig w104"><span data-bv="mw">0</span><span class="unit">MW</span></span></div></div>' +
-    '<div class="gsw-row"><div class="pps-cells"><div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>' +
+    '<div class="gsw-row"><div class="pps-cells">' + PPOps47.sync + '<div><span class="lab">遮断器</span><span class="brow b2"><button data-bact="brk-open" data-bo="brkOff">開放</button><button data-bact="brk-close" data-bo="brkOn">投入</button></span></div></div></div></div></div></div>' +
     ann('54-21', [['遮断器 開', 'anG1'], ['GT トリップ', 'anG2'], ['SFC 運転', 'anG3'], ['逆電力', 'anG4'], ['出力 過大', 'anG5'], ['同期外れ', 'anG6']]) + '</div>';
   tb += '<div class="col"><div class="panel fix">' + ttl('サイクル 状態', '55-01') + strip('55-02', 'He 圧力', 'p', 0, 8, 'MPa', rzH(91)) + strip('55-03', 'He 流量', 'flow', 0, 500, 'kg/s') +
     strip('55-04', 'バイパス弁', 'by', 0, 100, '%') + strip('55-05', '在庫量', 'inv', 0, 110, '%') + '</div>' +
@@ -162,13 +163,11 @@
     '</div><div class="tbox"><canvas id="c8trR"></canvas></div></div></div>';
   recH += '<div class="col"><div class="panel evp">' + ttl('事象記録', '14-11') + '<div class="evlog" id="c8ev"></div></div>' +
     PPFix.html(ttl, '7号機 GTHTR300') +
-    '<div class="panel fix">' + ttl('保存・読込', '14-21') + '<div class="pps-cells">';
-  for (i = 1; i <= 3; i++) recH += '<div><span class="lab">枠 ' + i + '</span><span class="brow b2"><button data-bact="slot-save-' + i + '">保存</button><button data-bact="slot-load-' + i + '">読込</button></span><span class="lab slotinfo" data-slot="' + i + '">空</span></div>';
-  recH += '</div></div></div></div></div>';
+    PPOps47.ilk(ttl) + PPOps47.dg(ttl) + PPOps47.vent(ttl) + '</div></div></div>';
 
   /* ---- 欄の割り付け(列ごとに上から。js/pack.js) ---- */
   var LAYOUT = {
-    nis: [['13-31', '13-34', '13-41', '13-61', ['13-82'], '13-91'], ['13-51', '13-71', '13-15', '63-12'], ['63-11', '13-81']],
+    nis: [['13-31', '13-39', '13-34', '13-41', '13-61', ['13-82'], '13-91'], ['13-51', '13-71', '13-15', '63-12'], ['63-11', '13-81']],
     pri: [['21-40', '22-40', '22-41'], ['34-11', '34-21', '34-31', '63-41', '63-21'], ['62-31', '22-21', '22-31', '63-31']],
     tb: [['51-10', '51-20', '52-21', '52-31', '55-01'], ['53-01', '54-01', '54-21'], ['23-01', '24-01', '25-21', '55-21']]
   };
@@ -197,38 +196,26 @@
     if (a === 'brk-open') { sim.breaker(false); return true; } if (a === 'brk-close') { sim.breaker(true); return true; }
     if (a === 'sc-rst') { sim.resetScram(); return true; } if (a === 'rss') { sim.rssTrip(); return true; } if (a === 'rss-rst') { sim.rssReset(); return true; }
     var fx = PPFix.act(sim, a); if (fx !== null) return fx;
-    if ((m = /^slot-(save|load)-(\d)$/.exec(a))) { slot(m[1], +m[2]); return true; }
+    var gx = sim.getState(), ox = PPOps47.act(sim, a, gx.rodIn * 100); if (ox !== null) return ox;
     return null;
   }
   var SLOTKEY = 'pps_gthtr300_slot_';
-  function slot(op, n) {
-    var s = S();
-    if (op === 'save') {
-      var o = {}; Object.keys(s).forEach(function (k) { var v = s[k]; if (typeof v !== 'function' && k !== 'ic' && k !== 'def' && k !== '__ma') o[k] = v; });
-      var g = s.getState(); localStorage.setItem(SLOTKEY + n, JSON.stringify({ label: new Date().toLocaleString('ja-JP') + ' 出力 ' + (g.powerFrac * 100).toFixed(1) + '%', drv: window.PPDrive ? PPDrive.pack() : '', st: o, aux: { M: M } }));
-    } else {
-      var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + n) || 'null'); } catch (e) { d = null; }
-      if (!d && localStorage.getItem(SLOTKEY + n) == null) return;
-      if (!d || !PPBopCommon.checkSave(d.st, JSON.stringify(s)) || (d.aux && !PPBopCommon.checkSave(d.aux.M, JSON.stringify(M)))) {   // 壊れた保存は読まず、盤の状態を変えない
-        [].forEach.call(document.querySelectorAll('.slotinfo'), function (el) { if (+el.dataset.slot === +n) el.textContent = '読込不可 (壊れた保存)'; });
-        return;
-      }
+  // 保存・読込(js/savewin.js の窓)。枠 1〜3 は前の版の保存と同じ名前
+  function saveData() {
+    var s = S(), o = {}; Object.keys(s).forEach(function (k) { var v = s[k]; if (typeof v !== 'function' && k !== 'ic' && k !== 'def' && k !== '__ma') o[k] = v; });
+    return { drv: window.PPDrive ? PPDrive.pack() : '', alm: window.PPPut && PPPut.packSnap ? PPPut.packSnap() : null, st: o, aux: { M: M } };
+  }
+  function loadData(d) {
+      var s = S();
+      if (!d || !d.st || !PPBopCommon.checkSave(d.st, JSON.stringify(s)) || (d.aux && !PPBopCommon.checkSave(d.aux.M, JSON.stringify(M)))) return false;   // 壊れた保存は読まず、盤の状態を変えない
       PPBopCommon.dropLate(s, d.st); Object.keys(d.st).forEach(function (k) { s[k] = d.st[k]; });
       if (d.aux) { Object.assign(M, d.aux.M); }   // 補機 (この盤の状態)。前の版の保存には入っていない
       if (s._mb) delete s._mb; if (window.PPDrive) PPDrive.restore(d.drv);   // 前の運転の途中のポンプ・弁・電動機を残さない
+      if (window.PPPut && PPPut.loadSnap) PPPut.loadSnap(d.alm);
       hist.length = 0;
-    }
-    slotInfo();
+      return true;
   }
-  function slotInfo() {
-    [].forEach.call(document.querySelectorAll('.c8v .slotinfo'), function (el) {
-      var d = null; try { d = JSON.parse(localStorage.getItem(SLOTKEY + el.dataset.slot) || 'null'); } catch (e) { d = null; }
-      el.textContent = d ? d.label : '空';
-      // 盤に字は出さない。保存のある枠は「読込」が点く(2026-12-29 ユーザーの指示「こういうとこに文字出すな」)
-      var lb = document.querySelector('[data-bact="slot-load-' + el.dataset.slot + '"]'); if (lb) { lb.classList.toggle('on', !!d); lb.setAttribute('aria-pressed', d ? 'true' : 'false'); }
-    });
-  }
-  slotInfo();
+  PPSaveWin.setup({ plant: 'gthtr300', title: '7号機 GTHTR300', key: function (i) { return SLOTKEY + (i + 1); }, make: saveData, load: loadData, now: function () { var g = S().getState(); return { t: g.t, mw: g.elecMW }; } });
   document.addEventListener('change', function (e) {
     var c = e.target; if (!c.dataset || c.dataset.pen == null || !c.closest('.c8v')) return;
     penOn[+c.dataset.pen] = c.checked; try { localStorage.setItem('pps-g10-pens', JSON.stringify(penOn)); } catch (x) {}
@@ -296,7 +283,7 @@
   function render() {
     var sim = S(); if (!sim) return; var g = sim.getState();
     var tab = ['nisTab', 'priTab', 'tbTab', 'recTab'].some(vis); if (!tab) { var mt = performance.now(); if (!vis('mainTab') || mt - (render.t || -1e9) < 500) return; render.t = mt; } if (!$('views')) return;   // 主操作盤に入れた警報窓の分
-    var root = $('views'), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 9999 ? g.period : null;
+    var root = $('views'), n = Math.max(g.powerFrac, 1e-12), lgS = clamp(Math.log10(n * 1e9), 0, 6), per = g.period > 0 && g.period < 999 ? g.period : null;
     var NUM = cur(g);
     NUM.su1 = lgS; NUM.su2 = clamp(lgS - 0.03, 0, 6); NUM.pa = NUM.nP * 1.01; NUM.pb = NUM.nP; NUM.pc = NUM.nP * 0.99;
     var rp = g.rhoPcm; NUM.rRod = rp.rods; NUM.rXe = rp.xe; NUM.rFu = rp.fuel; NUM.rMo = rp.mod; NUM.rTot = rp.total;
@@ -309,6 +296,7 @@
     var t1 = [NUM.nP, per || 0, g.tCoreOut, g.tFuel, g.p, g.p, g.flow], u1 = ['%', 's', '℃', '℃', 'MPa', 'MPa', 'kg/s'], d1 = [1, 0, 0, 0, 2, 2, 0];
     SD1.forEach(function (row, k) { V[row[2]] = k === 7 ? (g.tgTripped ? 'トリップ' : '運転') : (k === 1 && !per) ? '∞ s' : fmt(t1[k], d1[k]) + ' ' + u1[k]; });
     PPSHold.nums(sim, V);
+    PPOps47.fill(sim, V, null, 'suC', 1);
     [].forEach.call(root.querySelectorAll('[data-bv]'), function (el) { var k = el.dataset.bv; if (k in V && el.textContent !== String(V[k])) el.textContent = V[k]; });
     [].forEach.call(root.querySelectorAll('[data-bm]'), function (el) { var k = el.dataset.bm; if (k in NUM) PPPut.S(el, 'left', PPPut.P(clamp((NUM[k] - +el.dataset.lo) / (+el.dataset.hi - +el.dataset.lo) * 100, 0, 100))); });
     var rt = sim.rodTarget || [g.rodIn, g.rodOut], A = g.alarms;
@@ -336,10 +324,11 @@
       while (n % 4) { var sp = document.createElement('span'); sp.className = 'spare'; gd.appendChild(sp); n++; }
     });
     PPSHold.lamps(sim, O);
+    PPOps47.fill(sim, V, O, 'suC', 1);
     [].forEach.call(root.querySelectorAll('[data-bo]'), function (el) { var k = el.dataset.bo; if (k in O) el.classList.toggle('on', !!O[k]); });
     if (vis('tbTab') && window.PPDial) {
       PPDial.set('c8dHz', g.brk ? 60 : g.rpm / 60); PPDial.set('c8dKv', g.rpm > 3400 ? 21 : 0); PPDial.set('c8dMW', g.elecMW);
-      PPDial.sync('c8syncN', g.brk ? 0 : M.phase, g.brk ? 0 : g.rpm / RPM * 60 - 60, g.t);
+      PPDial.sync('c8syncN', g.brk ? 0 : M.phase, g.brk ? 0 : g.rpm / RPM * 60 - 60, g.t, sim.syncOn || g.brk);
     }
     if (vis('recTab')) {
       PPFix.draw(S()); var ev = $('c8ev'); if (ev) PPPut.H(ev, g.events.slice().reverse().map(function (e) { return window.gthtrHms(e.t) + ' ' + e.msg; }).join('<br>') + (msg ? '<br>' + msg : ''));

@@ -3,7 +3,7 @@
  *  4号機 BN-800: 1 次・2 次の Na ポンプ、給水、循環水が停止。残るのは空気冷却器 AHX の自然通風と Na の自然循環 (AHX と ダンパは運転員が開く)。
  *  5号機 CANDU 6: HTP・給水・循環水・停止時冷却が停止。SG の残り水が蒸発して冷やす。主蒸気安全弁 MSSV を手で開けて主蒸気圧を 0.35 MPa より下げると、
  *    ダウジングタンクの水が落差で SG に入る (EWS。圧力と流量 4 基で 40 kg/s は推定)。
- *  6号機 VVER-1200: ГЦН・給水・補給・高圧注入・余熱除去が停止。電源喪失から 30 秒で СПОТ の弁が自然に開く (30 秒は推定)。値 2 = 弁が開かず手動で開ける。
+ *  6号機 VVER-1200: MCP・給水・補給・高圧注入・余熱除去が停止。電源喪失から 30 秒で PHRS の弁が自然に開く (30 秒は推定)。値 2 = 弁が開かず手動で開ける。
  *  7号機 GTHTR300: スクラムと GT トリップ。送風機・停止時冷却系が止まり、崩壊熱は受動の炉容器冷却 VCS だけで逃がす。
  */
 (function (global) {
@@ -11,11 +11,11 @@
   function off(a) { for (var i = 0; i < a.length; i++) a[i] = false; }
   var P = {
     PowerPlantSimBN800: {
-      hit: function (s) { s.scram('全交流電源喪失'); s.tgTrip && s.tgTrip('全交流電源喪失'); },
+      hit: function (s, y) { s.scram(y || '全交流電源喪失'); s.tgTrip && s.tgTrip(y || '全交流電源喪失'); },
       hold: function (s) { off(s.pumpOn); off(s.pump2On); if (s.ponyOn) off(s.ponyOn); s.feedOn = 0; s.cwOn = false; }
     },
     PowerPlantSimCANDU6: {
-      hit: function (s) { s.tripSDS1('全交流電源喪失'); s.tgTrip('全交流電源喪失'); },
+      hit: function (s, y) { s.tripSDS1(y || '全交流電源喪失'); s.tgTrip(y || '全交流電源喪失'); },
       hold: function (s) { off(s.pumpOn); s.feedPumps = 0; s.cwOn = false; s.sdcOn = false; s.pzrHeater = 0; },
       after: function (s, dt) {
         if (s.steamP > 0.35) return;
@@ -24,7 +24,7 @@
       }
     },
     PowerPlantSimVVER1200: {
-      hit: function (s) { s.tripAZ('全交流電源喪失'); s.tgTrip('全交流電源喪失'); },
+      hit: function (s, y) { s.tripAZ(y || '全交流電源喪失'); s.tgTrip(y || '全交流電源喪失'); },
       hold: function (s, v, t) {
         off(s.pumpOn); s.feedPumps = 0; s.auxFeed = false; s.cwOn = false; s.rhrOn = false; s.makeup = 'off'; s.boronRate = 0;
         s.pzrLvlAuto = false; s.charging = 0.5; s.pzrAuto = false; s.pzrHeater = 0; s.pzrSpray = 0;
@@ -32,7 +32,7 @@
       }
     },
     PowerPlantSimGTHTR: {
-      hit: function (s) { s.scramTrip('全交流電源喪失'); s.tgTrip('全交流電源喪失'); },
+      hit: function (s, y) { s.scramTrip(y || '全交流電源喪失'); s.tgTrip(y || '全交流電源喪失'); },
       hold: function (s) { s.precoolFans = 0; s.scs = false; s.sfc = false; }
     }
   };
@@ -52,5 +52,5 @@
     };
   }
   Object.keys(P).forEach(hook);
-  global.PPSbo = { hook: hook };
+  global.PPSbo = { hook: hook, P: P };
 })(typeof window !== 'undefined' ? window : globalThis);

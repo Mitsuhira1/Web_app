@@ -73,7 +73,7 @@
 
   function Simulator(ic) {
     var d = DEF, n0 = ic.powerFrac, hot = ic.id !== 'cold', rated = ic.id === 'rated';
-    this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {};
+    this.def = d; this.ic = ic; this.t = 0; this.events = []; this.alarms = {}; this.byp = {}; BYP_DEF.forEach(function (d) { this.byp[d[0]] = false; }, this); this.syncOn = false; this.excPu = 0; this.su = { ref: 0, ct: 1, cps: 0, g: 0, mu: 0, x: [], y: [] };
     HP.init(this, [0.5, 0.75], ic.id === 'rated');   // 保持する出力は推定
     this.n = n0; this.period = 1e9; this.logRate = 0;
     this.C = BETA_GROUPS.map(function (g) { return g.beta / (g.lambda * LAMBDA_PROMPT) * n0; });
@@ -122,10 +122,32 @@
   };
   Simulator.prototype._event = function (code, msg) { this.events.push({ t: this.t, code: code, msg: msg }); if (this.events.length > 200) this.events.shift(); };
 
+  /* インターロック(65-01): 使用/除外。除外すると保護が止めなくなり、結果は物理どおりに出る(1号機と同じ考え方。2026-12-30) */
+  var BYP_DEF = [
+    ['atrip', '自動 スクラム', '出力・温度・圧力'],
+    ['rodblk', '制御棒 引抜阻止', '出力 高・周期 短'],
+    ['sb', '出力 自動低下', '負荷遮断時'],
+    ['rst', 'スクラム 復帰 阻止', '出口温度 高・圧力 低'],
+    ['scs', '停止時冷却 投入阻止', 'GT 運転中'],
+    ['sfc', 'SFC 起動阻止', '在庫量 20% 未満'],
+    ['bypv', 'バイパス弁 全開保持', 'GT トリップ中'],
+    ['comp', '圧縮機入口 保護', '入口温度 高 60℃'],
+    ['plo', '1次系圧力 低 トリップ', '在庫量 10% 未満'],
+    ['tgreset', 'GT 復帰 阻止', '在庫量 10% 未満'],
+    ['sync', '同期 投入 阻止', '回転数 不一致'],
+    ['ttrip', 'GT トリップ 連動', '原子炉 スクラム']
+  ];
+  Simulator.prototype.bypass65 = function (k, on) {
+    if (!BYP_DEF.some(function (d) { return d[0] === k; }) || !!this.byp[k] === !!on) return;
+    this.byp[k] = !!on; this._event('BYP', 'インターロック ' + BYP_DEF.filter(function (d) { return d[0] === k; })[0][1] + (on ? ' 除外' : ' 使用'));
+  };
+  // 回転数が合わないまま遮断器を入れた時: 大きな電流と回転力の衝撃で発電機の保護が働き、遮断器が開いてタービンも止まる
+  Simulator.prototype._badSync = function () { this._event('BRK', '遮断器 投入'); this._event('BRK', '非同期投入: 発電機保護 動作、遮断器 開放'); this.brk = false; this.tgTrip('発電機 保護'); };
+
   // ---------------------------------------------------------- 操作
   Simulator.prototype.rodMove = function (g, dir) {   // g: 0 = 炉心側, 1 = 反射体側, 'both'
     if (this.scram) { this._event('ROD_BLOCK', '停止中 (スクラム復帰が先)'); return; }
-    if (dir < 0 && this.rodWithdrawBlock) { this._event('ROD_BLOCK', '引抜阻止中'); return; }
+    if (dir < 0 && this.rodWithdrawBlock && !this.byp.rodblk) { this._event('ROD_BLOCK', '引抜阻止中'); return; }
     var gs = g === 'both' ? [0, 1] : [g];
     this.rodAuto = false;
     for (var i = 0; i < gs.length; i++) { var k = gs[i], x = k ? this.rodOut : this.rodIn; if (dir) this._rodAt = [k, x, dir]; this.rodTarget[k] = dir < 0 ? 0 : (dir > 0 ? 1 : x); }
@@ -154,14 +176,14 @@
     if (!this.scram) return;
     if (this.rodIn < 0.99 || this.rodOut < 0.99) { this._event('RESET_BLOCK', '制御棒が全挿入でない'); return; }
     if (this.rss > 0) { this._event('RESET_BLOCK', '後備停止系が復旧していない'); return; }
-    if (this.tCoreOut > 870 || this.alarms.P_LO && this.inv > 0.3) { this._event('RESET_BLOCK', 'スクラムの条件が残っている'); return; }
+    if (!this.byp.rst) if (this.tCoreOut > 870 || this.alarms.P_LO && this.inv > 0.3) { this._event('RESET_BLOCK', 'スクラムの条件が残っている'); return; }
     this.scram = false; this.scramReason = null; this.tripLatch = []; this._event('SCRAM_RESET', 'スクラム 復帰');
   };
   Simulator.prototype.setInvAuto = function (on) { this.invAuto = !!on; };
   Simulator.prototype.setInv = function (v) { this.invAuto = false; this.invTarget = clamp(v, 0.1, 1.05); };
   Simulator.prototype.setBypassAuto = function (on) { this.bypassAuto = !!on; };
   // ガスタービン トリップの信号がある間は、バイパス弁を全開に保つ (炉心の熱で再び加速しないように)。GT 復帰の後に動かせる
-  Simulator.prototype.setBypass = function (v) { this.bypassAuto = false; if (this.tgTripped) { if (v < this.bypass - 0.001 && this.t - (this._byMsg || -99) > 5) { this._byMsg = this.t; this._event('BYP_BLOCK', 'バイパス弁 全開保持中 (GT トリップ)'); } return; } this.bypass = clamp(v, 0, 1); };
+  Simulator.prototype.setBypass = function (v) { this.bypassAuto = false; if (this.tgTripped && !this.byp.bypv) { if (v < this.bypass - 0.001 && this.t - (this._byMsg || -99) > 5) { this._byMsg = this.t; this._event('BYP_BLOCK', 'バイパス弁 全開保持中 (GT トリップ)'); } return; } this.bypass = clamp(v, 0, 1); };
   // 前置冷却器の送風機 4 台。precoolFans は運転台数。故障 (fan.loss) の台数だけ番号の大きい方から止まり、直るまで起動できない
   Object.defineProperty(Simulator.prototype, 'precoolFans', { configurable: true, get: function () { return this.fanOn ? this.fanOn.filter(Boolean).length : 0; }, set: function (k) { this.setFans(k); } });
   Simulator.prototype._fanBad = function (i) { return !!this._fsum && i >= 4 - this._fsum('fan.loss'); };
@@ -187,23 +209,23 @@
     var L = this.fanLast; if (L && this.t - L[1] < 60 && this.t >= L[1] && RF(this.fanOn, L[0]) < 0.95) return;   // step の中では、回り上がりの途中の台は「停止」に見える(js/drive.js)ので、最後に入れた台の回転で見る
     i = q.indexOf(true); q[i] = false; this.fanOn[i] = true; this.fanLast = [i, this.t];
   };
-  Simulator.prototype.setScs = function (on) { if (on && this.brk) { this._event('SCS_BLOCK', '発電中は停止時冷却系を入れない'); return; } this.scs = !!on; this._event('SCS', '停止時冷却系 ' + (on ? '起動' : '停止')); };
+  Simulator.prototype.setScs = function (on) { if (on && this.brk && !this.byp.scs) { this._event('SCS_BLOCK', '発電中は停止時冷却系を入れない'); return; } this.scs = !!on; this._event('SCS', '停止時冷却系 ' + (on ? '起動' : '停止')); };
   Simulator.prototype.setSfc = function (on) {
-    if (on && this.brk) return; if (on && this.tgTripped) { this._event('SFC_BLOCK', 'GT 復帰が先'); return; } if (on && this.inv < 0.2) { this._event('SFC_BLOCK', 'インベントリ 20% 未満では回さない'); return; }
+    if (on && this.brk) return; if (on && this.tgTripped) { this._event('SFC_BLOCK', 'GT 復帰が先'); return; } if (on && this.inv < 0.2 && !this.byp.sfc) { this._event('SFC_BLOCK', 'インベントリ 20% 未満では回さない'); return; }
     this.sfc = !!on; this._event('SFC', '起動装置 (SFC) ' + (on ? '入: 発電機を電動機として回す' : '切'));
   };
-  Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (this.rpm > 3700) return; if (this.inv < 0.1) { this._event('TG_BLOCK', '1次系 圧力 低 (在庫量 10% 未満)'); return; } this.tgTripped = false; this._event('TG_RESET', 'ガスタービン 復帰'); };
+  Simulator.prototype.tgReset = function () { if (!this.tgTripped) return; if (this.rpm > 3700) return; if (this.inv < 0.1 && !this.byp.tgreset) { this._event('TG_BLOCK', '1次系 圧力 低 (在庫量 10% 未満)'); return; } this.tgTripped = false; this._event('TG_RESET', 'ガスタービン 復帰'); };
   Simulator.prototype.tgTrip = function (why) {
-    if (this.tgTripped) return; this.tgTripped = true; this.brk = false; this.sfc = false;
+    if (this.tgTripped) return; this.tgTripped = true; this.sfc = false;   // 遮断器は、バイパスで出力が抜けて逆電力になってから開く (4〜6号機と同じ。先に開くと 3,700 rpm まで上がる。2026-12-31)
     this.bypass = 1;
     this._event('TG_TRIP', 'ガスタービン トリップ (バイパス弁 全開)' + (why ? ' (' + why + ')' : ''));
-    if (!this.scram && this.n > 0.3) this.scramTrip('タービントリップ');
+    if (!this.scram && this.n > 0.3 && !this.byp.ttrip) this.scramTrip('タービントリップ');
   };
   // 負荷遮断: 原子炉出力 セットバック (炉心側制御棒を 高速挿入して 約 30% へ) (推定)
-  Simulator.prototype._setback = function () { if (!this.scram && this.n > 0.4) { this.setback = true; this._event('SETBACK', '原子炉出力 セットバック (負荷遮断)'); } };
+  Simulator.prototype._setback = function () { if (!this.byp.sb && !this.scram && this.n > 0.4) { this.setback = true; this._event('SETBACK', '原子炉出力 セットバック (負荷遮断)'); } };
   Simulator.prototype.breaker = function (on) {
     var R = DEF.rpmRated;
-    if (on) { if (this.brk) return; if (this._gridV() < 0.9) { this._event('BRK_BLOCK', '系統電圧 低 (90% 未満)'); return; } if (this.tgTripped || Math.abs(this.rpm - R) > 18) { this._event('BRK_BLOCK', '同期条件 外れ (' + R + ' ±18 rpm)'); return; } if (this.netW < 0) { this._event('BRK_BLOCK', '自立運転前 (正味出力が負)'); return; } this.brk = true; this.sfc = false; this.stepOut = false; this.loadRef = Math.max(this.netW, 10); this.loadSet = Math.max(this.loadSet, 10); this._event('BRK', '遮断器 投入'); }
+    if (on) { if (this.brk) return; if (this._gridV() < 0.9) { this._event('BRK_BLOCK', '系統電圧 低 (90% 未満)'); return; } if (!this.syncOn && !this.byp.sync) { this._event('BRK_BLOCK', '同期検定器が切'); return; } if (!this.tgTripped && this.byp.sync && Math.abs(this.rpm - R) > 18) { this._badSync(); return; } if (this.tgTripped || Math.abs(this.rpm - R) > 18) { this._event('BRK_BLOCK', '同期条件 外れ (' + R + ' ±18 rpm)'); return; } if (this.netW < 0) { this._event('BRK_BLOCK', '自立運転前 (正味出力が負)'); return; } this.brk = true; this.sfc = false; this.stepOut = false; this.loadRef = Math.max(this.netW, 10); this.loadSet = Math.max(this.loadSet, 10); this._event('BRK', '遮断器 投入'); }
     else { this.brk = false; this._event('BRK', '遮断器 開放'); if (this.bypassAuto) this.bypass = Math.max(this.bypass, 0.5); this._setback(); }
   };
   // 系統電圧 (定格比)。故障 grid.sag で下がる。同期機の脱出電力は電圧に比例し、定格出力の 1.8 倍 (推定)
@@ -234,7 +256,7 @@
       if (!kR) this.rodTarget[1] = this.rodOut;
     }
     this.rodWithdrawBlock = !this.scram && (this.n > 1.05 || (this.logRate > 3 && this.n < 0.1) || this.tCoreOut > 870);
-    if (this.rodWithdrawBlock) { if (this.rodTarget[0] < this.rodIn) this.rodTarget[0] = this.rodIn; if (this.rodTarget[1] < this.rodOut) this.rodTarget[1] = this.rodOut; }
+    if (this.rodWithdrawBlock && !this.byp.rodblk) { if (this.rodTarget[0] < this.rodIn) this.rodTarget[0] = this.rodIn; if (this.rodTarget[1] < this.rodOut) this.rodTarget[1] = this.rodOut; }
     if (this.setback) { if (this.scram || this.n < 0.3) { this.setback = false; this.rodTarget[0] = this.rodIn; if (this.rodAuto) { this.nDem = clamp(this._pT(), 0.02, 1); this.nDemI = clamp(this._pT() - this._nFF(), -0.1, 0.1); } } else this.rodTarget[0] = 0.95; }
     var spd = 1 / 600;                                  // 全ストローク 約 10 分 (推定)
     if (this.scram) { this.rodIn = Math.min(1, this.rodIn + h / 8); this.rodOut = Math.min(1, this.rodOut + h / 8); }   // 自重落下 約 8 s (推定)
@@ -303,9 +325,9 @@
     var G = d.thermalMW / (this.tFuel0 - this.tGraph0);           // MW/K
     var qFG = G * (this.tFuel - this.tGraph); this.heatMW = qFG;   // 盤の熱出力 = 燃料から出る熱。中性子の出力より燃料の熱容量の分 (十数秒) 遅れる
     this.tFuel += (P - qFG) / 25 * h;                                // 燃料コンパクト (推定)
-    // 黒鉛 → ヘリウム: 有効度-NTU (定格で出口 850 ℃ になる NTU, NTU ∝ 流量^-0.4: 推定)
+    // 黒鉛 → ヘリウム: 有効度-NTU (定格で出口 850 ℃ になる NTU, 冷却孔の中は乱流なので熱伝達は流量の 0.8 乗、NTU は -0.2 乗。前は -0.4 乗で、トリップの後に炉出口が 893 ℃ まで上がりすぎていた。2026-12-31)
     var ntu0 = -Math.log((this.tGraph0 - d.tOut) / (this.tGraph0 - d.tIn));
-    var ntu = ntu0 * Math.pow(mCore / d.flow, -0.4);
+    var ntu = ntu0 * Math.pow(mCore / d.flow, -0.2);
     var tOutCalc = this.tGraph - (this.tGraph - this.tCoreIn) * Math.exp(-ntu);
     var qGH = mCore * CP * (tOutCalc - this.tCoreIn) / 1e3;
     // 炉容器冷却系 (受動): 炉容器から冷却パネルへのふく射 ∝ T⁴ (推定: 1500 ℃ で 5 MW。ダンパ vcsD1..2 で自然通風)
@@ -363,7 +385,7 @@
       if (this.sfc && this.inv < 0.15) this.setSfc(false);
       this.sfcLim = this.sfc ? clamp((this.sfcLim == null ? 1 : this.sfcLim) + clamp((this.tTurbOut - 8) * 0.002, -0.02, 0.02) * h, 0.05, 1) : 1;
       var motor = this.sfc ? clamp((R * this.sfcLim - this.rpm) * 0.05, 0, 20) : 0;
-      if (this.tgTripped) this.bypass = 1;
+      if (this.tgTripped && !this.byp.bypv) this.bypass = 1;
       else if (this.bypassAuto) {   // 並列前は回転数をバイパス弁で保つ (推定の利得)
         var eR = (this.rpm - R) / R * 100 + (this.netW > 0 ? this.netW / 20 : 0);
         this.bypass = clamp(this.bypass + clamp(eR * 0.2, -0.05, 0.5) * h, 0, 1);
@@ -373,8 +395,8 @@
     }
     if (this.rpm > R * 1.1 && !this.tgTripped) this.tgTrip('過速度');
     // 圧縮機入口温度 高高: 圧縮機出口のヘリウム (定格 約 140 ℃) は炉容器などの圧力バウンダリも冷やすので、熱くなる前に止める (設定 60 ℃ は推定)
-    if (this.tCompIn > 60 && !this.tgTripped && this.rpm > R * 0.2) this.tgTrip('圧縮機入口温度 高 60 ℃');
-    if (this.inv < 0.1 && !this.tgTripped && this.rpm > R * 0.2) this.tgTrip('1次系 圧力 低 (在庫量 10% 未満)');
+    if (this.tCompIn > 60 && !this.byp.comp && !this.tgTripped && this.rpm > R * 0.2) this.tgTrip('圧縮機入口温度 高 60 ℃');
+    if (this.inv < 0.1 && !this.byp.plo && !this.tgTripped && this.rpm > R * 0.2) this.tgTrip('1次系 圧力 低 (在庫量 10% 未満)');
     this._protect(h);
   };
 
@@ -441,7 +463,7 @@
     this.trips = T.map(function (x) { return !!x[0]; }); this.trips[5] = this.trips[5] || this.trips[8]; this.trips[7] = this.tgTripped;
     if (this.scram) return;
     var t = null; [0, 1, 2, 5, 4, 8, 6, 3].some(function (k) { if (T[k][0]) { t = T[k][1]; return true; } return false; });
-    if (t) this.scramTrip(t);
+    if (t && !this.byp.atrip) this.scramTrip(t);
   };
 
   Simulator.prototype.step = function (dtReal, timeScale) {
@@ -472,7 +494,7 @@
   // 配管操作の盤の弁 (7号機 GTHTR300: SCS 逆流・過圧阻止 >300rpm/4.5MPa・He インベントリ充抜弁・空冷ダンパ・受動 VCS ダンパ)
   if (PPV) {
     var scsLock = function (open) {
-      if (open && (this.brk || (!this.tgTripped && this.rpm > 600))) {
+      if (open && !this.byp.scs && (this.brk || (!this.tgTripped && this.rpm > 600))) {
         return 'SCS 隔離弁: 逆流・過圧阻止 (主GT運転中 ' + Math.round(this.rpm) + ' rpm > 600 rpm)';
       }
       return null;
@@ -518,6 +540,6 @@
     Simulator.prototype[k] = function () { for (var i = 0; i < arguments.length; i++) if (typeof arguments[i] === 'number' && !isFinite(arguments[i])) return false; return f.apply(this, arguments); };
   });
 
-  var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
+  var api = { createSimulator: createSimulator, PLANT_DEFINITION: DEF, BYP_DEF: BYP_DEF, INITIAL_CONDITIONS: INITIAL_CONDITIONS, Simulator: Simulator, BETA_TOTAL: BETA_TOTAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.PowerPlantSimGTHTR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

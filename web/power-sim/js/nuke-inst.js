@@ -156,7 +156,7 @@
   }
 
   function fmtPeriod(T) {
-    if (!isFinite(T) || Math.abs(T) > 9999) return '----';
+    if (!isFinite(T) || Math.abs(T) >= 999) return '----';
     var a = Math.abs(T);
     var s = T > 0 ? '+' : '-';
     if (a < 100) return s + a.toFixed(1);

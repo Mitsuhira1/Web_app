@@ -139,8 +139,8 @@ function mount(el,s,onDone,hold=700){
   cancelAnimationFrame(raf);
   if(!el)return;
   const canvas=el.querySelector('canvas');s.canvas=canvas;s.onDone=onDone;
-  const scale=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=400*scale;canvas.height=400*scale;canvas.getContext('2d').scale(scale,scale);
+  const scale=Math.min(4,Math.max(1,canvas.getBoundingClientRect().width/400)*Math.min(2,window.devicePixelRatio||1)); // 画面での大きさに合わせる(400 のまま引き伸ばすとぼやける)
+  canvas.width=canvas.height=Math.round(400*scale);canvas.getContext('2d').scale(canvas.width/400,canvas.width/400);
   const now=performance.now(),elapsed=(now-s.start)/1000/s.speed;
   // Re-mounting the same throw must not replay impacts that happened before it.
   while(s.eventIndex<s.clip.events.length&&s.clip.events[s.eventIndex].time<elapsed-.05)s.eventIndex++;

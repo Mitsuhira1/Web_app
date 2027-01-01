@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="sv-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="sv-v4-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -73,9 +73,11 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 7の隣の札を出す", d: "最初に4枚の7が場に並び、♦7の持ち主から始めます。7の隣の札だけ出せます。", src: "sv-step1.mp4" },
-    { t: "2. 列の両端の隣だけ出せる", d: "各マークの列は、両端の隣の札だけが伸ばせます。真ん中の札は出せません。", src: "sv-step2.mp4" },
-    { t: "3. 上がって1位になる", d: "手札をすべて出し切ると上がりです。最初に上がった人が1位になります。", src: "sv-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "はじめに4枚の7が場に並びます。同じマークの列に札をつなげていき、手札をいちばん早く全部出し切った人の勝ちです。", src: "sv-v4-step1.mp4" },
+    { t: "2. 7のとなりから列を伸ばす", d: "♦の7を持っていた人から始めます。各マークとも、いま場に並んでいる列の両はしのとなりの数字だけを出せます。", src: "sv-v4-step2.mp4" },
+    { t: "3. パスは3回まで", d: "出せる札がない時や出したくない時は、パスができます。パスは3回まで使え、使った回数はボタンなどで確認できます。", src: "sv-v4-step3.mp4" },
+    { t: "4. 4回目のパスで失格", d: "パスを4回すると失格（ドボン）になります。失格した人の手札はすべて場に並べられ、ほかの人が続けやすくなります。", src: "sv-v4-step4.mp4" },
+    { t: "5. 手札を出し切って上がり", d: "手札を全部出し切ると上がりです。最初に上がった人が1位になり、残りが1人になると対局が終わります。", src: "sv-v4-step5.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

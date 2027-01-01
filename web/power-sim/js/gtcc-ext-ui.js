@@ -327,7 +327,7 @@
       ipP: [st.ipSteamPressureMPa, 2], rhT: [hr.rhTempC, 0], ipL: [hr.ipLevelMm, 0], ipF: [st.ipSteamFlowKgS * 3.6, 0],
       lpP: [st.lpSteamPressureMPa, 3], lpL: [hr.lpLevelMm, 0], lpF: [st.lpSteamFlowKgS * 3.6, 0],
       fwV: [st.fwValveFrac * 100, 0], noxIn: [scr.noxInPpm, 1], noxOut: [scr.noxOutPpm, 1], co: [scr.coPpm, 1], slip: [scr.nh3SlipPpm, 2], stackT: [st.stackTempC, 0],
-      lubeP: [0.15 * fr('lube', tb.lube), 2], ehcP: [11.0 * fr('ehc', tb.ehc), 1], tgRpm: [tb.rpm < 30 ? tb.rpm : 0, 0],
+      lubeP: [0.15 * fr('lube', tb.lube), 2], ehcP: [11.0 * fr('ehc', tb.ehc), 1], tgRpm: [tb.rpm < 30 ? tb.rpm : 0, 1],
       gtRpm: [st.speedRpm, 0], stRpm: [bs.sss.stRpm, 0], vib: [tb.vib, 1], dexp: [tb.dexp, 1], brgT: [tb.bearingT, 0], metT: [tb.metalT, 0],
       tbRpm: [tb.rpm, 0], tbRef: [tb.rpmRef, 0], gridHz: [st.synchronized ? (st.speedRpm / 60) : 50, 2], h2P: [tb.h2PressMPa, 2],
       vac: [cd.vac, 1], hwL: [bs.hw.level, 0], cpF: [bs.cpFlowTph, 0], secCond: [bs.secCond, 2],
@@ -457,53 +457,16 @@
   }
   // ---- 保存・読込 (2・3・8号機・10号機と同形式: #simbar ボタン → 5 枠, 主操作盤と拡張6画面の状態をまとめて保存) ----
   var SAVE_KEY = 'pps_gtcc_slot_';
-  function refreshSaveSlots() {
-    var box = $('#saveSlots'); if (!box) return;
-    box.innerHTML = '';
-    for (var i = 0; i < 5; i++) {
-      var raw = null;
-      try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
-      var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
-      var div = document.createElement('div');
-      div.className = 'saveslot';
-      div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
-        + '<div class="sbtns"><button class="nosq" data-save="' + i + '">保存</button><button class="nosq" data-load="' + i + '"' + (raw ? '' : ' disabled') + '>読込</button></div>';
-      box.appendChild(div);
-    }
-  }
-  (function setupSave() {
-    var sm = $('#saveModal'), sb = $('#saveOpenBtn'), sc = $('#saveCloseBtn');
-    if (!sm || !sb) return;
-    sb.addEventListener('click', function () { refreshSaveSlots(); sm.classList.add('act'); });
-    if (sc) sc.addEventListener('click', function () { sm.classList.remove('act'); });
-    sm.addEventListener('click', function (e) {
-      if (e.target === sm) { sm.classList.remove('act'); return; }
-      if (!bop) return;
-      var sv = e.target.closest && e.target.closest('[data-save]');
-      if (sv) {
-        var slot = +sv.dataset.save, st = bop.getState();
-        var payload = { meta: fmtClock(st.t) + ' ' + Math.round(st.core.grossMW) + 'MW', data: bop.serialize() };
-        try { localStorage.setItem(SAVE_KEY + slot, JSON.stringify(payload)); } catch (err) {}
-        refreshSaveSlots(); showNotice('枠 ' + (slot + 1) + ' へ保存しました'); return;
-      }
-      var ld = e.target.closest && e.target.closest('[data-load]');
-      if (ld) {
-        var lslot = +ld.dataset.load, raw = null;
-        try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
-        if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
-        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
-        if (bop.restore(obj.data)) {
-          hist = []; lastHistT = -99;
-          pushHist(bop.getState());
-          sm.classList.remove('act');
-          showNotice('枠 ' + (lslot + 1) + ' を読込完了');
-          if (bop) renderNow();
-          if (typeof global.render === 'function') { try { global.render(); } catch (err) {} }
-        }
-      }
-    });
+  (function setupSave() {   // js/savewin.js
+    var now = function () { var st = bop.getState(); return { t: st.t, mw: st.core.grossMW }; };
+    PPSaveWin.setup({ plant: 'gtcc', key: function (i) { return SAVE_KEY + i; }, now: now,
+      make: function () { var n = now(); return { meta: fmtClock(n.t) + ' ' + Math.round(n.mw) + 'MW', data: bop.serialize() }; },
+      load: function (o) {
+        if (!bop || !PPBopCommon.checkSave(o.data, bop.serialize()) || !bop.restore(o.data)) return false;
+        hist = []; lastHistT = -99; pushHist(bop.getState()); renderNow();
+        if (typeof global.render === 'function') { try { global.render(); } catch (err) {} }
+        return true;
+      } });
   })();
 
   global.GtccExt = {

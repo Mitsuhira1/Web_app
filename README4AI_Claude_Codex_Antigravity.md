@@ -57,6 +57,379 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2027-01-01(JST)/ Claude / あそび箱: 人生すごろく「就職」の白い札の再確認・全 59 ゲームの確認・公開版の取り込み(公開はまだ)
+- ユーザーの報告(2026-12-29 17:26 の画像)「致命的なバグがある」と、「全部のゲーム更新できたか確認して」。
+- **白い札**: 作業ブランチの古い版で同じ画面(札の濃さ 0・スクロール棒)を再現。公開版は 12/29 23:30 の `a625f146` で直っていて、再現しない。画像の**黒い四角は手元で再現できていない**(原因は断定していない)。
+- 公開版は、選択肢を配る動き(`animPanel`)が定義だけで呼ばれていなかった → `settle()` から呼ぶように戻した。動きの間に札がはみ出してスクロール棒が一瞬出ていたので、その間だけ `overflow:clip` にし、終わりに必ず動きを外す(`js/boards/life.mjs`)。
+- **全ゲーム**: 公開版を 1 つずつ開いた。まだ前の見た目: ブロックス・ごいた・ラミィキューブ・スカル・コヨーテ・ルーレット。ルドー・コネクトフォーは公開版が前の立体の盤で、作り直し(`t3-ludo.mjs`・`t3-connect.mjs`)は作業ブランチにあり未公開。
+- 取り込み: ウサギと猟犬は公開中の版(12/31 の木製円盤駒)を残した。自分の作り直しは `261b21f5` にある。`sw.js` は `asobipcfb-20270101-5`。
+- 確かめていないこと: Edge・実機・本物の回線、人狼の対局(3 人以上の部屋がいる)、胸毛絶体絶命は設定の画面まで。
+
+### 2027-01-01(JST)/ Claude / あそび箱: チェスを「重ね描き」に(見た目と軽さ)
+- 新しい `js/boards/t3-fine.mjs`。場面の def に `fine: true` を付けた盤だけで使う(今はチェスだけ。ほかの盤は今までの `t3-draw.mjs`)。止まっている間に、明かりの位置を変えた絵を 24 組(遅い機械は 10〜20 組)平均して、ぼけた影とすき間の陰を作る。動いている間は、その絵の上に動く駒と影だけを描く。
+- 前に頼んだ分が GPU で終わるまで次を頼まない(`fenceSync`)。動く間に描き直す所では、範囲に届かない駒を外す。外さないと、軽くならない。
+- 「軽量」設定・一番下の段・600 万画素を超える画面(4K)・浮動小数の絵に描けない機械では、今までの描き方に戻る。
+- 確認: 何手か指した絵と最初から描いた絵の差は、数画素だけ(取る手も)。ドラッグ・大きさ変更・将棋との行き来でエラー無し。GPU の無い環境だけで、実機の速さは未確認。
+
+### 2027-01-01(JST)/ Claude / あそび箱: 残りの 6 ゲームを新しい盤面に(ペグ・麻雀・チンチロリン・6ニムト・インカの黄金・バトルシップ)
+- ユーザー「まだ更新できてないゲームを新しい盤面で更新して」「code で進めてるのもあるので、そうじゃないのを」「一個ずつ」。ブロックス・ごいた・ラミィキューブ・スカル・コヨーテ・ルーレットは Claude Code の担当なので触っていない。
+- 立体: `t3-peg.mjs`・`t3-mahjong.mjs`・`t3-chinchiro.mjs`(茶碗の形と投げ方は `chin-bowl.mjs`、止まるまでの計算は `dice-sim.mjs` の `o.bowl`)。平面の盤は立体が使えない端末用に残る。
+- 麻雀の牌の絵は FluffyStuff/riichi-mahjong-tiles(CC0)。立体用は `assets/table3d/mj.webp`、手牌・役の一覧の `assets/mj/` も同じ絵に作り直し(`tools/mahjong_tiles/`。前の `tools/build_mahjong_tiles.cjs` は削除)。
+- 机: 6ニムト・インカの黄金・バトルシップは `desk.js` の CLOTH を `own`(木の机だけ。敷物はゲームの物)にした。6ニムトは PC で札を大きくした。
+- 確認: PC・スマホの幅で見た目と進行(CPU 戦)。チンチロリンは 2〜6 人、6ニムトは 2 人も。実機・オンライン対戦・麻雀の鳴きの動きは未確認。ルール動画は前の見た目。`sw.js` は `asobipcfb-20270101-3`。
+### 2027-01-01(JST)/ Claude / あそび箱: ライアーズダイスの振り方
+- ユーザー「他のサイコロ振るゲームでも、似たようなモーションがあったらこれを反映して」。筒で振るのはヨットとライアーズダイスだけ(ルドー・バックギャモンは手から投げる、チンチロリンは器へ投げ込む、人生すごろくはルーレット)。
+- `js/boards/t3-liars.mjs` の `shake`: 伏せたまま、1 秒に約 4 回・5 往復の強い振りにした(前は 2 往復すべらせるだけ)。伏せているので、飛び出さず中も見えない。ふたは付けない(開ける時に筒を持ち上げて目を見せる遊びのため)。
+- 1 回目のラウンドは、「対局開始」の帯が消えてから振る(前は帯に隠れて見えなかった)。`sw.js` は `asobipcfb-20270101-2`。
+### 2027-01-01(JST)/ Claude / あそび箱: ヨットの筒の中のサイコロ・バトルシップの砲撃と画面のつなぎ
+- ユーザー「バトルシップのアニメーションとサイコロ振る系のアニメーションを改善して。筒の中が見えるのに、サイコロが中に入ってないのが不自然」「船を配置してからワンフレームで次の画面に切り替わるのが嫌」。
+- ヨット(`js/boards/t3-yacht.mjs`・`dice-sim.mjs` の `cupThrow`・`settle`): 筒に革のふたを付けた(`t3-dice.mjs` の `cup({ lid: true })`、蝶番で開く)。サイコロが入る → ふたを閉める → 強く振る → ふたを開けて前へ投げ出す。置いてある間もふたは閉まっている(ユーザー「中にサイコロ固定してるだけでシャッフルされてない」「せめて見えないように」、ふた無しで横に倒した案は「その角度で振ったら飛んでいく」)。止まったサイコロが筒の陰に隠れる投げ方は捨てる。筒の中の転がり → 口からこぼれる → 盆に止まるまでを 1 つの計算でつなぐ(動く筒の内側との当たり)。5 個が収まるよう筒の口を広げた。出る目の合わせ方(止まった面に目を付け替える)は前と同じ。
+- バトルシップ: `js/boards/bs-fx.js`(新)= 砲弾・水柱・爆発・撃沈を canvas の粒で描く(前の 12 コマの手描き風は廃止)。配置 → 攻撃は `bsTransit`(自分の海が縮みながら右へ動き、その後に敵の海域が現れる)。
+- ルドー・チンチロリンはコマごとに見て、筒を使わないことを確かめた。ライアーズダイスは筒を伏せたまま振るので中は見えない(振る所と開ける所はコードを読んだだけ)。この 3 つは変えていない。ルール動画(ヨット・バトルシップ)は録り直していない。`sw.js` は `asobipcfb-20270101-1`。
+### 2027-01-01(JST)/ Claude / 発電所: 制御棒が操作できない時も、スイッチは回って「ガチッ」→注意音
+- ユーザー「制御棒操作できないときは、強制的にとめるんじゃなくてガチってなってピピピってなるようにして」。
+- `js/ctlsw.js`: ばねで戻る形(制御棒、1〜7号機)は、押せない時(スクラム中・引抜阻止・自動中など)も端まで回って留まり、手を離すと「保持」へ戻る。接点は入れない(棒は動かない)。`js/sound.js` の `holdCaution`: 注意音は、端に入って「ガチッ」と鳴った 0.12 秒後。`js/ctl-plants.js` の `no`: 計算が黙って断っていた 1・3・4(РС)・5号機でも注意音を鳴らす。ほかの切替スイッチは今までどおり。
+- 試験: `tools/test_rodsw_browser.js`・`tools/test_drag_sound_browser.js`(断られた時の形に直した)。3号機の「戻ると止まる」2 件の NG は前の版からある。
+### 2026-12-31(JST)/ Claude / 発電所: 制御棒のスイッチをドラッグで回す・灯を外す・ドラッグ中の「ガチッ」
+- ユーザー「下のランプはいらない」「他と合わせてドラッグでの操作に」「レバーの操作感も合わせて」「ドラッグしたまま動かすと音が鳴らない。安定位置についたらガチッって鳴らして」。
+- `js/ctlsw.js`: ばねで戻る形(制御棒、1〜7号機)のつまみは、つかんだだけでは回らず、ほかの切替スイッチと同じ手ごたえ(1 目 44px・85% で隣へ)のドラッグで回る。端に入れている間だけ接点が入る。名前の長押し・つまみのクリック・キーは今までどおり。左右の灯(`.lp`)は廃止。ピストル形は、つかんだまま往復しても真ん中・両端のたびに鳴り、端で接点が入る(前は 2 回目から無音で接点も入らなかった)。切替スイッチは、少し引いて元の目盛へ戻った時も鳴る。
+- `js/multiplayer.js`: 参加者のドラッグは参加者の画面で回し、端に入った・戻ったをホストへ送る。試験 `tools/test_drag_sound_browser.js`(新)、`tools/test_mp_setter_browser.js`。
+### 2026-12-31(JST)/ Claude / あそび箱: アイコンの木目を板目に描き直し(27 個)
+- ユーザー「アイコンの中の木目がだめ」。縦の線を細くしただけの案は「そもそも縦線にひいてるだけやろ」と却下。年輪が山形に流れる板目の見本に「これで全部直して」。
+- 木が写るアイコン 27 個を撮り直し(`assets/game-icons/`)。木目は `tools/game_art/wood.py` が作る(かや・つげ・楓・クルミ・紫檀。オークはアプリの元の絵のまま)。**対局画面の木の絵(`assets/table3d/`)は変えていない**。
+- ウサギと猟犬は、案A の新しい盤と `cams.js` の位置のまま、木目だけ変えて撮り直した。
+- `sw.js` は `asobipcfb-20261231-6`。
+- 確認: メニュー(PC 幅・スマホ幅)で 60 個の画像が全部読めること、エラー 0。実機では見ていない。
+
+### 2026-12-31(JST)/ Antigravity(Gemini) / あそび箱: ガイスター(`t3-geister.mjs`)・ドット＆ボックス(`t3-dots.mjs` 案B)の立体盤面を本実装・公開(規則は不変)
+- ユーザーの指示: 「まだ更新前のゲーム盤面を更新して」→ 第 1 弾としてガイスター・ドット＆ボックスの見本を提示し、「ガイスターはそれでok」「ペンはいらない」「案B さっさと公開しろ」の指示に沿って本実装・公開。
+- **直したこと(`web/pc-firebase/js/boards/t3-geister.mjs`・`t3-dots.mjs`・`t3-ui.js`・`sw.js`)**:
+  - **ガイスター(`t3-geister.mjs`)**: オーク机(`P.oakTable`)の上に、紫檀額縁＋真ちゅう細線の 6×6 木製市松盤(明楓・燻しクルミ)、四隅に黒檀＋真ちゅう縁の脱出矢印、左右(スマホ縦は上下)に藍灰フェルト敷きの捕獲トレイ、磁器調立体オバケ駒(正面＝黒い目、背中＝真ちゅう台座の青/赤宝石)を実装。初期配置のクリック/ドラッグ 2 駒入替(交差弧アニメ＋入替候補リング)・通常移動/ドラッグ移動・捕獲時の色公開＆トレイ飛行(`capSeq` で順保持)・脱出可能角の金リング＆脱出アニメ・終局時公開に対応。
+  - **ドット＆ボックス(`t3-dots.mjs`・案B)**: オーク机の上に置いたリング綴じ 5mm 方眼ノート(左端に金属ツインリングと綴じ穴・筆記具なし・3×3/4×4/5×5 全サイズ対応)を実装。空き辺ホバーで手番色の下書き点線、線を引くと端からすっと伸びるインク線アニメ＋直前の手の淡い黄色マーカー跡、4 辺囲ったマスに斜線塗り＋頭文字が浮かぶ演出に対応。
+  - **登録・キャッシュ**: `t3-ui.js` へ `geister`/`dots` を追加(`?no3d` 時は従来の 2D 盤へフォールバック)、`sw.js` へ `./js/boards/t3-geister.mjs`・`./js/boards/t3-dots.mjs` を追加し `CACHE` を `asobipcfb-20261231-5` に更新。
+- **確かめたこと**:
+  - `node --check` (`t3-geister.mjs`, `t3-dots.mjs`, `t3-ui.js`, `sw.js`) エラー 0。
+  - `tools/table3d/check_partial.cjs`: `geister` **`frames: 32, bad: 0`**、`dots` **`frames: 2, bad: 0`**。
+  - Playwright 検証(ページエラー 0): ガイスター(PC Retina 2× 配置入替・配置決定・クリック/ドラッグ移動・捕獲飛行・退出再入場、スマホ縦 `390×844` 上下トレイ)、ドット＆ボックス(PC 4×4 ホバー＆クリック線引き・3×3/5×5 切替、スマホ縦 `390×844`)をスクリーンショット目視確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での操作感、オンライン対戦／2 人交代(`b.me === 1` 盤反転)での手番切替、公開後の Service Worker キャッシュ切替、`dots.webp` メニューアイコンの方眼ノート化、およびルール動画の差し替え。
+
+### 2026-12-31(JST)/ Antigravity(Gemini) / あそび箱: ウサギと猟犬の立体盤・駒・メニューアイコンを実物木製ボード(案A)へ全面刷新(公開)
+- ユーザーの指示: 「ウサギと猟犬のデザインやり直し。気持ち悪いし、重いだけ。本物に合わせろよ。」→ PC実対局画面内の比較見本(案A 紋章入り木製円盤駒 / 案B ろくろ挽き木製ポーン駒)を提示し、「案Aで」→「公開して アイコンもそろえて.2dはまだ・」の指示に沿って本実装・公開。
+- **直したこと(`web/pc-firebase/js/boards/t3-hare.mjs`・`assets/game-icons/hare.webp`・`js/art.js`・`sw.js`・`tools/game_art/cams.js`)**:
+  - **盤面**: 球体つなぎ人形と四隅の足あと焼印を廃止し、ナインメンズモリスと同格の実物欧州木製ボード仕様へ刷新(オークの机 `P.oakTable`＋紫檀の額縁と真ちゅう細線＋横木目の楓盤＋黒檀/楓の象嵌線＋11 交点の真ちゅう輪＆黒檀皿)。
+  - **駒と軽量化**: 猟犬 3 個＝黒檀の木製円盤(真ちゅう輪＋金色の駆ける猟犬シルエット)、ウサギ 1 個＝楓の木製円盤(真ちゅう輪＋濃い焼印調の野ウサギシルエット)へ変更。紋章テクスチャは `T.fineness()` 連動(最大 512px・異方性 16 倍)かつ `Table` インスタンス(`sc.pG`/`sc.pM`)に紐づけて破棄漏れを防止。シーン全体は **93,385 三角 / 44 メッシュ → 9,632 三角 / 25 メッシュ(約 90% 削減)**。
+  - **動き・UI・アイコン**: 毎手の首振り・耳揺れ・ぐにゃぐにゃ拡縮・入場ジャンプを廃止し、チェス／モリス同様の持ち上げ置き(`hand`)＋決着時の勝利リングへ簡素化。黒檀の交点皿でも見やすい水色リング＋中心点へ移動候補マークを合わせ、右側プレイヤー欄アイコン(`FACE`)も紋章メダルに統一。あわせて `13286b3` の新3Dスタジオ撮影方式(`tools/game_art/shoot_boards.cjs`＋`cams.js` の `hare` カメラ位置調整＋`pack.py`)で新盤面の `assets/game-icons/hare.webp` を撮り直して全60種と光・質感を揃え、フォールバック SVG(`js/art.js` の `AR.hare`)も新盤面へ統一。`sw.js` の `CACHE` を `asobipcfb-20261231-4` に更新(`?no3d` 2D 盤の `fix.js`・`assets/board/hare.webp` はユーザー指示により未変更)。
+- **確かめたこと**:
+  - `node --check` (`t3-hare.mjs`, `art.js`, `sw.js`, `tools/game_art/cams.js`) エラー 0、`node tools/table3d/check_partial.cjs hare 4 25 1000x700` **`frames: 46, bad: 0`**。
+  - Playwright 検証(ページエラー 0): PC Retina 2× での `9,632` 三角・`437×437:aniso=16` 紋章テクスチャ・クリック選択＆移動＋CPU 応手・ドラッグ移動・対局退出＆再入場・スマホ縦(390×844 DPR2)の描画、および `13286b3` 同期後のメニュー画面(150×150px 表示)で他の新3Dアイコンと並んだ `hare.webp` をスクリーンショット目視確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での操作感・フレームレート、公開後の Service Worker キャッシュ切替、`?no3d` 2D 盤(`fix.js`・`assets/board/hare.webp`)の差し替え(未着手)、およびルール動画の新盤面への差し替え。
+
+### 2026-12-31(JST)/ Claude / あそび箱: ゲームのアイコン 60 個とスタンプ 28 個を作り直し
+- ユーザー「アイコンとスタンプを作り直して。」「ゲームごとのアイコン」。見本(アイコン 12・スタンプ 6)に「この形で全部作って」。
+- アイコン: 平らな絵をやめ、アプリの立体の駒・札・盤を同じ光で撮った絵に統一。`assets/game-icons/*.webp`(320px、合計約 1.1MB。前は約 2MB)。
+- スタンプ: 丸・ギザギザの地をやめ、筆の線で内容ごとにポーズを描き分けた。`assets/stamps/00〜27.webp`(288px、計約 0.35MB)。`js/art.js` の `STAMPS` は名前だけになった。**名前・順番は前と同じ**(オンラインの番号・《名前》が変わらない)。
+- 作り方: `tools/game_art/`(README.md)。古い `tools/build_game_icons.cjs` は、動かすと昔の絵で上書きするので消した。
+- `sw.js` は `asobipcfb-20261231-3`(スタンプ 28 枚を FILES に追加)。
+- 確認: メニュー(PC 幅・スマホ幅)、60 個と 28 個の画像が全部読めること、エラー 0。オンラインのチャットで実際に送り合う確認はしていない。
+
+### 2026-12-31(JST)/ Antigravity(Gemini) / あそび箱: 立体盤の画質劣化修正・自動段階低下バグ修正・人生すごろく高精細化・`@2x`オフラインフォールバック補完(公開)
+- ユーザーの指示: 「本編画質が悪すぎて論外」に対し、Claude の `bed0eea`(4K `sharp()`・`fineness()`・`setStill()`・`@2x.webp`)を 100% 維持した上で、残っていた画質劣化・誤降格・オフラインフォールバック漏れ 4 点を修正。
+- **直したこと**:
+  1. **自動段階低下 `pace()` の誤判定修正と静止時 SSAO 維持(`js/boards/table3d.mjs`)**: 従来の `pace()` はホバーや単発クリックなど静止中の離散再描画でも `drew && d < 200` をフレーム間隔として記録してしまい、マウスで盤面をなぞるだけで数秒で `lv=4`(`ao: false`・低解像度)へ急落し 3 日間固定されるバグがあった。`wasMore` による連続アニメーション中(`prevMore && more && drew`)のみ計測・しきい値 `gaps >= 30` / `mid > 28ms` / `probe = 12` / `a > b * 1.65`・1 段階ずつ降格へ修正し、`show()`/`leave()` で計測状態をリセット。`KEY` を `asobi-t3lv3` へ更新し旧キー(`asobi-t3lv`/`asobi-t3lv2`)を起動時に自動削除。さらに `lv=4` でも静止時(`cur.still`)は SSAO を有効化し、ズーム用 `snapBase` の撮影も `fast: false` に変更。
+  2. **`e730072` で削られていた立体シェーダ・SSAO・17 盤面ジオメトリの品質復元**: `table3d.mjs`(`skin()` の有限差分バンプ法線)・`t3-post.mjs`(20 タップ SSAO と 5×5 2D バイラテラルブラー)・`t3-draw.mjs`(`MAX_SAMPLES` クランプと `cullRect` への SSAO 半径 `aoR` 余白追加)・`t3-parts.mjs`・`life-models.mjs`・ほか立体盤 15 ファイル(`t3-backgammon`/`chess`/`chinese`/`connect`/`dice`/`hare`/`hex`/`hit`/`liars`/`life`/`ludo`/`mancala`/`quarto`/`quoridor`/`stones`)の分割数・`HalfFloatType` 屈折・革の丸縫い目・飾り石影を復元。無劣化の最適化(静的影マップキャッシュ・画面空間カリング・マンカラ差分 `glows()`・人生すごろく紙吹雪キャッシュ・ヒット＆ブロー初期クリック修正 `59cedbf`)はすべて維持。
+  3. **人生すごろく盤面・ルーレットの高精細化(`js/boards/t3-life.mjs`)**: `print()` の盤面テクスチャを `T.fineness()` に連動(最大 4096px・Retina 2×で `4096×3087`)・異方性フィルタ 16 倍へ引き上げ、ルーレット盤(`faceCanvas` 最大 1600px)・当たり扇(`drawWedge` 最大 840px)も `T.fineness()` 連動・異方性 16 倍化。
+  4. **2D `@2x.webp` オフラインフォールバック補完(`js/boards/nine.js`・`sw.js`)**: `desk.css`/`twelve.css` と同様に、スカルの布(`renderSkull`)を 2 層 `background-image`、バトルシップの海(`bsBoardSvg`)を 1 倍 `<image>`＋`@2x` `<image>` 重ねに変更し、オフラインで `@2x` が取れない場合も SW キャッシュ済みの 1 倍絵が出るようにした。`sw.js` の `CACHE` を `asobipcfb-20261231-2` へ更新。
+- **確かめたこと**:
+  - 変更した全 22 `.js`/`.mjs` ファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` エラー 0。
+  - `pace()` ユニットテスト 4 件(60 回ホバー・30 回単発バースト・実低速 GPU 80ms/frame 1 段降格・30Hz 画面誤降格なし)すべて PASS。
+  - Playwright 検証(ページエラー 0): 旧キー(`asobi-t3lv`/`asobi-t3lv2`)自動削除と Retina 2×(`1608×1800`)・WQHD(`2220×1440`)・FHD+150%(`1410×1080`)の物理画素一致、35 回ホバー後も `asobi-t3lv3: null`・解像度維持、`lv=4` 静止時 SSAO 動作(`lite` との平均差分 7.80)、人生すごろく `4096×3087` / `1600×1600` (`aniso=16`) と拡大目視、ヒット＆ブロー初期クリック札 10/10 有効、スカル＆バトルシップの `@2x` 遮断オフラインフォールバック目視(`net2x=0` で 1 倍表示)、ライブ描画ルールデモ(リバーシ)起動・閉鎖、および立体 8 ゲーム(`reversi`/`go`/`chess`/`mancala`/`backgammon`/`yacht`/`life`/`shogi`)の `tools/table3d/check_partial.cjs` 全件 `bad: 0`。
+- **確かめていないこと**: 実機 GPU(Edge・Mac Retina・スマホ実機)でのフレームレート体感、公開後の Service Worker キャッシュ切替と実オフライン挙動。
+
+### 2026-12-31(JST)/ Claude / あそび箱: 盤面の画質(大きい画面・細かい画面でぼやける)
+- ユーザーの指示: 「アソビ箱の盤面全体の画質が悪すぎる」。
+- **原因**: 立体の盤(`js/boards/table3d.mjs`)は 1 枚 260 万画素が上限で、WQHD で 9 割、4K(150%)で 6 割の細かさを引き伸ばしていた。「文字と部品の大きさ」125%・150% の広がりも数えていなかった(8 割・7 割弱)。遅いと判定されると最大 80 万画素まで下がり、止まっている間もそのまま 3 日続いた。平らな盤の下地(海図・遺跡・敷物・布)と札は 1800px・240px の絵を引き伸ばしていた。
+- **直し**: 立体は画面の画素と同じ細かさ(`sharp()`)で描く。遅い機械で下げるのは**動いている間だけ**で、止まって 0.26 秒後に本来の細かさで描き直す(`setStill`・`rest`)。段の控えは `asobi-t3lv2`(前の控えは使わない)。盤の線・字(`drawn`)も画面に合わせて細かくする(`fineness()`)。
+- 2 倍の絵 `*@2x.webp`: 札・海図・遺跡・敷物・デニム・スカルの布(スカルの木の卓は 1 倍のまま。ソフトの描画では時間がかかりすぎた)。道具は `SCALE=2` を付けて動かす(1 倍の出力は前と同じ)。幅 2200px 以上、または幅 1400px 以上で 1.2 倍以上の画面だけで読む(`css/twelve.css`・`css/desk.css` の最後の `@media` と `BOARDART.FINE`)。`sw.js` の FILES には入れない(後ろに 1 倍の絵を重ねてあるので、読めなくても出る)。
+- チンチロの器・マンカラの 2D の canvas も、画面での大きさに合わせた。
+
+### 2026-12-31(JST)/ Antigravity(Gemini) / あそび箱: ルール説明のライブ描画化 試作(リバーシ3D・ハーツカード机、公開)
+- ユーザーの指示: 「ルール動画を、動画でなく、描画の仕組みを使って容量を大幅に削減することは可能？」「まずは試作してみて。上手く行けばスマホ版でも行けるよね」。
+- **方式(本編と完全分離された `?demo=1` iframe 再生 + 宣言的JSON台本、CSP完全準拠・eval不使用)**:
+  - 3D代表「リバーシ(6ステップ)」とカード机代表「ハーツ(6ステップ)」を、MP4動画ではなくアプリ本体の盤面描画＋注釈オーバーレイでリアルタイム再生する試作を実装(既存のMP4は試作段階のため未削除。失敗時は自動でMP4 `<video>` へフォールバック)。
+  - **容量比較**: 2ゲーム分のMP4 `10.8 MB`(リバーシ 4.1MB + ハーツ 6.7MB)に対し、宣言的データ `js/rule-demo-data.js` は **`14 KB`**(共通再生エンジン `rule-demo-host.js` 7.5KB + `rule-demo-runner.js` 20KB を含めても計 41.5KB、データ単体で約 **99.9%削減**)。
+  - **スマホ対応**: `1280×720` の仮想盤面を16:9枠へ滑らか縮小表示しつつ、`window.__t3px` で3D解像度を実機物理画素に自動制限(スマホDPR2で `658×503` 程度に抑えGPU負荷を軽減)。さらに幅520px未満のスマホでは、iframe内の小さい側板字幕を隠して盤面直下にネイティブ文字サイズの字幕欄(`.rs-live-cap`)を表示し、MP4動画以上に読みやすくした。対局中の下引き出しドロワー(`.modal.mp-sheet`)でも動作確認済み。
+  - **隔離・安全解放**: `?demo=1` 内では `localStorage`/`sessionStorage`・音・SW登録・`beforeunload`・Firebaseに一切触れず、`modal-pause.js` 連動で一時停止/再開を実現。モーダル閉鎖・ステップ切替・画面遷移時に `T3D.core.destroy()`(WebGL解放)と `worker.terminate()` を確実に実行しリークを防止。
+- **変更・追加ファイル**:
+  - 新規: `web/pc-firebase/js/rule-demo-data.js`・`rule-demo-runner.js`・`rule-demo-host.js`
+  - 変更: `web/pc-firebase/js/boot.js`・`state.js`・`modal-pause.js`・`pwa.js`・`mob-play.js`・`boards/table3d.mjs`・`app.js`・`css/app.css`・`sw.js`(`CACHE` → `asobipcfb-20261230-4`)
+- **確かめたこと**:
+  - 変更・追加した全11ファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` エラー0。
+  - Playwright(PC 1280×800・スマホ 390×844 DPR2、ページエラー0):
+    - ハーツ全6ステップ(`ended: [0,1,2,3,4,5]`・100.3s)およびリバーシ全6ステップ(`ended: [0,1,2,3,4,5]`・85.2s)の自動送り通し完走・エラー0・MP4フォールバック未発生。
+    - 一時停止/再開で進捗バー・盤面アニメが完全停止・復帰すること、ステップ任意切替が高速に動くこと。
+    - リバーシ実対局中にルールを開き閉じた後、iframe数0・親対局の `sessionStorage`/`view.moves` が無傷で次の一手をそのまま打てること。
+    - スマホ(390×844)のメニュー内ルール(リバーシ)と対局中下ドロワー(ハーツ)で横はみ出し0・外部字幕表示・閉鎖後iframe0、およびPC/スマホ計8枚のスクリーンショット目視確認。
+    - 非対象ゲーム(将棋)は従来通り `<video>` で再生されること。
+- **確かめていないこと**: 実機(Edge・iPhone Safari・Android Chrome・Android WebView)での初回表示待ち時間と発熱/メモリ体感、公開後のSWキャッシュ切替。
+
+### 2026-12-31 / Antigravity / 発電所シミュレータ(power-sim): Firebase 接続タイムアウトの根本原因(CSP による Long-Polling 遮断＋`previous_websocket_failure` 固着)を修正(公開 2026-12-31)
+- なぜ: `141974f` 公開後もユーザー環境で「接続がタイムアウトしました（通信環境を確認してください）」が出る指摘を受け、実 Firebase (`elecsim-921c5`) に対して CSP 有効のまま実機相当検証を実施して根本原因を特定。
+- **根本原因**:
+  - `index.html`・`rbmk.html`・`manual/index.html` の CSP が `default-src 'self'; script-src 'self' https://www.gstatic.com` となっており、Firebase RTDB SDK の Long-Polling フォールバック(`BrowserPollConnection` が挿入する `https://*.firebasedatabase.app/.lp?...` の `<script>` と切断検知 `<iframe>`)を遮断していた。
+  - Firebase SDK は WebSocket 接続開始時に `localStorage["firebase:previous_websocket_failure"] = "true"` を書き込み、正常応答 2 回で消す仕様のため、過去に一度でも WSS が途切れた環境や `localStorage` 制限環境・WSS 制限回線では次回以降 Long-Polling 優先となり、CSP 遮断→再試行ループ→`previous_websocket_failure` が永遠に消えないデッドロック(15秒でタイムアウト)が発生していた。
+- **直したこと**:
+  - `web/power-sim/index.html`・`web/power-sim/rbmk.html`・`web/power-sim/manual/index.html`: CSP の `script-src` と新設 `frame-src` に `https://*.firebasedatabase.app https://*.firebaseio.com` を追加(`manual/index.html` の `connect-src` も他画面と統一)。
+  - `web/power-sim/js/multiplayer.js`:
+    - `FirebaseTransport` に `dbOp()` を導入し、RTDB 操作前に `goOnline(db)` で再接続バックオフを即時解除、6.5 秒接続できない場合は `firebase:previous_websocket_failure` を反転して `goOffline`/`goOnline` で WebSocket ↔ Long-Polling を自動切替(旧 CSP キャッシュ残存や拡張機能による片系遮断でも 1 クリックで自己回復)。
+    - `connect()` の `authStateReady()` 待機上限を 5 秒化、タイムアウト・ネットワーク・API キー Referer 制限エラー時は `inMemoryPersistence` 再試行へ落とさず即座に日本語エラー化、`setPlayer` にもタイムアウト適用、各段階のタイムアウト文言を操作別に明示、`connectWith` でトランスポート種別不一致を再生成。
+  - `web/power-sim/manual/app.js`: `join()` に `goOnline` と 6.5 秒時の経路自動切替を追加。
+- **確かめた**:
+  - `node -c` で `multiplayer.js`・`menu.js`・`manual/app.js` 構文 OK。
+  - Local 2タブ E2E(`test_mp_fixes.py`) 全 12 項目 PASS(0 failures)。
+  - 実 Firebase(`elecsim-921c5`)に対する Playwright 検証(CSP 有効・全 15 項目 PASS・テスト部屋残存 0):
+    1. `firebase:previous_websocket_failure="true"` 固着状態で公開一覧取得成功(2.99s)・CSP 違反 0・フラグ自動解消を確認。
+    2. `WebSocket` 完全遮断(Long-Polling のみ)で公開部屋作成→別コンテキスト公開一覧取得→参加→スマホマニュアル(`manual/`)入室→解散まで CSP 違反 0 で完走。
+    3. 旧 CSP＋`previous_websocket_failure="true"` 状態でも 6.5 秒自動切替により初回クリックで WSS 回復(8.74s)。
+    4. 通常 WSS でメニュー公開作成→参加→ロール変更→運転開始→`rbmk.html` 遷移前後で匿名 `uid` 維持→スナップショット同期エラー 0→ゲスト操作(`rod-auto`)のホスト操作ログ反映→解散まで完走。
+- **確かめていない**: ユーザー実環境(公開後のブラウザ・Windows 版 Electron 等)での最終確認。
+### 2026-12-31(JST)/ Claude Code / 発電所シミュレータ: ひとりの運転から部屋への引き継ぎ・マニュアルサイトの部屋番号
+- 号機の画面の「マルチ」→「ルームを作成」で、ひとりで運転していた状態と手順書のチェックのまま運転中の部屋になる(ロビーを通らない。`js/multiplayer.js` の `MP.carry`)。
+- `manual/`: 部屋番号を端末に残さない(タブの間だけ `sessionStorage`。読み込み直した時だけ使う)。「番号を消す」「部屋番号を消す」を追加。ひとり用の上の帯に「部屋番号」。入ると、読んでいた文書・位置のまま、チェックは部屋の物に加わる。
+- 試験: `tools/test_mp_carry_browser.js`(新。Firebase の試験用サーバーと本物の規則)。`database-rules.json` は変えていない。
+
+### 2026-12-31(JST)/ Claude Code / 発電所シミュレータ: 4・6号機のロシア文字の略称を英語の略称に
+- なぜ: ユーザーの選択「MCP 式にする」。盤・系統盤・警報・シナリオ・手順書(日英)・手順書の写真。ロシア語の表示は元のまま(js/i18n-page.js の _RUAB が戻す)。
+- 対応: ГЦН=MCP、ПГ=SG、БЗОК=MSIV、БРУ-К=TBV、БРУ-А=ADV、АЗ=EP、ПЗ=PP、УПЗ=APP、АРМ=APC、АП=RB、КС=SHR、РС=RR、ПАЗ=HSR、ПЭН・ТПН=FWP、СПОТ=PHRS、ГЕ=HA、СУЗ=CPS、АКНП=NFM、ИД=SRD、ДПЗ=SPND、СВРК=ICIS、ГЗЗ=MGV、СПП=MSR、ТК=MU。新しい文でもこの略称を使う。
+- 注意: シナリオの台詞の文が変わったので、声のファイル名(文から決まる)も変わる。録音の前に tools/export_voice_script.js で台本を作り直す(今は hydro.upper-level-sensor の場面が未定で止まる)。1号機の РЗМ・БРУ-К は変えていない。
+
+### 2026-12-31(JST)/ Claude Code / 発電所シミュレータ: 「詳細バグ検出レポート(2026-12-30)」の修正と、4〜7号機の警報手順書 4 枚の追加
+- なぜ: ユーザーの指示「これを直して公開して」。
+- 計算: 4号機 給水ポンプ全台停止・脱気器/ホットウェル水位の保護。7号機 タービントリップ後の過速度と出口温度。8号機 MFT 後に主蒸気温度が上がり続ける誤り。2号機 燃料の熱容量。4〜7号機は落ち着いた定格の値から始まる(新規 js/plants/rated0.js)。
+- 画面: 3号機「APRM 高」の誤点灯、同期検定器の針、周期の ∞、10号機の組ごとの運転台数・貯水の単位(万m³)・「ラフ」→「振動/脈動」、「この条件で始める」で設定窓を閉じる。収支(71-01)の欄を外した(1・2・3・8・9・10号機)。1号機の制御棒引抜阻止は最初から「使用」。
+- 音: 4号機 КС を遅く動かした時の駆動音の途切れ(js/sound.js rods。РС の自動の小さい動きでは鳴らさない)。
+- 手順書: 「◯秒ごとに◯回押す」を目標値と変化率の書き方に改めた(4・9・10号機)。4〜7号機に GRID_LOST・DG_FAIL・VE_DP・VE_RAD の文書(tools/manual/arpvalve.js grid)。日英とも作り直し。
+- 試験: 新規 tools/test_rated0.js。既知の NG(前の版でも同じ): test_mimic_overlap の 5号機「クロスオーバー」、test_rodsw の 3号機 2 件、test_mp_room。test_ramp は時間切れで未完。
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 再チェック後半レポート対応(バックギャモン・チャイニーズチェッカー初級CPU改善＋人生すごろく再戦検証、公開)
+- ユーザーの指示: 直前の3件修正を公開(`59cedbf`)した上で、再チェック後半レポートの未確認・所見項目を調査・修正した(ルドーの `isReady` エラーは `59cedbf` で修正済み、スピードの終了検出はテストドライバ側の要因)。
+- **1. バックギャモン初級CPU(`lv === 0`)のバー往復ループ修正(`web/pc-firebase/core/asobi-pc-core.mjs` L3946。規則は不変・Kotlin未再ビルド)**:
+  - `Backgammon$brain$lambda` の `case 0` が `simple = true`(`value_0(..., true)`)＋温度 `6.0` を使用していたため、ブロット(孤立駒)のペナルティを一切評価せずヒットばかり優先して両者バー往復・500手超でもベアオフ0(完走 `0/8`)になっていた。
+  - `Backgammon$brain$lambda$lambda_0(seat)`(ブロット考慮あり)＋初級向け温度 `4.5`(中級は `2.0`)へ変更し、初級らしいミスを残しつつ自然にベアオフ・決着するように改善。
+- **2. チャイニーズチェッカー初級CPU(`lv === 0`)の後退・迷走抑制(`web/pc-firebase/core/asobi-pc-core.mjs` L7384。規則は不変・Kotlin未再ビルド)**:
+  - `ChineseCheckers$Companion$brain$lambda` の `case 0` の `softPick` 温度が `1.6`(1マス移動スコア差に対して過大)だったため後退・横移動が頻発し平均331手かかっていたのを、温度 `0.95`(中級は `0.6`)へ調整。
+- **3. 他の後半レポート項目**:
+  - **チェス・ルドー**: コアAIベンチマークでチェス `lv=0` は `8/8` 完走(`1.17ms/手`)、ルドーは全レベル `375〜386手`(1ターン=サイコロ+移動の2手、`0.01ms/手`)で異常なし。ルドーの `isReady` は `59cedbf` で修正済み。
+  - **人生すごろく再戦**: 未確認だった「決着→『もう一度』で再戦→再決着」を実ブラウザで完走検証。
+- **キャッシュ・文書**: `web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261230-3` に更新、`docs/PORTING_TODO.md`・`docs/CHECKLIST_PENDING.md` を更新。
+- **確かめたこと**:
+  - `node --check web/pc-firebase/core/asobi-pc-core.mjs` エラー0。
+  - コアAIベンチマーク(CPU同士): バックギャモン `lv=0` が完走 `0/8 (500手未完) → 12/12 (平均225.8手・最大328手・0.16ms/手)`、チャイニーズチェッカー `lv=0` が平均 `331.4手 → 175.1手 (最大218手・完走12/12・0.10ms/手)`。
+  - Playwright実ブラウザ検証(1280×800・黒い四角監視＋エラー0):
+    - 人生すごろく4人CPU: 1戦目完走(86手・46クリック) → 結果モーダル「もう一度」クリック → 2戦目再戦完走(77手・40クリック)、黒い四角0・ページエラー0。
+    - バックギャモン(10手)・チャイニーズチェッカー(11手)・ルドー(9手)・チェス(8手): いずれも正常進行・黒い四角0・ページエラー0。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での体感確認、公開後のSWキャッシュ切替、および実Firebase接続が必須なマインスイーパー対戦・人狼の実対局。
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 再チェック所見3件の修正(`isReady`エラー・ヒット＆ブロー開始時クリック不能・コリドール初級遅延、公開)
+- ユーザーの指示: 全60ゲーム再チェック中間結果で挙がった3件(`Cannot read properties of undefined (reading 'isReady')`・ヒット＆ブロー開始直後の `SPAN.veil` 残留と実カーソルクリック不能・コリドールの初級CPU遅延)を修正(人生すごろくの黒い四角は更新前データのため直前の公開で修正済み)。
+- **1. Three.js `compileAsync` の `isReady` ページエラー修正**:
+  - `web/pc-firebase/js/vendor/three.module.js`: `KHR_parallel_shader_compile` 対応ブラウザでの `compileAsync()` 内 `checkMaterialsReady()` に `! program ||` ガードを追加し、`currentProgram` 未生成・破棄済み材質で `undefined.isReady()` が投げられないように修正。
+  - `web/pc-firebase/js/boards/table3d.mjs`: `disposeTable(t)` が `prime(t)`(`compileAsync`) 完了前に材質・ジオメトリを破棄すると非同期ポーリングと競合するため、`t.disposed` フラグ＋`t.priming.finally(finishDispose)` で破棄を遅延させ、`prime(t)` 完了時に破棄済みなら `t.ok = true; redraw();` をスキップするよう修正。
+- **2. ヒット＆ブロー開始直後のクリック不能(`SPAN.veil` 残留＋3D数字札の `p.cell` 未設定)修正**:
+  - `web/pc-firebase/js/app.js`: 対局開始の「対局開始」カットインに `soft: true, _tok: myTok` を付与し(`pointer-events: none`＋最初の手で即消去)、`enterPlay()`/`leavePlay()` で `cut._t`・`.cutting`・`#cutlayer` を確実に掃除。さらに `cut()` の `end()` でフェードアウト開始と同時に `.cutting` を外し、`render()` の `keepCut` 判定から `.out`(退場中)を除外。
+  - `web/pc-firebase/js/boards/t3-hit.mjs`: もう一つの根本原因として、`render()` 内の `if (fresh)` 早期 `continue` が手前(123行)で `p.cell = null` にしたまま3D数字札(`tl0..tl9`)のクリック当たり判定 `p.cell = w.cell` を代入せずに抜けていた不具合を修正(初回描画および「アニメーションの省略」ON時の毎描画で実カーソルクリックが一切効かずキーボード入力だけ通る状態だった)。他の全 `t3-*.mjs` 盤面に同パターンが無いことも確認。
+- **3. コリドールの進行遅延修正(規則・合法手は100%不変)**:
+  - `web/pc-firebase/core/games/quoridor.mjs`:
+    - `lv === 0`(初級CPU)が全合法手(壁最大128手 vs コマ移動2〜4手)から一様ランダムに選んでいたため、最初に壁を10枚使い切った上で数百手のランダムウォークになっていた原因を修正(壁15%、コマ移動時は65%で最短前進 `bestAdvance()`・35%でランダム移動)。
+    - `legalMovesFor(s)` で各席の基準最短経路 `bfsPath` を1回求め、その経路を遮らない壁候補はBFSを省略する枝刈り(`wallBlocksPath`)を追加し、中級/上級も含め合法手生成を約4倍高速化。
+- **キャッシュ・文書**: `web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261230-2` に更新、`docs/PORTING_TODO.md`・`docs/CHECKLIST_PENDING.md` を更新。
+- **確かめたこと**:
+  - 変更した全6 JS/MJSファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` がエラー0で通過。
+  - `tools/table3d/check_partial.cjs`: `hitblow`(42f)・`quoridor`(30f) とも `bad: 0`。
+  - コリドール合法手一致検証(2人/4人・12シード・429局面): 枝刈り版 `legalMoves` と全探索ブルートフォースの壁合法手集合が `mismatches: 0`(100%一致)。AIベンチマーク(各20局): 初級 `平均249.3手(400手上限未完2局)→24.4手(最大44手・未完0)`・中級/上級とも約4.0〜4.1倍高速化(平均手数不変)。
+  - Playwright検証(エラー0): ヒット＆ブロー(カットインON 2回＋アニメ省略ON)で開始直後の実カーソルクリック(`1234` 入力→「決定」有効化→手進行)全合格、6ゲーム(`life`/`gogo`/`morris`/`go`/`liarsdice`/`quoridor`)の高速切替で `pageerror: 0`、コリドール初級(CPU手番「短い」)が14手・6.7秒で自然終了。
+- **確かめていないこと**: 実機(Edge・Chrome等 `KHR_parallel_shader_compile` 対応GPU・スマホ実機)での最終体感確認、公開後のSWキャッシュ切替。
+
+### 2026-12-30 / Antigravity / 発電所シミュレータ(power-sim): マルチプレイ調査で確定した Firebase・Local 欠陥の全面修正(公開 2026-12-30)
+- なぜ: 2026-12-30 マルチプレイ調査報告に対するユーザーの指示「これを直して」。
+- **Firebase 経路の信頼性・エラー可視化・共通化(`web/power-sim/js/multiplayer.js`・`web/power-sim/js/menu.js`)**:
+  - `FirebaseTransport.connect()` で `authStateReady()` を待ってから `currentUser` 判定・匿名ログインを行うよう修正(画面遷移時の匿名 uid 変化による `resumeSession` 失敗を防止)。
+  - `withTimeout`(15秒)を SDK 読み込み・認証・部屋作成/参加/取得・公開一覧取得に適用し、到達不能時に `mpBusy` や「取得中…」で無言固着する欠陥を解消。
+  - 公開ルーム登録(`publicRooms`)の無言失敗を廃止し、登録失敗時はロビーへ警告表示＋以後の `syncPublicRoom` で未登録/更新失敗時に必須項目(`roomId`/`hostUid`/`createdAt`)付き `set` で自動再試行。
+  - `window.PPSMP.listPublic(trans)` を新設し、メニュー(`js/menu.js`)の重複 `loadFb()`／公開一覧取得を撤去して単一実装へ統一(フォールバック・タイムアウト・連打競合防止 `pubReqSeq`・日本語整形エラー `friendlyNetErr` を共通化)。
+  - `watch` / `watchActions` の空エラーコールバック、およびゲスト `pushAction`(`sendActionSafe`)・チャット・引き継ぎメモ・ロール変更・退出/解散/aliveAt の無言失敗を解消し、ログ記録と UI 通知(スロットル付き)を追加。
+  - ホストによるゲストのロール変更は 2026-12-28 ユーザー指示の正規機能のため維持。
+- **Local 方式の不安定さ・同期エラー修正(`web/power-sim/js/multiplayer.js`・`web/power-sim/js/rbmk-ui.js`)**:
+  - `fillSnapFromTemplate` の疎な数値キー配列復元を修正し、`rbmk-ui.js` の `bs.pol[k]` をガードしてゲスト開始直後の `applySnapshot failed: ... reading 'regen'` を解消。
+  - `LocalTransport` の公開一覧鮮度判定を `8000ms → 30000ms`、生存判定を `7000ms → 15000ms` に緩和し、`apply` 受信時も `lastHostSeen` を更新して背景タブ遅延による部屋消失・誤引き継ぎ競合を抑制。
+  - タブ単位の `sessionStorage`(`pps-mp-sess`)に `name` を保存し、盤面遷移後の `resumeSession` で共有 `localStorage` によるホスト名/ゲスト名の上書き重複を防止。
+- **確かめた**:
+  - `node -c` で `multiplayer.js`・`menu.js`・`rbmk-ui.js` 構文 OK。
+  - Chromium(Playwright)で Firebase 遮断時のエラー日本語整形＆`mpBusy` 復帰、および Local 2タブ E2E(公開ルーム作成→一覧更新→参加→ロール変更→運転開始→盤面遷移後の名前保持→同期エラー0件→時刻同期→解散)全 12 項目 PASS(0 failures)。
+- **確かめていない**: 実 Firebase 環境での匿名認証・RTDB Rules 疎通・実機 2 端末同期(この VM 環境は gstatic/Firebase へブラウザ到達不可)。
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 拡大縮小の滑らか化(3D/2D)と人生すごろく進行不能バグ修正(公開)
+- ユーザーの指示: 「拡大縮小も滑らかにしてほしいのと、人生すごろくで進行不能のバグがある」。
+- **拡大縮小・移動の滑らか化**:
+  - 3D盤面(`js/boards/table3d.mjs`・`t3-draw.mjs`・`t3-post.mjs`・`css/board3d.css`):
+    - 拡大・移動中に毎フレーム2048×2048影マップと画面全体SSAOを再描画していたボトルネックを解消(`camOnly` で静的影を再利用＋画面外カリング、`finish(..., fast)` で操作中のSSAOを省略)。
+    - さらに操作中(アニメーション非稼働時)は2層GPU合成プレビュー(`.t3bg` と1倍背景 `.t3base` への `translate3d`/`scale`、`.stage.t3on.t3zlive` でクリップ)で60fps描画し、操作停止の約95ms後に1回だけ鮮明な4×MSAA＋フルSSAOのWebGL描画へ無段切替する方式を導入。
+    - マウスホイールは指数減衰補間(`stepZoom`、カーソル位置を数学的に無ズレ固定)で滑らかに拡大縮小、`ctrlKey` トラックパッドピンチ・1本指パン・2本指ピンチは1:1追従を維持しつつ `rAF` 集約(`QM9` 準拠)。
+  - マインスイーパー(`js/mines.js`): ホイール拡大の指数減衰補間(`stepZoom`・`deltaMode` 正規化)とピンチ/パンの `rAF` 集約を追加(`S.set.reduce`・`ctrlKey` ピンチは即時追従)。
+- **人生すごろくの進行不能バグ修正**:
+  - `js/boards/life.mjs`:
+    1. アニメーション(`st.run`)が次の手(`!same`)で中断された際、特にイベント配列が空(`b.ev = []`：「買わない」「転職しない」「かけない」「やめておく」の5種)の手で `st.pending = true` と `animUntil`(+200秒)が解除されず全ボタンが永久無効化する致命的デッドロックを修正(`!same`・新規対局・`!running && !fresh` 時に必ず解除、`leaveLife` を `window.RENDER.life.leave` に登録)。
+    2. 通信対戦のPC画面で `#sidenote` が存在せず「回す」「借用書を返す」「おたすけカード」UIが丸ごと出なくなる進行不能を修正(`A.mob || !document.getElementById('sidenote')` で `#acts` へ描画し `handSheet` でカード使用可能に)。
+    3. 「アニメーションの省略」設定時に `SPEED()` が `0.006〜0.015` になることで `Math.max(.2, A.speed)` が `animUntil` を6〜10秒に縮めてしまい、CPUが手番途中で割り込んで進行不能を誘発する不具合を `Math.max(.001, A.speed)` で修正。
+    4. `fresh` 判定を `moves === st.moves + 1` に厳密化、`start()` 終了処理の `curA` 参照と `stage.finish/sync` の `try/catch` 保護、`sleep()` の `NaN` ガード、`perk`・`leavePanel` の null ガード、クリック捕捉の重複登録防止と `.lf-panel` 通過対応を追加。
+  - `js/app.js`: `enterPlay()`/`leavePlay()`/`render()` 退出時に `animUntil = 0`・`cutBusy = 0` と `window.RENDER.life?.leave?.()` を実行して200秒タイマー残留を防止。`cpuTurn()` 待機ループで `modalPause()` 中に上限カウントを消費しないようにし(非一時停止上限200→600)、`cpuChoose` 例外時は合法手先頭へフォールバックしてCPU停止を防止。
+  - `core/games/life.mjs`: 防御的ガード(`job` 候補空時の全プールフォールバックと `jobchange` AIの `p.job >= 0` ガード。通常ルールの挙動は不変)。
+- **キャッシュ・文書**: `web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261230-1` に更新、`docs/PORTING_TODO.md`・`docs/CHECKLIST_PENDING.md` を更新。
+- **確かめたこと**:
+  - 変更した全8 JS/MJSファイルの `node --check`、`node tools/tests/test_css_no_big_has.mjs`、`node tools/tests/test_life_core.mjs`(300局・25,758手)すべてエラー0。
+  - `tools/table3d/check_partial.cjs`: `life`・`mancala`・`chess`・`reversi`(DPR1)および `life`・`mancala`(DPR2)すべて `bad: 0`。
+  - Playwright 検証(エラー0):
+    - 3D PC 拡大/移動(`life` 1280×800): ホイール34段階の滑らか補間(カーソルズレ 0.0049)・拡大中/パン中WebGL再描画0回(停止後1回鮮明描画)・`panAvgMs: 208.8→16.5ms`・`panMaxMs: 2051.2→16.8ms`(60fps固定)・拡大中のルーレット当たり判定OK・操作中/停止後の画面比較スクリーンショット目視確認(ズレ・継ぎ目・サイドバーはみ出し無し)。
+    - 3D スマホ 2本指ピンチ(`life` 390×844): 倍率 `2.500` の1:1追従・`pinchAvgMs: 14.9ms`・`max 19.0ms`。
+    - 2D マインスイーパー: ホイール26段階の滑らか補間＋停止後鮮明レイアウト反映。
+    - 人生すごろく回帰テスト: `ev: []` 中断(`Bug #1`)・モーダル中設定変更＋退出後再開始(`Bug #2/#4`)・通信PC `#sidenote` 無しフォールバック(`Bug #3`)すべて合格。
+    - 人生すごろく完走テスト: PC 4人CPU＋15手目リロード再開(76手完走)・スマホ 390×844 4人CPU(80手完走)・PC 6人交代(78手完走)・標準設定(カットイン＋カーソル＋アニメ有効 16手連続進行)すべて停止・エラー0。
+- **確かめていないこと**: 実機(Edge・iPhone/Android実機)でのピンチ/ホイール操作感、実Firebase上の2端末通信対戦での人生すごろく完走、公開後のキャッシュ切替。
+
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: 更新済み全ゲーム(3D盤面21種・カード机17種)の動作アニメーション滑らか化(公開・規則は不変)
+- ユーザーの指示: 「更新済みのゲームについて、動作時のアニメーションがギガギガなので、めっちゃ滑らかに動くようにして」。見た目(木目・石・ガラス屈折・影・AO・トランプ絵柄)を落とさず、3D描画エンジン・各3D盤面のジオメトリ/CPU処理・カード机のDOMアニメーションを全面的に最適化した(`core/` の規則は一切変更なし)。
+- **3D描画エンジン(`t3-draw.mjs`・`t3-post.mjs`・`table3d.mjs`・`t3-parts.mjs`)**:
+  - `t3-draw.mjs`: 静的影マップキャッシュ(`updateShadow`・`renderShadowList`・`dropCache`)を導入。静的影キャスターが2.5万三角以上の重い盤面では初回だけ静的影を `sc.rt` に焼き、移動中は `blitFramebuffer`＋動的駒(`sc.dyn`)のみ上書き描画して毎フレームの全盤面影再描画を回避(時間差アニメーションの駒も初回から動的組に含め途中再焼きを防止、2.5万三角未満の軽量盤面は余計な2048×2048転送を省く)。併せて描画矩形(`rects`)外のメッシュをレイヤー0から一時除外する画面空間カリング(`cullRect`/`uncull`)を追加。
+  - `t3-post.mjs`: SSAOスパイラルを20→12サンプル化、2D 5×5(25タップ)のブラーを1D水平＋1D垂直の2パス分離バイラテラルブラー(5+5=10タップ、中間 `S.C` ターゲット)に置換、`S.hid` 走査が `cullRect` の非表示メッシュを誤復帰させないようガード追加。
+  - `table3d.mjs`・`t3-parts.mjs`: `skin()` 木目シェーダの冗長な `rgrain(rp + dFdx/dFdy)` 2回を `dFdx(rb)/dFdy(rb)` に置換(1pxあたり48回の3Dハッシュ削減)、`marble()` シェーダのオクターブ調整、HiDPI(`k >= 1.45`)時のMSAAを2x化・`LV` 画素上限と自動段階調整(`pace`)の応答改善、`stoneGeo`/`discGeo`/`bowl` の分割数を見た目維持の範囲で軽量化。
+- **各3D盤面の軽量化(`t3-mancala`・`t3-dice`・`t3-backgammon`・`t3-chess`・`t3-chinese`・`t3-stones`・`life-models`・`t3-life`・`t3-quarto`・`t3-quoridor`・`t3-hex`・`t3-hare`・`t3-ludo`・`t3-liars`・`t3-connect`・`t3-hit`)**:
+  - マンカラ(`t3-mancala.mjs`): `glows()` のCPUレイマーチ・GPU転送を石ごとの差分検知(`vis/x/y/z/flip`)で変化分のみ更新化、`BACK` レンダーターゲットを `UnsignedByteType` 化、石球体・ボウル・リム分割を軽量化。
+  - サイコロ/革カップ(`t3-dice.mjs`・`t3-backgammon.mjs`・`t3-liars.mjs`): 176個の `CapsuleGeometry` 縫い目(1カップ約2.7万三角)を見た目同等の `BoxGeometry` に置換、ダイス/カップ分割を軽量化。
+  - 碁・五目・リバーシ・モリス・ヘックス(`t3-stones.mjs`・`t3-hex.mjs`): 碁笥・くぼみ内の静止飾り石を低分割ジオメトリ＋`castShadow = false` 化(碁の総三角358K→69K / 影キャスター354K→9.9K、-97%)。
+  - その他全3D盤面: チェス/チャイニーズ/人生すごろく(ルーレットブラー20→10タップ＋`fest()`紙吹雪ジオメトリ/材質キャッシュ共有)/クアルト/コリドール/ウサギと猟犬/ルドー/コネクトフォー/ヒット＆ブローの過剰分割を整理(全体で40〜85%三角削減)。
+- **カード机・DOMアニメーション(`desk.js`・`fly.js`・`table.js`・`twelve.js`・`extra.js`・`css/desk.css`・`css/app.css`)**:
+  - `desk.js` にレイアウト計測キャッシュ(`poseCtx`/`measure`)と読取り先行→書込み一括のバッチ化(`before`/`settle`/`put`/`deal`、`deal` の `DocumentFragment` 一括挿入)、`translate3d`＋参照カウント付き一時 `will-change: transform`(`holdWC`)、キーフレーム補間の緻密化(`N = 14→20`・`deal 10→14`)を導入。
+  - `fly.js`・`table.js`・`twelve.js`・`extra.js`: `gather`/`arc`/`route`/`sweep`/`fly`/`flyFromStock`/花札/ブラックジャック/スピード/ソリティアのループ内レイアウト読書き混在(強制同期リフロー)を読取り一括化で解消、`FLY.copy`→`FLY.route` の矩形キャッシュ(`_fly`)と `translate3d` GPU合成を適用。`css/desk.css`・`css/app.css` の一時オーバーレイ(`.lift`/`.deal-card`/`.fly-copy`/`.card-turn`)へ `will-change`・`contain: layout style` を付与(`:has()` 追加なし)。
+- **キャッシュ・文書**: `web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-9` に更新、`docs/PORTING_TODO.md`・`docs/CHECKLIST_PENDING.md` を更新。
+- **確かめたこと**:
+  - 変更した全25 JS/MJSファイルの `node --check` と `node tools/tests/test_css_no_big_has.mjs` がエラー0で通過。
+  - 全21種の3D盤面(`mancala`・`chess`・`checkers`・`reversi`・`go`・`gomoku`・`morris`・`shogi`・`gogo`・`backgammon`・`chinese`・`hex`・`quarto`・`quoridor`・`hitblow`・`liarsdice`・`yacht`・`life`・`ludo`・`hare`・`connect4`)およびHiDPI(`DPR=1.5`/`2` の4盤面8ケース)すべてで `tools/table3d/check_partial.cjs` が `bad: 0`(画素差なし)を通過。
+  - HEAD(最適化前) vs 最適化後の同一環境Playwright比較ベンチマーク(PC 1280×800・スマホ 390×844、全38計測でページエラー0):
+    - 3D代表値(PC・SwiftShader): 碁 `900→350ms`(2.57×、三角 `-81%`・影 `-97%`)、リバーシ `302→136ms`(2.21×、三角 `-56%`)、ライアーズダイス `395→239ms`(1.65×、三角 `-85%`)、チェス `504→320ms`(1.58×、三角 `-50%`)、マンカラ `847→546ms`(1.55×、三角 `-63%`)、コネクトフォー `573→406ms`(1.41×、三角 `-40%`)、バックギャモン `294→222ms`(1.32×、三角 `-60%`)、ヨット `293→232ms`(1.26×、三角 `-79%`)、クアルト `169→141ms`(1.20×、三角 `-41%`)。スマホ(`390×844` DPR2)もチェス `587→470ms`・リバーシ `133→106ms`・碁 `265→212ms`・人生すごろく `217→192ms` など改善。
+    - カード机(PC 11種＋スマホ 6種): `getComputedStyle`・強制リフロー回数を大富豪 `playGcs 902→206 / forced 18→4`(-78%)、スピード `forced 30→4`(-87%)、7ならべ `playGcs 568→129 / forced 21→6`(-71%)、花札 `forced 15→4`(-73%)、ブラックジャック `forced 18→6`(-67%)、ポーカー `playGcs 795→266`(-67%) など大幅削減し、全種で中央値 16.7ms(60fps)を維持。
+  - 3D 18盤面＋カード机4盤面のスクリーンショット目視確認で質感・影・ガラス屈折・カード絵柄の劣化や崩れが無いことを確認。
+- **確かめていないこと**: 実機GPU(Windows Edge・iPhone/Android実機)でのフレームレート体感とバッテリー消費、公開後のSWキャッシュ切替。
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第3弾B-1(カード机5ゲーム・28本、公開)
+- ユーザーの指示: バッチ3A-2の承認(`OK 進めて`)を受け、`docs/UPDATED_GAMES.md` の ○ ゲームのうちカード机の最初の5種(`hearts`・`war`・`sevens`・`uno`・`oldmaid`)を新カード机・本物トランプ絵柄に合わせて簡潔・分かりやすく録り直した。
+- **ルール動画(計28本、すべて 1280×720・実画面録画・`resume()` で指定手数から即時起動・カットインキュー `cutQ` + `turnPending` 完了待ち・コンタクトシート全本目視確認済み)**:
+  - ハーツ(`hearts`): `ht-v3-step1..6.mp4`(6本、新カード机・3枚交換の個別3札囲み・♣2開始の0点トリック・♠Q押しつけ+13点・ハートブレイクとハート先出し・13トリック目のラウンド精算)。旧個別札名入りの説明文を汎用・簡潔に刷新、見本 `hearts-rules.html` の旧タイトル「6ニムト」誤記も修正。台本 `tools/rule_video/hearts.cjs`・局面 `hearts-plan.mjs` / `hearts-steps.json`。旧 `ht-step1-v3`・`ht-step2..3`・`ht-v2-step1..6` 削除。
+  - 戦争(`war`): `war-v4-step1..5.mp4`(5本、新カード机・山札クリックと獲得札・1段戦争で6枚総取り・山札0枚から獲得札26枚が自動で山札へ戻る実演・52枚全取りの完全勝利)。見本 `war-rules.html` の旧タイトル「6ニムト」誤記も修正。台本 `tools/rule_video/war.cjs`・局面 `war-plan.mjs` / `war-steps.json`。旧 `war-step1-v3`・`war-step2`・`war-step3-v2`・`war-v2-step1..5`・`war-v3-step3` 削除。
+  - 7ならべ(`sevens`): `sv-v4-step1..5.mp4`(5本、旧6本のうち「7のとなり」と「列の両はし」をstep2へ統合して簡潔化・パスボタンの回数表示 `0/3→1/3`・CPU 4回目パス失格で8枚が場へ展開・最後の1枚で1位上がり)。台本 `tools/rule_video/sevens.cjs`・局面 `sevens-plan.mjs` / `sevens-steps.json`、見本 `sevens-rules.html`。旧 `sv-step1..3`・`sv-v2-step1,2,4,5,6`・`sv-v3-step3` 削除。
+  - Oh, No!(`uno`): `oh-v3-step1..7.mp4`(7本、旧9本のうちスキップ+リバースをstep4、ワイルド+色選択シート++4をstep6に統合して簡潔化・同色→同数字の色変化・引いてPASS・+2で2枚引き＆1回休み・残り2枚「Oh, No!」宣言→余計なCPUカットイン無しで最後の数字札を出し切り勝利)。step1 タイトルの半角 `?` を全角 `？` へ統一。台本 `tools/rule_video/uno.cjs`・局面 `uno-plan.mjs` / `uno-steps.json`、見本 `ohno-rules.html`。旧 `ohno-step1`・`ohno-step2-v2`・`ohno-step3`・`oh-v2-step1..9` 削除。
+  - ババ抜き(`oldmaid`): `om-v3-step1..5.mp4`(5本、新カード机・ペア自動捨て・step3 に「手札を混ぜる」シャッフル実演とペア不成立・CPU の最後の1枚を引いて1位上がり・最後の2人でペア上がり＆相手の手札がジョーカーに表返る決着)。見本 `oldmaid-rules.html` の旧タイトル「6ニムト」誤記も修正。台本 `tools/rule_video/oldmaid.cjs`・局面 `oldmaid-plan.mjs` / `oldmaid-steps.json`。旧 `om-step1-v2`・`om-step2..3`・`om-v2-step1..5` 削除。
+- **アプリ反映・ツール・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新、`tools/build_rule_steps.cjs` の `REMADE` に5ゲーム追加(および `DOC_FILE` 逆引きで `uno`→`ohno-rules.html` 等の見本ファイル名ズレを修正)、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-8` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全5台本の `node --check`・`T.cap` 欠字チェック(`ZenMaruGothic-Bold/Black` とも全69文で欠字0)、ドライラン全28ステップと本番録画全28本のコンタクトシート目視確認、`rules-steps.js` 全61ゲーム344本の動画存在確認(欠け0、旧動画47本削除)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記5ゲームのルール画面・全28本の読込(1280×720)・文面/構成更新・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、およびカード机残り10ゲーム(11項目: バッチ3B-2 `butanoshippo`・`ginrummy`・`vulture`・`takoyaki`・`speed`、バッチ3B-3 `solitaire`/`spider`・`poker`・`holdem`・`blackjack`・`hanafuda`)。
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第3弾A-2(3D盤面残り5ゲーム・26本、公開)
+- ユーザーの指示: バッチ3A-1公開後の継続指示(`一旦公開した上で進んで`)を受け、`docs/UPDATED_GAMES.md` の ○ ゲームのうち残る3D盤面5種(`hex`・`quarto`・`quoridor`・`hitblow`・`liarsdice`)を新3D盤面に合わせて簡潔・分かりやすく録り直した(これで3D盤面の ○ ゲームはすべて完了)。
+- **ルール動画(計26本、すべて 1280×720・実画面録画・`resume()` で指定手数から即時起動・コンタクトシート全本目視確認済み)**:
+  - ヘックス(`hex`): `hx-v3-step1..5.mp4`(5本、標準 `size=9` の3D寄せ木盤・6近傍つながり・相手の道ふさぎ・曲がった9石チェーンの金枠勝利)。補足文の「動画は7×7の盤」を「標準の9×9の盤」に更新。台本 `tools/rule_video/hex.cjs`・局面 `hex-plan.mjs` / `hex-steps.json`、見本 `hex-rules.html`。旧 `hx-step1..3`・`hx-v2-step1..5` 削除。
+  - クアルト(`quarto`): `qt-v3-step1..5.mp4`(5本、新3D寄せ木盤＋藍フェルトくぼみ・手前の丸い台・高い駒3連の危険駒回避・斜め濃い木4連の金枠勝利)。見本 `quarto-rules.html` の旧タイトル「6ニムト」誤記も修正。台本 `tools/rule_video/quarto.cjs`・局面 `quarto-plan.mjs` / `quarto-steps.json`。旧 `qt-step1..3`・`qt-v2-step1..5` 削除。
+  - コリドール(`quoridor`): `qd-v3-step1..6.mp4`(6本、旧7本のうち「壁を置く」と「壁で回り道」をstep3に統合して整理・交差NG＋角封鎖NGの赤表示・正面ジャンプ2マス・赤い辺到達の金枠勝利)。step2 文面を「進めるマスに点が出ます」に更新。台本 `tools/rule_video/quoridor.cjs`・局面 `quoridor-plan.mjs` / `quoridor-steps.json`、見本 `quoridor-rules.html`。旧 `qd-step1..3`・`qd-v2-step1..7` 削除。
+  - ヒット＆ブロー(`hitblow`): `hb-v3-step1..5.mp4`(5本、新3D木製数字札＋赤白ピン・秘密の数設定・2H1Bヒント・記録からの絞り込み・4ヒット正解→後手最後の1回→秘密の札の3D表返しと勝利カットイン)。step2 文面を「数字の札で4桁をならべ」に更新。台本 `tools/rule_video/hitblow.cjs`・局面 `hitblow-plan.mjs` / `hitblow-steps.json`、見本 `hitblow-rules.html`。旧 `hb-step1..3`・`hb-v2-step1..5` 削除。
+  - ライアーズダイス(`liarsdice`): `ld-v3-step1..5.mp4`(5本、新3D革カップ＋ダイス卓・右端の空き木卓への説明配置で宣言履歴と重なり回避・ダウトカットイン後のカップ開封・一致ダイスとワイルド「1」の金色点灯・敗者のダイス転がり落ち演出)。step2 文面を「宣言はふきだしと右の欄に出て」に更新。台本 `tools/rule_video/liarsdice.cjs`・局面 `liarsdice-plan.mjs` / `liarsdice-steps.json`、見本 `liarsdice-rules.html`。旧 `ld-step1..3`・`ld-v2-step1..5` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新、`tools/build_rule_steps.cjs` の `REMADE` に5ゲーム追加、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-7` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全5台本の `node --check`・`T.cap` 欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0、`曲`・`丸`・`溝` 欠字を事前検出して修正)、ドライラン全26ステップと本番録画全26本のコンタクトシート目視確認、`rules-steps.js` 全61ゲーム347本の動画存在確認(欠け0、旧動画42本削除)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記5ゲームのルール画面・全26本の読込(1280×720)・文面/構成更新・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度3Bのカード机15ゲーム(16項目)。
+
+### 2026-12-30(JST)/ Claude Code / 発電所シミュレータ: 4〜7号機の設定器・非常用ディーゼル・排気 HEPA(途中。まだ公開していない時点の記録)
+- ユーザーの指示「2.3とその計算と実装を今から始めて。途中までで良い」。
+  1. 4〜6号機の配管操作「復水・循環水」に 復水器水位・脱気器水位・脱気器圧力 の設定器、「SG・主蒸気・給水」に 圧力設定(`js/ops47.js` の `condSp`)。計算は `js/bop-common.js`(`hw.set`・`da.set`・`da.pset`、4〜6号機は `daFF`・`hwCtl`)。
+  2. 計算だけ(**盤の操作部はまだ無い**): `js/plants/edg47.js`(外部電源喪失 `grid.loss` と ディーゼル `sim.edg`・`edgCmd`・`edgSet`)、`js/plants/hepa47.js`(`sim.vent`・`ventCmd`)。台数・時間のうち推定の物はファイルの頭に書いた。
+  3. 試験: `tools/test_edg47.js`、`tools/test_hepa47.js`。
+- **残り**: ディーゼルと HEPA の操作部(先に見本の画像を見せる)、警報窓、8号機のディーゼル、マルチ、マニュアル、検査報告書の残りの照合。
+
+### 2026-12-30(JST)/ Claude Code / 発電所シミュレータ: マニュアル(全号機・日英)を今の盤に合わせた(まだ公開していない時点の記録)
+- ユーザーの指示「僕の承認が取れたらマニュアルの更新作業を始めるように」(承認「公開してよい」の後)。HTML だけ。**PDF(`docs/*.pdf`)は作っていない**(規則どおり。古いままなので、別の AI が作る時は `tools/manual/build.js <号機>`)。
+  1. 制御棒のひねりスイッチ、同期検定の入切、まとめ直したタブの名前に、全部の手順を合わせた。場所の表は `node tools/manual/places-now.js`(盤のタブを変えたら回す)。
+  2. 警報処置手順書: 窓の場所を「何番目の窓」で書く(`tools/manual/arppos.js`)。増えた窓の文書を足し、番号を今の並びに振り直した。盤から無くなった窓の説明は外した。
+  3. 4〜7号機の運転技術規程に、65-01 と 物理起動・1/M(`tools/manual/ops47.js`。項目は計算側の `BYP_DEF` から取る)。
+  4. 操作説明に、保存・読込の窓、起動成功と対処完了の窓、シナリオの選び方。
+  5. 盤の写真を全部撮り直した(日英)。使わなくなった番号の写真は消した。
+- 試験(`tools/test_manual_*.js`)の窓の枚数・番号を今の盤に合わせた。
+- 6号機 核計装の「計数音」の欄が消えていたのを直した(盤の直し。別のコミット)。
+
+### 2026-12-30(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第3弾A-1(3D盤面5ゲーム・31本、公開)
+- ユーザーの指示: 優先度1・2の公開後の継続指示(`すすんでよい`・`一旦公開した上で進んで`)を受け、`docs/UPDATED_GAMES.md` の ○ ゲームのうち3D盤面5種(`gogo`・`gomoku`・`morris`・`chess`・`checkers`)を新3D盤面に合わせて簡潔・分かりやすく録り直した。
+- **ルール動画(計31本、すべて 1280×720・実画面録画・`resume()` で指定手数から即時起動・コンタクトシート全本目視確認済み)**:
+  - 5五将棋(`gogo`): `gg-v3-step1..6.mp4`(6本、3D 5×5盤＋`STAND[5]` 駒台囲み・二歩の可視化・敵陣1段の成りシート・王手/詰み3手)。step2 文面「行けるマスが光ります」に更新。台本 `tools/rule_video/gogo.cjs`・局面 `gogo-plan.mjs` / `gogo-steps.json`、見本 `gogo-rules.html`。旧 `gg-v2-step1..6` 削除。
+  - 五目ならべ(`gomoku`): `gm-v3-step1..5.mp4`(5本、旧6本のうち縦/斜め5並びを統合して簡潔化・四止め・斜め5並びの勝ち・6連「長連」で終わらない実演)。台本 `tools/rule_video/gomoku.cjs`・局面 `gomoku-plan.mjs` / `gomoku-steps.json`、見本 `gomoku-rules.html`。旧 `gm-v2-step1..6` 削除。
+  - ナインメンズモリス(`morris`): `mr-v3-step1..7.mp4`(7本、新3D寄せ木盤・手元9個囲み・ミル作成と除去・移動ミル・ミル保護の破線対比・残り3つのジャンプ移動・残り2つ以下で勝利)。台本 `tools/rule_video/morris.cjs`・局面 `morris-plan.mjs` / `morris-steps.json`、見本 `morris-rules.html`。旧 `mr-v2-step1..7` 削除。
+  - チェス(`chess`): `ch-v4-step1..7.mp4`(7本、新3D木盤・チェックとチェックメイトを最終7本目へ並べ替え・キャスリング/アンパッサン/プロモーション選択シート＋CHECK/CHECKMATEカットイン回避)。台本 `tools/rule_video/chess.cjs`・局面 `chess-plan.mjs` / `chess-steps.json`、見本 `chess-rules.html`。旧 `ch-v2-step1..7`・`ch-v3-step7` 削除。
+  - チェッカー(`checkers`): `ck-v3-step1..6.mp4`(6本、旧7本のうちキングになる・キングの動きをstep5に統合し2枚重ねの成りと後ろ向き連続ジャンプを実演・最後の1つを取って勝利)。台本 `tools/rule_video/checkers.cjs`・局面 `checkers-plan.mjs` / `checkers-steps.json`、見本 `checkers-rules.html`。旧 `ck-v2-step1..7` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新、`tools/build_rule_steps.cjs` の `REMADE` に5ゲーム追加、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-6` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全5台本の `node --check`・`T.cap` 欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0、`gogo` の `×` 欠字を事前検出して修正)、ドライラン全31ステップと本番録画全31本のコンタクトシート目視確認、`rules-steps.js` 全61ゲーム348本の動画存在確認(欠け0)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記5ゲームのルール画面・全31本の読込(1280×720)・文面/構成更新・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度3の残り20ゲーム(21項目: 3D盤面残り5種 `hex`・`quarto`・`quoridor`・`hitblow`・`liarsdice` とカード机15種/16項目)。
+
+### 2026-12-30(JST)/ Claude Code / 発電所シミュレータ: 制御棒をひねりスイッチに・検査報告書の修正(まだ公開していない時点の記録)
+- ユーザーの指示「すべての号機で制御棒をひねりスイッチにする」「これの内容も加えて」(検査報告書)。
+  1. **制御棒**(1〜7号機): 挿入|保持|引抜 の取っ手つきスイッチ。手を離すとばねで保持へ戻り、棒は止まる(`js/ctlsw.js` の `opt.spring`、場所は `js/ctl-plants.js` の `ROD`)。3号機は 1 回 = 1 ノッチ。元のボタンは隠して残してある(マルチ・試験から押せる)。
+  2. **足した操作**: 4〜7号機に 同期検定の入切・励磁の上げ下げ・計数時間・保護回路の除外・1/M の基準と記録・非常用ディーゼルの速度(`js/ops47.js`、`js/genpanel.js`)。全号機に「ブザー止」。保存と読込は番号を選ぶ共通の窓(`js/savewin.js`)。
+  3. **直した動き**: 同期検定が切のままでは遮断器が入らない(4〜7号機)。3号機 IRM は運転モードで検出器を引き抜き、定格で 0 %。8号機 給水流量低は火が無くても出る。4・5・6号機に 復水ポンプ停止・ホットウェル水位低・脱気器水位低 の警報窓。10号機は止まっている間 同期検定器の針が動かない。1号機 系統盤の発生蒸気は冷態で 0。
+  4. **表示**: 循環水は m³/s、ターニング中の回転数は小数 1 桁、周期 999 s 以上は ∞。
+  5. 部品が増えたので、2〜10号機の盤を並べ直した(`*-board.js`)。
+- 新しい試験: `tools/test_rodsw_browser.js`(全号機・全部の場所で、回す・戻る・止まる・押せない時)。
+- **確かめていないこと**: 音の聴き心地、スマホ実機、マニュアルの更新(ユーザーの承認後に行う)。
+
+### 2026-12-29(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第2弾(優先度2の6ゲーム・40本、公開)
+- ユーザーの指示: 優先度1の承認(`ok`)を受け、`docs/UPDATED_GAMES.md` の ○ ゲームのうち既存台本がある優先度2の6種(新3D盤面4種・新トランプ机2種)を最新盤面に合わせてテンポ良く録り直す。
+- **録画基盤の改善**(`tools/rule_video/engine.cjs`・`overlay.js`):
+  - `openGame()` で `window.__t3fix = 1` を自動設定し、全3D盤面を最高品質(`lv = 0`)で録画できるようにした。
+  - `overlay.js` の `#tut` に `class="padcfg"` を付与し、「駒の一覧」や確認シート表示中に `js/modal-pause.js` が注釈・カーソルの CSS トランジションを一時停止してしまう問題(将棋 step3 で発覚)を解消した。
+- **ルール動画(計40本、すべて 1280×720・実画面録画・コンタクトシート確認済み)**:
+  - マンカラ(`mancala`): `mc-v4-step1..6.mp4`(6本、3D木盤＋ガラス石・`T3D.core.toRegion` で倉と穴を囲み)、台本 `tools/rule_video/mancala.cjs`、見本 `mancala-rules.html`。旧 `mc-v3-step1`・`mc-v2-step2..6` 削除。
+  - ヨット(`yacht`): `ya-v3-step1..7.mp4`(7本、3D革ダイスカップ＋手前のくぼみ対応)、台本 `tools/rule_video/yacht.cjs`、見本 `yacht-rules.html`。step3 文面も「手前のくぼみに移ります」に更新。旧 `ya-v2-step1..7` 削除。
+  - リバーシ(`reversi`): `rv-v5-step1..6.mp4`(6本、3D盤面・`resume()`＋`C.matchRecord()` で指定手数から即時再開し step5 の黒自動パスを正確に再現)、台本 `tools/rule_video/reversi.cjs`、見本 `reversi-rules.html`。旧 `rv-v2-step1,2,4,5,6`・`rv-v4-step3` 削除。
+  - 将棋(`shogi`): `sh-v3-step1..7.mp4`(7本、3D盤面＋駒台を `T3D.core.toRegion` で囲み、step3「駒の一覧」モーダル上の注釈表示とテンポ短縮)、台本 `tools/rule_video/shogi.cjs`、見本 `shogi-rules.html`。step2 文面も「行けるマスが光ります」に更新。旧 `sh-v2-step1..7` 削除。
+  - 大富豪(`daifugo`): `df-v4-step1..8.mp4`(8本、新ワイン色のトランプ机・step3 のカットイン回避・step8 の「札の交換」確認ダイアログ `#dfExOk` 操作対応)、台本 `tools/rule_video/daifugo.cjs`、見本 `daifugo-rules.html`。旧 `df-v2-step1..5,7,8`・`df-v3-step6` 削除。
+  - 神経衰弱(`memory`): `mm-v4-step1..6.mp4`(6本、新ネイビーのトランプ机・テンポ改善)、台本 `tools/rule_video/memory.cjs`、見本 `memory-rules.html`。旧 `mm-v3-step1..6`・`mm-step1..3` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-5` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全6台本の `T.cap` / `T.tag` 欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0)、録画後全40本のコンタクトシート目視確認、`node --check`(`rules-steps.js`・`sw.js`)、`rules-steps.js` 全61ゲーム350本の動画存在確認(欠け0)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記6ゲームのルール画面・全40本の読込(1280×720)・文面更新・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度3の残り25ゲーム(26項目)。
+
+### 2026-12-29(JST)/ Antigravity(Gemini) / あそび箱: ルール動画の更新 第1弾(優先度1の5ゲーム・27本)と人生すごろく選択パネル白紙バグ修正(公開)
+- ユーザーの指示: `docs/UPDATED_GAMES.md` の ○ ゲームのみ対象に、最新の盤面・操作でルール動画を分かりやすく・無駄に長くならないように作り直す(優先度1から順に)。あわせて、録画中に見つかった人生すごろくの選択パネル白紙バグの修正も承認済み。
+- **人生すごろく選択パネル修正**(`web/pc-firebase/js/boards/life.mjs`): `el()` が `<template>` 内の要素をそのまま返し、DOM 挿入前に `o.animate(..., { fill: 'backwards' })` を掛けていたため就職・転職・家購入の `.lf-opt` カードが非表示のまま残っていた。`document.adoptNode` で取り出し、`st.ov.append(e); pop(e);` の後に `animPanel(e, b)` でアニメを掛けるように直した。
+- **ルール動画(計27本、すべて 1280×720・実画面録画・コンタクトシート確認済み)**:
+  - 人生すごろく(`life`): `lf-v3-step1..7.mp4`(7本)、台本 `tools/rule_video/life.cjs`・局面 `life-plan.mjs` / `life-steps.json`、見本 `docs/mockups/rules-video/life-rules.html`。旧 `lf-step1..3`・`lf-v2-step1..9` 削除。
+  - バトルシップ(`battleship`): `bs-v5-step1..5.mp4`(5本、新配置・単発クリック攻撃に対応)、台本 `tools/rule_video/battleship.cjs`、見本 `battleship-rules.html`(旧タイトル「6ニムト」誤記も修正)。旧 `bs-v4-step1..5` 削除。
+  - チャイニーズチェッカー(`chinese`): `chx-v2-step1..5.mp4`(5本、新3D盤面)、台本 `tools/rule_video/chinese.cjs`・局面 `chinese-plan.mjs` / `chinese-steps.json`、見本 `chinese-rules.html`。旧 `chx-step1..3` 削除。
+  - 碁(`go`): `go-v2-step1..5.mp4`(5本、新3D 9路盤・呼吸点・かたまり取り・着手禁止点・両方パス終局の地表示)、台本 `tools/rule_video/go.cjs`・局面 `go-plan.mjs` / `go-steps.json`、見本 `go-rules.html`。旧 `go-step1..3` 削除。
+  - バックギャモン(`backgammon`): `bg-v2-step1..5.mp4`(5本、新3D革ケース盤・振って進む・ヒット/壁・バー復帰・ベアオフ勝利)、台本 `tools/rule_video/backgammon.cjs`・局面 `backgammon-plan.mjs` / `backgammon-steps.json`、見本 `backgammon-rules.html`。旧 `bg-step1..3` 削除。
+- **アプリ反映・文書**: `web/pc-firebase/js/rules-steps.js` を直接更新(`battleship` 補足の旧操作文・`backgammon` 補足のボタン表記も最新化)、`tools/build_rule_steps.cjs` の `REMADE` に `life`・`chinese`・`go`・`backgammon` を追加、`web/pc-firebase/sw.js` の `CACHE` を `asobipcfb-20261229-4` に更新、`UPDATED_GAMES.md`・`RULE_VIDEO_STATUS.md`・`RULE_VIDEO_GUIDE_FOR_AI.md`・`CHECKLIST_PENDING.md`・`PORTING_TODO.md` を更新。
+- **確かめたこと**: 全27本の欠字チェック(`ZenMaruGothic-Bold/Black` とも欠字0)・録画後の全本コンタクトシート目視、`node --check`(3本)、`node tools/tests/test_life_core.mjs`(300局 OK)、`rules-steps.js` 全61ゲーム350本の存在確認(欠け0)、ローカルサーバー＋Playwright(PC 1280×800・スマホ 390×844)で上記5ゲームのルール画面・全27本の読込(1280×720)・横はみ出し無し・PC自動送り・コンソールエラー0を確認。
+- **確かめていないこと**: 実機(Edge・スマホ実機)での動画再生とテンポ感、公開後のキャッシュ切替、および優先度2以降の残り31ゲーム(32項目)。
+
+### 2026-12-29(JST)/ Antigravity(Gemini) / 発電所シミュレータ: 警報音の不具合 3 件修正・同時鳴動制限撤廃・重要警報窓の追加・履歴通知音(⑤ピポッ)の実装
+- ユーザーの指示(警報音検証最終レポート 1〜3 修正、4 制限撤廃、5c 重要警報窓の追加、5b 通知音⑤「ピポッ」採用):
+  1. **BWR ブザー止→解除→再発生で鳴らない**(`web/power-sim/bwr/index.html`): `ANN.forEach` の直後に `if (almLat.fresh()) buzzerSilenced = false;` を追加し、再発生時にブザー消音を解除するようにした(PWR・汽力・GTCC・水力・RBMK と同じ)。
+  2. **駆動ボタン `.mv` 誤警報で実警報が止まる**(`web/power-sim/js/sound.js`): `blinking()` で `e.tagName === 'BUTTON'` を除外し、`drive.js` が駆動中ボタンに付ける `.mv` を警報窓として拾わないようにした。
+  3. **4〜7号機 保存→読込で未確認警報が無音のまま**(`web/power-sim/js/put.js`・`bn800`/`candu6`/`vver1200`/`gthtr300` の `*-tabs.js`): `PPPut` に `packSnap` / `loadSnap`（`un` と `prev` の保存・復元）を追加し、スロット保存・読込時に未確認／確認済みの状態を復元するようにした。
+  4. **同時鳴動の上限(最大 2 音)と高さ比制限の撤廃**(`web/power-sim/js/sound.js`): `limitAlarms()` を素通しにし、未確認で点滅している警報がすべて同時に鳴るようにした(割れ止めは `almBus` の `limit` が受け持つ)。
+  5. **タイル無し重要警報の主操作盤窓追加(5c)**:
+     - 2号機 PWR(`web/power-sim/js/pwr-bop.js`): `FUEL_TEMP_HIGH`・`MFP_DAMAGE`・`WATER_HAMMER`・`XE_HIGH`（4 件）
+     - 3号機 BWR(`web/power-sim/bwr/index.html`): `ann_vacLo`・`ann_tgTrip`・`ann_msivCl`・`ann_fwpDmg`（4 件）
+     - 4〜7号機(`bn800`/`candu6`/`vver1200`/`gthtr300` の `*-ui.js`): `FWP_DAMAGE`（4・5・6号機）、`HTP_DAMAGE`（5号機）、`GCN_DAMAGE`（6号機）、`AMB_HI`（7号機）
+     - 8号機 汽力(`web/power-sim/steam/index.html`): `al-tgTrip`・`al-mftTrip`・`al-pmpDmg`・`al-wHam`（4 件）
+     - 9号機 GTCC(`web/power-sim/gtcc/index.html`): `alOvsp`・`alSurge`・`alCwpDmg`・`alWHam`（4 件）
+     - 10号機 水力(`web/power-sim/hydro/index.html`): `alm-overtop`・`alm-unitTrip`・`alm-emerStop`・`alm-opuLo`（4 件）
+     - すべての追加窓に `web/power-sim/js/sound.js` の `ALM_TABLE` で専用警報音を割当。
+  6. **履歴のみの軽警報向け DCS 通知音(5b)**(`web/power-sim/js/sound.js`): ⑤「ピポッ」(1046.5Hz 65ms → 1567.98Hz 95ms、`notice()`・350ms クールダウン)を実装。タイル警報が新規に増えていない場面で警報履歴(`#almHistBody` / `.almBody`)またはタイル無しの `SIM710` 警報が増えた時だけ単発で鳴らす。
+- **確かめたこと**: 変更 JS 全 11 ファイルの `node --check`、`put.js` の `packSnap`/`loadSnap` 動作試験、ローカルサーバー(`http://localhost:8766/`)＋ブラウザ(1280×800)で PWR・BWR・BN-800・汽力・GTCC・水力の 6 画面について JS/コンソールエラー 0・追加タイルの DOM 存在と盤面収まり(はみ出し・見切れなし)を確認。
+- **確かめていないこと**: 実機ブラウザで音を鳴らしての BWR ブザー止再発生・汽力 BFP/IDF 停止・BN-800 保存読込・多重同時鳴動・⑤「ピポッ」通知音の聴感確認、5・6・7号機のブラウザ表示確認。
+
 ### 2026-12-29(JST)/ Claude Code / あそび箱: ルドー・ウサギと猟犬・コネクトフォーを作り直した(公開はまだ)
 - ユーザーの指示「安っぽくなってきた 手抜くな」「AI独特のプラスチック感を消す方向で」「ルドーから続けて」。これで 8 種(コリドール・クアルト・ヘックス・チャイニーズチェッカー・モリス・ルドー・ウサギ・コネクトフォー)の作り直しが終わり。規則は変えていない。
 - **ルドー** `js/boards/t3-ludo.mjs`: 寄せ木と象嵌の盤、ろくろ挽きの木の駒。駒の伸び縮みをやめ、かしいで跳ぶ・着いて揺れる動きに。1 台を渡して遊ぶ時は盤が駒ごと回る(`table3d.mjs` の `piece` に入れ物 `into` を足した)。

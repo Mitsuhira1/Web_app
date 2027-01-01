@@ -121,7 +121,7 @@ export function render(b, A) {
   for (const p of spare.values()) t.drop(p);
   let nT = 0, nP = 0; for (const [k, w] of want) {
     let p = next.get(k); const born = !p; if (!p) { p = make(w.d); next.set(k, p); } p.cell = null; const i = +k.slice(-1);
-    if (fresh) { paint(p, w.d); put1(p, w); continue; }
+    if (fresh) { paint(p, w.d); put1(p, w); if (k[0] === 'r') p.cell = w.cell; else if (k[0] === 't') p.cell = human && !full ? w.cell : null; continue; }
     if (k[0] === 's') {
       if (born) { p.g.visible = true; t.pose(p, { p: V(w.pose.p.x, 2, L.box[1] - 4), q: w.pose.q, s: 1 }); const e = t.go(p, w.pose, { dur: 520 * sp, hop: .6, delay: i * 90 * sp, ease: 'fly' }); noise(300 + i * 90 + 160, .3, 1.05); end = Math.max(end, e); }
       else if (p.moved) { const e = t.go(p, w.pose, { dur: 420 * sp, hop: 1.7, delay: i * 80 * sp }); noise(400 + i * 80, .34, 1); end = Math.max(end, e); }

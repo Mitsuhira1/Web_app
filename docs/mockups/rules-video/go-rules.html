@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="go-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="go-v2-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -78,9 +78,11 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 星に打って石を置く", d: "線の交わる所（この例では隅の星）に黒を打ちます。石の周りの空きが呼吸点です。", src: "go-step1.mp4" },
-    { t: "2. 呼吸点をふさいで石を取る", d: "白の石は呼吸点があと1つ。そこに黒を打つと、白い石が取れてアゲハマになります。", src: "go-step2.mp4" },
-    { t: "3. 両方パスで終局・数え方", d: "打つ所がなくなったらパス。両方パスで終局し、地とアゲハマを数えて勝敗を決めます。", src: "go-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "黒と白が交互に、線の交わる所へ石を置いて陣地（地）を囲むゲームです。囲んだ地と、取った石の合計が多い方が勝ちです。", src: "go-v2-step1.mp4" },
+    { t: "2. 石を置く", d: "置きたい線の交わる所を押すと石が置かれます。黒が先手で、1手ずつ交互に打ちます。置いた石は取られるまで動きません。", src: "go-v2-step2.mp4" },
+    { t: "3. 呼吸点と石を取る", d: "石の上下左右の空きが「呼吸点」。相手の石の呼吸点を全部ふさぐと石を取れて、自分の点（アゲハマ）になります。", src: "go-v2-step3.mp4" },
+    { t: "4. かたまりで取る・打てない所", d: "上下左右につながった石は1つのかたまりで、全部ふさぐとまとめて取れます。置いたとたん自分の呼吸点が0になる所には打てません。", src: "go-v2-step4.mp4" },
+    { t: "5. パスと終局・数え方", d: "打つ所がなくなったら「パス」。2人続けてパスすると終わりで、囲んだ地と取った石（白は後手の分6目半を加える）で勝敗が決まります。", src: "go-v2-step5.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

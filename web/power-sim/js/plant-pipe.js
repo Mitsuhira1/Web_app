@@ -3,16 +3,24 @@
   "use strict";
   var T = {
     "核計装・Na系": ["NIS / SODIUM", "НФК / Na"], "タービン・Na系・安全系": ["TURBINE / Na / SAFETY", "ТУРБ. / Na / БЕЗОП."], "核計装・停止系・1次系": ["NIS / SDS / PRIMARY", "НФК / SDS / 1 КОНТ."], "核計装・保護・1次系": ["NIS / PROT / PRIMARY", "НФК / ЗАЩ. / 1 КОНТ."],
+    "外部電源 喪失": ["OFFSITE PWR LOST", "ПОТЕРЯ ВНЕШ. ПИТ."], "ディーゼル 故障": ["DIESEL FAIL", "ОТКАЗ ДГ"], "排気HEPA 差圧高": ["EXH HEPA DP HI", "ΔP HEPA ВЫС."], "排気 放射線高": ["EXH RAD HI", "РАД. ВЫТЯЖ. В"], "非常用ディーゼル": ["EMERGENCY DIESELS", "АВАРИЙНЫЕ ДГ"], "排気 HEPA": ["EXHAUST HEPA", "HEPA ВЫТЯЖКИ"], "遮断器": ["BREAKER", "ВЫКЛ."], "速度設定": ["SPEED SET", "УСТ. ОБОР."], "負荷": ["LOAD", "НАГР."], "運転": ["RUN", "РАБ."], "受電": ["ON BUS", "НА ШИНЕ"], "差圧": ["DP", "ΔP"], "放射線": ["RADIATION", "РАД."], "排気ダンパ": ["EXH DAMPER", "ШИБЕР"], "バイパス弁": ["BYPASS V", "БАЙПАС"], "フィルタ": ["FILTER", "ФИЛЬТР"], "取替": ["CHG", "ЗАМ."],
+    "外部電源喪失": ["OFFSITE POWER LOST", "ПОТЕРЯ ВНЕШН. ПИТАНИЯ"], "外部電源 復旧": ["OFFSITE POWER RESTORED", "ВНЕШН. ПИТАНИЕ ВОССТ."], "安全系 順次起動 完了": ["SAFETY LOAD SEQUENCE DONE", "СТУПЕНЧАТЫЙ ПУСК ЗАВЕРШЁН"],
+    "排気 HEPA フィルタ 取替 開始": ["EXH HEPA FILTER CHANGE STARTED", "ЗАМЕНА ФИЛЬТРА HEPA НАЧАТА"], "排気 HEPA フィルタ 取替 完了": ["EXH HEPA FILTER CHANGED", "ФИЛЬТР HEPA ЗАМЕНЁН"], "排気 HEPA バイパス弁 自動 開 (差圧 高)": ["EXH HEPA BYPASS AUTO OPEN (DP HI)", "БАЙПАС HEPA АВТО ОТКР. (ΔP ВЫС.)"], "排気 HEPA フィルタ 目詰まり": ["EXH HEPA FILTER CLOGGED", "ФИЛЬТР HEPA ЗАБИТ"],
+    "復水器 水位設定": ["HOTWELL LEVEL SET", "УР. КОНД. УСТ."], "脱気器 水位設定": ["DEAER LEVEL SET", "УР. ДЕАЭР. УСТ."], "脱気器 圧力設定": ["DEAER PRESS SET", "ДАВЛ. ДЕАЭР. УСТ."], "設定器・条件": ["SETTERS / CONDITIONS", "УСТАВКИ / УСЛОВИЯ"],
     "MSIV 開": ["MSIV OPEN", "БЗОК ОТКР."],
     "流量": ["FLOW", "РАСХОД"], "第1〜9群 引抜": ["GR 1-9 OUT", "ГР. 1-9 ВЫВОД"], "第10群 引抜": ["GR 10 OUT", "ГР. 10 ВЫВОД"], "第11・12群 引抜": ["GR 11/12 OUT", "ГР. 11/12 ВЫВОД"],
-    "1次系・タービン発電機": ["PRIMARY / TURBINE GEN", "1 КОНТ. / ТУРБОГЕН."], "1次系・タービン": ["PRIMARY / TURBINE", "1 КОНТ. / ТУРБИНА"], "1次・2次系・安全系": ["PRI / SEC / SAFETY", "1/2 КОНТ. / БЕЗОП."], "運炭・燃焼・排煙処理": ["COAL / COMBUSTION / AQCS", "ТОПЛИВО / ГОРЕНИЕ / ГАЗООЧ."], "ボイラ・給水・タービン": ["BOILER / FEED / TURBINE", "КОТЁЛ / ПВ / ТУРБИНА"], "核計装・炉心": ["NIS / CORE", "НФК / А.З."], "核計装・炉心・給水": ["NIS / CORE / FEED", "НФК / А.З. / ПВ"], "タービン・復水・安全系": ["TURBINE / COND / SAFETY", "ТУРБ. / КОНД. / БЕЗОП."], "HRSG・ST・電源": ["HRSG / ST / POWER", "КУ / ПТ / ПИТАНИЕ"], "水路・ポンプ水車": ["WATERWAY / PUMP-TURBINE", "ВОДОВОД / НАСОС-ТУРБ."], "固定子電流": ["STATOR CURR", "ТОК СТАТОРА"], "無効電力": ["REACTIVE PWR", "РЕАКТ. МОЩН."], "力率": ["PWR FACTOR", "COS φ"], "運転台数": ["RUNNING", "В РАБОТЕ"], "動作": ["TRIP", "СРАБ."], "反射体側 挿入": ["REFL ROD INS", "СТ. ОТРАЖ. ВВОД"], "RSS 注入": ["RSS INJ", "ВВОД RSS"], "Xe 相対値": ["Xe REL", "Xe ОТН."], "ПАЗ 挿入": ["ПАЗ INS", "ПАЗ ВВОД"], "LZC 水位": ["LZC LVL", "УР. LZC"], "調整棒 挿入": ["ADJ ROD INS", "РЕГ. СТ. ВВОД"], "MCA 挿入": ["MCA INS", "MCA ВВОД"], "SDS1 挿入": ["SDS1 INS", "SDS1 ВВОД"], "SDS2 挿入": ["SDS2 INS", "SDS2 ВВОД"], "SG水位": ["SG LVL", "УР. ПГ"], "サプレッションプールから": ["FROM S/P", "ИЗ ББ"], "案内羽根 開度": ["GUIDE VANE", "НАПР. АППАРАТ"], "放水路": ["TAILRACE", "ОТВОД. КАНАЛ"],
+    "1次系・タービン発電機": ["PRIMARY / TURBINE GEN", "1 КОНТ. / ТУРБОГЕН."], "1次系・タービン": ["PRIMARY / TURBINE", "1 КОНТ. / ТУРБИНА"], "1次・2次系・安全系": ["PRI / SEC / SAFETY", "1/2 КОНТ. / БЕЗОП."], "運炭・燃焼・排煙処理": ["COAL / COMBUSTION / AQCS", "ТОПЛИВО / ГОРЕНИЕ / ГАЗООЧ."], "ボイラ・給水・タービン": ["BOILER / FEED / TURBINE", "КОТЁЛ / ПВ / ТУРБИНА"], "核計装・炉心": ["NIS / CORE", "НФК / А.З."], "核計装・炉心・給水": ["NIS / CORE / FEED", "НФК / А.З. / ПВ"], "タービン・復水・安全系": ["TURBINE / COND / SAFETY", "ТУРБ. / КОНД. / БЕЗОП."], "HRSG・ST・電源": ["HRSG / ST / POWER", "КУ / ПТ / ПИТАНИЕ"], "水路・ポンプ水車": ["WATERWAY / PUMP-TURBINE", "ВОДОВОД / НАСОС-ТУРБ."], "固定子電流": ["STATOR CURR", "ТОК СТАТОРА"], "無効電力": ["REACTIVE PWR", "РЕАКТ. МОЩН."], "力率": ["PWR FACTOR", "COS φ"], "運転台数": ["RUNNING", "В РАБОТЕ"], "動作": ["TRIP", "СРАБ."], "反射体側 挿入": ["REFL ROD INS", "СТ. ОТРАЖ. ВВОД"], "RSS 注入": ["RSS INJ", "ВВОД RSS"], "Xe 相対値": ["Xe REL", "Xe ОТН."], "HSR 挿入": ["HSR INS", "ПАЗ ВВОД"], "LZC 水位": ["LZC LVL", "УР. LZC"], "調整棒 挿入": ["ADJ ROD INS", "РЕГ. СТ. ВВОД"], "MCA 挿入": ["MCA INS", "MCA ВВОД"], "SDS1 挿入": ["SDS1 INS", "SDS1 ВВОД"], "SDS2 挿入": ["SDS2 INS", "SDS2 ВВОД"], "SG水位": ["SG LVL", "УР. ПГ"], "サプレッションプールから": ["FROM S/P", "ИЗ ББ"], "案内羽根 開度": ["GUIDE VANE", "НАПР. АППАРАТ"], "放水路": ["TAILRACE", "ОТВОД. КАНАЛ"],
     "復水器へ": ["TO COND", "В КОНД."], "大気": ["ATM", "АТМ."], "大気へ": ["TO ATM", "В АТМ."], "タンクへ": ["TO TANK", "В БАК"], "タンクから": ["FROM TANK", "ИЗ БАКА"], "逃しタンクへ": ["TO RELIEF TANK", "В ББ"], "低温配管から": ["FROM COLD LEG", "ОТ ХОЛ. НИТКИ"], "熱交換器へ": ["TO HX", "К ТО"], "HPI": ["HPI", "ВД"], "精製系へ": ["TO PURIF", "К ОЧИСТКЕ"], "減速材へ": ["TO MODERATOR", "В ЗАМЕДЛ."], "CCW 冷却器から": ["FROM CCW HX", "ОТ ТО CCW"], "補機へ": ["TO AUX", "К ПОТРЕБ."], "取水": ["INTAKE", "ЗАБОР"], "放水": ["DISCHARGE", "СБРОС"], "復水・給水 記録計": ["COND / FEED REC", "САМОПИСЕЦ К/ПВ"], "油タンク": ["OIL TANK", "БАК"], "軸受": ["BEARINGS", "ПОДШИПН."], "微粉炭機": ["MILLS", "МЕЛЬНИЦЫ"],
     "台": ["", ""], "過トルク": ["OVERTORQUE", "ПЕРЕГР."], "現場員": ["FIELD CREW", "ПЕРСОНАЛ"], "出動": ["SEND", "ПОСЛ."], "空気圧縮機": ["AIR COMPRESSORS", "КОМПРЕССОРЫ"], "選択": ["SEL", "ВЫБ."], "運転条件": ["CONDITIONS", "УСЛОВИЯ"], "調節弁・条件": ["CTRL VLV / COND", "РЕГ. КЛ. / УСЛ."], "調節弁": ["CTRL VALVES", "РЕГ. КЛАП."],
     "2次 Na": ["SEC Na", "Na 2 КОНТ."], "復水器から": ["FROM COND", "ОТ КОНД."], "MSR へ": ["TO MSR", "К СПП"], "SG へ": ["TO SG", "К ПГ"], "SG から": ["FROM SG", "ОТ ПГ"], "HTP から": ["FROM HTP", "ОТ ГЦН"],
-    "ПГ へ": ["TO ПГ", "К ПГ"], "ПГ から": ["FROM ПГ", "ОТ ПГ"], "ГЦН から": ["FROM ГЦН", "ОТ ГЦН"], "炉心へ": ["TO CORE", "К А.З."], "炉心から": ["FROM CORE", "ОТ А.З."], "GT へ": ["TO GT", "К ГТ"],
+    "SG へ": ["TO SG", "К ПГ"], "SG から": ["FROM SG", "ОТ ПГ"], "MCP から": ["FROM MCP", "ОТ ГЦН"], "炉心へ": ["TO CORE", "К А.З."], "炉心から": ["FROM CORE", "ОТ А.З."], "GT へ": ["TO GT", "К ГТ"],
     "再生器から": ["FROM RECUP", "ОТ РЕКУП."], "1次系へ": ["TO PRIMARY", "К 1 КОНТ."], "1次系から": ["FROM PRIMARY", "ОТ 1 КОНТ."], "炉容器冷却パネル": ["VCS PANEL", "ПАНЕЛЬ VCS"]
   };
   window.PPPipeLang = function () {
+    // 非常用ディーゼル・排気 HEPA の事象記録 (js/plants/edg47.js・hepa47.js)
+    if (window.PPS_PAGE_LANG && PPS_PAGE_LANG.re && !PPS_PAGE_LANG._dg) { PPS_PAGE_LANG._dg = 1; PPS_PAGE_LANG.re.push(
+      [/^非常用ディーゼル DG-(\d) (自動起動|起動失敗|起動|停止)$/, function (m, n, k) { return 'DIESEL DG-' + n + ' ' + { '自動起動': 'AUTO START', '起動失敗': 'FAILED TO START', '起動': 'START', '停止': 'STOP' }[k]; }, function (m, n, k) { return 'ДГ-' + n + ' ' + { '自動起動': 'АВТОПУСК', '起動失敗': 'ОТКАЗ ПУСКА', '起動': 'ПУСК', '停止': 'СТОП' }[k]; }],
+      [/^非常用母線 受電 \(ディーゼル (\d) 台\)$/, function (m, n) { return 'SAFETY BUS ON DIESELS (' + n + ')'; }, function (m, n) { return 'СЕКЦИИ НАДЁЖН. ПИТ. ОТ ДГ (' + n + ')'; }]); }
     if (window.PPS_PAGE_LANG) Object.keys(T).forEach(function (k) { if (!PPS_PAGE_LANG.t[k]) PPS_PAGE_LANG.t[k] = T[k]; });
     else if (typeof I18N !== "undefined") Object.keys(T).forEach(function (k) {
       if (I18N[k] == null) I18N[k] = T[k][0];
@@ -141,7 +149,7 @@
   function buildRight(P) {
     if (P.right) return '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.rightTitle) + '</span> <span class="tagplate">' + esc(P.rightPlate) + "</span></div>" + P.right(DEF.digCls || "dwin num", function (u) { return "<small>" + u + "</small>"; }) + "</div>";
     var ma = maOf(P), lps = P.lamps || [];
-    var rTitle = ma.length ? (lps.length ? "調節弁・条件" : "調節弁") : "運転条件";
+    var rTitle = P.maTitle ? P.maTitle : ma.length ? (lps.length ? "調節弁・条件" : "調節弁") : "運転条件";
     var rPlate = P.rightPlate || P.plate.replace(/1$/, "5");
     var lHtml = lps.length ? '<div class="pp-indrow indp">' + lps.map(function (l) {
       return '<span class="ind sq' + (/[^ -~]{4}/.test(l[1]) ? " lw" : "") + '" data-lens="' + (l[2] || "gn") + '" data-ppi="' + l[0] + '">' + esc(l[1]) + "</span>";
@@ -174,7 +182,7 @@
       }).join("") + "</div></div>";
 
     var recPanel = "";
-    if (P.rec && P.rec.series && nMa < 5) {
+    if (P.rec && P.rec.series && nMa < (P.recN || 5)) {
       recPanel = '<div class="panel"><div class="pttl"><span class="mp">' + esc(P.rec.title || "系統 記録計") + '</span> <span class="tagplate">' + esc(P.rec.plate || P.plate.replace(/1$/, "9")) + '</span></div>'
         + '<div class="pp-rleg">' + P.rec.series.map(function (s, si) { return '<span><i style="background:' + s[4] + '">' + (si + 1) + "</i>" + esc(s[1]) + "</span>"; }).join("") + '</div>'
         + '<div class="pp-rbox"><canvas class="pp-rec-cv"></canvas></div></div>';

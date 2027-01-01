@@ -19,8 +19,10 @@ function ribbon(line, w, y) { const A = side(line, w), B = side(line, -w), p = [
 
 let paper = null, paperTurn = null;
 function print(turn, lite) { // 盤の絵(1 枚の大きい canvas)
-  const q = lite ? 92 : 150; if (paper && paperTurn === turn + ':' + q) return paper; const c = document.createElement('canvas'); c.width = Math.round(M.W * q); c.height = Math.round(M.D * q); const g = c.getContext('2d'); g.scale(q, q); g.translate(HW, HD); M.drawBoard(g, { turn });
-  if (paper) paper.dispose(); paper = new THREE.CanvasTexture(c); paper.colorSpace = THREE.SRGBColorSpace; paper.anisotropy = 8; paperTurn = turn + ':' + q; return paper;
+  const q = lite ? 92 : Math.min(150 * T.fineness(), 4096 / Math.max(M.W, M.D)), W = Math.min(4096, Math.round(M.W * q)), H = Math.min(4096, Math.round(M.D * q));
+  if (paper && paperTurn === turn + ':' + W) return paper;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.scale(W / M.W, H / M.D); g.translate(HW, HD); M.drawBoard(g, { turn });
+  if (paper) paper.dispose(); paper = new THREE.CanvasTexture(c); paper.colorSpace = THREE.SRGBColorSpace; paper.anisotropy = 16; paperTurn = turn + ':' + W; return paper;
 }
 
 function land(sc, map) {
@@ -82,7 +84,7 @@ function wheel(sc, face) {
   const G = new THREE.Group(); G.position.set(M.WHEEL[0], 0, M.WHEEL[1]); G.rotation.y = face; sc.add(G); const up = new THREE.Group(); G.add(up);
   const wood = T.phy({ map: T.tex('walnut'), color: new THREE.Color(1.9, 1.32, .86), roughness: .4, clearcoat: .35, clearcoatRoughness: .25 }), brass = T.std({ color: '#d8b05a', metalness: .85, roughness: .3, envMapIntensity: 2 });
   const ring = T.lathe(T.curve([[0, 0], [2.1, 0, 'c'], [2.2, .03], [2.23, .1], [2.2, .17], [2.1, .2], [2.0, .19, 'c'], [1.95, .1, 'c'], [0, .1]]), 72); T.mesh(ring, wood, { parent: up });
-  const rot = new THREE.Group(); rot.position.y = .13; up.add(rot); const tx = new THREE.CanvasTexture(faceCanvas()); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  const rot = new THREE.Group(); rot.position.y = .13; up.add(rot); const tx = new THREE.CanvasTexture(faceCanvas(Math.min(1600, Math.round(860 * T.fineness())))); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 16;
   const face1 = new THREE.CircleGeometry(WR, 72); face1.rotateX(-Math.PI / 2); { const p = face1.attributes.position; void p; } T.mesh(T.lathe([[0, 0], [WR, 0], [WR, 0], [WR, .06], [WR - .01, .07], [WR - .01, .07], [0, .07]], 72), T.std({ color: '#e9ddc4', roughness: .5 }), { parent: rot }); const fmat = T.phy({ map: tx, roughness: .3, clearcoat: .6, clearcoatRoughness: .15 }), blur = { value: 0 }; // 速く回っている間は、1 コマの間に動いた分だけ絵をずらして重ねる(残像)
   fmat.onBeforeCompile = (h) => { h.uniforms.uBlur = blur; h.fragmentShader = 'uniform float uBlur;\n' + h.fragmentShader.replace('#include <map_fragment>', `{ vec4 c = vec4(0.); vec2 q = vMapUv - .5; if (uBlur < .004) c = texture2D(map, vMapUv); else { for (int i = 0; i < 20; i++) { float a = uBlur * (float(i) / 19. - .5), s = sin(a), k = cos(a); c += texture2D(map, vec2(q.x * k - q.y * s, q.x * s + q.y * k) + .5); } c /= 20.; } diffuseColor *= c; }`); };
   const fm = T.mesh(face1, fmat, { parent: rot, cast: false }); fm.position.y = .074;
@@ -199,7 +201,7 @@ export const solid = {
   won(n, ms, k) {
     const t = cur, w = t.wheel, big = w.big || 0; w.big = 0; if (w.won) w.won(); calm(w); const off0 = turnTo(0, w.a - wheelAt(n)); // off0 = 真ん中からのずれ。止まった所から持ち上がり、起き上がりながら正面を向く
     const g = new THREE.Group(), hole = T.mesh(shapeGeo(M.wedge(.01)), T.std({ color: '#3b2415', roughness: .95, envMapIntensity: .2 }), { parent: w.up, cast: false }); hole.position.y = .13 + .078; hole.rotation.y = off0;
-    const body = T.slab(M.wedge(.004), .03, 0, .1, .022), top = shapeGeo(M.wedge(.03)), p = top.attributes.position, uv = top.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / M.WEDGE.w + .5, .5 - (p.getZ(i) - M.WEDGE.z) / M.WEDGE.h); const tx = new THREE.CanvasTexture(M.drawWedge(n, 420)); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const body = T.slab(M.wedge(.004), .03, 0, .1, .022), top = shapeGeo(M.wedge(.03)), p = top.attributes.position, uv = top.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / M.WEDGE.w + .5, .5 - (p.getZ(i) - M.WEDGE.z) / M.WEDGE.h); const tx = new THREE.CanvasTexture(M.drawWedge(n, Math.min(840, Math.round(420 * T.fineness())))); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 16;
     T.mesh(body, T.phy({ color: '#f6ead0', roughness: .4, clearcoat: .5 }), { parent: g }); const f = T.mesh(top, T.phy({ map: tx, roughness: .32, clearcoat: .55, clearcoatRoughness: .18 }), { parent: g, cast: false }); f.position.y = .102; w.up.add(g); t.applyEnv(g);
     const lean = Math.PI / 2 - (t.port ? 1.2 : 1.04), S = 1.95, mid = 1.38; // 起き上がる角度(見ている向きに合わせる)・大きさ・扇の真ん中
     const put = (e) => { const s = lerp(1, S, e), r = lean * e, y0 = off0 * (1 - e), cx = -Math.sin(off0) * mid * (1 - e), cz = lerp(-mid * Math.cos(off0), .12, e); g.scale.setScalar(s); g.rotation.set(r, y0, 0, 'YXZ'); const oz = s * mid * Math.cos(r); g.position.set(cx + Math.sin(y0) * oz, lerp(.108, 1.42, e) - s * mid * Math.sin(r), cz + Math.cos(y0) * oz); w.up.scale.setScalar(1 + big * ss(0, 1, e)); w.up.position.y = big ? .62 * ss(0, 1, e) : 0; };
@@ -228,8 +230,10 @@ export const solid = {
   },
   /** 紙吹雪 */
   fest(i, k, big) {
-    const t = cur, c = own(t).cars[i].g.position, N = big ? 70 : 34, C = ['#c8452f', '#e2ab2b', '#4f8f77', '#33597f', '#dd8344', '#fbf5e6']; for (let j = 0; j < N; j++) { const m = T.mesh(new THREE.PlaneGeometry(.12, .075), new THREE.MeshStandardMaterial({ color: C[j % 6], side: THREE.DoubleSide, roughness: .7 }), { recv: false }), a = T.rnd(j * 3.3) * 6.28, r = .5 + T.rnd(j * 7.7) * 1.9, h = 1.6 + T.rnd(j * 1.9) * 1.7; t.root.add(m); m.visible = false;
-      play(t, (1300 + T.rnd(j) * 700) * k, (u) => { const e = 1 - Math.pow(1 - Math.min(1, u * 2.6), 2), f = Math.max(0, u - .22) / .78; m.position.set(c.x + Math.cos(a) * r * e + Math.sin(u * 9 + j) * .08, ROAD + .3 + h * e - (h + .2) * f * f * .55 - (h + .2) * f * .45, c.z + Math.sin(a) * r * e); m.rotation.set(u * 9 + j, u * 7 + j * 2, j); m.scale.setScalar(u > .9 ? Math.max(.001, (1 - u) * 10) : 1); }, { delay: (j % 5) * 24 * k, start: () => { m.visible = true; }, end: () => { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } }); } return 900 * k;
+    const t = cur, c = own(t).cars[i].g.position, N = big ? 70 : 34;
+    const fg = t._fg || (t._fg = new THREE.PlaneGeometry(.12, .075)), fm = t._fm || (t._fm = ['#c8452f', '#e2ab2b', '#4f8f77', '#33597f', '#dd8344', '#fbf5e6'].map((col) => new THREE.MeshStandardMaterial({ color: col, side: THREE.DoubleSide, roughness: .7 })));
+    for (let j = 0; j < N; j++) { const m = T.mesh(fg, fm[j % 6], { recv: false }), a = T.rnd(j * 3.3) * 6.28, r = .5 + T.rnd(j * 7.7) * 1.9, h = 1.6 + T.rnd(j * 1.9) * 1.7; t.root.add(m); m.visible = false;
+      play(t, (1300 + T.rnd(j) * 700) * k, (u) => { const e = 1 - Math.pow(1 - Math.min(1, u * 2.6), 2), f = Math.max(0, u - .22) / .78; m.position.set(c.x + Math.cos(a) * r * e + Math.sin(u * 9 + j) * .08, ROAD + .3 + h * e - (h + .2) * f * f * .55 - (h + .2) * f * .45, c.z + Math.sin(a) * r * e); m.rotation.set(u * 9 + j, u * 7 + j * 2, j); m.scale.setScalar(u > .9 ? Math.max(.001, (1 - u) * 10) : 1); }, { delay: (j % 5) * 24 * k, start: () => { m.visible = true; }, end: () => { m.removeFromParent(); } }); } return 900 * k;
   },
   /** 盤の景色も少し動く: 船の旅 = 船、イルカ = 跳ねる */
   prop(name, k) {

@@ -3943,7 +3943,7 @@ function Backgammon$brain$lambda(rules, s, seat, level, rng, budget) {
   var tmp;
   switch (level.q1_1) {
     case 0:
-      tmp = softPick(rng, seqs, 6.0, Backgammon$brain$lambda$lambda(seat)).pc_1;
+      tmp = softPick(rng, seqs, 4.5, Backgammon$brain$lambda$lambda_0(seat)).pc_1;
       break;
     case 1:
       tmp = softPick(rng, seqs, 2.0, Backgammon$brain$lambda$lambda_0(seat)).pc_1;
@@ -7381,7 +7381,7 @@ function ChineseCheckers$Companion$brain$lambda(rules, s, seat, level, rng, budg
   var tmp;
   switch (level.q1_1) {
     case 0:
-      tmp = softPick(rng, ms, 1.6, ChineseCheckers$Companion$brain$lambda$lambda(g, s, seat));
+      tmp = softPick(rng, ms, 0.95, ChineseCheckers$Companion$brain$lambda$lambda(g, s, seat));
       break;
     case 1:
       tmp = softPick(rng, ms, 0.6, ChineseCheckers$Companion$brain$lambda$lambda_0(base, g, s, seat));

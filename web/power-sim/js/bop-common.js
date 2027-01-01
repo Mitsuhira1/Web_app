@@ -290,6 +290,21 @@
     };
   }
 
+  /* 非常用ディーゼル発電機の回転。起動すると一定の速さで上がり、設定の近くは調速機がなめらかに合わせる(前は定格の値で突然止まっていた。2026-12-30)。
+   * sp = 速度設定のずれ(±5 % まで。1 回 0.5 %)。並列の試験中は、設定を上げた分だけ負荷を持つ(速度調定率 4 %)。所内だけを受け持つ時は回転数(周波数)が変わる */
+  function edgStep(g, dt, rated, up, down, isl, loadIsl, loadPar) {
+    if (g.run) {
+      var sp = g.sp || 0, tgt = rated * (1 + (g.brk && !isl ? 0 : sp)), d = tgt - g.rpm;
+      g.rpm = Math.max(0, g.rpm + Math.max(-down * dt, Math.min(up * dt, d * (1 - Math.exp(-dt / 0.8)))));
+      g.brk = g.brk ? g.rpm > rated * 0.9 : g.rpm >= rated * 0.978;
+      g.loadPct = g.brk ? relax(g.loadPct, isl ? loadIsl : clamp(loadPar + sp / 0.04 * 100, 0, 110), dt, 1.5) : 0;
+    } else { g.rpm = Math.max(0, g.rpm - down * dt); g.brk = false; g.loadPct = Math.max(0, g.loadPct - 20 * dt); }
+  }
+  function edgAct(name, list) {
+    var m = /^edg-sp-(up|dn)(?:-(\d))?$/.exec(name), g = m && list[m[2] ? +m[2] - 1 : 0]; if (!g) return null;
+    g.sp = Math.round(clamp((g.sp || 0) + (m[1] === 'up' ? 0.005 : -0.005), -0.05, 0.05) * 1000) / 1000; return true;
+  }
+
   /* ========================================================================
    * 4. インターロック集約除外盤 (65-01)
    * ======================================================================== */
@@ -434,13 +449,14 @@
 
       // ホットウェル水位 (-400 .. +400 mm)
       if (fc.hw.auto) {
-        fc.hw.valve = clamp(0.15 + (-fc.hw.level) / 400, 0, 1);
+        fc.hw.valve = clamp(0.15 + ((fc.hw.set || 0) - fc.hw.level) / 400, 0, 1);
       }
       var cstTot = fc.cst[0] + fc.cst[1];
       // cfg.hwLow: 低い時に絞る方だけ (8号機)。cfg.hwCtl: ホットウェルの水位が高い時は復水貯蔵タンクへ戻し、低い時は脱気器へ送る量を絞る (復水ポンプが空引きで止まらないように)
       var hwGuard = cfg.hwCtl || cfg.hwLow ? clamp((fc.hw.level + 330) / 60, 0, 1) : 1;
-      if (cfg.hwCtl && fc.hw.auto && fc.hw.level > 60 && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
-        var rejTph = clamp((fc.hw.level - 60) / 150, 0, 1) * 0.35 * flowRatedTph;
+      var hwRej = 60 + (fc.hw.set || 0);   // 復水貯蔵タンクへ戻し始める水位 (水位設定より 60 mm 上)
+      if (cfg.hwCtl && fc.hw.auto && fc.hw.level > hwRej && fc.cp.some(function (c) { return c.run; }) && cstTot < 1.98) {
+        var rejTph = clamp((fc.hw.level - hwRej) / 150, 0, 1) * 0.35 * flowRatedTph;
         fc.hw.level -= rejTph * hr * 1.4; fc.cst[0] = clamp(fc.cst[0] + rejTph * 0.5 * hr / 1500, 0, 1); fc.cst[1] = clamp(fc.cst[1] + rejTph * 0.5 * hr / 1500, 0, 1);
       }
       var muInTph = (cstTot > 0.05) ? fc.hw.valve * 400 : 0;
@@ -484,8 +500,8 @@
 
       // 脱気器 (DA)
       if (hasDA) {
-        if (fc.da.lvAuto) fc.da.lvValve = clamp(0.48 + (2.10 - fc.da.level) * 0.55, 0, 1);
-        if (fc.da.stAuto) fc.da.stValve = clamp(0.50 + (daRatedP - fc.da.press) * 0.9, 0, 1);
+        if (fc.da.lvAuto) fc.da.lvValve = clamp((cfg.daFF ? feedTph / (flowRatedTph * 1.35) : 0.48) + ((fc.da.set == null ? 2.10 : fc.da.set) - fc.da.level) * 0.55, 0, 1);
+        if (fc.da.stAuto) { var dps = fc.da.pset == null ? daRatedP : fc.da.pset; fc.da.stValve = clamp(0.50 + (dps - daRatedP) / (daRatedP * 1.55) + (dps - fc.da.press) * 0.9, 0, 1); }   // 2 項目: 設定を変えた分の弁開度の持ち上げ
         // 脱気器 水位 高 (2.9 m) で水位調整弁を自動で閉める。2.85 m まで下がれば戻す (1号機と同じ 2026-12-16)
         if (fc.da.level >= 2.9) fc.da._hiClose = true; else if (fc.da.level < 2.85) fc.da._hiClose = false;
         if (fc.da._hiClose) fc.da.lvValve = 0;
@@ -519,7 +535,7 @@
       if (name === 'hw-man') { fc.hw.auto = false; return true; }
       if ((m = /^cp-(start|stop)-(\d)$/.exec(name))) {
         var ci = +m[2] - 1;
-        if (fc.cp[ci]) { if (m[1] === 'start' && !fc.cp[ci].run && fc.hw.level < -340) return 'ホットウェルの水位が低い'; if (m[1] === 'start' && pumpBad('cp' + m[2])) return '故障中 (修理要)'; fc.cp[ci].run = m[1] === 'start'; if (fc.cp[ci].run) dischOpen('cpD' + m[2]); return true; }
+        if (fc.cp[ci]) { if (m[1] === 'start' && !fc.cp[ci].run && fc.hw.level < -340 && !(gs && gs.byp && gs.byp.cp)) return 'ホットウェルの水位が低い'; if (m[1] === 'start' && pumpBad('cp' + m[2])) return '故障中 (修理要)'; fc.cp[ci].run = m[1] === 'start'; if (fc.cp[ci].run) dischOpen('cpD' + m[2]); return true; }
       }
       if ((m = /^pol-(0|1)-(use|regen)$/.exec(name))) {
         var pi = +m[1];
@@ -858,7 +874,7 @@
     createFeedCond: createFeedCond,
     createTurbineAux: createTurbineAux,
     mpAux: mpAux,
-    captureSimProps: captureSimProps, checkSave: checkSave, dropLate: dropLate,
+    edgStep: edgStep, edgAct: edgAct, captureSimProps: captureSimProps, checkSave: checkSave, dropLate: dropLate,
     restoreSimProps: restoreSimProps
   };
 

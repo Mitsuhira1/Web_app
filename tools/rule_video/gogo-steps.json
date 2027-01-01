@@ -1,0 +1,126 @@
+{
+  "id": "gogo",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|gogo||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "endCheck": false,
+      "endOutcome": null
+    },
+    "2": {
+      "rec": "v1|gogo||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 4892,
+          "from": 19,
+          "to": 14,
+          "pro": 0
+        },
+        {
+          "seat": 1,
+          "m": 1300,
+          "from": 5,
+          "to": 10,
+          "pro": 0
+        },
+        {
+          "seat": 0,
+          "m": 5402,
+          "from": 21,
+          "to": 13,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "endOutcome": null
+    },
+    "3": {
+      "rec": "v1|gogo||H1:あなた,C1:CPU|1|4892,786",
+      "startMoves": 2,
+      "live": [
+        {
+          "seat": 0,
+          "m": 5394,
+          "from": 21,
+          "to": 9,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "endOutcome": null
+    },
+    "4": {
+      "rec": "v1|gogo||H1:あなた,C1:CPU|1|4892,1300,5140,266",
+      "startMoves": 4,
+      "live": [
+        {
+          "seat": 0,
+          "m": 6680,
+          "from": 26,
+          "to": 12,
+          "pro": 0
+        },
+        {
+          "seat": 1,
+          "m": 526,
+          "from": 2,
+          "to": 7,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "endOutcome": null
+    },
+    "5": {
+      "rec": "v1|gogo||H1:あなた,C1:CPU|1|4892,268,5394,782",
+      "startMoves": 4,
+      "live": [
+        {
+          "seat": 0,
+          "m": 2311,
+          "from": 9,
+          "to": 3,
+          "pro": 1
+        }
+      ],
+      "endCheck": false,
+      "endOutcome": null
+    },
+    "6": {
+      "rec": "v1|gogo||H1:あなた,C1:CPU|1|5394,268,2311,1558,776,526,5150,2848",
+      "startMoves": 8,
+      "live": [
+        {
+          "seat": 0,
+          "m": 1048,
+          "from": 4,
+          "to": 12,
+          "pro": 0
+        },
+        {
+          "seat": 1,
+          "m": 2,
+          "from": 0,
+          "to": 1,
+          "pro": 0
+        },
+        {
+          "seat": 0,
+          "m": 8192,
+          "from": 32,
+          "to": 0,
+          "pro": 0
+        }
+      ],
+      "endCheck": true,
+      "endOutcome": {
+        "winner": 0,
+        "reason": "詰み"
+      }
+    }
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "id": "chess",
+  "seed": "1",
+  "steps": {
+    "1": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [],
+      "endCheck": false,
+      "outcome": null
+    },
+    "2": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|",
+      "startMoves": 0,
+      "live": [
+        {
+          "seat": 0,
+          "m": 2356,
+          "from": 52,
+          "to": 36,
+          "pro": 0
+        },
+        {
+          "seat": 1,
+          "m": 1804,
+          "from": 12,
+          "to": 28,
+          "pro": 0
+        },
+        {
+          "seat": 0,
+          "m": 2942,
+          "from": 62,
+          "to": 45,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "outcome": null
+    },
+    "3": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|2356,1739",
+      "startMoves": 2,
+      "live": [
+        {
+          "seat": 0,
+          "m": 1764,
+          "from": 36,
+          "to": 27,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "outcome": null
+    },
+    "4": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|2356,1804,2942,1153,2237,1350",
+      "startMoves": 6,
+      "live": [
+        {
+          "seat": 0,
+          "m": 4028,
+          "from": 60,
+          "to": 62,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "outcome": null
+    },
+    "5": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|2356,1032,1828",
+      "startMoves": 3,
+      "live": [
+        {
+          "seat": 1,
+          "m": 1739,
+          "from": 11,
+          "to": 27,
+          "pro": 0
+        },
+        {
+          "seat": 0,
+          "m": 1244,
+          "from": 28,
+          "to": 19,
+          "pro": 0
+        }
+      ],
+      "endCheck": false,
+      "outcome": null
+    },
+    "6": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|2096,1609,1632,1032,1049,1153,528,64",
+      "startMoves": 8,
+      "live": [
+        {
+          "seat": 0,
+          "m": 20488,
+          "from": 8,
+          "to": 0,
+          "pro": 5
+        }
+      ],
+      "endCheck": false,
+      "outcome": null
+    },
+    "7": {
+      "rec": "v1|chess||H1:あなた,C1:CPU|1|2356,1804,2237,1227,2939,1357,3390,1032",
+      "startMoves": 8,
+      "live": [
+        {
+          "seat": 0,
+          "m": 2029,
+          "from": 45,
+          "to": 31,
+          "pro": 0
+        },
+        {
+          "seat": 1,
+          "m": 772,
+          "from": 4,
+          "to": 12,
+          "pro": 0
+        },
+        {
+          "seat": 0,
+          "m": 863,
+          "from": 31,
+          "to": 13,
+          "pro": 0
+        }
+      ],
+      "endCheck": true,
+      "outcome": {
+        "winner": 0,
+        "reason": "チェックメイト"
+      }
+    }
+  }
+}

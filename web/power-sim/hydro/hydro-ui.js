@@ -2,7 +2,7 @@
  * power-sim / 10号機 揚水式水力 奥多々良木型 1,932MW — 6タブ拡張 UI ドライバ (見本用)
  * 1〜3・8号機と完全同一の描画品質:
  *  - 多軸目盛付き記録紙 (drawTrend)
- *  - 揚水水路・上部サージタンク模式板 (HydroWaterMimic) & ポンプ水車効率/ラフ領域丘陵図
+ *  - 揚水水路・上部サージタンク模式板 (HydroWaterMimic) & ポンプ水車効率/振動領域丘陵図
  *  - 6台ポンプ水車 (1〜4号定速303MW + 5・6号可変速DFIM 360MW) 個別制御・PPSMA 揚水入力設定器
  *  - 地下発電所共通補機 (OPU 4.0MPa / 空気0.72MPa / 冷却水 / 湧水排水サンプ / ブラックスタートEDG)
  *  - 500kV GIS 開閉所 (丸計器 60Hz/500kV/2000MW ・ 同期検定器 ・ ピストル遮断器×2 ・ 10連インターロック)
@@ -62,7 +62,7 @@
     { k: 'slip6', label: '6号 すべり', color: '#1f4e5f', get: function (p) { return p.slip6; }, lo: -8, hi: 8, dec: 1, unit: '%' },
     { k: 'pmpMW', label: '揚水入力', color: '#6b4f9d', get: function (p) { return p.pmpMW; }, lo: 0, hi: 2000, dec: 0, unit: 'MW' },
     { k: 'eta', label: '水車効率', color: '#b8860b', get: function (p) { return p.eta; }, lo: 0, hi: 100, dec: 0, unit: '%' },
-    { k: 'rough', label: 'ラフ脈動', color: '#8a5a14', get: function (p) { return p.rough; }, lo: 0, hi: 100, dec: 0, unit: '%' },
+    { k: 'rough', label: '水圧脈動', color: '#8a5a14', get: function (p) { return p.rough; }, lo: 0, hi: 100, dec: 0, unit: '%' },
     { k: 'airP', label: '空気槽圧力', color: '#3a6ea5', get: function (p) { return p.airP; }, lo: 0.1, hi: 0.85, dec: 2, unit: 'MPa' },
     { k: 'cwT', label: '冷却水温', color: '#2f855a', get: function (p) { return p.cwT; }, lo: 10, hi: 65, dec: 0, unit: '℃' }
   ];
@@ -171,7 +171,7 @@
     });
   }
 
-  // ---- フランシス形ポンプ水車 効率曲線・ラフ領域 運転点図 ----
+  // ---- フランシス形ポンプ水車 効率曲線・振動領域 運転点図 ----
   function drawHillChart(bs) {
     var cv = $('#hillChart'); if (!cv) return;
     var cw = cv.clientWidth, ch = cv.clientHeight; if (cw <= 0 || ch <= 0) return;
@@ -199,14 +199,14 @@
       ctx.textAlign = 'right'; ctx.fillText(e + '%', pl - 4 * k, y + 3 * k);
     });
 
-    // 部分負荷ラフ領域 (q/qBEP = 0.44..0.66)
+    // 部分負荷振動領域 (q/qBEP = 0.44..0.66)
     ctx.fillStyle = 'rgba(205, 130, 18, 0.24)';
     ctx.fillRect(xOf(0.44), pt, xOf(0.66) - xOf(0.44), ph);
     ctx.strokeStyle = '#a66d0c'; ctx.lineWidth = 1.2 * k; ctx.setLineDash([4 * k, 3 * k]);
     ctx.strokeRect(xOf(0.44), pt, xOf(0.66) - xOf(0.44), ph);
     ctx.setLineDash([]);
     ctx.fillStyle = '#7a4d04'; ctx.textAlign = 'center';
-    ctx.fillText('ラフ領域', xOf(0.55), pt + 12 * k);
+    ctx.fillText('振動領域', xOf(0.55), pt + 12 * k);
 
     // 設計落差 効率曲線 (PowerPlantSimHydro.helpers.turbineEta / pumpEta)
     var HLP = global.PowerPlantSimHydro && global.PowerPlantSimHydro.helpers;
@@ -254,20 +254,17 @@
   }
 
   var SAVE_KEY = 'pps_hydro_slot_';
-  function refreshSaveSlots() {
-    var box = $('#saveSlots'); if (!box) return;
-    box.innerHTML = '';
-    for (var i = 0; i < 5; i++) {
-      var raw = null;
-      try { raw = localStorage.getItem(SAVE_KEY + i); } catch (e) {}
-      var meta = '空き';
-      if (raw) { try { var o = JSON.parse(raw); meta = o.meta || '保存済'; } catch (e) { meta = '読込不可 (壊れた保存)'; } }
-      var div = document.createElement('div');
-      div.className = 'saveslot';
-      div.innerHTML = '<span class="sn">枠 ' + (i + 1) + '</span><span class="st">' + meta + '</span>'
-        + '<div class="sbtns"><button class="nosq" data-save="' + i + '">保存</button><button class="nosq" data-load="' + i + '"' + (raw ? '' : ' disabled') + '>読込</button></div>';
-      box.appendChild(div);
-    }
+  // 保存・読込の窓(js/savewin.js)へ渡す、この号機の保存と読込
+  function setupSave() {
+    var B = function () { return global.__hydroBop; }, now = function () { var st = B().getState(); return { t: st.t, mw: (st.core.mode === 'pump' ? -st.core.pumpInputMW : st.core.grossMW) }; };
+    PPSaveWin.setup({ plant: 'hydro', key: function (i) { return SAVE_KEY + i; }, now: now,
+      make: function () { var n = now(); return { meta: fmtClock(n.t) + ' ' + Math.round(n.mw) + 'MW', data: B().serialize() }; },
+      load: function (o) {
+        if (!PPBopCommon.checkSave(o.data, B().serialize()) || !B().restore(o.data)) return false;
+        hist = []; hillTrail = []; lastHistT = -99;
+        if (global.__hydroRenderNow) global.__hydroRenderNow();
+        return true;
+      } });
   }
 
   function buildOnce() {
@@ -383,37 +380,10 @@
     }
 
     // 7. 保存・読込モーダル & 巻き戻し
-    refreshSaveSlots();
-    var sm = $('#saveModal'), sb = $('#saveOpenBtn'), sc = $('#saveCloseBtn');
-    if (sb && sm) sb.addEventListener('click', function () { refreshSaveSlots(); sm.classList.add('act'); });
-    if (sc && sm) sc.addEventListener('click', function () { sm.classList.remove('act'); });
-    if (sm) sm.addEventListener('click', function (e) { if (e.target === sm) sm.classList.remove('act'); });
+    setupSave();
 
     document.addEventListener('click', function (e) {
       var bop = global.__hydroBop; if (!bop) return;
-      var sv = e.target.closest && e.target.closest('[data-save]');
-      if (sv) {
-        var slot = +sv.dataset.save, st = bop.getState();
-        var pw = st.core.mode === 'pump' ? -st.core.pumpInputMW : st.core.grossMW;
-        var payload = { meta: fmtClock(st.t) + ' ' + Math.round(pw) + 'MW', data: bop.serialize() };
-        try { localStorage.setItem(SAVE_KEY + slot, JSON.stringify(payload)); } catch (err) {}
-        refreshSaveSlots(); showNotice('枠 ' + (slot + 1) + ' へ保存しました'); return;
-      }
-      var ld = e.target.closest && e.target.closest('[data-load]');
-      if (ld) {
-        var lslot = +ld.dataset.load, raw = null;
-        try { raw = localStorage.getItem(SAVE_KEY + lslot); } catch (err) {}
-        if (!raw) { showNotice('枠 ' + (lslot + 1) + ' は空きです'); return; }
-        var obj = null; try { obj = JSON.parse(raw); } catch (err) {}
-        if (!obj || !PPBopCommon.checkSave(obj.data, bop.serialize())) { var stx = ld.parentNode.parentNode.querySelector('.st'); if (stx) stx.textContent = '読込不可 (壊れた保存)'; showNotice('枠 ' + (lslot + 1) + ' は壊れていて読み込めません'); return; }
-        if (bop.restore(obj.data)) {
-          hist = []; hillTrail = []; lastHistT = -99;
-          if (sm) sm.classList.remove('act');
-          showNotice('枠 ' + (lslot + 1) + ' を読込完了');
-          if (global.__hydroRenderNow) global.__hydroRenderNow();
-        }
-        return;
-      }
       var ru = e.target.closest && e.target.closest('[data-repeq]');
       if (ru) {
         selEq = ru.dataset.repeq; selRep = -1;
@@ -547,7 +517,7 @@
     var V = {
       // Waterway
       upM: fmt(upM, 1), upPct: fmt(st.upperLevelFrac * 100, 1), spillPct: fmt(ww.spillwayPct, 0),
-      inflow: fmt(ww.inflowM3s, 1), upVol: fmt(st.upperVolumeM3 / 1e6, 2),
+      inflow: fmt(ww.inflowM3s, 1), upVol: fmt(st.upperVolumeM3 / 1e4, 0),
       rackDp: fmt(ww.trashRackDpKPa, 2), loM: fmt(loM, 1), loPct: fmt(st.lowerLevelFrac * 100, 1),
       rackT: fmt(ww.rackCleanTimer, 0), volRes: fmt(Math.abs(st.volumeResidualM3 || 0), 1),
       surgeL: sgn(ww.surgeLevelM, 1), surgeH: sgn(st.surgeHeadM, 1),
@@ -566,7 +536,7 @@
       brg4: fmt(us[3].thrustBrgC, 0), brg5: fmt(us[4].thrustBrgC, 0), brg6: fmt(us[5].thrustBrgC, 0),
       rpm: fmt(st.speedRpm, 0), gvPct: fmt(st.guideVane * 100, 0),
       cwT: fmt(aux.cw.tempC, 1), sealF: fmt(us[0].sealWaterLpm, 0),
-      rotDir: st.rotDir < 0 ? '揚水逆転' : '発電正転',
+      rotDir: !(st.speedRpm > 1) ? '停止' : st.rotDir < 0 ? '揚水逆転' : '発電正転',
       syncSt: st.synchronized ? '並列中' : (st.isolated ? '孤立運転' : '解列'),
       brkCnt: String(brkCnt),
       seqSt: st.starting || (st.mode === 'standby' ? '待機' : '定常'),
@@ -688,7 +658,7 @@
         PPDial.set('dHydKv', busKv);
         PPDial.set('dHydMW', Math.abs(pw));
       }
-      if (global.PPDial) PPDial.sync('syncNeedle', st.syncPhaseDeg || 0, st.synchronized ? 0 : (st.speedRpm / 360 - 1) * 60, st.t);
+      if (global.PPDial) { var turn = st.synchronized || st.speedRpm > 300; PPDial.sync('syncNeedle', turn ? st.syncPhaseDeg || 0 : 0, st.synchronized || !turn ? 0 : (st.speedRpm / 360 - 1) * 60, st.t); }   // 発電機が回っていない間は電圧が無いので、針は止まったまま
     }
 
     if (PPBoard4.seen('view-aux')) {

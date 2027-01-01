@@ -250,7 +250,7 @@ function viewMap(s,bs){
   var dw=bs.dw||{run:false,tank:0,cap:0,regen:0,cond:0,flow:0};L.dw=rl('dw',dw.run);V.dwFlow=fmt(dw.flow);V.dwTank=fmt(dw.tank*100);M.dwTank=dw.tank*100;V.dwCap=fmt(dw.cap*100);M.dwCap=dw.cap*100;V.dwCond=fmt(dw.cond,2);M.dwCond=dw.cond/2*100;D.dwRegen=dw.regen>0;
   V.hwLevel=sgn(bs.hw.level);M.hwLevel=(bs.hw.level+400)/8;O.hwAuto=bs.hw.auto;O.hwMan=!bs.hw.auto;V.hwValve=fmt(bs.hw.valve*100);M.hwValve=bs.hw.valve*100;
   var cpN=0;bs.cp.forEach(function(r,k){if(r)cpN++;L['cp'+(k+1)]=rl('cp'+(k+1),r)});V.cpN=String(cpN);V.cpFlow=fmt(bs.cpFlow);
-  ['A','B'].forEach(function(n,k){var q=bs.pol[k];L['pol'+n]=q.regen>0?'gn blink':(q.use?'gn':'');O['pol'+n+'use']=q.use;O['pol'+n+'regen']=q.regen>0;V['pol'+n+'cap']=fmt(q.cap*100)});
+  ['A','B'].forEach(function(n,k){var q=(bs.pol&&bs.pol[k])||{use:false,cap:0,regen:0};L['pol'+n]=q.regen>0?'gn blink':(q.use?'gn':'');O['pol'+n+'use']=!!q.use;O['pol'+n+'regen']=q.regen>0;V['pol'+n+'cap']=fmt((q.cap||0)*100)});
   V.cond=fmt(bs.conductivity,2);V.ph=fmt(Math.max(6.5,Math.min(9.5,9.3-0.8*Math.max(0,bs.conductivity-0.2))),1);
   V.fvPos=fmt((s.feedValve||0)*100);O.fvAuto=!!s.feedAuto;O.fvMan=!s.feedAuto;   // 給水調節弁(配管操作のタブ)
   V.daLevel=fmt(bs.da.level,2);M.daLevel=bs.da.level/3.2*100;V.daPress=fmt(bs.da.press,2);M.daPress=bs.da.press*100;
@@ -268,7 +268,7 @@ function viewMap(s,bs){
   // タービン
   L.lube=rl('lube',tb.lube);L.hyd=rl('hyd',tb.hyd);L.tdrain=tb.drainOpen?'wh':'';L.gland=rl('gland',tb.gland);L.tgear=rl('tgear',tb.tgear);
   var auxF=tb.auxF!=null?tb.auxF:tb.auxSt!==false?1:0;   // 受入弁の開き
-  V.lubeP=fmt(0.12*spd('lube',tb.lube),2);V.hydP=fmt(1.8*spd('hyd',tb.hyd),2);V.glandP=fmt(0.03*spd('gland',tb.gland)*auxF,2);V.auxStP=fmt(1.3*auxF,2);V.tgRpm=fmt(tb.tgear||tb.rpm<30?tb.rpm:0);
+  V.lubeP=fmt(0.12*spd('lube',tb.lube),2);V.hydP=fmt(1.8*spd('hyd',tb.hyd),2);V.glandP=fmt(0.03*spd('gland',tb.gland)*auxF,2);V.auxStP=fmt(1.3*auxF,2);V.tgRpm=fmt(tb.tgear||tb.rpm<30?tb.rpm:0,1);
   O.tdrainO=tb.drainOpen;O.tdrainC=!tb.drainOpen;O.auxStO=tb.auxSt!==false;O.auxStC=tb.auxSt===false;O.tgearOn=tb.tgear;O.tgearOff=!tb.tgear;
   V.vib=fmt(tb.vib,1);M.vib=tb.vib*10;V.dexp=sgn(tb.dexp,1);M.dexp=(tb.dexp+4)/8*100;V.brgT=fmt(tb.bearingT);M.brgT=tb.bearingT/120*100;V.metalT=fmt(tb.metalT);M.metalT=tb.metalT/400*100;
   V.rpm=fmt(tb.rpm);V.rpmRef=fmt(tb.rpmRef);

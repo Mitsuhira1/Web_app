@@ -30,6 +30,8 @@
   const U = 10, PAD = .6; // 画面の SVG では 1 マス = 10。PAD = 盤の画像のまわりの影の余白(tools/board_art/items.mjs と同じ)
   const n3 = (v) => +v.toFixed(3);
   // 絵を 1 度に読んでおき、手番ごとに描き直しても点滅しないようにする
+  // 4K・WQHD など細かい画面か(2 倍の細かさの絵を使う。css/twelve.css の下地の絵と同じ条件)
+  const FINE = matchMedia('(min-width:2200px),(min-width:1400px) and (min-resolution:1.2dppx)').matches ? '@2x' : '';
   const kept = new Map(), preload = (names) => names.forEach((n) => { if (!kept.has(n)) { const im = new Image(); im.src = DIR + n + '.webp'; kept.set(n, im); } });
   // 1 つの盤を SVG で描く道具。at = 盤の座標 → SVG の座標、quad = 盤の上の四角、img = 駒の絵(k = 大きさの倍率)
   function stage(cam) {
@@ -48,5 +50,5 @@
   const top = (name, x, y, r, attr = '', kind = 'top') => { const o = SPR[kind], s = r / .4; return `<image href="${DIR}${name}.webp" x="${n3(x - o.ax * s)}" y="${n3(y - o.ay * s)}" width="${n3(o.w * s)}" height="${n3(o.h * s)}" ${attr}/>`; };
   // 真上から見た盤の絵。W・H = viewBox、u = 絵の 1 単位が SVG のいくつか(tools/board_art/items.mjs の flat と同じ)。影の余白ぶん外へはみ出して置く
   const flat = (name, W, H, u) => { const p = .5 * u; return `<image href="${DIR}${name}.webp" x="${n3(-p)}" y="${n3(-p)}" width="${n3(W + 2 * p)}" height="${n3(H + 2 * p)}" pointer-events="none"/>`; };
-  window.BOARDART = { camera, CAMS, SPR, DIR, U, PAD, stage, top, flat, preload };
+  window.BOARDART = { camera, CAMS, SPR, DIR, U, PAD, stage, top, flat, preload, FINE };
 })();

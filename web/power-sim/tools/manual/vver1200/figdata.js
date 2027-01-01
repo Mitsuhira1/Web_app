@@ -1,5 +1,5 @@
 /* 図の値を計算で作る → figdata.json(約 2 分)。node tools/manual/vver1200/figdata.js
- * heat : OP-VVER1200-02 のとおりの昇温。ГЦН 1 台で 110 ℃、その後 4 台と БРУ-К 手動で 1 時間 20 ℃ 以内。[秒, 冷却材 平均 ℃, 1 次圧 MPa, 主蒸気圧 MPa]
+ * heat : OP-VVER1200-02 のとおりの昇温。MCP 1 台で 110 ℃、その後 4 台と TBV 手動で 1 時間 20 ℃ 以内。[秒, 冷却材 平均 ℃, 1 次圧 MPa, 主蒸気圧 MPa]
  * load : 定格から負荷設定を 6 分ごとに 100 MW ずつ 890 MW まで下げる。補給はしない。[秒, 電気出力 MWe, 第 10 群 %, 主蒸気圧 MPa]
  * xe   : 定格の平衡から、出力 0・50% にした後のキセノン(engine-vver1200.js と同じ式・定数)。[時間, 比] */
 "use strict";
@@ -34,6 +34,6 @@ function xe(n) {
 }
 const out = { heat: heat(), load: load(), xe: { trip: xe(0), half: xe(0.5) } };
 const mx = a => a.reduce((p, q) => q[1] > p[1] ? q : p);
-out.xe.N = [[mx(out.xe.trip)[0] + 5, mx(out.xe.trip)[1] - .05, "定格から АЗ"], [33, 1.0, "定格から 50 % へ"]];
+out.xe.N = [[mx(out.xe.trip)[0] + 5, mx(out.xe.trip)[1] - .05, "定格から EP"], [33, 1.0, "定格から 50 % へ"]];
 console.log("xe max", mx(out.xe.trip), mx(out.xe.half), "0h", out.xe.trip[48], "heat", out.heat.filter((a, i) => i % 6 === 0).join(" | "), "load", out.load.filter((a, i) => i % 12 === 0).join(" | "));
 fs.writeFileSync(path.join(__dirname, "figdata.json"), JSON.stringify(out).replace(/\],\[/g, "],\n["));

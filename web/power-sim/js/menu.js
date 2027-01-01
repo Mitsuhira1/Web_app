@@ -988,33 +988,6 @@
   }
 
   /* ---------- Multiplayer Lobby Tab ---------- */
-  var fbSdk = null;
-  async function loadFb() {
-    if (fbSdk) return fbSdk;
-    var cfg = (typeof window !== 'undefined' && window.PPS_FIREBASE_CONFIG) || {};
-    var mods = await Promise.all([
-      import(FB_CDN + '/firebase-app.js'),
-      import(FB_CDN + '/firebase-auth.js'),
-      import(FB_CDN + '/firebase-database.js')
-    ]);
-    var appMod = mods[0], authMod = mods[1], dbMod = mods[2];
-    var app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
-    var auth;
-    try {
-      auth = authMod.initializeAuth(app, { persistence: [authMod.indexedDBLocalPersistence, authMod.browserLocalPersistence, authMod.inMemoryPersistence] });
-    } catch (e) { auth = authMod.getAuth(app); }
-    if (!auth.currentUser) {
-      try { await authMod.signInAnonymously(auth); }
-      catch (e) {
-        if (e && e.code === 'auth/unauthorized-domain') throw e;
-        await authMod.setPersistence(auth, authMod.inMemoryPersistence);
-        await authMod.signInAnonymously(auth);
-      }
-    }
-    fbSdk = { db: dbMod.getDatabase(app), m: dbMod };
-    return fbSdk;
-  }
-
   function renderMpError() {
     var t = T();
     var msg = '';
@@ -1097,38 +1070,30 @@
     var tb = $('#tabMp'); if (tb) tb.classList.toggle('mp-in', on);
   }
 
+  var pubReqSeq = 0;
   async function refreshPublicRooms() {
+    var reqId = ++pubReqSeq;
     var t = T();
     var box = $('#mpPubList');
     setMpError(null, '');
     state.mpPubKey = 'mpPubLoading';
     box.innerHTML = '<div class="mp-empty">' + esc(t.mpPubLoading) + '</div>';
-    var trans = $('#mpTransSel').value;
+    var trans = $('#mpTransSel').value === 'local' ? 'local' : 'firebase';
     try {
-      var rooms = [], now = Date.now();
-      if (trans === 'local') {
-        var d = {};
+      var rooms = [];
+      if (window.PPSMP && window.PPSMP.listPublic) {
+        rooms = await window.PPSMP.listPublic(trans);
+      } else if (trans === 'local') {
+        var d = {}, now = Date.now();
         try { d = JSON.parse(localStorage.getItem(DIR_KEY) || '{}'); } catch (e) {}
         Object.keys(d).forEach(function (k) {
           var e = d[k];
-          if (e && e.isPublic && now - (e.updatedAt || 0) < 8000) {
+          if (e && e.isPublic && now - (e.updatedAt || 0) < 30000) {
             rooms.push({ code: k, hostName: safeName(e.hostName, 'ホスト'), count: e.count || 1, phase: e.phase || 'lobby' });
           }
         });
-      } else {
-        var sdk = await loadFb();
-        var snap = await sdk.m.get(sdk.m.ref(sdk.db, PUB_ROOT));
-        if (snap.exists()) {
-          var all = snap.val() || {};
-          Object.keys(all).forEach(function (k) {
-            var r = all[k];
-            if (!r || !/^\d{4}$/.test(k)) return;
-            if (r.createdAt && now - r.createdAt >= ROOM_TTL_MS) return;
-            var cnt = Math.max(1, Math.min(6, Math.floor(Number(r.count) || 1)));
-            rooms.push({ code: k, hostName: safeName(r.hostName, 'ホスト'), count: cnt, phase: r.phase === 'playing' ? 'playing' : 'lobby' });
-          });
-        }
       }
+      if (reqId !== pubReqSeq) return;
       rooms.sort(function (a, b) { return a.code < b.code ? -1 : 1; });
       if (!rooms.length) {
         state.mpPubKey = 'mpPubNone';
@@ -1146,6 +1111,7 @@
         box.appendChild(div);
       });
     } catch (e) {
+      if (reqId !== pubReqSeq) return;
       state.mpPubKey = null;
       box.innerHTML = '<div class="mp-empty">' + esc((e && e.message) || String(e)) + '</div>';
     }

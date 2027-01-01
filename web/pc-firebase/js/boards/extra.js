@@ -30,13 +30,20 @@
     });
     A.drag({ src: '[data-card]', dst: '[data-tgt]', drop: (sEl, dEl) => { const o = (mine.get(+sEl.dataset.card) || []).find(([t]) => t === +dEl.dataset.tgt); if (o) { A.sel = null; A.play(o[1]); } } });
     if (was.size && !A.reduce) {
-      const wr = document.getElementById('boardwrap'), stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
+      const wr = document.getElementById('boardwrap'), wrR = wr.getBoundingClientRect(), wrBox = { s: wrR, z: wrR.width / (wr.offsetWidth || wrR.width) || 1 };
+      const stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
+      const topJobs = [], handJobs = [];
       b.tops.forEach((c, i) => {
         const el = wr.querySelector(`[data-tgt="${i}"]`), from = was.get(c.c); if (!el || tops0[i] === c.c || tops0[i] == null) return;
-        const u = was.get(tops0[i]); if (u) { const d = FLY.copy(wr, prevTops.html[i], u); d.style.zIndex = 0; d.firstElementChild.style.cssText = `margin:0;width:100%;--w:${u.width}px`; setTimeout(() => d.remove(), 300 * A.speed); }
-        const at = FLY.arc(el, from || stacks[i ? 0 : 1], A, { ms: 300, h: 14, grow: .05, bounce: 0 }); A.land(at - 20);
+        const to = el.getBoundingClientRect(), z = to.width / (el.offsetWidth || el.clientWidth || to.width) || 1;
+        topJobs.push({ i, el, from: from || stacks[i ? 0 : 1], u: was.get(tops0[i]), to, z });
       });
-      [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (el) FLY.arc(el, w || st, A, { ms: 240, h: w ? 0 : 8, grow: 0, bounce: 0, delay: w ? 0 : 120 }); }); });
+      [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (!el) return; const to = el.getBoundingClientRect(), z = to.width / (el.offsetWidth || el.clientWidth || to.width) || 1; handJobs.push({ el, from: w || st, w, to, z }); }); });
+      for (const j of topJobs) {
+        if (j.u) { const d = FLY.copy(wr, prevTops.html[j.i], j.u, wrBox); d.style.zIndex = 0; d.firstElementChild.style.cssText = `margin:0;width:100%;--w:${j.u.width}px`; setTimeout(() => d.remove(), 300 * A.speed); }
+        const at = FLY.arc(j.el, j.from, A, { ms: 300, h: 14, grow: .05, bounce: 0, to: j.to, z: j.z }); A.land(at - 20);
+      }
+      for (const j of handJobs) FLY.arc(j.el, j.from, A, { ms: 240, h: j.w ? 0 : 8, grow: 0, bounce: 0, delay: j.w ? 0 : 120, to: j.to, z: j.z });
     }
     prevTops = { h: A.handle, t: b.tops.map((c) => c.c), html: b.tops.map((c) => cardHtml(c, '', 'big')) };
     A.acts([{ label: '台札を替える', move: reset ?? -1, enabled: reset != null }]);
@@ -112,7 +119,7 @@
     const g = document.createElement('div'); g.innerHTML = html;
     const el = g.firstElementChild;
     el.removeAttribute('data-cid'); el.removeAttribute('data-src'); el.removeAttribute('data-wid'); el.classList.remove('tap', 'on', 'dragsrc');
-    Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 30, pointerEvents: 'none' });
+    Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 30, pointerEvents: 'none', willChange: 'transform, opacity' });
     // CSS の変数は Object.assign では入らない(入らないと字・マークが既定の小さい札の大きさになり、着いた時に大きさが飛ぶ)
     el.style.setProperty('--w', r.width + 'px');
     document.body.appendChild(el);
@@ -123,15 +130,15 @@
   // o.deal: 山札から配った札(スパイダー)、o.reveal: 新しく表になった列の札をめくる
   let solFlying = [];
   function solLand() { const f = solFlying; solFlying = []; f.forEach((x) => x()); }
-  function solFly(A, e, from, ms, delay, rot, flip) {
-    const r = e.getBoundingClientRect();
+  function solFly(A, e, from, ms, delay, rot, flip, preR) {
+    const r = preR || e.getBoundingClientRect();
     const el = solFloat(e.outerHTML, r);
     el.style.zIndex = 40 + solFlying.length;
     e.style.visibility = 'hidden';
     let done = false;
     const land = () => { if (done) return; done = true; e.style.visibility = ''; el.remove(); };
     solFlying.push(land);
-    el.animate([{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px)${rot ? ` rotate(${rot}deg)` : ''}` }, { transform: 'none' }], { duration: ms, delay, easing: rot || ms < 200 * A.speed ? 'cubic-bezier(.22,.9,.3,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = land;
+    el.animate([{ transform: `translate3d(${(from.left - r.left).toFixed(2)}px,${(from.top - r.top).toFixed(2)}px,0)${rot ? ` rotate(${rot}deg)` : ''}` }, { transform: 'translate3d(0,0,0)' }], { duration: ms, delay, easing: rot || ms < 200 * A.speed ? 'cubic-bezier(.22,.9,.3,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = land;
     // 配る札は、山札を離れる時に表へ返す(それまでは山札の裏に隠れている)
     if (flip) { if (delay) { el.style.visibility = 'hidden'; setTimeout(() => { if (!done) { el.style.visibility = ''; A.flipCard(el, 260, 'pcard'); } }, delay); } else A.flipCard(el, 260, 'pcard'); }
   }
@@ -139,6 +146,7 @@
     const drop = A.takeDrop ? A.takeDrop() : null;
     if (A.reduce) return;
     const dropMap = new Map(((drop && drop.items) || []).filter((i) => i.cid != null).map((i) => [+i.cid, i.rect]));
+    const flyJobs = [], flips = [];
     let longest = 0, k = 0;
     document.querySelectorAll('#boardwrap [data-cid]').forEach((e) => {
       if (e.hasAttribute('data-wid')) return;
@@ -146,10 +154,10 @@
       if (!from) {
         if (o.deal && snap.stock && e.closest('.spile')) {
           const delay = (k++) * 45 * A.speed, ms = 280 * A.speed;
-          solFly(A, e, snap.stock, ms, delay, 0, true);
+          flyJobs.push([e, snap.stock, ms, delay, 0, true, e.getBoundingClientRect()]);
           longest = Math.max(longest, delay + ms);
         } else if (o.reveal && snap.cid.size && e.closest('.spile')) {
-          A.flipCard(e, 240, 'pcard');
+          flips.push(e);
           longest = Math.max(longest, 240 * A.speed);
         }
         return;
@@ -158,9 +166,11 @@
       if (!d && Math.hypot(from.left - r.left, from.top - r.top) <= 4) return;
       // ドラッグで置いた札は短く収め、クリック・ダブルクリックで動かした札はスーッと飛ぶ様子が見える長さにする
       const ms = (d ? 170 : 360) * A.speed;
-      solFly(A, e, from, ms, 0, d ? drop.rot || 0 : 0, false);
+      flyJobs.push([e, from, ms, 0, d ? drop.rot || 0 : 0, false, r]);
       longest = Math.max(longest, ms);
     });
+    for (const e of flips) A.flipCard(e, 240, 'pcard');
+    for (const [e, from, ms, delay, rot, flip, r] of flyJobs) solFly(A, e, from, ms, delay, rot, flip, r);
     if (longest) A.anim(longest / A.speed + 20);
     return drop;
   }
@@ -217,19 +227,21 @@
     // 捨て札が流れ、山札から引いた札は表を返しながら手前に重なる。
     if (!A.reduce && (snap.wid.size || vis.length)) {
       const now = new Set(vis.map((c) => c.c));
-      document.querySelectorAll('#boardwrap .waste [data-wid]').forEach((e) => { const id = +e.dataset.wid, r = e.getBoundingClientRect(), o = snap.wid.get(id);
-        if (o && (o.r.left !== r.left)) e.animate([{ transform: `translate(${o.r.left - r.left}px,${o.r.top - r.top}px)` }, { transform: 'none' }], { duration: 220 * A.speed, easing: 'ease-out' });
+      const wJobs = [...document.querySelectorAll('#boardwrap .waste [data-wid]')].map((e) => [e, +e.dataset.wid, e.getBoundingClientRect()]);
+      for (const [e, id, r] of wJobs) {
+        const o = snap.wid.get(id);
+        if (o && (o.r.left !== r.left)) e.animate([{ transform: `translate3d(${(o.r.left - r.left).toFixed(2)}px,${(o.r.top - r.top).toFixed(2)}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 220 * A.speed, easing: 'ease-out' });
         // 山札から引いて捨て札が増えた時だけ山札から飛ばす。捨て札を出して下から見えてきた札は動かさない
         else if (!o && snap.stock && !snap.cid.has(id) && b.wasteN > solPrevWasteN) {
           A.flipCard(e,260,'pcard');
-          e.animate([{transform:`translate(${snap.stock.left-r.left}px,${snap.stock.top-r.top}px)`}, {transform:'none'}],
+          e.animate([{transform:`translate3d(${(snap.stock.left-r.left).toFixed(2)}px,${(snap.stock.top-r.top).toFixed(2)}px,0)`}, {transform:'translate3d(0,0,0)'}],
             {duration:260*A.speed,easing:'cubic-bezier(.3,.8,.4,1)'});
         }
-      });
+      }
       // 見えている 3 枚から押し出された札だけを薄く消す(出した札は行き先へすべるので消さない)
       for (const [id, o] of snap.wid) if (!now.has(id) && !document.querySelector(`#boardwrap [data-cid="${id}"]`)) {
         const el = solFloat(o.html, o.r);
-        el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-o.r.width * .4}px)` }], { duration: 280 * A.speed, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
+        el.animate([{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: `translate3d(${(-o.r.width * .4).toFixed(2)}px,0,0)` }], { duration: 280 * A.speed, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
       }
       if (vis.length && [...snap.wid.keys()].join() !== vis.map((c) => c.c).join()) A.anim(300);
     }
@@ -350,7 +362,7 @@
     if (n === 1) return `<path d="M15 8c5 0 8 4 8 9 0 6-4 9-8 15-4-6-8-9-8-15 0-5 3-9 8-9z" fill="#1F7A45"/><circle cx="12.5" cy="15" r="1.6" fill="#fff"/><path d="M15 16v14M11 30h8" stroke="#C8362E" stroke-width="1.8"/>`;
     return SOU[n].map(([x, y], i) => `<rect x="${x - 1.6}" y="${y - 6.5}" width="3.2" height="13" rx="1.6" fill="${r || (n === 9 && i % 3 === 1) || (n === 7 && i === 0) || (n === 5 && i === 2) ? '#C8362E' : '#1F7A45'}"/><path d="M${x - 1.6} ${y}h3.2" stroke="#fff" stroke-width=".7"/>`).join('');
   }
-  // 牌の絵(SVG)。画面には出さず、tools/build_mahjong_tiles.cjs が影ごと画像(assets/mj/<種類>.webp)にする時に使う
+  // 牌の絵(SVG)。今は使っていない(牌の画像は tools/mahjong_tiles/)
   const tileArt = (id, red) => `<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="0" y="0" width="30" height="40" rx="4" fill="url(#xIv)" stroke="#B9AC8C" stroke-width=".8"/>${tileFace(id, red)}</svg>`;
   // 画像の名前: 種類(0〜33)。赤の五は r4・r13・r22。裏は back
   const tileKey = (id, red) => (isRedTile(id, red) ? 'r' : '') + (id >> 2);
@@ -473,7 +485,8 @@
     });
     if (end) A.anim(end + 60);
   }
-  function mahjong(b, A) {
+  // draw = 立体の卓(t3-mahjong.mjs)。卓と手牌だけを描き、点数・ボタン・結果の窓はここの物を使う
+  function mahjong(b, A, draw) {
     const me = b.me, legal = new Set(A.view.legal), red = b.red;
     const st = A.sel && A.sel.mj ? A.sel : { mj: 1, tile: -1, riichi: false };
     if (st.tile < 0 && b.riichi[me] != null && b.turn === me && b.drawn >= 0) st.tile = b.drawn;
@@ -504,14 +517,17 @@
     const mjOld = mjSnap();
     const pl = (p) => ({ seat: p, sub: `<i class="mp-wind">${wind(p)}</i>${b.points[p].toLocaleString()}`, tag: b.riichi[p] != null ? 'リーチ' : p === me && b.furiten ? 'フリテン' : '' });
     // スマホ: 手牌は 7 枚 × 2 段(横向きは 1 列)。鳴いた牌は手牌の右に小さく並べ、足した幅が 14 枚分を超えないようにする
-    A.board(A.mob ? A.mob.layout({ opps: [3, 2, 1].map((k) => pl((me + k) % 4)), me: pl(me), cls: 'mjwrap', board: `<div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div>`, hand: `<div class="mp-hand mjhand m${b.melds[me].length}">${hand}${myMelds}</div>` }) : `<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, (d) => {
+    const tap = (d) => {
       if (d.t != null && myTurn) {
         const t = +d.t;
         if (st.tile === t && legal.has(t + (st.riichi ? RIICHI : 0))) { A.sel = null; return A.play(t + (st.riichi ? RIICHI : 0)); }
         A.sel = Object.assign({}, st, { tile: t }); return A.redraw();
       }
-    });
-    if (!mjDeal(b, A, me)) mjMoves(b, A, me, mjOld);
+    };
+    const mobile = (board) => A.mob.layout({ opps: [3, 2, 1].map((k) => pl((me + k) % 4)), me: pl(me), cls: 'mjwrap', board, hand: `<div class="mp-hand mjhand m${b.melds[me].length}">${hand}${myMelds}</div>` });
+    if (draw) draw({ b, A, me, red, st, myTurn, legal, RIICHI, wind, info, order, tap, mobile });
+    else A.board(A.mob ? mobile(`<div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div>`) : `<div class="mjwrap"><div class="mjtable">${[2, 3, 1, 0].map(seatBox).join('')}${center}</div><div class="mjinfo">${info}${b.furiten ? '<em>フリテン</em>' : ''}</div><div class="mjhand">${hand}<span class="grow"></span>${myMelds}</div></div>`, tap);
+    if (!draw && !mjDeal(b, A, me)) mjMoves(b, A, me, mjOld);
     const chi = [...legal].filter((m) => m >= CHI && m < PON), pon = [...legal].filter((m) => m >= PON && m < OPEN_KAN);
     const kan = [...legal].filter((m) => (m >= OPEN_KAN && m <= OPEN_KAN + 33) || (m >= ANKAN && m <= ANKAN + 33) || (m >= ADDED_KAN && m <= ADDED_KAN + 135));
     const discard = st.tile >= 0 ? st.tile + (st.riichi ? RIICHI : 0) : -1;
@@ -554,5 +570,6 @@
   }
 
   Object.assign(window.RENDER, { speed, solitaire, mahjong });
+  window.MJ = { main: mahjong, isRed: isRedTile };
   window.PCARD = { cardHtml, backHtml };
 })();

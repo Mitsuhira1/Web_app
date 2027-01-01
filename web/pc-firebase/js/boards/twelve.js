@@ -774,24 +774,34 @@ function fitScene(wrap) {
 
 let previous;
 function readPositions(wrap) {
-  const boxes=new Map();
+  const boxes=new Map(), ctx=DESK.poseCtx(wrap);
   wrap.querySelectorAll('[data-piece]').forEach(node=>{
     const {left,top,width,height,right,bottom}=node.getBoundingClientRect();
-    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc')?DESK.pose(node):null)}); // 札は傾きと、傾ける前の幅も覚える
+    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc')?DESK.pose(node,ctx):null)}); // 札は傾きと、傾ける前の幅も覚える
   });
   return boxes;
 }
-function slideFrom(node,from,A) {
-  const to=node.getBoundingClientRect(), z=to.width/(node.offsetWidth||to.width)||1;
+function slideFrom(node,from,A,pre) {
+  const to=pre?pre.to:node.getBoundingClientRect(), z=pre?pre.z:(to.width/(node.offsetWidth||to.width)||1), endTf=pre?pre.tf:getComputedStyle(node).transform;
   const dx=(from.left-to.left)/z, dy=(from.top-to.top)/z;
-  if (Math.abs(dx)+Math.abs(dy)>3) node.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:getComputedStyle(node).transform}],{duration:220*A.speed,easing:'cubic-bezier(.3,.7,.3,1)'});
+  if (Math.abs(dx)+Math.abs(dy)>3) node.animate([{transform:`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`},{transform:endTf==='none'?'translate3d(0,0,0)':endTf}],{duration:220*A.speed,easing:'cubic-bezier(.3,.7,.3,1)'});
+}
+function slideBatch(nodes,boxes,A,pred) {
+  const jobs=[];
+  for(const el of nodes) {
+    const q=boxes.get(el.dataset.piece);
+    if(!q||(pred&&!pred(el))) continue;
+    const to=el.getBoundingClientRect();
+    jobs.push([el,q,{to,z:to.width/(el.offsetWidth||to.width)||1,tf:getComputedStyle(el).transform}]);
+  }
+  for(const [el,q,pre] of jobs) slideFrom(el,q,A,pre);
 }
 function animateFrom(node,from,A,flip=false) {
   // 札は、机の上をすべって着く(js/boards/desk.js)。相手の札は、扇から抜けて飛びながら表に返る
   if(node.matches('.pc,.bid')) {
-    const to=DESK.pose(node), p=from.rot!=null?{...from}:{x:from.left+from.width/2,y:from.top+from.height/2,w:from.width||to.w*.6,h:0,rot:to.rot,z:1};
+    const snap=DESK.measure(node), to=snap.to, p=from.rot!=null?{...from}:{x:from.left+from.width/2,y:from.top+from.height/2,w:from.width||to.w*.6,h:0,rot:to.rot,z:1};
     if(flip&&node.matches('.pc:not(.back, .slot)')) A.flipCard(node,300,'pc');
-    if(DESK.glide(node,p,A,{ms:400,lift:.8,fade:!from.width&&from.rot==null&&flip})) { A.land(190); A.anim(420); }
+    if(DESK.glide(node,p,A,{ms:400,lift:.8,fade:!from.width&&from.rot==null&&flip,snap})) { A.land(190); A.anim(420); }
     return;
   }
   const to=node.getBoundingClientRect();
@@ -802,9 +812,9 @@ function animateFrom(node,from,A,flip=false) {
   const dx=(from.left+from.width/2-to.left-to.width/2)/scale;
   const dy=(from.top+from.height/2-to.top-to.height/2)/scale;
   if (!flip && Math.abs(dx)+Math.abs(dy)<3) return;
-  const start = `translate(${dx}px,${dy}px)`;
+  const start = `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`;
   if (flip && node.matches('.pc:not(.back, .slot)')) A.flipCard(node,360,'pc');
-  node.animate([{transform:start},{transform:'none'}],
+  node.animate([{transform:start},{transform:'translate3d(0,0,0)'}],
     {duration:360*A.speed,easing:'cubic-bezier(.2,.9,.3,1)'});
   A.land(160);
   A.anim(380);
@@ -829,7 +839,7 @@ function animateMove(wrap,b,A,last) {
   const seatBox=A.mob?wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect():actor!==b.me?DESK.seatPose(wrap,actor):null;
   // 残った手札・相手の扇は、詰まった所へすべらせる
   DESK.settle(wrap,A);
-  if(!A.mob) for(const el of wrap.querySelectorAll('.piece-row .pc[data-piece]')) { const q=boxes.get(el.dataset.piece); if(q&&/hand/.test(el.dataset.piece)&&b.kind!=='butanoshippo') slideFrom(el,q,A); }
+  if(!A.mob&&b.kind!=='butanoshippo') slideBatch(wrap.querySelectorAll('.piece-row .pc[data-piece]'),boxes,A,el=>/hand/.test(el.dataset.piece));
   switch(b.kind) {
     case 'war':
       {
@@ -837,8 +847,8 @@ function animateMove(wrap,b,A,last) {
         const done=old.faceUp[0]&&old.faceUp[1]&&!(b.faceUp[0]&&b.faceUp[1])&&old.lastWinner>=0, scene=wrap.querySelector('.twelve-scene, .mp-scene'), won=done&&wrap.querySelector(`[data-warwon="${old.lastWinner}"]`);
         let wait=0;
         if(won) {
-          const z=scene.getBoundingClientRect().width/scene.offsetWidth, els=[0,1].map(i=>{ const r=boxes.get('war-face-'+i); return r&&FLY.copy(scene,card(old.faceUp[i],Math.round(r.width/z)),r); });
-          const end=FLY.gather(els,won.getBoundingClientRect(),A,{meet:150,ms:210,small:.24}); setTimeout(()=>els.forEach(el=>el&&el.remove()),(end+20)*A.speed); wait=250;
+          const sr=scene.getBoundingClientRect(), z=sr.width/scene.offsetWidth, scBox={s:sr,z}, wonR=won.getBoundingClientRect(), els=[0,1].map(i=>{ const r=boxes.get('war-face-'+i); return r&&FLY.copy(scene,card(old.faceUp[i],Math.round(r.width/z)),r,scBox); });
+          const end=FLY.gather(els,wonR,A,{meet:150,ms:210,small:.24}); setTimeout(()=>els.forEach(el=>el&&el.remove()),(end+20)*A.speed); wait=250;
         }
         for(const i of [0,1]) if(b.faceUp[i]?.id!==old.faceUp[i]?.id) place('war-face-'+i,boxes.get('war-deck-'+i)||pile(i===ownSeat(b)?.17:.82),true,wait);
       }
@@ -852,9 +862,9 @@ function animateMove(wrap,b,A,last) {
       if(b.pileTop?.id!==old.pileTop?.id) place('pig-pile',boxes.get('ring-'+m)||boxes.get('pig-hand-'+(m-100)),m<100);
       // 引き取り: めくれた札を見せた後、下の山が引き取る人の所へ集まって行く
       if(!b.pileTop&&old.pileTop&&boxes.get('pig-pile')&&b.lastAction?.type==='take') {
-        const scene=wrap.querySelector('.twelve-scene, .mp-scene'), r=boxes.get('pig-pile'), w=Math.round(r.width/(scene.getBoundingClientRect().width/scene.offsetWidth)), n=Math.min(5,old.pileCount);
+        const scene=wrap.querySelector('.twelve-scene, .mp-scene'), r=boxes.get('pig-pile'), sr=scene.getBoundingClientRect(), z=sr.width/scene.offsetWidth, scBox={s:sr,z}, w=Math.round(r.width/z), n=Math.min(5,old.pileCount);
         const host=wrap.querySelector('[data-piece="pig-pile"]')?.closest('.anchor, .mp-pig'); if(host) { host.style.zIndex=9; host.querySelector('.pig-took')?.animate([{opacity:1},{opacity:1}],{duration:1280*A.speed}); }
-        const els=Array.from({length:n},(_,i)=>FLY.copy(scene,card(i===n-1?old.pileTop:null,w),r)), k=(b.lastAction.seat-ownSeat(b)+countSeats(A))%countSeats(A), N=countSeats(A);
+        const els=Array.from({length:n},(_,i)=>FLY.copy(scene,card(i===n-1?old.pileTop:null,w),r,scBox)), k=(b.lastAction.seat-ownSeat(b)+countSeats(A))%countSeats(A), N=countSeats(A);
         const to=seatBox||(k===0?point(.5,1.02):N===2?point(.5,-.02):[null,point(-.02,.45),point(.5,-.02),point(1.02,.45)][Math.min(3,Math.round(k*4/N))]);
         const end=FLY.gather(els,to,A,{delay:760,meet:130,ms:380,small:.6}); A.sfx('CARD',800,{volume:.6}); setTimeout(()=>els.forEach(el=>el.remove()),(end+40)*A.speed);
       }
@@ -862,7 +872,7 @@ function animateMove(wrap,b,A,last) {
     case 'oldmaid':
       if(m===100 && b.me===actor) {
         wrap.querySelectorAll('[data-maid-own] .pc').forEach((node,i)=>node.animate([
-          {transform:'translateX('+((i%2?1:-1)*19)+'px) rotate('+(i%2?12:-12)+'deg)'},{transform:'none'}
+          {transform:'translate3d('+((i%2?1:-1)*19)+'px,0,0) rotate('+(i%2?12:-12)+'deg)'},{transform:'translate3d(0,0,0)'}
         ],{duration:330*A.speed,delay:i*12*A.speed}));
         A.anim(490);
       } else if (m!==100) {
@@ -878,11 +888,11 @@ function animateMove(wrap,b,A,last) {
         // そろった: 引いた札が、同じ数の自分の札に重なってから、2 枚いっしょに卓の外へ出る
         const lost=!addedToHand&&b.me===actor&&!A.reduce&&old.myHand.findIndex(c=>!b.myHand.some(q=>q.id===c.id)), mate=lost>=0&&lost!==false&&boxes.get('maid-own-'+lost);
         if(from&&mate) {
-          const scene=wrap.querySelector('.twelve-scene, .mp-scene'), S=scene.getBoundingClientRect(), w=Math.round(mate.width/(S.width/scene.offsetWidth));
-          const a=FLY.copy(scene,card(old.myHand[lost],w),mate), d=FLY.copy(scene,card(null,w),mate), over={left:mate.left+mate.width*.22,top:mate.top-mate.height*.12,width:mate.width,height:mate.height};
+          const scene=wrap.querySelector('.twelve-scene, .mp-scene'), S=scene.getBoundingClientRect(), z=S.width/scene.offsetWidth, scBox={s:S,z}, w=Math.round(mate.width/z);
+          const a=FLY.copy(scene,card(old.myHand[lost],w),mate,scBox), d=FLY.copy(scene,card(null,w),mate,scBox), over={left:mate.left+mate.width*.22,top:mate.top-mate.height*.12,width:mate.width,height:mate.height};
           a.style.zIndex=20; d.style.zIndex=21; FLY.route(d,[{r:from,t:0},{r:over,t:300},{r:over,t:460}],A); A.sfx('CARD',280,{volume:.7});
           const out={left:S.left+S.width*.5,top:S.top+S.height*.47,width:0,height:0};
-          setTimeout(()=>{ [a,d].forEach(e=>e.getAnimations().forEach(x=>{ x.commitStyles?.(); x.cancel(); })); [a,d].forEach((e,i)=>{ const r0=e.style.transform&&e.style.transform!=='none'?e.style.transform:'translate(0px,0px)'; e.animate([{transform:r0,opacity:1},{opacity:1,offset:.75},{transform:`translate(0px,${-(mate.top-out.top)/(S.width/scene.offsetWidth)}px) translateX(${i*18}px) scale(.8)`,opacity:0}],{duration:420*A.speed,fill:'both',easing:'cubic-bezier(.4,0,.6,1)'}); }); },470*A.speed);
+          setTimeout(()=>{ [a,d].forEach(e=>e.getAnimations().forEach(x=>{ x.commitStyles?.(); x.cancel(); })); [a,d].forEach((e,i)=>{ const r0=e.style.transform&&e.style.transform!=='none'?e.style.transform:'translate3d(0px,0px,0)'; e.animate([{transform:r0,opacity:1},{opacity:1,offset:.75},{transform:`translate3d(${i*18}px,${-(mate.top-out.top)/z}px,0) scale(.8)`,opacity:0}],{duration:420*A.speed,fill:'both',easing:'cubic-bezier(.4,0,.6,1)'}); }); },470*A.speed);
           setTimeout(()=>{ a.remove(); d.remove(); },920*A.speed); A.anim(930);
         }
         else if (from && !addedToHand) flyMaid(wrap,A,from,actor===b.me?.78:.24,seatBox);
@@ -890,7 +900,7 @@ function animateMove(wrap,b,A,last) {
       break;
     case 'hearts':
       // スマホの手札は 2 段なので、出した後に詰まる札を前の位置から滑らせる
-      if(A.mob&&!A.reduce) for(const el of wrap.querySelectorAll('.mp-hand [data-piece]')) { const was=boxes.get(el.dataset.piece); if(was) slideFrom(el,was,A); }
+      if(A.mob&&!A.reduce) slideBatch(wrap.querySelectorAll('.mp-hand [data-piece]'),boxes,A);
       if(b.phase==='play'){
         const from=boxes.get('hearts-hand-'+m)||seatBox||point(.5,actor===b.me?.85:.27);
         if(A.mob&&actor===b.me) A.mob.lift(420*A.speed);
@@ -1049,7 +1059,7 @@ function prep(b,A) {
     return `<div class="pl${A.view.toMove===i?' turn':''}">${avatar}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(seatDetail(b,i))}</span></span></div>`;
   }).join(''));
 }
-window.TWELVE={prep,qName,acts:(b,A)=>A.acts(actionList(b,A))};
+window.TWELVE={prep,qName,acts:(b,A)=>A.acts(actionList(b,A)),select,seqOf,pegFinish,pegHoleKind};
 function renderTwelve(b,base) {
   const A=base;
   prep(b,A);

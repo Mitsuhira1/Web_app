@@ -259,7 +259,8 @@ function renderSkull(b, A) {
     const pile = len ? `<span class="sk3-pile" style="width:${d + step * (len - 1)}px;height:${d}px">${cards}</span>` : '';
     const pts = Array.from({ length: b.targetPoints }, (_, k) => `<i${k < b.points[i] ? '' : ' class="off"'}>${k < b.points[i] ? SkullArt.face[0] : ''}</i>`).join('');
     const turn = A.view.toMove === i && !b.done;
-    return at(x, y, `<div class="sk3-cloth${b.alive[i] ? '' : ' dead'}" style="width:${s}px;height:${s}px;background-image:url(assets/skull/cloth-${i % 6}.webp)">${canTurn ? moveBtn(A, 200 + i, pile, `${A.name(i)} の山をめくる`, 'sk3-turnbtn') : pile}</div>`) +
+    const clothBg = BOARDART.FINE ? `url(assets/skull/cloth-${i % 6}${BOARDART.FINE}.webp),url(assets/skull/cloth-${i % 6}.webp)` : `url(assets/skull/cloth-${i % 6}.webp)`;
+    return at(x, y, `<div class="sk3-cloth${b.alive[i] ? '' : ' dead'}" style="width:${s}px;height:${s}px;background-image:${clothBg}">${canTurn ? moveBtn(A, 200 + i, pile, `${A.name(i)} の山をめくる`, 'sk3-turnbtn') : pile}</div>`) +
       (b.passed[i] && b.phase === 'bidding' ? at(x, y - s / 2 + 6, '<span class="sk3-pass">パス</span>') : '') +
       at(x, y + s / 2 + (mob ? 18 : 15), `<div class="cy3-name sk3-name${turn ? ' turn' : ''}${b.alive[i] ? '' : ' dead'}${mine ? ' mine' : ''}"><b>${esc(A.name(i))}</b><span class="sk3-pts">${pts}</span></div>`);
   };
@@ -684,18 +685,20 @@ window.RENDER.incangold = renderIncangold;
 // ================================================================ 6ニムト
 // (2026-12-22 作り直し) 札の絵は js/boards/take6-cards.js、藍の布は tools/build_denim.py。
 // 左(スマホは真ん中)= 4 つの列、右(スマホは上)= みんなが 1 枚ずつ出す所、下 = 手札。札の大きさはどこでも同じ。
+// 場面の大きさ。敷物は木の卓(desk.js)にじかに置くので、左右の余りを付けずに、そのぶん札を大きく出す
+const T63 = { size: (mob) => (mob ? { w: 560, h: 880 } : { w: 744, h: 560 }), stage(...a) { nineSizeOverride = T63.size(mobV()); try { return stage(...a); } finally { nineSizeOverride = null; } } };
 const t63Geo = (n) => {
   const mob = mobV();
   if (mob) { const p = n > 5 ? 86 : 100; return { mob, w: 76, h: 107, row: (r, i) => [100 + i * 90, 217.5 + r * 116], tray: (k) => [280 + (k - (n - 1) / 2) * p, 70], nm: 66, nw: p - 4 }; }
   const per = n <= 3 ? n : Math.ceil(n / 2), p = per > 2 ? 88 : 106;
-  return { mob, w: 68, h: 96, row: (r, i) => [146 + i * 78, 72 + r * 106], tray: (k) => { const r = Math.floor(k / per), m = Math.min(per, n - r * per); return [664 + (k - r * per - (m - 1) / 2) * p, n > per ? 118 + r * 196 : 216]; }, nm: 63, nw: p - 4 };
+  return { mob, w: 68, h: 96, row: (r, i) => [68 + i * 78, 72 + r * 106], tray: (k) => { const r = Math.floor(k / per), m = Math.min(per, n - r * per); return [586 + (k - r * per - (m - 1) / 2) * p, n > per ? 118 + r * 196 : 216]; }, nm: 63, nw: p - 4 };
 };
 const t63Card = (G, n, attr = '') => `<span class="t63-card" style="width:${G.w}px;height:${G.h}px" ${attr}>${n ? Take6Art.face(n) : Take6Art.back}</span>`;
 // 場面。o = { me, rows, tray: 席ごとの { card(0 = 伏せ札) } か null, hand, pick(列を選べる), turn(列を選んでいる席), live(押せる) }
 function t63Scene(A, b, o) {
   const G = t63Geo(b.n), { w, h } = G, seats = Array.from({ length: b.n }, (_, k) => (o.me + k) % b.n);
-  const W = G.mob ? 560 : 900, H = G.mob ? 880 : 560, spots = [];
-  let html = `<div class="sk3-table${G.mob ? ' v' : ''}"></div><div class="t63-mat${G.mob ? ' v' : ''}"></div>`;
+  const { w: W, h: H } = T63.size(G.mob), spots = [];
+  let html = `<div class="t63-mat${G.mob ? ' v' : ''}"></div>`;
   for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) spots.push(G.row(r, i));
   seats.forEach((_, k) => spots.push(G.tray(k)));
   // 札を置く所: 布に縫い付けた糸の枠(札と同じ大きさ)
@@ -713,7 +716,7 @@ function t63Scene(A, b, o) {
   }
   const n = o.hand.length, half = G.mob && n > 5 ? Math.ceil(n / 2) : n, pitch = G.mob ? 90 : n > 9 ? 72 : 76;
   o.hand.forEach((c, i) => {
-    const r = i < half ? 0 : 1, m = r ? n - half : half, x = (G.mob ? 280 : 450) + (i - r * half - (m - 1) / 2) * pitch, y = G.mob ? (n > 5 ? 695 + r * 116 : 753) : 507;
+    const r = i < half ? 0 : 1, m = r ? n - half : half, x = (G.mob ? 280 : 372) + (i - r * half - (m - 1) / 2) * pitch, y = G.mob ? (n > 5 ? 695 + r * 116 : 753) : 507;
     const card = t63Card(G, c, `data-piece="t6-card-${c}"`);
     html += at(x, y, o.live && b.phase === 'choose' ? moveBtn(A, c, card, `${c} を出す`, 't63-handbtn') : card);
   });
@@ -804,7 +807,7 @@ function renderTake6(b, A) {
     plan.cards.forEach((c) => { open[c.seat] = { card: c.card }; });
     const film = t63Scene(A, b, { me: was.me, rows: was.rows, tray: open, hand: was.me === me ? was.hand.filter((c) => !out.has(c)) : [], turn: -1 });
     const boxes = prev.boxes, k = { ...prev, boxes: new Map([...boxes].filter(([n]) => !out.has(+n.slice(8)))) };
-    ninePrev = k; stage(A, b, `<div class="nine-was" inert>${film}</div>`, () => {});
+    ninePrev = k; T63.stage(A, b, `<div class="nine-was" inert>${film}</div>`, () => {});
     t63Play(A, b, plan, was, boxes);
     ninePrev.t6 = now; A.after(() => A.redraw());
     return;
@@ -817,7 +820,7 @@ function renderTake6(b, A) {
     const mv = A.view.moves, hd = A.handle;
     setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd) document.querySelectorAll('#boardwrap .t63-still').forEach((e) => e.remove()); }, 1800);
   }
-  stage(A, b, html, tapMove(A), (wrap) => {
+  T63.stage(A, b, html, tapMove(A), (wrap) => {
     const G = t63Geo(b.n); if (!was) return;
     wrap.querySelectorAll('[data-piece^="t6-back-"]').forEach((e) => { if (!was.tray[+e.dataset.in]) { t63Enter(e, A, G); A.anim(330); } });
   });
@@ -1326,7 +1329,8 @@ function bsBoardSvg(o) {
   const c = o.cell, X = (k) => (k % 10) * c, Y = (k) => Math.floor(k / 10) * c, S = c * 10;
   const lp = o.labels ? Math.round(c * 0.6) : 0;
   let s = `<svg class="bs-svg" data-id="${o.id}" style="position:absolute;left:${o.x - lp}px;top:${o.y - lp}px;overflow:visible" width="${S + lp}" height="${S + lp}" viewBox="${-lp} ${-lp} ${S + lp} ${S + lp}">`;
-  s += `<rect width="${S}" height="${S}" fill="#A9C2C9"/><image href="assets/battleship/sea-${o.sea || 1}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>`;
+  const sea = o.sea || 1;
+  s += `<rect width="${S}" height="${S}" fill="#A9C2C9"/><image href="assets/battleship/sea-${sea}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>` + (BOARDART.FINE ? `<image href="assets/battleship/sea-${sea}${BOARDART.FINE}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/>` : '');
   if (o.labels) {
     const fs = Math.round(c * 0.42);
     for (let i = 0; i < 10; i++) {
@@ -1377,273 +1381,26 @@ const bsMouse = (btn) => `<svg width="16" height="22" viewBox="0 0 16 22"><rect 
 // 手描きエフェクトの定石に合わせる: 単純な形+平らな 2〜3 色、1 秒 12 コマのコマ送り、水は「上と外へ」、
 // 消える時は薄くせず小さな塊に割れて消える、着水した所に平らな泡が残る。(見本: docs/mockups/battleship-v2/)
 // 演出はすべて「1 マス 38px」で描き、盤のマスの大きさに合わせて入れ物ごと縮める。
-const BS_FPS = 12, BS_FR = 1000 / BS_FPS, BSC = 38;
-const BW1 = '#ffffff', BW2 = '#d6effc', BW3 = '#86c3e6', BWL = '#1d5f8a';
-const BF1 = '#fff6d8', BF2 = '#ffd23f', BF3 = '#ff8a1e', BF4 = '#d9431a', BSM1 = '#4a4440', BSM2 = '#6e6762', BSM3 = '#8f8882';
-const bsRng = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
-function bsBlob(cx, cy, rx, ry, jag, n, rnd) {
-  const pts = [];
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, k = 1 - jag / 2 + rnd() * jag; pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const p = pts[i], q = pts[(i + 1) % n], r = pts[(i + 1) % n], s2 = pts[(i + 2) % n];
-    if (i === 0) d += `M${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}`;
-    d += ` Q${r[0].toFixed(1)} ${r[1].toFixed(1)} ${((r[0] + s2[0]) / 2).toFixed(1)} ${((r[1] + s2[1]) / 2).toFixed(1)}`;
-  }
-  return d + 'Z';
-}
-function bsDrop(x, y, r, ang) {
-  const c = Math.cos(ang), s = Math.sin(ang);
-  const tip = [x + c * r * 1.6, y + s * r * 1.6], l = [x - s * r, y + c * r], rr = [x + s * r, y - c * r], back = [x - c * r, y - s * r];
-  return `<path d="M${tip[0].toFixed(1)} ${tip[1].toFixed(1)} Q${rr[0].toFixed(1)} ${rr[1].toFixed(1)} ${back[0].toFixed(1)} ${back[1].toFixed(1)} Q${l[0].toFixed(1)} ${l[1].toFixed(1)} ${tip[0].toFixed(1)} ${tip[1].toFixed(1)}Z" fill="${BW1}" stroke="${BWL}" stroke-width=".9" stroke-opacity=".55"/>`;
-}
-// 演出の入れ物(場面の座標 x,y を原点に、1 マス 38px の大きさで描けるよう縮める)
-function bsFxBox(layer, x, y, c) {
-  const d = document.createElement('div');
-  d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:0;height:0;transform:scale(${c / BSC});pointer-events:none`;
-  layer.appendChild(d);
-  return d;
-}
-function bsEl(parent, style, html = '') { const d = document.createElement('div'); d.style.cssText = 'position:absolute;opacity:0;' + style; d.innerHTML = html; parent.appendChild(d); return d; }
-// コマ送り: frames(SVG の中身)を delay から 1 コマずつ出す(原点 0,0)
-function bsFlip(box, frames, delay = 0, hold = 1, size = 300) {
-  const n = frames.length, D = n * hold * BS_FR;
-  frames.forEach((f, i) => {
-    const d = bsEl(box, `left:${-size / 2}px;top:${-size / 2}px;width:${size}px;height:${size}px`, `<svg width="${size}" height="${size}" viewBox="${-size / 2} ${-size / 2} ${size} ${size}" style="overflow:visible;display:block">${f}</svg>`);
-    const a = i / n, b = (i + 1) / n;
-    const ks = a > 0 ? [{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: a, easing: 'step-end' }] : [{ opacity: 1, offset: 0, easing: 'step-end' }];
-    ks.push({ opacity: 0, offset: b, easing: 'step-end' });
-    if (b < 1) ks.push({ opacity: 0, offset: 1 });
-    d.animate(ks, { duration: D, delay, fill: 'forwards' });
-  });
-  return D;
-}
-function bsStepMove(d, pts, delay) {
-  const n = pts.length;
-  d.animate(pts.map((p, i) => ({ transform: `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)${p.r != null ? ` rotate(${p.r}deg)` : ''}`, offset: i / (n - 1), easing: 'step-end' })), { duration: (n - 1) * BS_FR, delay, fill: 'forwards' });
-  d.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: .001, easing: 'step-end' }, { opacity: 1, offset: .999 }, { opacity: 0, offset: 1 }], { duration: (n - 1) * BS_FR, delay, fill: 'forwards' });
-}
-// 砲弾が落ちてくる影(3 コマ)
-function bsIncoming(box) {
-  return bsFlip(box, [26, 17, 10].map((r) => `<ellipse cx="0" cy="0" rx="${r}" ry="${r * .8}" fill="#04131f" opacity="${(.25 + (26 - r) / 40).toFixed(2)}"/>`), 0, 1, 80);
-}
-// ---- 水柱(外れ): ひとかたまりの白い水が、根元は細く上へ広がりながら伸び、てっぺんがちぎれて外へ、
-//      両肩が垂れて崩れ、平らな泡が割れて小さくなり、波紋が外へ。最後に白いピン。
-function bsColumnFrames(seed) {
-  const fr = [], r = bsRng(seed);
-  let clipN = 0;
-  const LUMPS = Array.from({ length: 7 }, (_, i) => ({ h: .55 + r() * .6 + (i === 3 ? .5 : i === 2 || i === 4 ? .25 : 0), w: .8 + r() * .5 }));
-  const outline = (H, Wb, Wt, lump, droop) => {
-    const tw = Wt / 2, bw = Wb / 2;
-    const shL = [-tw - droop * 10, -H * .78 + droop * 22], shR = [tw + droop * 10, -H * .78 + droop * 22];
-    let d = `M${-bw} 3 C${-bw - 2} ${-H * .3} ${-tw * .7} ${-H * .55} ${shL[0].toFixed(1)} ${shL[1].toFixed(1)}`;
-    const sum = LUMPS.reduce((s, l) => s + l.w, 0);
-    let x = shL[0], y = shL[1];
-    LUMPS.forEach((l, i) => {
-      const w = (shR[0] - shL[0]) * l.w / sum, t = (i + 1) / LUMPS.length;
-      const nx = x + w, ny = shL[1] + (shR[1] - shL[1]) * t - Math.sin(t * Math.PI) * H * .22, hh = w * .55 * l.h * lump + 2;
-      d += ` C${(x - w * .05).toFixed(1)} ${(y - hh).toFixed(1)} ${(nx + w * .05).toFixed(1)} ${(ny - hh).toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}`;
-      x = nx; y = ny;
-    });
-    return d + ` C${(tw * .7).toFixed(1)} ${(-H * .55).toFixed(1)} ${(bw + 2).toFixed(1)} ${(-H * .3).toFixed(1)} ${bw} 3Z`;
-  };
-  const mass = (H, Wb, Wt, lump, droop) => {
-    const d = outline(H, Wb, Wt, lump, droop), hi = outline(H * .9, Wb * .6, Wt * .78, lump * .9, droop);
-    let s = `<path d="${d}" fill="${BW2}" stroke="${BWL}" stroke-width="1.2" stroke-linejoin="round"/><g transform="translate(${-Wt * .07} ${-H * .06})"><path d="${hi}" fill="${BW1}"/></g>`;
-    const cid = `bswc${seed}_${clipN++}`;
-    s += `<clipPath id="${cid}"><path d="${d}"/></clipPath><g clip-path="url(#${cid})">`;
-    for (let i = 0; i < 3; i++) {
-      const side = i === 1 ? .2 : i === 0 ? -1 : 1;
-      const sx = side * Wb * (.1 + r() * .18), sy = -H * (.08 + r() * .25), ex = side * Wt * (.2 + r() * .2), ey = -H * (.55 + r() * .25);
-      s += `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q${(sx + (ex - sx) * .2).toFixed(1)} ${((sy + ey) / 2).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${BW3}" stroke-width="${(1.4 + r() * 1.2).toFixed(1)}" stroke-linecap="round" opacity=".7"/>`;
-    }
-    return s + '</g>';
-  };
-  const chunks = (H, Wt, spread, fall, n = 6) => { let s = ''; for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), x = side * (Wt * .3 + k * spread * .45 + r() * 6), y = -H - 4 + k * 8 + fall * (.5 + k * .4), rr = 5.5 - k * 1.2 + r(); s += `<path d="${bsBlob(x, y, rr, rr * .9, .3, 8, r)}" fill="${BW1}" stroke="${BWL}" stroke-width=".9" stroke-opacity=".6"/>`; } return s; };
-  const foam = (rx, ry, jag, k = 1) => `<path d="${bsBlob(0, 0, rx, ry, jag, 14, r)}" fill="${BW1}" stroke="${BWL}" stroke-width="1" stroke-opacity=".45" opacity="${k}"/><path d="${bsBlob(0, 1, rx * .55, ry * .5, jag, 10, r)}" fill="${BW2}"/>`;
-  const ring = (rad, w, o) => `<ellipse cx="0" cy="0" rx="${rad}" ry="${rad * .92}" fill="none" stroke="${BW1}" stroke-width="${w}" opacity="${o}"/>`;
-  const bits = (n, R, size) => { let s = ''; for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, d = R * (.5 + r() * .5); s += `<path d="${bsBlob(Math.cos(a) * d, Math.sin(a) * d * .8, size * (.6 + r() * .6), size * (.5 + r() * .5), .5, 7, r)}" fill="${BW1}" stroke="${BWL}" stroke-width=".8" stroke-opacity=".4"/>`; } return s; };
-  fr.push(`<ellipse cx="0" cy="0" rx="15" ry="11" fill="#0a2b45" opacity=".5"/>` + (() => { let s = ''; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + r() * .3; s += `<circle cx="${(Math.cos(a) * 9).toFixed(1)}" cy="${(Math.sin(a) * 7).toFixed(1)}" r="${(2 + r() * 1.5).toFixed(1)}" fill="${BW1}" stroke="${BWL}" stroke-width=".8"/>`; } return s; })());
-  fr.push(foam(19, 9, .4) + mass(34, 22, 30, .8, 0));
-  fr.push(foam(22, 10, .4) + mass(74, 24, 46, 1, 0));
-  fr.push(foam(25, 11, .4) + mass(100, 26, 58, 1.1, 0));
-  fr.push(foam(27, 12, .4) + mass(110, 28, 64, 1.1, .1) + chunks(110, 64, 18, 0, 4));
-  fr.push(foam(30, 13, .4) + mass(94, 32, 66, .9, .5) + chunks(98, 66, 24, 10));
-  fr.push(foam(33, 14, .45) + mass(64, 38, 64, .8, .9) + chunks(70, 62, 30, 24));
-  fr.push(foam(36, 15, .5) + mass(32, 46, 56, .6, 1) + chunks(40, 54, 34, 30, 4));
-  fr.push(foam(35, 15, .55) + `<path d="${bsBlob(0, -5, 20, 9, .5, 10, r)}" fill="${BW1}" stroke="${BWL}" stroke-width="1" stroke-opacity=".5"/>` + ring(30, 2.2, .8));
-  fr.push(foam(30, 14, .6, .95) + bits(5, 32, 5) + ring(36, 2, .7));
-  fr.push(bits(9, 28, 5.5) + `<path d="${bsBlob(0, 0, 14, 8, .7, 9, r)}" fill="${BW1}" opacity=".9"/>` + ring(42, 1.6, .55));
-  fr.push(bits(7, 31, 3.5) + ring(47, 1.2, .4));
-  fr.push(bits(4, 34, 2.5) + ring(51, 1, .25));
-  return fr;
-}
-function bsWater(box, seed, delay, pegId) {
-  const T = bsFlip(box, bsColumnFrames(seed), delay, 1, 320);
-  const r = bsRng(seed * 31 + 7);
-  for (let i = 0; i < 12; i++) {
-    const side = i % 2 ? 1 : -1;
-    const vx = side * (40 + r() * 60), vy = -(10 + r() * 45), g = 950, t0 = 5 + Math.floor(r() * 2);
-    const sx = side * (6 + r() * 26), sy = -60 - r() * 40, sz = 1.6 + r() * 2;
-    const n = 5 + Math.floor(r() * 2), pts = [];
-    for (let f = 0; f <= n; f++) { const t = f / BS_FPS; pts.push({ x: sx + vx * t, y: Math.min(sy + vy * t + g * t * t / 2, 6 + r() * 4) }); }
-    const d = bsEl(box, 'left:0;top:0;width:0;height:0;opacity:1', `<svg width="1" height="1" style="overflow:visible;position:absolute">${bsDrop(0, 0, sz, Math.atan2(vy, vx) + Math.PI)}</svg>`);
-    d.style.opacity = '0';
-    bsStepMove(d, pts, delay + t0 * BS_FR);
-  }
-  const peg = bsEl(box, 'left:-19px;top:-19px;width:38px;height:38px', `<svg width="38" height="38" viewBox="0 0 38 38" style="overflow:visible">${bsMark('miss', 19, 19, 38)}</svg>`);
-  peg.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 10, delay: delay + T - 3 * BS_FR, fill: 'forwards' });
-  return delay + T;
-}
-// ---- 爆発(平らな色のコマ送り): 閃光 → 火の玉 → 黒い煙 → 灰色に薄れて割れる。破片が飛ぶ
-function bsBoomFrames(seed, s = 1) {
-  const r = bsRng(seed), fr = [];
-  const ball = (R, cols, jag, dy = 0) => cols.map((c, i) => `<path d="${bsBlob((r() - .5) * 3 * s, dy - i * 1.5 * s, R * (1 - i * .27) * s, R * (1 - i * .27) * .92 * s, jag, 11, r)}" fill="${c}"/>`).join('');
-  const spikes = (R, n) => { let d = ''; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + r() * .3, L = R * (1.4 + r() * .7); d += `<path d="M${Math.cos(a - .18) * R * .6 * s} ${Math.sin(a - .18) * R * .6 * s} L${Math.cos(a) * L * s} ${Math.sin(a) * L * s} L${Math.cos(a + .18) * R * .6 * s} ${Math.sin(a + .18) * R * .6 * s}Z" fill="${BF2}"/>`; } return d; };
-  const smoke = (n, R, cols, dy, spread) => { let d = ''; for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, rr = spread * (.3 + r() * .7); d += `<path d="${bsBlob(Math.cos(a) * rr * s, (Math.sin(a) * rr * .7 + dy) * s, R * (.6 + r() * .5) * s, R * (.55 + r() * .45) * s, .4, 9, r)}" fill="${cols[i % cols.length]}" stroke="#2a2420" stroke-width="1" stroke-opacity=".35"/>`; } return d; };
-  fr.push(spikes(10, 8) + `<circle r="${11 * s}" fill="${BF1}"/>`);
-  fr.push(ball(19, [BF4, BF3, BF2, BF1], .35));
-  fr.push(ball(24, [BF4, BF3, BF2, BF1], .45, -2));
-  fr.push(smoke(4, 11, [BSM1], -6, 14) + ball(22, [BF4, BF3, BF2], .55, -4));
-  fr.push(smoke(6, 12, [BSM1, BSM2], -10, 16) + ball(14, [BF3, BF2], .6, -6));
-  fr.push(smoke(6, 13, [BSM2, BSM1], -15, 19) + ball(7, [BF3, BF2], .6, -8));
-  fr.push(smoke(5, 12, [BSM2, BSM3], -20, 22));
-  fr.push(smoke(5, 9, [BSM3, BSM2], -25, 25));
-  fr.push(smoke(4, 6, [BSM3], -30, 27));
-  fr.push(smoke(3, 3.5, [BSM3], -34, 29));
-  return fr;
-}
-function bsBoom(box, x, y, delay, seed, s = 1) {
-  const sub = document.createElement('div');
-  sub.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:0;height:0`;
-  box.appendChild(sub);
-  const D = bsFlip(sub, bsBoomFrames(seed, s), delay, 1, 200);
-  const r = bsRng(seed + 5);
-  for (let i = 0; i < 7; i++) {
-    const a = r() * Math.PI * 2, v = 60 + r() * 60, pts = [];
-    for (let f = 0; f <= 5; f++) { const t = f / BS_FPS; pts.push({ x: Math.cos(a) * v * t, y: Math.sin(a) * v * t + 120 * t * t, r: Math.round(a * 57 + f * 40) }); }
-    const d = bsEl(sub, 'left:0;top:0;width:0;height:0', `<div style="position:absolute;width:6px;height:2.5px;margin:-1px -3px;background:#2a1d14;border-radius:1px"></div>`);
-    bsStepMove(d, pts, delay + BS_FR);
-  }
-  return delay + D;
-}
-// 燃え続ける火(3 コマを繰り返す)
-function bsFireLoop(box, x, y, from, until, seed) {
-  const r = bsRng(seed), frames = [];
-  for (let f = 0; f < 3; f++) {
-    const fl = (w, h, c, dx) => { const t = -h, l = -w / 2, rr = w / 2; return `<path d="M${l + dx} 2 Q${l - 2 + dx} ${t * .45} ${dx + (r() - .5) * 4} ${t} Q${rr * .3 + dx} ${t * .55} ${rr * .55 + dx} ${t * .6} Q${rr + 2 + dx} ${t * .3} ${rr + dx} 2Z" fill="${c}"/>`; };
-    frames.push(`<ellipse cx="0" cy="3" rx="11" ry="5" fill="#1a0f0a" opacity=".55"/>` + fl(18, 22 + r() * 6, BF4, 0) + fl(13, 16 + r() * 5, BF3, (r() - .5) * 2) + fl(7, 9 + r() * 4, BF2, (r() - .5) * 2) + `<path d="${bsBlob(4 + f * 2, -28 - f * 3, 6, 4.5, .4, 8, r)}" fill="${BSM1}" opacity=".85"/>`);
-  }
-  const sub = document.createElement('div');
-  sub.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:0;height:0`;
-  box.appendChild(sub);
-  const loops = Math.max(1, Math.ceil((until - from) / (3 * BS_FR)));
-  frames.forEach((f, i) => {
-    const d = bsEl(sub, 'left:-30px;top:-40px;width:60px;height:60px', `<svg width="60" height="60" viewBox="-30 -40 60 60" style="overflow:visible">${f}</svg>`);
-    const ks = [];
-    for (let L = 0; L < loops; L++) for (let j = 0; j < 3; j++) ks.push({ opacity: j === i ? 1 : 0, offset: (L * 3 + j) / (loops * 3), easing: 'step-end' });
-    ks.push({ opacity: 0, offset: 1 });
-    d.animate(ks, { duration: loops * 3 * BS_FR, delay: from, fill: 'forwards' });
-  });
-}
-// 命中: 影 → 爆発 → 残る火(盤の印と同じ)
-function bsHitFx(box, seed, delay, id) {
-  const t = bsBoom(box, 0, 0, delay, seed, 1);
-  const f = bsEl(box, 'left:-19px;top:-19px;width:38px;height:38px', `<svg width="38" height="38" viewBox="0 0 38 38" style="overflow:visible">${bsMark('hit', 19, 19, 38)}</svg>`);
-  f.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 10, delay: delay + 5 * BS_FR, fill: 'forwards' });
-  return t;
-}
-// ---- 撃沈: 爆発が艦の上を走る → 船体が現れて燃える → 傾き、艦尾から沈む(境目に白い泡の帯)
-//      → 火は湯気になって消え、泡のかけらが割れて小さくなり、木片と薄い油 → 盤の「沈んだ艦」の姿
-// box は艦の中心。艦の向きの座標: 艦尾 x=0 → 艦首 x=L(L = 長さ×38)、y=0..38。
-function bsSinkFx(box, cells, idx, lastK, delay, id) {
-  const g = bsShipGeom(cells), horiz = g.horiz, len = g.len, L = len * BSC;
-  const ww = horiz ? L : BSC, wh = horiz ? BSC : L;
-  const order = cells.slice().sort((a, b) => a - b);
-  const at = (i) => horiz ? [-L / 2 + (i + .5) * BSC, 0] : [0, -L / 2 + (i + .5) * BSC];
-  const P = (lx, ly) => horiz ? [-L / 2 + lx, -BSC / 2 + ly] : [BSC / 2 - ly, -L / 2 + lx];
-  const li = Math.max(0, order.indexOf(lastK));
-  order.forEach((k, i) => { const [x, y] = at(i); bsBoom(box, x, y, delay + Math.abs(i - li) * 2 * BS_FR, k * 13 + i, i === li ? 1.15 : .9); });
-  const tReveal = delay + 3 * BS_FR, tSink = delay + (len * 2 + 10) * BS_FR, sinkFrames = len * 5 + 6, tUnder = tSink + sinkFrames * BS_FR;
-  const hullPath = bsHullPath(len, idx, BSC);
-  const art = bsShipImg(len, idx, BSC, false);
-  const r = bsRng(idx * 71 + cells[0]);
-  const frames = [];
-  for (let f = 0; f <= sinkFrames; f++) {
-    const p = Math.min(1, f / (sinkFrames - 2)), w = L * Math.pow(p, 1.25) - 6;
-    const lift = p > .55 ? Math.min(1, (p - .55) / .35) : 0, beam = f === 0 ? 1 : .8;
-    let gg = `<g transform="translate(0 ${BSC / 2}) scale(1 ${beam}) translate(0 ${-BSC / 2})"><path d="${hullPath}" fill="#3E5E6E" opacity="${(.5 * (1 - p * .4)).toFixed(2)}"/>`;
-    gg += `<clipPath id="bscl${id}_${f}"><rect x="${Math.max(0, w).toFixed(1)}" y="-20" width="${L + 40}" height="${BSC + 40}"/></clipPath>`;
-    gg += `<g clip-path="url(#bscl${id}_${f})" transform="translate(${L} ${BSC / 2}) scale(${1 + lift * .1}) translate(${-L} ${-BSC / 2})">${art}<path d="${hullPath}" fill="#24353F" opacity="${(.12 + p * .3).toFixed(2)}"/></g>`;
-    if (f > 0 && w < L - 4) {
-      const bx = Math.max(4, w + 2);
-      gg += `<path d="${bsBlob(bx, BSC / 2, 8 + r() * 3, BSC * .62, .55, 12, r)}" fill="${BW1}" stroke="${BWL}" stroke-width="1" stroke-opacity=".5"/><path d="${bsBlob(bx - 6, BSC / 2 + (r() - .5) * 8, 5, BSC * .3, .5, 9, r)}" fill="${BW2}"/>`;
-      for (let b = 0; b < 4; b++) gg += `<circle cx="${(bx - 8 - r() * 22).toFixed(1)}" cy="${(BSC * (.15 + r() * .7)).toFixed(1)}" r="${(1.8 + r() * 2.6).toFixed(1)}" fill="${BW1}" stroke="${BWL}" stroke-width=".8" stroke-opacity=".5"/>`;
-    }
-    frames.push(`<g transform="translate(${-ww / 2} ${-wh / 2})${horiz ? '' : ` translate(${BSC} 0) rotate(90)`}">${gg}</g></g>`);
-  }
-  const S = Math.max(ww, wh) + 80;
-  [frames[0], ...frames].forEach((f, i) => {
-    const d = bsEl(box, `left:${-S / 2}px;top:${-S / 2}px;width:${S}px;height:${S}px`, `<svg width="${S}" height="${S}" viewBox="${-S / 2} ${-S / 2} ${S} ${S}" style="overflow:visible">${f}</svg>`);
-    const a = i === 0 ? tReveal : tSink + (i - 1) * BS_FR, b = i === 0 ? tSink : tSink + i * BS_FR;
-    d.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: a / b, easing: 'step-end' }, { opacity: 0, offset: 1 }], { duration: b, fill: 'forwards' });
-  });
-  order.forEach((k, i) => {
-    const [x, y] = at(i), pos = (i + .5) / len;
-    const tOff = tSink + Math.ceil(Math.pow(pos, 1 / 1.25) * (sinkFrames - 2)) * BS_FR;
-    bsFireLoop(box, x, y, tReveal + i * BS_FR, tOff, k * 7);
-    const rs = bsRng(k * 3 + 1), sub = document.createElement('div');
-    sub.style.cssText = `position:absolute;left:${x}px;top:${y - 8}px;width:0;height:0`;
-    box.appendChild(sub);
-    bsFlip(sub, [0, 1, 2].map((j) => `<path d="${bsBlob(0, -j * 7, 9 + j * 4, 7 + j * 3, .5, 9, rs)}" fill="${BW1}" stroke="${BWL}" stroke-width="1" stroke-opacity=".35" opacity="${1 - j * .25}"/>`), tOff, 1, 80);
-  });
-  const fr2 = [], rr = bsRng(cells[0] * 5 + 3);
-  for (let f = 0; f < 12; f++) {
-    let gg = '';
-    const k = f / 11, pieces = 5 + Math.floor(k * 9);
-    for (let i = 0; i < pieces; i++) {
-      const lx = (i + .5) / pieces * L + (rr() - .5) * 12, ly = BSC / 2 + (rr() - .5) * BSC * .55, sz = BSC * .3 * (1 - k * .7) * (.6 + rr() * .6);
-      gg += `<path d="${bsBlob(lx, ly, sz * 1.2, sz, .55, 9, rr)}" fill="${BW2}" stroke="${BWL}" stroke-width=".9" stroke-opacity=".4"/><path d="${bsBlob(lx - sz * .2, ly - sz * .2, sz * .5, sz * .4, .5, 7, rr)}" fill="${BW1}"/>`;
-    }
-    if (f < 6) for (let i = 0; i < 5; i++) gg += `<circle cx="${(rr() * L).toFixed(1)}" cy="${(BSC * (.15 + rr() * .7)).toFixed(1)}" r="${(2 + rr() * 3.5 * (1 - f / 6)).toFixed(1)}" fill="none" stroke="${BW1}" stroke-width="1.4"/>`;
-    gg += `<path d="${bsBlob(L / 2, BSC / 2, L / 2 + 8 + f * 3, BSC / 2 + 6 + f * 3, .1, 20, rr)}" fill="none" stroke="${BW1}" stroke-width="${(1.8 - k * 1.2).toFixed(1)}" opacity="${(.7 - k * .6).toFixed(2)}"/>`;
-    fr2.push(`<g transform="translate(${-ww / 2} ${-wh / 2})${horiz ? '' : ` translate(${BSC} 0) rotate(90)`}">${gg}</g>`);
-  }
-  bsFlip(box, fr2, tUnder - BS_FR, 2, S + 80);
-  const ro = bsRng(cells[0] * 11 + 1);
-  const oil = bsEl(box, `left:${-(ww + 50) / 2}px;top:${-(wh + 50) / 2}px;width:${ww + 50}px;height:${wh + 50}px`, `<svg width="${ww + 50}" height="${wh + 50}" viewBox="${-(ww + 50) / 2} ${-(wh + 50) / 2} ${ww + 50} ${wh + 50}"><path d="${bsBlob(0, 0, ww / 2 + 16, wh / 2 + 16, .25, 16, ro)}" fill="#071722" opacity=".28"/><path d="${bsBlob(ww * .1, -wh * .05, ww / 3, wh / 3, .3, 12, ro)}" fill="#071722" opacity=".18"/></svg>`);
-  oil.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: .6, offset: .5, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 6 * BS_FR, delay: tUnder, fill: 'forwards' });
-  for (let i = 0; i < 6; i++) {
-    const [px, py] = P(ro() * L, BSC * (.2 + ro() * .6)), w = 5 + ro() * 6, rot = ro() * 180, vx = (ro() - .5) * 10, vy = (ro() - .5) * 10, dir = ro() < .5 ? 2 : -2, pts = [];
-    for (let f = 0; f <= 18; f++) pts.push({ x: px + vx * f / 18, y: py + vy * f / 18, r: Math.round(rot + f * dir) });
-    const d = bsEl(box, 'left:0;top:0;width:0;height:0', `<div style="position:absolute;width:${w}px;height:3px;margin:-1.5px ${-w / 2}px;background:#6b4a2e;box-shadow:inset 0 -1px 0 #3b2716;border-radius:1px"></div>`);
-    d.animate(pts.map((p, j) => ({ transform: `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) rotate(${p.r}deg)`, offset: j / 18, easing: 'step-end' })), { duration: 18 * BS_FR, delay: tUnder + 2 * BS_FR, fill: 'forwards' });
-    d.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 10, delay: tUnder + 2 * BS_FR, fill: 'forwards' });
-  }
-  const tEnd = tUnder + 22 * BS_FR;
-  const wreckEl = bsEl(box, `left:${-ww / 2}px;top:${-wh / 2}px;width:${ww}px;height:${wh}px`, `<svg width="${ww}" height="${wh}" viewBox="0 0 ${ww} ${wh}" style="overflow:visible">${bsWreck(len, idx, BSC, horiz)}</svg>`);
-  wreckEl.animate([{ opacity: 0, offset: 0, easing: 'step-end' }, { opacity: .5, offset: .5, easing: 'step-end' }, { opacity: 1, offset: 1 }], { duration: 2 * BS_FR, delay: tEnd - 6 * BS_FR, fill: 'forwards' });
-  return tEnd;
-}
-// 直前の射撃の演出を、盤の上の演出の層で流す。geo: 盤 { x, y, cell }。終わるまでの時間(ms)を返す
+// 直前の射撃の演出(js/boards/bs-fx.js)を、盤の上の層で流す。geo: 盤 { x, y, cell }。終わるまでの時間(ms)を返す
 function bsPlayShotFx(la, geo, ships, key) {
-  const layer = document.querySelector('.bs-fx');
-  if (!layer) return 0;
-  const k = la.cell, c = geo.cell;
-  const cx = geo.x + (k % 10 + .5) * c, cy = geo.y + (Math.floor(k / 10) + .5) * c;
-  const box = bsFxBox(layer, cx, cy, c);
-  const t0 = bsIncoming(box);
-  const id = 'fx' + key.replace(/[^0-9a-z]/gi, '');
-  if (!la.hit) return bsWater(box, k * 97 + 13, t0, id);
-  if (la.sunk) {
-    const sh = (ships || []).find((s) => s.index === la.shipIdx && s.cells);
-    if (sh) {
-      const g = bsShipGeom(sh.cells);
-      const sx = geo.x + (g.x0 + (g.horiz ? g.len / 2 : .5)) * c, sy = geo.y + (g.y0 + (g.horiz ? .5 : g.len / 2)) * c;
-      return bsSinkFx(bsFxBox(layer, sx, sy, c), sh.cells, la.shipIdx, k, t0, id);
-    }
-  }
-  return bsHitFx(box, k * 13 + 5, t0, id);
+  const layer = document.querySelector('.bs-fx'); if (!layer || !window.BSFX) return 0;
+  const k = la.cell, c = geo.cell, svg = (w, h, t) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible;display:block">${t}</svg>`;
+  const o = { x: geo.x + (k % 10 + .5) * c, y: geo.y + (Math.floor(k / 10) + .5) * c, c, seed: k * 97 + key.length * 13 + 5, hit: !!la.hit, from: k % 10 < 5 ? 1 : -1, pin: svg(c, c, bsMark(la.hit ? 'hit' : 'miss', c / 2, c / 2, c)) };
+  const sh = la.hit && la.sunk ? (ships || []).find((s) => s.index === la.shipIdx && s.cells) : null;
+  if (sh) { const g = bsShipGeom(sh.cells); o.sink = { px: geo.x + g.x0 * c, py: geo.y + g.y0 * c, len: g.len, horiz: g.horiz, idx: la.shipIdx, at: sh.cells.slice().sort((a, b) => a - b).indexOf(k) }; o.wreck = svg((g.horiz ? g.len : 1) * c, (g.horiz ? 1 : g.len) * c, bsWreck(g.len, la.shipIdx, c, g.horiz)); }
+  return BSFX.play(layer, o);
+}
+// 配置 → 攻撃 のつなぎ: 並べた自分の海が、縮みながら右の「自分の海域」へ動き、その後に敵の海域などが現れる。
+// 途中で描き直されても、続きから動かす(bsMove.t0)
+const BS_MOVE = 1150; let bsPhase = null, bsMove = null;
+function bsTransit(A, b, from, to) {
+  const was = bsPhase; bsPhase = { h: A.handle, p: b.phase }; if (was && was.h === A.handle && was.p === 'place' && b.phase === 'battle' && !A.reduce) { bsMove = { h: A.handle, t0: performance.now() }; A.anim(BS_MOVE / (A.speed || 1)); }
+  const e = bsMove ? performance.now() - bsMove.t0 : 1e9; if (!bsMove || bsMove.h !== A.handle || b.phase !== 'battle' || e >= BS_MOVE) { bsMove = null; return; }
+  const sc = document.querySelector('#boardwrap .nine-scene'); if (!sc) return; const go = (el, kf, o) => { const a = el.animate(kf, { fill: 'both', ...o }); a.currentTime = e; }, own = sc.querySelector('.bs-svg[data-id="o"]'), plates = [...sc.querySelectorAll('.anchor.bs-left')], mine = plates[plates.length - 1];
+  const lp = own.viewBox.baseVal.x, ease = 'cubic-bezier(.45,.05,.2,1)'; own.style.transformOrigin = `${-lp}px ${-lp}px`; own.style.zIndex = 4;
+  go(own, [{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(${from.cell / to.cell})` }, { transform: 'none' }], { duration: 780, easing: ease });
+  if (mine) go(mine, [{ transform: `translate(${from.px - parseFloat(mine.style.left)}px,${from.py - parseFloat(mine.style.top)}px) translate(0,-50%)` }, { transform: 'translate(0,-50%)' }], { duration: 780, easing: ease });
+  for (const el of sc.children) if (el !== own && el !== mine && !el.matches('.bs-table,.bs-fx')) { const big = el.matches('.bs-svg'); go(el, [{ opacity: 0 }, { opacity: 1 }], { duration: big ? 520 : 380, delay: big ? 430 : 700, easing: 'ease-out' }); }
 }
 
 // ================================================================ バトルシップの操作(2026-12-28 作り直し)
@@ -1884,7 +1641,8 @@ window.addEventListener('pointerup', bsSlideEnd(false)); window.addEventListener
 let bsLog = { handle: null, list: [] };
 function renderBattleship(b, A) {
   prep(A);
-  BOARDART.preload([...[0, 1, 2, 3, 4].flatMap((i) => [`ship-${i}`, `ship-${i}v`]), 'pin-w', 'pin-r', '../battleship/sea-1', '../battleship/sea-2']);
+  if (b.phase === 'place') { bsPhase = { h: A.handle, p: 'place' }; if (window.BSFX) BSFX.warm(); }
+  BOARDART.preload([...[0, 1, 2, 3, 4].flatMap((i) => [`ship-${i}`, `ship-${i}v`]), 'pin-w', 'pin-r', '../battleship/sea-1' + BOARDART.FINE, '../battleship/sea-2' + BOARDART.FINE]);
   const me = b.me, foe = me >= 0 ? 1 - me : -1;
   const mob = mobV();
   const alive = (ships) => ships ? ships.filter((s) => !s.sunk).length : 5;
@@ -1916,9 +1674,10 @@ function renderBattleship(b, A) {
   }
   try { if (!A.isOnline && typeof lastRecord === 'string' && bsLog.list.length) localStorage.setItem('asobi-bslog', JSON.stringify({ r: lastRecord, list: bsLog.list })); } catch (e) {}
   if (fresh) {
-    if (la.sunk) { A.sfx('TAKE', 120, { volume: .9 }); A.sfx('TAKE', 380, { volume: .7, rate: .8 }); }
-    else if (la.hit) A.sfx('TAKE', 120, { volume: .8 });
-    else A.sfx('MARBLE', 120, { volume: .55, rate: .55 });
+    const bsT = A.reduce || !window.BSFX ? 120 : BSFX.FALL;   // 弾が落ちた時
+    if (la.sunk) { A.sfx('TAKE', bsT, { volume: .9 }); A.sfx('TAKE', bsT + 260, { volume: .7, rate: .8 }); }
+    else if (la.hit) A.sfx('TAKE', bsT, { volume: .8 });
+    else A.sfx('MARBLE', bsT, { volume: .55, rate: .55 });
   }
   const coord = (k) => `${'ABCDEFGHIJ'[k % 10]}${Math.floor(k / 10) + 1}`;
   if (!isMob() && (b.phase === 'battle' || b.phase === 'done')) {
@@ -1946,7 +1705,7 @@ function renderBattleship(b, A) {
       const [w, h] = bsBox(i, d.dir);
       return `<div class="bs-ship${bsPick === i ? ' pick' : ''}" data-bsship="${i}" data-dir="${d.dir}" style="left:${(d.cell % 10) * c}px;top:${Math.floor(d.cell / 10) * c}px;width:${w}px;height:${h}px">${bsArt(i, d.dir)}</div>`;
     }).join('')}</div>`;
-    const decide = () => { if (bsHold) bsDrop(false); draft.ok = true; bsPick = -1; A.sfx('TILE', 0, { volume: .8 }); A.redraw(); };
+    const decide = () => { if (draft.go) return; if (bsHold) bsDrop(false); if (!A.reduce && !draft.fade) { draft.go = true; bsPick = -1; A.sfx('TILE', 0, { volume: .8 }); document.querySelectorAll('#boardwrap .bs-tools,#boardwrap .bs-how,#acts button').forEach((el) => { el.style.pointerEvents = 'none'; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }); }); setTimeout(() => { draft.go = false; if (bsDraft !== draft || draft.ok) return; draft.fade = true; decide(); draft.fade = false; }, 240); return; } draft.ok = true; bsPick = -1; A.sfx('TILE', 0, { volume: .8 }); A.redraw(); };
     const undo = () => { draft.ok = false; A.redraw(); };
     // 並べ直す・決定。PC は海のすぐ横(手を動かす距離を短く)、スマホは下のボタン
     const btns = !draft.ok ? [{ label: '並べ直す', cls: '', fn: bsShuffle }, { label: '決定', cls: 'gold', fn: decide }] : !foeReady && b.turn !== me ? [{ label: '置き直す', cls: '', fn: undo }] : [];
@@ -1991,12 +1750,12 @@ function renderBattleship(b, A) {
     const onEnemy = fxOn && la.seat === me, onOwn = fxOn && la.seat !== me;
     const fxHide = (on) => on ? new Set([la.cell]) : null;
     const eGeo = G.big, oGeo = G.small;
-    html += plate(mob ? 30 : 44, mob ? 23 : 29, '敵の海域', b.shotsLeft > 1 ? `あと ${b.shotsLeft} 発` : '');
+    html += plate(mob ? 30 : 44, mob ? 23 : 31, '敵の海域', b.shotsLeft > 1 ? `あと ${b.shotsLeft} 発` : '');
     html += bsBoardSvg({ id: 'e', x: eGeo.x, y: eGeo.y, cell: eGeo.cell, labels: true, board: b.enemyBoard, ships: b.enemyShips, tap: myTurn ? 'unknown' : null, hide: fxHide(onEnemy), hideShip: onEnemy && la.sunk ? la.shipIdx : undefined });
     // 敵の艦隊(見つかっていない艦は点線の輪郭)
     const ec = mob ? 15 : 15;
     html += `<div class="bs-roster" style="left:${eGeo.x}px;top:${mob ? 562 : 502}px"><span class="bs-ftag foe">敵の艦隊<b>${alive(b.enemyShips)}</b></span>${b.enemyShips.map((sh, i) => `<div class="bs-rship${sh.sunk ? ' sunk' : ''}">${bsShipIcon(i, ec, sh.sunk ? 'sunk' : 'unknown')}<span>${BS_NAMES[i]}</span></div>`).join('')}</div>`;
-    html += mob ? plate(30, 605, '自分の海域') : plate(560, 35, '自分の海域');
+    html += mob ? plate(30, 605, '自分の海域') : plate(560, 31, '自分の海域');
     html += bsBoardSvg({ id: 'o', sea: 2, x: oGeo.x, y: oGeo.y, cell: oGeo.cell, labels: !isMob(), board: b.ownBoard, ships: b.myShips, hide: fxHide(onOwn), hideShip: onOwn && la.sunk ? la.shipIdx : undefined });
     // 自分の艦隊(被弾したマスに赤い点、沈んだ艦は黒ずんだ絵と赤い斜線)
     const mc = mob ? 21 : 22;
@@ -2010,6 +1769,7 @@ function renderBattleship(b, A) {
       if (d.bscell == null || !myTurn || bsPtr === 'touch') return;   // 指は bsAimEvents で狙ってから撃つ
       fire(Number(d.bscell));
     });
+    bsTransit(A, b, { ...G.place, px: mob ? 30 : 44, py: mob ? 23 : 35 }, oGeo);
     bsAimEvents(document.querySelector('#boardwrap .nine-scene'), { geo: eGeo, can: open, myTurn, fire, set: aimAt });
     bsAimPaint(eGeo, bsAim.cell);
     if (canAim) A.key((e) => {   // 矢印で狙い、Enter で撃つ
@@ -2043,7 +1803,8 @@ function renderBattleship(b, A) {
 window.RENDER.battleship = renderBattleship;
 
 // ================================================================ チンチロリン
-function renderChinchiro(b, A) {
+// t3 = 立体の場面(t3-chinchiro.mjs)。あれば、茶碗とサイコロはそちらが描き、席の札・精算の札・ボタンはここの物を使う
+function renderChinchiro(b, A, t3) {
   prep(A);
   const me = Math.max(0, b.me);
   const mob = mobV();
@@ -2058,9 +1819,9 @@ function renderChinchiro(b, A) {
   // cleared b.dice for the next round. A repaint or spectator join retains it.
   const diceShow = b.dice.length ? b.dice : (la ? la.dice : []);
   const rollKey = `${A.handle}:${A.view.moves}:${JSON.stringify(la)}`;
-  const session = diceShow.length === 3 ? ChinchiroTable.prepare({
+  const session = diceShow.length === 3 ? (t3 || ChinchiroTable).prepare({
     key: rollKey, values: diceShow, seed: `${A.view.moves}:${JSON.stringify(la)}`,
-    escaped: !!(la && la.shonben), animate: willAnim, speed: A.speed || 1, reduce: A.reduce
+    escaped: !!(la && la.shonben), by: la ? la.seat : 0, animate: willAnim, speed: A.speed || 1, reduce: A.reduce
   }) : null;
   const resultDelay = session ? session.resultDelay : 0;
   const settleDelay = lrJust && session ? session.settleDelay : 0;
@@ -2070,15 +1831,16 @@ function renderChinchiro(b, A) {
   const bowlCx = mob ? 280 : 450, bowlCy = mob ? 470 : 276;
   const ownTurn = A.canPlay && b.turn === b.me && !b.reason;
   const canRoll = ownTurn && !holdDelay;
-  let html = `<div class="nine-table ntable rect cc-table"><div class="feltin"></div></div>`;
-  html += at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
+  let html = '';
+  if (!t3) html = `<div class="nine-table ntable rect cc-table"><div class="feltin"></div></div>` + at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
   // 席のパネル(自分以外は周囲、自分は下)
   const POS = mob
     ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[113, 116], [280, 82], [447, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
     : { 2: [[450, 77]], 3: [[150, 120], [750, 120]], 4: [[140, 126], [450, 77], [760, 126]], 5: [[140, 176], [252, 77], [648, 77], [760, 176]], 6: [[136, 176], [228, 77], [450, 77], [672, 77], [764, 176]] };
   // ラウンドの最後の一振り: 精算の札を見せ終えるまで、席のチップ・役・親は振る前のままにし、止まったら最後の人の役だけ足す
   // (前は、サイコロが転がっている間にチップ数と親が次のラウンドの物に変わり、勝ち負けが先に分かった 2026-12-22)
-  const was = lrJust && willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : null;
+  const was = !lrJust ? null : willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : settleDelay > 0 && session.was || null; // 転がっている間に描き直しても、前のまま
+  if (session && was) session.was = was;
   const sb = was ? { ...was, results: was.results.map((r, i) => i === la.seat ? lr.results[i] : r) } : b;
   // 席の光る枠も、サイコロが止まるまでは振っている人のまま(先に次の人へ移ると、役が決まったと分かってしまう)
   const turnSeat = rolling && la ? la.seat : sb.turn;
@@ -2111,8 +1873,9 @@ function renderChinchiro(b, A) {
     html += at(bowlCx, bowlCy, `<div class="cc-settle${settleDelay ? ' delay' : ''}"${settleDelay ? ` style="animation-delay:${Math.round(settleDelay)}ms"` : ''}><div class="cc-settle-t">第 ${lr.roundNo} ラウンド 精算</div>${instant}<div class="cc-entry banker"><span class="cc-entry-nm">親 ${esc(A.name(lr.banker))}</span><span class="cc-entry-res ${bk ? bk.kind : ''}">${bk ? esc(bk.label) : '―'}</span></div>${rows}</div>`);
   }
   if (holdDelay) A.anim(holdDelay / (A.speed || 1));
-  stage(A, b, html, (d) => { if (canRoll && d.m === '0') A.play(0); });
-  if (session) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, () => {
+  const tap = (d) => { if (canRoll && d.m === '0') A.play(0); };
+  if (t3) { t3.draw({ b, A, html, tap, canRoll, session, hold: lrJust ? 4800 : 700, W: mob ? 560 : 900, H: mob ? 880 : 560, mob }); ninePrev = { handle: A.handle, moves: A.view.moves, boxes: new Map(), board: b }; } else stage(A, b, html, tap);
+  if (session && !t3) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, () => {
     if (document.querySelector('.k-chinchiro')) A.redraw();
   }, lrJust ? 4800 : 700);
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
@@ -2120,6 +1883,7 @@ function renderChinchiro(b, A) {
   A.acts([{ label: '振る', move: 0, cls: 'gold', enabled: canRoll }]);
 }
 window.RENDER.chinchiro = renderChinchiro;
+window.CHINCHIRO = { main: renderChinchiro };
 
 // ================================================================ 共通フック(app.js / twelve.js から呼ばれる)
 const NINE_STATUS = {

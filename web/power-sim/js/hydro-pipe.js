@@ -25,7 +25,7 @@
     m.box(16, 40, 128, 344, null, 2.5);
     tag("上池", 80, 48, "eq ca");
     note("水位", 34, 138); dig("up", "%", 34, 152, 92, 3, 1); m.strip("up", 28, 180, 104, "0", "100", "%", null, 0.15);
-    note("貯水量", 34, 218); dig("uvol", "Mm³", 30, 232, 100, 4, 2);
+    note("貯水量", 34, 218); dig("uvol", "万m³", 30, 232, 100, 4, 0);
     note("有効落差", 34, 272); dig("hn", "m", 34, 286, 92, 3);
     note("水撃圧", 34, 324); dig("sh", "m", 34, 338, 92, 3);
 
@@ -33,7 +33,7 @@
     m.box(1124, 40, 124, 344, null, 2.5);
     tag("下池", 1186, 48, "eq ca");
     note("水位", 1140, 138); dig("lo", "%", 1140, 152, 92, 3, 1); m.strip("lo", 1134, 180, 104, "0", "100", "%", 0.9);
-    note("貯水量", 1140, 218); dig("lvol", "Mm³", 1136, 232, 100, 4, 2);
+    note("貯水量", 1140, 218); dig("lvol", "万m³", 1136, 232, 100, 4, 0);
 
     // 列見出し
     tag("バイパス弁", 502, 32, "ca"); tag("入口弁", 574, 32, "ca"); tag("ポンプ水車", 726, 32, "ca"); tag("吸出し管ゲート", 988, 32, "ca");
@@ -106,7 +106,7 @@
       D.sh = f0(cl(Math.abs(st.surgeHeadM || 0), 0, 999));
       dial.up = cl(st.upperLevelFrac * 100, 0, 100); D.up = dial.up.toFixed(1); Mm.up = dial.up / 100;
       var lo = cl(st.lowerLevelFrac * 100, 0, 100); D.lo = lo.toFixed(1); Mm.lo = lo / 100;
-      D.uvol = ((st.upperVolumeM3 || 0) / 1e6).toFixed(2); D.lvol = ((st.lowerVolumeM3 || 0) / 1e6).toFixed(2);
+      D.uvol = ((st.upperVolumeM3 || 0) / 1e4).toFixed(0); D.lvol = ((st.lowerVolumeM3 || 0) / 1e4).toFixed(0);
       dial.mw = Math.max(0, st.mode === "pump" ? st.pumpInputMW : st.grossMW);
       ind.genOn = st.mode === "generate";
       ind.pumpOn = st.mode === "pump";

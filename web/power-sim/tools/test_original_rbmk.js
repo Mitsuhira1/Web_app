@@ -74,8 +74,9 @@ const ids = o => B.alarmsOf(o.bop.getState()).map(a => a.id);
   o.bop.sdc[0].run = false; run(o, 6 * 3600); ok(o.sim.drumPressureMPa > 1, '停止時冷却を止めると崩壊熱で昇圧する (' + o.sim.drumPressureMPa.toFixed(2) + ' MPa)'); }
 // c. 中心群だけ引き抜いて臨界に届く
 { const o = mk('cold_shutdown'); const s = o.sim; s.decayGroups = s.decayGroups.map(() => 0); s.decayHeatFrac = 0; o.bop.sdc[0].run = false;
+  o.bop.byp.rodblk = true;   // 冷態でも引抜阻止は働くので、試験では除外する (2026-12-31)
   s.setRodGroup('C'); s.commandRods(0, 'C'); const n0 = s.n; let tot = null;
-  for (let i = 0; i < 900; i++) { o.bop.step(1, o.pumps); s.step(1, 1); if (s.rodGroups.C < 0.001 && tot === null) tot = 1; }
+    for (let i = 0; i < 900; i++) { o.bop.step(1, o.pumps); s.step(1, 1); if (s.rodGroups.C < 0.001 && tot === null) tot = 1; }
   ok(s.n > n0 * 100 || s.azActive === false && s.n > 1e-4, '中心群だけを全部引き抜くと臨界を超える (' + n0.toExponential(1) + ' → ' + s.n.toExponential(1) + ')'); }
 // d. 自動は臨界前でも入れておける。外側だけで出力を合わせ、群を揃えない
 { const o = mk(); const s = o.sim; s.rodGroups.C = 0.66; s.rodGroups.A = 0.56; s.rodGroups.B = 0.56; run(o, 1); const a0 = s.rodGroups.A, c0 = s.rodGroups.C; s.setRodGroup('ALL'); o.bop.rx.pset = 85;

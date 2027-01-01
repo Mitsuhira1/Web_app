@@ -29,16 +29,16 @@
     p([[260, 66], [260, 128]], AR, 4); m.valve("arSupV", 260, 98, "v", false, 7); tag("Ar 補給", 274, 92); m.arrow(260, 136, "u", AR);
     p([[342, 66], [342, 128]], AR, 4); m.valve("arVntV", 342, 98, "v", false, 7); tag("Ar 放出", 342, 42, "ca"); m.arrow(342, 136, "d", AR);
 
-    // 1次ポンプ ГЦН-1 運転灯枠
+    // 1次ポンプ MCP-1 運転灯枠
     m.raw('<rect x="224" y="168" width="150" height="196" fill="none" stroke="#5c6058" stroke-width="1.2"/>');
-    tag("1次ポンプ ГЦН-1", 232, 176);
+    tag("1次ポンプ MCP-1", 232, 176);
     for (i = 0; i < 3; i++) {
       var py = 210 + i * 48;
-      m.lamp("p1" + i, 240, py - 5); tag("ГЦН-1-" + (i + 1), 272, py - 6);
+      m.lamp("p1" + i, 240, py - 5); tag("MCP-1-" + (i + 1), 272, py - 6);
     }
     note("1次流量", 234, 336); dig("fl1", "%", 296, 334, 68, 3);
 
-    // 中: 2次系 Na 3ループ (IHX → na2Iso → SG / SG → ГЦН-2 → IHX + naDrn)
+    // 中: 2次系 Na 3ループ (IHX → na2Iso → SG / SG → MCP-2 → IHX + naDrn)
     [92, 198, 304].forEach(function (y, k) {
       var n = k + 1;
       m.box(404, y - 26, 46, 62, "#c8c5b5", 2); tag("IHX-" + n, 427, y - 5, "ca");
@@ -47,7 +47,7 @@
       if (k === 0) tag("2次 Na 隔離弁", 534, y - 42, "ca");
       dig("sh" + k, "℃", 602, y - 43, 62, 3);
       p([[734, y + 24], [450, y + 24]], NA2C, 6, false, [[0, 0.65]]);
-      m.pump(686, y + 24, 11, "l"); m.lamp("p2" + k, 704, y + 38); tag("ГЦН-2-" + n, 696, y + 38, "ra");
+      m.pump(686, y + 24, 11, "l"); m.lamp("p2" + k, 704, y + 38); tag("MCP-2-" + n, 696, y + 38, "ra");
       dig("sc" + k, "℃", 602, y - 7, 62, 3);
       // ドレン分岐
       p([[472, y + 24], [472, y + 54], [552, y + 54]], NA2C, 3);
@@ -81,17 +81,17 @@
   // ---------- 盤 2: SG・主蒸気・給水 (37-21) ----------
   function pSteam(m) {
     var p = m.pipe, tag = m.tag, note = m.note, dig = m.dig;
-    tag("主給水ポンプ ПЭН 1〜3・ミニマムフロー", 12, 6, "sec");
+    tag("主給水ポンプ FWP 1〜3・ミニマムフロー", 12, 6, "sec");
     tag("蒸気発生器 SG 1〜3 隔離系", 448, 6, "sec");
     tag("主蒸気元弁・暖管・タービン", 876, 6, "sec");
 
-    // 左: ПЭН 1..3 (吸込弁・ポンプ・逆止弁・吐出弁) + ミニマムフロー再循環
+    // 左: FWP 1..3 (吸込弁・ポンプ・逆止弁・吐出弁) + ミニマムフロー再循環
     p([[42, 86], [42, 356]], C.feed, 8); m.arrow(22, 186, "r", C.feed); tag("脱気器", 54, 202);
     [86, 186, 286].forEach(function (y, k) {
       var n = k + 1;
       p([[42, y], [386, y]], C.feed, 7, false, [[0, 0.08]]);
       m.valve("fwpS" + n, 104, y, "h", false, 8); if (k === 0) tag("吸込弁", 104, y - 28, "ca");
-      m.pump(178, y, 13, "r"); m.lamp("fp" + k, 166, y + 20); tag("ПЭН-" + n, 198, y + 18);
+      m.pump(178, y, 13, "r"); m.lamp("fp" + k, 166, y + 20); tag("FWP-" + n, 198, y + 18);
       m.check(240, y, "r");
       m.valve("fwpD" + n, 308, y, "h", false, 8); if (k === 0) tag("吐出弁", 308, y - 28, "ca");
     });
@@ -119,7 +119,7 @@
       m.valve("sgSt" + n, 794, y, "h", false, 8); if (k === 0) tag("蒸気隔離弁", 794, y - 28, "ca");
     });
 
-    // 右: 主蒸気元弁 + 暖管バイパス + ドレン弁 → タービン & БРУ-К
+    // 右: 主蒸気元弁 + 暖管バイパス + ドレン弁 → タービン & TBV
     p([[846, 152], [1132, 152]], C.steam, 8, false, [[0, 0.14], [0, 0.86]]);
     p([[904, 152], [904, 90], [1002, 90], [1002, 152]], C.steam, 3);
     m.valve("msByp", 954, 90, "h", false, 7); tag("暖管バイパス", 954, 62, "ca");
@@ -129,9 +129,9 @@
     m.raw('<path d="M1132 122 L1236 100 V204 L1132 182 Z" fill="' + m.TURB + '" stroke="' + m.INK + '" stroke-width="2.5"/>');
     tag("タービン", 1184, 144, "eq ca");
     PPValves.warmDraw(m, [[882, 190], [882, 236], [1054, 56]]);   // 主蒸気管の暖管の監視
-    // БРУ-К バイパス
+    // TBV バイパス
     p([[1012, 152], [1012, 246], [1166, 246]], C.steam, 5, false, [[1, 0.72]]);
-    m.valve("bp", 1088, 246, "h", true, 8); tag("БРУ-К", 1088, 264, "ca"); m.arrow(1176, 246, "r", C.steam); tag("復水器へ", 1180, 222, "ra");
+    m.valve("bp", 1088, 246, "h", true, 8); tag("TBV", 1088, 264, "ca"); m.arrow(1176, 246, "r", C.steam); tag("復水器へ", 1180, 222, "ra");
     // 右下監視
     note("主蒸気圧", 884, 294); dig("msp", "MPa", 884, 308, 84, 4, 2);
     note("主蒸気温度", 978, 294); dig("mst", "℃", 978, 308, 76, 3);
@@ -160,7 +160,7 @@
     note("回転数", 46, 306); dig("rpm", "rpm", 46, 320, 86, 4);
     note("電気出力", 144, 306); dig("mw", "MW", 144, 320, 82, 4);
     note("主蒸気流量", 238, 306); dig("msf", "t/h", 238, 320, 86, 4);
-    note("БРУ-К", 334, 306); dig("bpp", "%", 334, 320, 56, 3);
+    note("TBV", 334, 306); dig("bpp", "%", 334, 320, 56, 3);
 
     // 中: 復水ポンプ CP-1..3
     p([[462, 98], [462, 302]], C.cond, 7);
@@ -208,10 +208,10 @@
           ["fl1", "1次流量", 0, 120, "#2f7a3e", "%"], ["pw", "熱出力", 0, 120, "#8a5a14", "%"]
         ] },
         valves: [["na2Iso1", "2次Na 1隔離"], ["na2Iso2", "2次Na 2隔離"], ["na2Iso3", "2次Na 3隔離"], ["ahxV1", "AHX-1 隔離"], ["ahxV2", "AHX-2 隔離"], ["naDrn1", "Na 1ドレン"], ["naDrn2", "Na 2ドレン"], ["naDrn3", "Na 3ドレン"], ["arSupV", "Ar 補給弁"], ["arVntV", "Ar 放出弁"]],
-        lamps: [["p1Run", "1次循環", "rd"], ["p2Run", "2次循環", "rd"], ["naOk", "Na温正常", "gn"], ["ahxOn", "AHX 稼働", "am"], ["azAct", "АЗ 作動", "rd"]],
+        lamps: [["p1Run", "1次循環", "rd"], ["p2Run", "2次循環", "rd"], ["naOk", "Na温正常", "gn"], ["ahxOn", "AHX 稼働", "am"], ["azAct", "EP 作動", "rd"]],
         rightTitle: "Na 弁操作・条件", rightPlate: "31-25",
         secValves: ["na2Iso1", "na2Iso2", "na2Iso3", "naDrn1", "naDrn2", "naDrn3", "ahxV1", "ahxV2", "arSupV", "arVntV"] },
-      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["b7fw", "b7tv", "b7bk"], seams: [436, 864],
+      { name: "SG・主蒸気・給水", short: "SG・蒸気・給水", plate: "37-21", grp: "T", dialTitle: "SG・主蒸気 計器", build: pSteam, ma: ["b7fw", "b7tv", "b7bk", "b7bp"], recN: 6, seams: [436, 864],
         dials: [
           ["msp", "主蒸気圧", { max: 16, major: 4, minor: 4, div: 1, unit: "MPa" }, "MPa", 4, 2],
           ["mst", "主蒸気温度", { max: 600, major: 100, minor: 5, div: 1, unit: "℃" }, "℃", 3],
@@ -222,20 +222,20 @@
           ["msp", "主蒸気圧", 0, 16, "#b8321f", "MPa"], ["msf", "主蒸気流量", 0, 3500, "#27407e", "t/h"],
           ["fwt", "給水流量", 0, 3500, "#2f7a3e", "t/h"], ["mw", "電気出力", 0, 1000, "#8a5a14", "MW"]
         ] },
-        valves: [["msv", "主蒸気元弁"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["fwVent", "ベント弁"], ["mfv", "ミニマムフロー"], ["sgSt1", "SG-1 蒸気"], ["sgSt2", "SG-2 蒸気"], ["sgSt3", "SG-3 蒸気"], ["sgFw1", "SG-1 給水"], ["sgFw2", "SG-2 給水"], ["sgFw3", "SG-3 給水"], ["fwpD1", "ПЭН-1 吐出"], ["fwpD2", "ПЭН-2 吐出"], ["fwpD3", "ПЭН-3 吐出"]],
-        lamps: [["msvOp", "元弁 全開", "rd"], ["sgAll", "SG 3基開", "rd"], ["fpRun", "ПЭН 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
+        valves: [["msv", "主蒸気元弁"], ["msByp", "暖管バイパス"], ["msDrn", "ドレン弁"], ["fwVent", "ベント弁"], ["mfv", "ミニマムフロー"], ["sgSt1", "SG-1 蒸気"], ["sgSt2", "SG-2 蒸気"], ["sgSt3", "SG-3 蒸気"], ["sgFw1", "SG-1 給水"], ["sgFw2", "SG-2 給水"], ["sgFw3", "SG-3 給水"], ["fwpD1", "FWP-1 吐出"], ["fwpD2", "FWP-2 吐出"], ["fwpD3", "FWP-3 吐出"]],
+        lamps: [["msvOp", "元弁 全開", "rd"], ["sgAll", "SG 3基開", "rd"], ["fpRun", "FWP 運転", "rd"], ["tgRun", "TG 運転", "rd"], ["whAlm", "水撃警報", "rd"], ["thAlm", "熱応力 警報", "rd"]],
         rightTitle: "蒸気・給水 弁操作", rightPlate: "37-25",
         secValves: ["msv", "msByp", "msDrn", "sgSt1", "sgSt2", "sgSt3", "sgFw1", "sgFw2", "sgFw3", "fwpS1", "fwpD1", "fwpS2", "fwpD2", "fwpS3", "fwpD3", "mfv", "fwVent"] },
-      { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: [], seams: [428, 868],
+      { name: "復水・循環水", short: "復水・循環水", plate: "53-21", grp: "T", dialTitle: "復水・循環水 計器", build: pCondCw, ma: ["b7hws", "b7das", "b7dps"], maTitle: "設定器・条件", seams: [428, 868],
         dials: [
           ["vac", "復水器真空", { max: 100, major: 20, minor: 4, div: 1, unit: "kPa" }, "kPa", 3, 1],
           ["rpm", "タービン回転", { max: 4000, major: 1000, minor: 5, div: 1000, unit: "rpm" }, "rpm", 4],
           ["mw", "電気出力", { max: 1000, major: 200, minor: 4, div: 1, unit: "MW" }, "MW", 4],
-          ["bpp", "БРУ-К", { max: 100, major: 20, minor: 4, div: 1, unit: "%" }, "%", 3]
+          ["bpp", "TBV", { max: 100, major: 20, minor: 4, div: 1, unit: "%" }, "%", 3]
         ],
         rec: { title: "復水器・タービン 記録計", plate: "53-29", series: [
           ["vac", "復水器真空", 0, 100, "#b8321f", "kPa"], ["mw", "電気出力", 0, 1000, "#27407e", "MW"],
-          ["rpm", "タービン回転", 0, 3500, "#2f7a3e", "rpm"], ["bpp", "БРУ-К", 0, 100, "#8a5a14", "%"]
+          ["rpm", "タービン回転", 0, 3500, "#2f7a3e", "rpm"], ["bpp", "TBV", 0, 100, "#8a5a14", "%"]
         ] },
         valves: [["vb", "真空破壊弁"], ["cwD1", "CW-1 吐出"], ["cwD2", "CW-2 吐出"], ["cwD3", "CW-3 吐出"], ["cpD1", "CP-1 吐出"], ["cpD2", "CP-2 吐出"], ["cpD3", "CP-3 吐出"]],
         lamps: [["vbShut", "破壊弁 閉", "gn"], ["cwOn", "CW 通水", "rd"], ["cpOn", "CP 運転", "rd"], ["vacOk", "真空 正常", "gn"], ["tgRun", "TG 運転", "rd"]],

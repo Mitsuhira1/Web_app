@@ -633,9 +633,9 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
    <div class="pttl"><span class="mp">復水器</span><span class="tagplate">55-01</span></div>
    <div class="strip"><span class="nm"><span class="tno">55-02</span>復水器真空</span><div class="bar" data-range="0,100"><div class="rz lft" style="left:0;width:60%"></div><div class="mk" data-bm="vac"></div></div><span class="dig val"><span data-bv="vac">96.2</span><span class="unit">kPa</span></span></div>
    <div class="pps-cells winb c5">
-    <div><span class="lab">循環水 1</span><button data-bact="cw-start-1" data-lens="gn" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-lens="rd" data-bo="cw1Off">停止</button><span class="dig"><span data-bv="cw1f">58</span><span class="unit">km³/h</span></span></div>
-    <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">58</span><span class="unit">km³/h</span></span></div>
-    <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0</span><span class="unit">km³/h</span></span></div>
+    <div><span class="lab">循環水 1</span><button data-bact="cw-start-1" data-lens="gn" data-bo="cw1On">起動</button><button data-bact="cw-stop-1" data-lens="rd" data-bo="cw1Off">停止</button><span class="dig"><span data-bv="cw1f">16.1</span><span class="unit">m³/s</span></span></div>
+    <div><span class="lab">循環水 2</span><button data-bact="cw-start-2" data-lens="gn" data-bo="cw2On">起動</button><button data-bact="cw-stop-2" data-lens="rd" data-bo="cw2Off">停止</button><span class="dig"><span data-bv="cw2f">16.1</span><span class="unit">m³/s</span></span></div>
+    <div><span class="lab">循環水 3</span><button data-bact="cw-start-3" data-lens="gn" data-bo="cw3On">起動</button><button data-bact="cw-stop-3" data-lens="rd" data-bo="cw3Off">停止</button><span class="dig"><span data-bv="cw3f">0.0</span><span class="unit">m³/s</span></span></div>
     <div><span class="lab">空気抽出器</span><button data-bact="vp-start" data-lens="gn" data-bo="vpOn">起動</button><button data-bact="vp-stop" data-lens="rd" data-bo="vpOff">停止</button></div>
     <div><span class="lab">真空破壊弁</span><span class="ind sq vl" data-lens="rd" data-vl="vb-open" data-bo="vbO">開</span><span class="ind sq vl" data-lens="gn" data-vl="vb-close" data-bo="vbC">閉</span></div>
    </div>
@@ -728,6 +728,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
     <div class="pps-cells winb" style="justify-content:space-evenly">
      <div><span class="lab">EDG-A</span><button data-bact="edg-start-1" data-lens="gn" data-bo="edg1On">起動</button><button data-bact="edg-stop-1" data-lens="rd" data-bo="edg1Off">停止</button><span class="dig"><span data-bv="edg1rpm">0</span><span class="unit">rpm</span></span></div>
      <div><span class="lab">EDG-B</span><button data-bact="edg-start-2" data-lens="gn" data-bo="edg2On">起動</button><button data-bact="edg-stop-2" data-lens="rd" data-bo="edg2Off">停止</button><span class="dig"><span data-bv="edg2rpm">0</span><span class="unit">rpm</span></span></div>
+     <div><span class="lab">EDG-A 速度</span><span class="brow b2"><button data-bact="edg-sp-dn-1">下げ</button><button data-bact="edg-sp-up-1">上げ</button></span></div><div><span class="lab">EDG-B 速度</span><span class="brow b2"><button data-bact="edg-sp-dn-2">下げ</button><button data-bact="edg-sp-up-2">上げ</button></span></div>
      <div><span class="lab">並列状態</span><span class="grow"><span class="ind sq" data-lens="gn" data-bo="edg1brk">A 並列</span><span class="ind sq" data-lens="gn" data-bo="edg2brk">B 並列</span></span></div>
     </div>
     <div class="kv2col">
@@ -825,17 +826,6 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
  </div>
  <!-- Col 3: 収支 + 偶発故障・外部電源・巻き戻し + 警報履歴 -->
  <div class="col">
-  <div class="panel fix">
-   <div class="pttl"><span class="mp">収支</span><span class="tagplate">71-01</span></div>
-   <div class="kvc">
-    <div class="kv"><span class="lab">売電</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mSales">0</span></span></div>
-    <div class="kv"><span class="lab">核燃料</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mFuel">0</span></span></div>
-    <div class="kv"><span class="lab">薬品・純水</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mChem">0</span></span></div>
-    <div class="kv"><span class="lab">修理</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mRep">0</span></span></div>
-    <i class="kvsep"></i>
-    <div class="kv"><span class="lab" style="font-weight:700">残高</span><span class="dig yenw"><span class="yen" data-nolang>¥</span><span data-bv="mBal">50,000,000</span></span></div>
-   </div>
-  </div>
   <div class="panel grow" style="overflow:hidden">
    <div class="pttl"><span class="mp">警報履歴</span><span class="tagplate">12-02</span></div>
 <div class="reprow ackrow" data-u="*"><div class="pps-cells"><div><span class="lab">警報</span><span class="brow"><button data-bact="ack-hist" data-lens="ye">確認</button></span></div></div></div>
@@ -875,7 +865,7 @@ html.pps-loading body{opacity:0;animation:ppsReveal 0s linear 30s forwards}
 <script src="../js/plants/engine-pwr.js"></script>
 <script src="../js/firebase-config.js"></script>
 <script src="../js/mp-plant.js"></script>
-<script src="../js/bop-common.js"></script>
+<script src="../js/bop-common.js"></script><script src="../js/savewin.js"></script>
 <script src="../js/pwr-bop.js"></script><script src="../js/drive.js"></script><script src="../js/motor-bus.js"></script><script src="../js/op-limits.js"></script>
 <script src="../js/scenario.js"></script>
 <script src="../js/scenwin.js"></script>
@@ -1060,7 +1050,7 @@ function resetSim(icId){
  rcpOn=[0,1,2,3].map(i=>i<st.pumpsRunning);
  feedAuto=true;coverOpen=false;almLat.reset();buzzerSilenced=false;testUntil=0;
  powHist=[{t:st.t,n:st.powerFrac}];lastPowT=st.t;
- hist=[{t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
+ hist=[{t:st.t,p:st.coreHeatFrac*100,pr:st.primaryPressureMPa}];lastHist=st.t;
  if(window.PwrPreviewUI)PwrPreviewUI.reset();
  document.querySelectorAll(".icbtn").forEach(b=>tog(b,b.dataset.ic===icId));
  renderAllNow();
@@ -1095,7 +1085,7 @@ function render(bs){
 
  setText($("wPow"),(st.powerFrac*100).toFixed(1));
  const perS=bs.kin?bs.kin.periodS:Infinity;
- setText($("wPer"),(!isFinite(perS)||Math.abs(perS)>9999)?"∞":((perS>0?"+":"−")+Math.round(Math.abs(perS))));
+ setText($("wPer"),(!isFinite(perS)||Math.abs(perS)>999)?"∞":((perS>0?"+":"−")+Math.round(Math.abs(perS))));
  setText($("wXe"),st.xenon.toFixed(2));
  setText($("wB"),fmt(st.boronPpm));
  setHtml($("wSteps"),fmt(steps)+"<small>step</small>");
@@ -1155,6 +1145,7 @@ function render(bs){
  {const run=!st.turbineTripped&&bs.tb.rolling,sp=bs.tb.rpm/1800;PPPut.C($("tgLamp"),"lamp"+(run?" g"+(sp<0.99?" blink":""):sp>0.01?" g blink dn":""));}
  tog($("cvBor"),st.boronMode==="borate");tog($("cvDil"),st.boronMode==="dilute");tog($("cvOff"),st.boronMode==="none");
  nogo($("rodOut"),st.scramActive||bs.nis.rodBlock);nogo($("rodIn"),st.scramActive);
+ {const S=bs.selBank==="S",dx=S?sim.sbTarget-sim.sbX:sim.rodTarget-sim.rodX;tog($("rodIn"),dx>1e-6);tog($("rodOut"),dx<-1e-6);}   // 「挿入」「引抜」の灯: 選んだ群が その向きに動いている間だけ点く(全号機と同じ。2026-12-30)
  tog($("rodGrpS"),bs.selBank==="S");tog($("rodGrpD"),bs.selBank!=="S");
  nogo($("tgOn"),!(st.turbineTripped||!bs.tb.rolling)||st.scramActive);
  nogo($("tgOff"),st.turbineTripped);
@@ -1162,7 +1153,7 @@ function render(bs){
  tog($("tripBtn"),st.scramActive);if($("tripBtn").disabled===coverOpen)$("tripBtn").disabled=!coverOpen;tripCover.set(coverOpen);
  nogo($("tripReset"),!(st.scramActive&&st.primaryPressureMPa<16.9&&st.powerFrac<1.18&&st.sgPressureMPa<8.3));
 
- if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){lastHist=st.t;hist.push({t:st.t,p:st.thermalFrac*100,pr:st.primaryPressureMPa});if(hist.length>240)hist.shift();drawRec();}
+ if(st.t-lastHist>=2||(hist.length<2&&st.t>0.2)){lastHist=st.t;hist.push({t:st.t,p:st.coreHeatFrac*100,pr:st.primaryPressureMPa});if(hist.length>240)hist.shift();drawRec();}
  if(isDiagram&&window.PwrSysDiag)window.PwrSysDiag.update(Object.assign({},st,{rodInsertion:1-bs.banks.D/228}),{steamRatedTph:STEAM_RATED_TPH,rcpOn:rcpOn});
  if(window.PwrPreviewUI)PwrPreviewUI.render(bs,activeView);
 }
@@ -1220,7 +1211,7 @@ const I18N={"マルチ":"MULTI","データ":"DATA",
 "安全系":"SAFETY SYSTEMS","純水":"PMW","余熱除去":"RHR","安全注入":"SI","CVスプレイ":"CV SPRAY",
 "操作キー":"CONTROL KEYS","倍率":"RATE","ブザー止":"MUTE","盤照明 切替":"PANEL LIGHT",
 "一次冷却材ポンプ":"REACTOR COOLANT PUMPS","制御棒":"CONTROL RODS","自動":"AUTO","手動":"MAN","全群":"ALL","D群":"GR D",
-"引抜":"OUT","挿入":"IN","化学体積制御 CVCS":"CVCS","濃縮":"BORATION","希釈":"DILUTION","停止":"STOP",
+"引抜":"OUT","挿入":"IN","保持":"HOLD","化学体積制御 CVCS":"CVCS","濃縮":"BORATION","希釈":"DILUTION","停止":"STOP",
 "充填ポンプ":"CHARGING PUMP","抽出弁":"LETDOWN VLV","起動":"START","開":"OPEN","閉":"CLOSE","入":"ON","切":"OFF",
 "加圧器":"PRESSURIZER","ヒータ":"HEATER","スプレイ弁":"SPRAY VLV","スプレイ":"SPRAY","給水":"FEEDWATER","給水弁 自動":"FW AUTO",
 "タービン発電機":"TURBINE GENERATOR","遮断器":"BREAKER","ガバナ弁":"GOV VLV","給水弁":"FW VLV","主蒸気弁":"MAIN STEAM VLV","バイパス弁":"BYPASS VLV",

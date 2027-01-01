@@ -7,14 +7,17 @@ const fs = require("fs"), path = require("path"), DIR = path.join(__dirname, "en
 const JA = /[぀-ヿ㐀-鿿々〆〜、。「」（）［］｛｝：；！？％＋]/;
 const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")); } catch (e) { if (e.code === "ENOENT") return {}; throw e; } };
 function make(D, unit) {
-  const dict = Object.assign(rd("common.json"), rd(unit + ".json")), all = [], missing = [], miss = s => { if (!missing.includes(s)) missing.push(s); return s; };
+  const dict = Object.assign(rd("common.json"), rd(unit + ".json")), all = [], missing = [], TB = require("./places.js").tabs(unit), miss = s => { if (!missing.includes(s)) missing.push(s); return s; };
+  for (const r of TB) { if (!dict[r[0]]) dict[r[0]] = r[2]; dict[r[1]] = r[3]; }   // OM の「盤の構成」は、盤の英語の画面の字をそのまま使う
   const seen = s => { if (!all.includes(s)) all.push(s); };
   const has = k => Object.prototype.hasOwnProperty.call(dict, k);   // "th:〇〇" は表の見出しだけの訳(幅が狭い所)
   // 盤の英語の画面と同じにする字: "win:〇〇"=警報窓、"fig:〇〇"=系統図の中の短い字。無ければふつうの訳
   let ctx = "";
   const fix = s => s.replace(/℃/g, "°C").replace(/ … /g, ": ").replace(/\s*／\s*/g, ", ").replace(/(\d) step(?![\w])/g, (m, d, i, a) => (/(?:^|[^\d.])1$/.test(a.slice(0, i + 1)) ? m : d + " steps"));
   const PL = require("./places.js").make(unit), pl = (e, s) => ctx === "fig:" ? e : PL.put(e, PL.picks(s), true);   // 盤の番号 → タブ・欄の名前(どちらの盤かは、日本語の文で決める)
-  const one = s => (seen(s), pl(fix(ctx && has(ctx + s) ? dict[ctx + s] : has(s) ? dict[s] : miss(s)), s));
+  const WN = /^主操作盤 (\d\d-\d\d)　(\d+) 番目の窓(?:（([赤黄])）)?$/;   // 警報窓の場所(arppos.js)
+  const one = s => { const m = WN.exec(s); return m ? pl(`Main control panel ${m[1]}, window ${m[2]}${m[3] ? m[3] === "赤" ? " (red)" : " (yellow)" : ""}`, s) : one0(s); };
+  const one0 = s => (seen(s), pl(fix(ctx && has(ctx + s) ? dict[ctx + s] : has(s) ? dict[s] : miss(s)), s));
   const inCtx = (c, f) => { ctx = c; try { return f(); } finally { ctx = ""; } };
   const T = s => {
     if (typeof s !== "string") return s;
@@ -27,7 +30,7 @@ function make(D, unit) {
   const deep = x => typeof x === "string" ? (/^\d\d<br>/.test(x) ? inCtx("win:", () => T(x)) : T(x)) : Array.isArray(x) ? Object.assign(x.map(deep), x.id ? { id: x.id } : {}) : x && x.g ? { ...x, g: T(x.g) } : x;
   const E = {
     h: t => D.h(T(t)), h3: t => D.h3(T(t)), p: t => D.p(T(t)), L: a => ({ k: "b", html: `<ol class="k">${a.map((x, i) => `<li>(${i + 1})&ensp;${T(x)}</li>`).join("")}</ol>` }),
-    tbl: (c, h, r, o) => D.tbl(c, h && h.map(x => has("th:" + x) ? dict["th:" + x] : T(x)), deep(r), o), raw: h => D.raw((/class="t am"/.test(h) || /[>"]01<br>/.test(h)) ? inCtx("win:", () => T(h)) : T(h)), draw: (s, c) => D.draw(inCtx("fig:", () => T(s)), T(c)),
+    tbl: (c, h, r, o) => D.tbl(c, h && h.map(x => has("th:" + x) ? dict["th:" + x] : T(x)), deep(r), o), raw: h => D.raw((/class="t am2?"/.test(h) || /[>"]01<br>/.test(h)) ? inCtx("win:", () => T(h)) : T(h)), draw: (s, c) => D.draw(inCtx("fig:", () => T(s)), T(c)),
     fig: (s, c) => { const e = s.replace(/\.webp$/, "-en.webp"); return D.fig(fs.existsSync(path.join(__dirname, "../../docs/html/img", e)) ? e : s, T(c)); },
     S: (t, a) => D.S(T(t), a.map(x => require("./say.js").row(x, T))), N: t => D.N(T(t)), C: t => D.C(T(t)), proc: D.proc,
   };

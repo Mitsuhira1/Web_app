@@ -194,7 +194,7 @@
 .sk3-rcards{flex-wrap:wrap;max-width:580px}
 /* 6ニムト(2026-12-22 作り直し): 木のテーブルに藍の綾織りの布(assets/take6/。tools/build_denim.py)を敷き、牛の札を置いた形 */
 .nine-scene[data-game="take6"]{font-family:var(--font);color:#F3EAD6}
-.t63-mat{position:absolute;left:90px;top:10px;width:720px;height:442px;background:url(../assets/take6/mat.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1px 1px #0006) drop-shadow(0 3px 4px #0003)}
+.t63-mat{position:absolute;left:12px;top:10px;width:720px;height:442px;background:url(../assets/take6/mat.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1px 1px #0006) drop-shadow(0 3px 4px #0003)}
 .t63-mat.v{left:12px;top:8px;width:536px;height:624px;background-image:url(../assets/take6/mat-v.webp)}
 .t63-slots{position:absolute;left:0;top:0;pointer-events:none}
 .t63-slots path{fill:none;stroke-width:1.5;stroke-dasharray:6 2.6;stroke-linecap:butt}
@@ -478,7 +478,8 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .bs-aimbox{position:absolute;pointer-events:none;z-index:4}.bs-aimsvg{display:block;overflow:visible}
 .bs-coord.on{fill:#fff}
 .k-battleship .bs-svg[data-id="e"]{touch-action:none}
-.bs-wait.at{position:absolute;translate:-50% -50%;z-index:7;white-space:nowrap}
+@keyframes bsWaitIn{from{opacity:0}}
+.bs-wait.at{animation:bsWaitIn .25s .6s both;position:absolute;translate:-50% -50%;z-index:7;white-space:nowrap}
 .bs-wait{font-size:16px;font-weight:700;color:var(--bi);background:#F4EBD3;box-shadow:0 0 0 1.5px var(--bi);padding:8px 16px;border-radius:3px}
 /* 側板(共通部品の中身だけ) */
 .bs-pips{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:6px}
@@ -585,3 +586,13 @@ html.reduce .cy-reveal{animation:none!important;opacity:1}
 .ghost-tray.low{grid-template-columns:repeat(8,54px);width:482px;height:70px;padding:0;align-content:center;grid-auto-rows:54px}
 .ghost-tray span{display:grid;place-items:center;position:relative}.ghost-tray svg{width:46px;height:49px;overflow:visible}
 .hfield{min-height:calc(var(--cw)*3.3 + 1cqh);align-content:start}.hgap{display:block;width:var(--cw);aspect-ratio:40/66}
+
+/* 4K・WQHD など細かい画面: 下地の絵を 2 倍の細かさの物にする(引き伸ばすとぼやける)。作り方は tools/build_*.py を SCALE=2 で。
+   2 倍の絵は sw.js の FILES に入れない(小さい画面の人に読ませない)ので、読めない時は後ろの 1 倍の絵が出る。条件は js/boards/board-art.js の FINE と同じ */
+@media (min-width:2200px),(min-width:1400px) and (min-resolution:1.2dppx){
+  .nine-scene .bs-table{background-image:url(../assets/battleship/sheet@2x.webp),url(../assets/battleship/sheet.webp)}.nine-scene .bs-table.mob{background-image:url(../assets/battleship/sheet-v@2x.webp),url(../assets/battleship/sheet-v.webp)}
+  .ig3-board{background-image:url(../assets/incangold/ruin@2x.webp),url(../assets/incangold/ruin.webp)}.ig3-board.v{background-image:url(../assets/incangold/ruin-v@2x.webp),url(../assets/incangold/ruin-v.webp)}
+  .cy3-rug{background:url(../assets/coyote/rug@2x.webp) 0 0/100% 100% no-repeat,url(../assets/coyote/rug.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/96.900% 100% no-repeat}
+  .cy3-rug.v{background:url(../assets/coyote/rug-v@2x.webp) 0 0/100% 100% no-repeat,url(../assets/coyote/rug-v.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/100% 96.900% no-repeat}
+  .t63-mat{background-image:url(../assets/take6/mat@2x.webp),url(../assets/take6/mat.webp)}.t63-mat.v{background-image:url(../assets/take6/mat-v@2x.webp),url(../assets/take6/mat-v.webp)}
+}

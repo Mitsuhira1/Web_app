@@ -9,7 +9,7 @@ function load(noTrip) {
   sb.window = sb; sb.globalThis = sb;
   ['js/plants/faults.js', 'js/plants/holdpoint.js', 'js/plants/engine-gthtr300.js'].forEach(function (rel) {
     var src = fs.readFileSync(path.join(BASE, rel), 'utf8');
-    if (noTrip) src = src.replace('this.tCompIn > 60 && !this.tgTripped', 'false');
+    if (noTrip) src = src.replace('this.tCompIn > 60 && !this.byp.comp && !this.tgTripped', 'false');
     vm.runInNewContext(src, sb, { filename: rel });
   });
   return sb.PowerPlantSimGTHTR;

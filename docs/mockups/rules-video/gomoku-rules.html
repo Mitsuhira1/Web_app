@@ -36,7 +36,7 @@
   <div class="cols">
     <div class="steps" id="steps"></div>
     <div class="stage">
-      <video id="v" src="gm-step1.mp4" autoplay muted playsinline controls></video>
+      <video id="v" src="gm-v3-step1.mp4" autoplay muted playsinline controls></video>
       <p class="cap" id="cap"></p>
     </div>
   </div>
@@ -75,9 +75,11 @@
 </div>
 <script>
   const STEPS = [
-    { t: "1. 石を置く", d: "空いた交点に、自分の色の石を1つずつ置きます。黒と白が交互に置いていきます。", src: "gm-step1.mp4" },
-    { t: "2. 相手の四を止める", d: "相手が4つ並べたら、5つ目になる場所を先にふさいで止めます。", src: "gm-step2.mp4" },
-    { t: "3. 5つ並べて勝ち", d: "縦・横・斜めのどれかで5つ並ぶと、金の線が走って勝ちです。", src: "gm-step3.mp4" },
+    { t: "1. 何をするゲーム？", d: "15×15の線が交わる所に、交互に石を置くゲームです。縦・横・斜めのどれかで、自分の石を5つ並べたら勝ちです。", src: "gm-v3-step1.mp4" },
+    { t: "2. 石を置く", d: "線が交わる「交点」を押すと、石が置かれます。置いた石は動かせません。", src: "gm-v3-step2.mp4" },
+    { t: "3. 相手の四を止める", d: "相手の石が4つ並んだら、空いている端をふさいで5つ目を止めます。両端が空いた4つは止めきれないので、3つのうちに止めるのがコツです。", src: "gm-v3-step3.mp4" },
+    { t: "4. 5つ並べて勝ち", d: "縦・横・斜めのどれかで5つ並ぶと勝ちです。斜めは見落としやすい並びです。", src: "gm-v3-step4.mp4" },
+    { t: "5. 長連は勝ちにならない", d: "今の決まり（標準）では、6つ以上つながった「長連」は勝ちになりません。ちょうど5つの時だけ勝ちです。", src: "gm-v3-step5.mp4" },
   ];
   const box = document.getElementById('steps');
   const v = document.getElementById('v');

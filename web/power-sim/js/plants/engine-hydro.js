@@ -7,7 +7,7 @@
  *  - 出力は P = ρgQHη を式から解く。Q はガイドベーン開度と総落差・管路損失 (流量二乗) の
  *    釣合いから陰的に解き、落差は上下池の水収支で変動する水位から決まる。
  *  - 効率は運転点 (Q, H, N) に対する丘陵図の代表モデル (BEP からの二次低下 + 部分負荷
- *    ラフ領域の効率低下と圧力脈動を連続量として表現)。禁止帯フラグではない。
+ *    振動領域の効率低下と圧力脈動を連続量として表現)。禁止帯フラグではない。
  *  - 水撃は Joukowsky 式 Δp = ρaΔv を基礎とし、圧力波速度は管路弾性込みの Korteweg 式。
  *    弁閉鎖時間 Tc と波の往復時間 Tr = 2L/a の関係で急閉 (Joukowsky 全量) / 緩閉
  *    (Michaud 式) を切り替え、Allievi の包絡の範囲で最大圧力上昇を与える。
@@ -102,20 +102,20 @@
   // 3. 効率モデル (丘陵図の代表的扱い)
   // ================================================================
   // 単位流量 q = Q_unit / Q_BEP_unit、単位回転数・単位落差で正規化した運転点に対し、
-  // BEP からの二次低下を基本形とし、部分負荷ラフ領域 (ドラフトチューブ旋回流域) では
+  // BEP からの二次低下を基本形とし、部分負荷振動領域 (ドラフトチューブ旋回流域) では
   // 効率の追加低下と圧力脈動 (振動指標) が連続量として現れる。丘陵図の等効率線の
-  // 実形状 (BEP を頂点とする同心楕円状 + ラフ領域の落ち込み) の代表モデルである。
+  // 実形状 (BEP を頂点とする同心楕円状 + 振動領域の落ち込み) の代表モデルである。
   function turbineEta(q, headRatio, speedRatio) {
     // headRatio/speedRatio のずれは単位流量・単位回転数のずれとして効く
     var qEff = q * Math.sqrt(Math.max(headRatio, 0.05)) / Math.max(speedRatio, 0.2);
     var eta = PLANT.etaTurbineBEP * (1 - 0.55 * Math.pow(qEff - 1, 2) - 0.10 * Math.pow(Math.max(0, 0.6 - qEff), 2) * 4);
-    // ラフ領域: q ≈ 0.45-0.65 で旋回流による落ち込み (深さ約5ポイント, ガウス形)
+    // 振動領域: q ≈ 0.45-0.65 で旋回流による落ち込み (深さ約5ポイント, ガウス形)
     eta -= 0.05 * Math.exp(-Math.pow((qEff - 0.55) / 0.09, 2));
     // 過負荷側の落ち込み
     eta -= 0.06 * Math.pow(Math.max(0, qEff - 1.12), 2) * 8;
     return clamp(eta, 0.30, PLANT.etaTurbineBEP);
   }
-  // ラフ領域の振動・圧力脈動指標 (0..1)。効率低下と同じ物理 (旋回流) から出す連続量。
+  // 振動領域の振動・圧力脈動指標 (0..1)。効率低下と同じ物理 (旋回流) から出す連続量。
   function roughZoneIndex(q, headRatio, speedRatio) {
     var qEff = q * Math.sqrt(Math.max(headRatio || 1, 0.05)) / Math.max(speedRatio || 1, 0.2);
     var partLoad = Math.exp(-Math.pow((qEff - 0.55) / 0.11, 2));       // 部分負荷ラフ
@@ -585,11 +585,11 @@
       var out = Math.min(this.upperVolumeM3, P.usableVolumeM3 / 1500 * dt);
       this.upperVolumeM3 -= out; this.totalVolumeM3 -= out; this.spillM3 += out;
     }
-    // ===== 推奨外の運転帯 (ラフ領域) の積み重ねによる上蓋ボルトの疲労と破損 (サヤノ・シュシェンスカヤ 2009 型) =====
+    // ===== 推奨外の運転帯 (振動領域) の積み重ねによる上蓋ボルトの疲労と破損 (サヤノ・シュシェンスカヤ 2009 型) =====
     // サヤノ 2号機は推奨外の帯 (265〜570 MW) を出力調整で何度も通り、振動が他号機の 4 倍超 (0.84 mm) に増え、
     // 上蓋のボルト 49 本中 41 本に疲労き裂が入っていた。帯に入った直後にボルトが切れ、上蓋と回転体が水圧で持ち上がり、
     // 発電所内が浸水。電源を失って取水ゲートの自動閉は働かず、手動で約 25 分かけて閉めた。
-    // 疲労の進み方 (ラフ指標 1.0 で約 1 時間で破損) は、実機の数年分を縮めた推定。
+    // 疲労の進み方 (脈動指標 1.0 で約 1 時間で破損) は、実機の数年分を縮めた推定。
     if (this.coverFatigue == null) { this.coverFatigue = 0; this.coverFail = false; this.floodM3 = 0; this._fatMsg = 0; }
     var rz = this.currentRough || 0;
     if (!this.coverFail && this.mode === 'generate' && this.synchronized && rz > 0.5) {

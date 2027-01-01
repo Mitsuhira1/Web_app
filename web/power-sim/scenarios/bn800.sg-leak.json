@@ -14,8 +14,8 @@
     "ru": "Течь воды в ПГ (петля 2)"
   },
   "brief": {
-    "ja": "定格運転中。ループ 2 の蒸気発生器で水が Na 側へ漏れ始める。水素計の上昇で見つけ、水素 高高 (АЗ) に至る前にその SG を隔離し、2 ループで運転を続ける。",
-    "en": "Rated operation. Water starts leaking into the sodium side of the loop 2 steam generator. Detect it from the hydrogen meter, isolate that SG before hydrogen high-high (AZ), and continue on two loops.",
+    "ja": "定格運転中。ループ 2 の蒸気発生器で水が Na 側へ漏れ始める。水素計の上昇で見つけ、水素 高高 (EP) に至る前にその SG を隔離し、2 ループで運転を続ける。",
+    "en": "Rated operation. Water starts leaking into the sodium side of the loop 2 steam generator. Detect it from the hydrogen meter, isolate that SG before hydrogen high-high (EP), and continue on two loops.",
     "ru": "Номинальная мощность. В ПГ петли 2 начинается течь воды в натрий. Обнаружьте по водородомеру, отключите ПГ до уставки «водород ав. высокий» (АЗ) и продолжайте работу на двух петлях."
   },
   "requires": [
@@ -157,8 +157,8 @@
         "value": 1
       },
       "text": {
-        "ja": "АЗ (原子炉停止)",
-        "en": "AZ (reactor scram)",
+        "ja": "EP (原子炉停止)",
+        "en": "EP (reactor scram)",
         "ru": "Срабатывание АЗ"
       }
     },
@@ -219,15 +219,15 @@
         ]
       },
       "text": {
-        "ja": "АЗ なしで 2 ループ運転 (出力 70% 以下) を 2 分保つ",
-        "en": "Hold two-loop operation (≤70%) for 2 min without AZ",
+        "ja": "EP なしで 2 ループ運転 (出力 70% 以下) を 2 分保つ",
+        "en": "Hold two-loop operation (≤70%) for 2 min without EP",
         "ru": "Удержать работу на двух петлях (≤70%) 2 мин без АЗ"
       }
     }
   ],
   "debrief": {
-    "ja": "SG の水漏えいは Na と水の反応で水素が出るので、水素計が最初の手がかりになる。小さな漏れのうちに隔離すれば АЗ に至らない。1 ループの除熱が無くなるので、出力を 2 ループで取れる分まで下げる。",
-    "en": "A water leak reacts with sodium and makes hydrogen, so the hydrogen meter is the first clue. Isolating while the leak is small avoids AZ. One loop's heat removal is lost, so reduce power to what two loops can carry.",
+    "ja": "SG の水漏えいは Na と水の反応で水素が出るので、水素計が最初の手がかりになる。小さな漏れのうちに隔離すれば EP に至らない。1 ループの除熱が無くなるので、出力を 2 ループで取れる分まで下げる。",
+    "en": "A water leak reacts with sodium and makes hydrogen, so the hydrogen meter is the first clue. Isolating while the leak is small avoids EP. One loop's heat removal is lost, so reduce power to what two loops can carry.",
     "ru": "Вода реагирует с натрием с выделением водорода, поэтому водородомер — первый признак. Отключение ПГ при малой течи предотвращает АЗ. Теплоотвод одной петли потерян — снизьте мощность до возможностей двух петель."
   }
 }

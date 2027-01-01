@@ -43,7 +43,7 @@
     return V.querySelectorAll(':scope>.b4br');
   }
   // 警報窓の帯(盤の一番上)
-  function norm(t) { return t.replace(/\s+/g, '').replace(/中性子(出力|束)|АКНП/g, '出力').replace(/圧力/g, '圧').replace(/出力出力/, '出力').replace(/^一次|^1次/, '1次').replace(/Na温度/, '温度').replace(/^冷却材温度高$/, '炉出口温度高').replace(/^RSS作動$/, '後備停止作動').replace(/^He/, 'He'); }
+  function norm(t) { return t.replace(/\s+/g, '').replace(/中性子(出力|束)|NFM/g, '出力').replace(/圧力/g, '圧').replace(/出力出力/, '出力').replace(/^一次|^1次/, '1次').replace(/Na温度/, '温度').replace(/^冷却材温度高$/, '炉出口温度高').replace(/^RSS作動$/, '後備停止作動').replace(/^He/, 'He'); }
   var STATE = /(運転|手動|中|切|スプレイ作動|全出力|隔離|待機)$|仕事|低速|外気|ΔT|除熱過大|送風機\d停止|弁全開|温度効率|遮断器開|停止あり|余裕低|偏差大/;
   // 訳す前の日本語(英語・ロシア語の画面でも、同じ名前かどうかは日本語で比べる)
   function ja(e, body) { var t = '', w = document.createTreeWalker(e, 4), n; while ((n = w.nextNode())) if (!body || !n.parentNode.closest('.tno,.tag,.stag,.tg')) t += (typeof _orig !== 'undefined' && _orig.get(n)) || n.nodeValue; return t; }
@@ -350,7 +350,7 @@
       L.forEach(function (c) {
         var F = used.filter(function (q) { return q.c === c; }), R = 0;
         if (!F.length || F.some(function (q) { return !q.h || !q.e.__m; })) return;
-        F.forEach(function (q) { q.e.__m.forEach(function (m, i) { if ((m.u === '*' || m.u < 0) && !m.e.matches(HEAD) && !m.e.matches(GR)) R = c.u;   // 幅いっぱいの表は、幅を切ると右が欠ける
+        F.forEach(function (q) { q.e.__m.forEach(function (m, i) { if ((m.u === '*' || m.u < 0) && !m.e.matches(HEAD)) R = !m.e.matches(GR) ? c.u : m.e.matches('.fixrep') || m.e.querySelector('.logrows') ? Math.max(R, Math.min(c.u, 16)) : R;   // 幅いっぱいの表は、幅を切ると右が欠ける。現場報告の用紙は 16 升まで
           if (m.u !== '*' && !(m.u < 0) && !m.e.matches(HEAD)) R = Math.max(R, q.e.__b.pos[i][0] + m.w); }); });
         R = Math.max(R, 8); if (R < c.u) { cut[c.j] = R; any = 1; }
       });

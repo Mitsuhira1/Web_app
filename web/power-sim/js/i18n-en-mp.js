@@ -2,7 +2,7 @@
  * 1号機は js/i18n.js、ほかは各ページの I18N のすぐ後で足す。 */
 window.PPS_EN_MP = {
   'マルチプレイ': 'MULTIPLAYER', 'プレイヤー': 'PLAYER', '名前': 'NAME', '接続': 'CONNECTION', 'ローカル（同一ブラウザ）': 'LOCAL (SAME BROWSER)', 'ローカル': 'LOCAL',
-  'ルームを作成': 'CREATE ROOM', 'あなたがホストになり、プラントの計算を受け持ちます。': 'You host the room and run the plant model.', '公開ルームにする': 'PUBLIC ROOM',
+  'ルームを作成': 'CREATE ROOM', '今の運転をそのまま続けて、ホストになります。': 'You keep running from the present state and host the room.', '公開ルームにする': 'PUBLIC ROOM',
   'ルームに参加': 'JOIN ROOM', 'ホストから聞いた4桁コードを入力します。': 'Enter the 4-digit code from the host.', '公開ルーム': 'PUBLIC ROOMS',
   '公開中のルームから参加します（Firebaseのみ）。': 'Join a public room (Firebase only).', '「更新」で一覧を取得します。': 'Press REFRESH to get the list.', '更新': 'REFRESH', '閉じる': 'CLOSE',
   'セッション終了': 'SESSION ENDED', 'ホスト切断 — 再接続待ち': 'HOST DISCONNECTED — WAITING', '操作ログ': 'OPERATION LOG', '警報確認': 'ALARM ACK', 'チャット': 'CHAT',

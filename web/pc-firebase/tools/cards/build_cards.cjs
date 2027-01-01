@@ -1,6 +1,7 @@
 /* トランプの札の画像を作る。node tools/cards/build_cards.cjs(playwright が要る)
  * 絵の元: tools/cards/src/*.svg = Adrian Kennard の札(https://www.me.uk/cards/ 、CC0。npm の @heruka_urgyen/react-playing-cards 0.5.0 に入っている物)。
  * 人物の絵だけを使い、番号・マークの大きさと並び・色・裏の模様はこの道具で組み直す。
+ * SCALE=2 で、4K などの細かい画面用の 2 倍の絵(名前に @2x)
  * 出力: assets/cards/faces.webp(横 13 = 2〜A、縦 4 = ♠♥♦♣)・faces-j.webp(小さく出す時の、字の大きい札。並びは同じ)・joker.webp・back.webp(赤) */
 const fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
 const SRC = path.join(__dirname, 'src'), OUT = path.join(__dirname, '../../assets/cards'); fs.mkdirSync(OUT, { recursive: true });
@@ -84,9 +85,9 @@ function back(c, d) {
   return svgOf(`<rect x="${-X}" y="${-Y}" width="${X * 2}" height="${Y * 2}" rx="4" fill="${c}"/><g fill="none" stroke="${p}"><rect x="${-X + 2.6}" y="${-Y + 2.6}" width="${X * 2 - 5.2}" height="${Y * 2 - 5.2}" rx="2" stroke-width=".9"/><rect x="${-xi - .4}" y="${-yi - .4}" width="${xi * 2 + .8}" height="${yi * 2 + .8}" stroke-width="1.7"/><rect x="${-xi + 2.4}" y="${-yi + 2.4}" width="${xi * 2 - 4.8}" height="${yi * 2 - 4.8}" stroke-width=".7"/></g><g fill="${p}">${band}${mir(q)}${mid}</g>`);
 }
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: W * 13, height: H * 4 } });
+  const b = await chromium.launch(), K = +process.env.SCALE || 1, AT = K > 1 ? `@${K}x` : '', p = await b.newPage({ viewport: { width: W * 13, height: H * 4 }, deviceScaleFactor: K });
   const toWebp = async (html, w, h, out, q) => { await p.setViewportSize({ width: w, height: h }); await p.setContent(`<body style="margin:0;background:none"><style>svg{display:block}</style>${html}</body>`); const png = await p.screenshot({ type: 'png' });
-    const data = await p.evaluate(async ({ s, q }) => { const im = new Image(); im.src = s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', q); }, { s: 'data:image/png;base64,' + png.toString('base64'), q }); const buf = Buffer.from(data.split(',')[1], 'base64'); fs.writeFileSync(path.join(OUT, out), buf); console.log(out, w, h, Math.round(buf.length / 1024) + 'KB'); };
+    const data = await p.evaluate(async ({ s, q }) => { const im = new Image(); im.src = s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', q); }, { s: 'data:image/png;base64,' + png.toString('base64'), q }); const buf = Buffer.from(data.split(',')[1], 'base64'); fs.writeFileSync(path.join(OUT, out.replace('.webp', AT + '.webp')), buf); console.log(out, w, h, Math.round(buf.length / 1024) + 'KB'); };
   await toWebp(`<div style="display:grid;grid-template-columns:repeat(13,${W}px)">${[...SUIT].map((s) => [...RANK].map((r) => face(r, s)).join('')).join('')}</div>`, W * 13, H * 4, 'faces.webp', .86);
   await toWebp(`<div style="display:grid;grid-template-columns:repeat(13,${W}px)">${[...SUIT].map((s) => [...RANK].map((r) => faceJ(r, s)).join('')).join('')}</div>`, W * 13, H * 4, 'faces-j.webp', .84);
   await toWebp(joker(), W, H, 'joker.webp', .88); await toWebp(back('#b3262c', '#8f1a20'), W, H, 'back.webp', .88);

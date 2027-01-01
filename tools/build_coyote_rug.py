@@ -5,6 +5,7 @@ PC・横向き用 rug.webp(872×540 の 2 倍)、スマホ縦用 rug-v.webp(532�
 import sys, os
 import numpy as np
 from PIL import Image
+K = int(os.environ.get('SCALE', 1)); AT = '@2x' if K == 2 else ''   # SCALE=2 で、4K などの細かい画面用の 2 倍の絵(名前に @2x)。模様は同じ
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '../web/pc-firebase/assets/coyote')
 C = dict(field=(124, 104, 84), brick=(150, 74, 52), cream=(222, 205, 172), char=(58, 48, 43), ochre=(196, 146, 66), teal=(70, 100, 98))
@@ -12,8 +13,9 @@ C = dict(field=(124, 104, 84), brick=(150, 74, 52), cream=(222, 205, 172), char=
 def rug(length, width, seed=7):
     """length 方向の両端に帯がある織物。画素は 2 倍。戻り値は RGBA"""
     rng = np.random.default_rng(seed)
-    A, B = 5, 4                       # 横糸 1 本の太さ(長さ方向)・縦糸の間隔(幅方向)
-    fr = 26                           # 房の長さ
+    length *= K; width *= K
+    A, B = 5 * K, 4 * K                       # 横糸 1 本の太さ(長さ方向)・縦糸の間隔(幅方向)
+    fr = 26 * K                           # 房の長さ
     nl, nw = (length - fr * 2) // A, width // B
     col = np.empty((nl, nw, 3), float); col[:] = C['field']
     v = np.arange(nw)
@@ -50,20 +52,20 @@ def rug(length, width, seed=7):
     out = np.zeros((length, width, 4), np.uint8)
     out[fr:fr + h, :w, :3] = np.clip(img, 0, 255); out[fr:fr + h, :w, 3] = 255
     # 房: 縦糸を 3 本ずつ結んだ物
-    for x0 in range(4, w - 8, 12):
+    for x0 in range(4 * K, w - 8 * K, 12 * K):
         for end in (0, 1):
-            ln = fr - rng.integers(1, 7); lean = rng.normal(0, .12)
+            ln = fr - rng.integers(1, 7) * K; lean = rng.normal(0, .12)
             for j in range(ln):
                 yy = fr - 1 - j if end == 0 else fr + h + j
-                cx = x0 + 3 + lean * j; t = 3 if j < 5 else 2.4
+                cx = x0 + 3 * K + lean * j; t = (3 if j < 5 * K else 2.4) * K
                 for xx in range(int(cx - t), int(cx + t) + 1):
                     if 0 <= xx < w and 0 <= yy < length:
-                        s = (.92 if j < 5 else 1.0) * (1 - .10 * abs(xx - cx) / t) * (1 + rng.normal(0, .05))
+                        s = (.92 if j < 5 * K else 1.0) * (1 - .10 * abs(xx - cx) / t) * (1 + rng.normal(0, .05))
                         out[yy, xx, :3] = np.clip(np.array(C['cream']) * .95 * s, 0, 255); out[yy, xx, 3] = 255
     return out
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    a = rug(1744, 1080); Image.fromarray(np.transpose(a, (1, 0, 2)), 'RGBA').save(os.path.join(OUT, 'rug.webp'), quality=82, method=6)
-    b = rug(1720, 1064, 11); Image.fromarray(b, 'RGBA').save(os.path.join(OUT, 'rug-v.webp'), quality=82, method=6)
-    for f in ('rug.webp', 'rug-v.webp'): print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
+    a = rug(1744, 1080); Image.fromarray(np.transpose(a, (1, 0, 2)), 'RGBA').save(os.path.join(OUT, f'rug{AT}.webp'), quality=82, method=6)
+    b = rug(1720, 1064, 11); Image.fromarray(b, 'RGBA').save(os.path.join(OUT, f'rug-v{AT}.webp'), quality=82, method=6)
+    for f in (f'rug{AT}.webp', f'rug-v{AT}.webp'): print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')

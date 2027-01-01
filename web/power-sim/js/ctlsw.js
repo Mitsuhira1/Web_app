@@ -80,8 +80,8 @@
     opt = opt || {}; btns = btns.filter(Boolean); if (btns.length < 2) return null;
     var n = btns.length, span = opt.span || (n === 2 ? 90 : n === 3 ? 110 : n === 4 ? 150 : 180);
     var ang = function (i) { return -span / 2 + span * i / (n - 1); };
-    var labels = opt.labels || btns.map(src);
-    var host = el("div", "pps-sel n" + n + (opt.grip ? " grip" : "") + (opt.cls ? " " + opt.cls : ""));
+    var labels = opt.labels || btns.map(src), spr = opt.spring || null;   // spring: 制御棒の挿入・保持・引抜(手を離すとばねで真ん中の保持へ戻る。下の「ばねで戻る」)
+    var host = el("div", "pps-sel n" + n + (opt.grip ? " grip" : "") + (spr ? " spring" : "") + (opt.cls ? " " + opt.cls : ""));
     if (opt.w) host.style.width = opt.w + "px";
     host.__names = labels;
     var id = "sk" + (uid++);
@@ -98,7 +98,7 @@
     var hits = labels.map(function (t, i) {
       var hb = el("button", "pps-hit pl"); hb.type = "button";
       hb.appendChild(el("span", "", t));
-      hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
+      if (!spr) hb.addEventListener("click", function () { go(i); });   // 押した名前の位置へ回す(2026-12-27 ユーザー「動作が怪しい」。前は名前を押しても次へ巡回していた)
       host.appendChild(hb); return hb;
     });
     var CY = opt.grip ? 47 : 42, RING = opt.grip ? 26 : 24;   // 取っ手は、上の名前が銘板に付かないように 5px 下げる(2026-12-29)
@@ -171,6 +171,7 @@
     var swTitle = opt.label || (btns[0] && btns[0].parentElement && btns[0].parentElement.previousElementSibling && btns[0].parentElement.previousElementSibling.textContent ? btns[0].parentElement.previousElementSibling.textContent.trim() : labels.join("/"));
     var kl = el("button", "pps-hit kl"), kr = el("button", "pps-hit kr"); kl.type = kr.type = "button";
     kl.setAttribute("aria-label", swTitle + " 左へ"); kr.setAttribute("aria-label", swTitle + " 右へ");
+    if (!spr) {
     kl.addEventListener("click", function () { if (kl.__skip) { kl.__skip = false; return; } turn(-1); });
     kr.addEventListener("click", function () { if (kr.__skip) { kr.__skip = false; return; } turn(1); });
     // つまみをつかんで左右にドラッグしても回る(1 目 = 44px)。実物の切替スイッチと同じく、ドラッグ中も
@@ -196,21 +197,32 @@
         // 目盛の手前までは、つまみは指より少し遅れて(目盛の戻す力に逆らって)回り、越えると次の目盛へ勝手に入る(加速して「ガチャッ」)
         drag.bad = cand !== drag.shown && shut(btns[cand]);
         if (drag.shown !== was) animTo(ang(drag.shown), true);
-        else if (!raf) { var off = Math.max(-stepA * 0.3, Math.min(stepA * 0.3, (a - ang(drag.shown)) * 0.3)); cur = ang(drag.shown) + off; draw(); }
+        else tug(a);
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { k.addEventListener(ev, function () {
         if (!drag) return;
-        var wasMoved = drag.moved, ni = drag.shown, bad = drag.bad; drag = null;
+        var wasMoved = drag.moved, ni = drag.shown, bad = drag.bad; drag = null; if (wasMoved) tugEnd(ang(ni));
         if (wasMoved) { k.__skip = true; if (ni !== pos && !shut(btns[ni])) press(ni, true); else { animTo(ang(pos), false); if (bad) deny(); } }   // 目盛へはドラッグ中に入って鳴っている
       }); });
     });
+    }
     host.appendChild(kl); host.appendChild(kr);
     var pos = -1;
+    // 目盛から少し引いた所: 指より遅れて付いてくる(目盛の戻す力)。引いてから目盛へ戻った時も「ガチッ」と鳴らす(2026-12-31 ユーザーの指示「安定位置についたらガチッって鳴らして」)
+    var pulled = false;
+    function tug(a) {
+      if (raf) return;
+      var st = span / (n - 1), g = path.length ? path[path.length - 1] : tgt, off = Math.max(-st * 0.3, Math.min(st * 0.3, (a - g) * 0.3));
+      if (Math.abs(off) > st * 0.12) pulled = true;
+      if (pulled && Math.abs(off) < st * 0.04) { off = 0; pulled = false; if (window.PPSSound && PPSSound.sw) PPSSound.sw(0.8); }
+      cur = g + off; draw();
+    }
+    function tugEnd(a) { var was = pulled; pulled = false; if (was || cur !== a) animTo(a, was); }
     // つまみの動き(2026-12-12 ユーザーの指示): 手で回している間はふつうの速さ、止まる目盛に近づくと目盛の力で勝手に加速して入り、
     // 入った所でぱっと止まって「ガチャッ」と鳴る(行き過ぎて振れない)。
     // 速さは手の速さでなく「目盛からの遠さ」だけで決める(2026-12-26 ユーザー「速く回したら見えなく意味ない」): 目盛の山に近づくと重くなって遅くなり(約 0.12 秒)、
     // 山を越えた残り 4 割を一気に入る(約 0.045 秒)。速く回しても・押しただけでも、1 目盛ごとに必ずこの順に動く。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
-    var cur = null, tgt = 0, vel = 0, raf = 0, last = 0, snd = false, path = [], pauseTo = 0;
+    var cur = null, tgt = 0, vel = 0, raf = 0, last = 0, snd = false, path = [], pauseTo = 0, arrive = null;   // arrive: 止まる所へ入った時に 1 回だけ呼ぶ
     function draw() { knob.setAttribute("transform", "rotate(" + cur.toFixed(2) + ")"); knob.style.transform = "rotate(" + cur.toFixed(2) + "deg)"; }
     // 途中の目盛(例: 濃縮→希釈の時の「停止」)も、一度吸い込まれて「カチッ」と鳴り、一瞬止まってから次へ進む(2026-12-12 ユーザーの指示)
     function tick(t) {
@@ -224,13 +236,14 @@
         if (snd && window.PPSSound && PPSSound.sw) PPSSound.sw(0.8);
         if (path.length) { tgt = path.shift(); pauseTo = t + 70; raf = requestAnimationFrame(tick); return; }   // 次の目盛へ
         snd = false; raf = 0; last = 0;
+        if (arrive) { var ar = arrive; arrive = null; ar(); }
         return;
       }
       cur += d > 0 ? v * dt : -v * dt; draw(); raf = requestAnimationFrame(tick);
     }
     function animTo(a, sound) {
       if (cur === null) { cur = a; tgt = a; draw(); return; }  // 最初の表示は動かさない
-      if (sound) snd = true;
+      if (sound) { snd = true; pulled = false; }
       var fin = path.length ? path[path.length - 1] : tgt;
       if (a === fin && (raf || cur === a)) return;
       // 今の角度から a までの間にある目盛を、順に通る
@@ -253,9 +266,72 @@
       }, WAIT);
     }
     function litAt() { for (var i = 0; i < n; i++) if (lit(btns[i])) return i; return -1; }
-    function sync() { if (pend) { if (litAt() !== pend.i) return; var pi = pend.i; pend = null; show(pi, true); return; } for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
+    function sync() { if (spr) { if (pos < 0) show(1); return; } if (pend) { if (litAt() !== pend.i) return; var pi = pend.i; pend = null; show(pi, true); return; } for (var i = 0; i < n; i++) if (lit(btns[i])) { show(i); return; } if (pos < 0) show(opt.def || 0); }
     function go(i) { if (i === pos) return; if (shut(btns[i])) { deny(); return; } press(i, false); }   // 使えない位置(鎖錠)へは回らない
     function turn(d) { for (var i = pos + d; i >= 0 && i < n; i += d) if (!shut(btns[i])) { go(i); return; } if (pos + d >= 0 && pos + d < n) deny(); }   // 使えない位置は飛ばす。端では動かない。回せる位置が無ければ注意音
+
+    // ---------- ばねで戻る(制御棒の挿入・保持・引抜。2026-12-30 ユーザーの指示「制御棒をひねりスイッチに」) ----------
+    // 左右を押す(名前を押す・キーを押す)と、その側へ回って接点が入り、押している間はそこに留まる。手を離すとばねで真ん中の「保持」へ戻り、棒は止まる。
+    // 元のボタン(隠してある)には、押した・離したを、ボタンを押し続けた時と同じ形で伝える(spr.mode "ptr")。3号機 BWR は 1 回 = 1 ノッチなので、回した時に 1 回押す("click")。
+    // 押せない時(スクラム中・引抜阻止など)も同じように回って「ガチッ」と入り、そのあと注意音が鳴る。棒は動かない(2027-01-01 ユーザーの指示「強制的にとめるんじゃなくてガチってなってピピピってなるように」)。マルチの参加者の操作は、ホストの盤でこの部品を押した形で届く(js/mp-plant.js)
+    if (spr) (function () {
+      var sp = null, keyAt = -1e9, MIN = 320, dg = null;
+      function hid(s) { if (host.__mp && host.__mp()) return hits[s < 0 ? 0 : n - 1]; return (spr.fwd && spr.fwd[s < 0 ? 0 : 1]) || btns[s < 0 ? 0 : n - 1]; }
+      function pev(t, type) { t.dispatchEvent(new PointerEvent(type, { bubbles: type !== "pointerleave", cancelable: true, composed: true, view: window, pointerId: 9, pointerType: "mouse", isPrimary: true, button: 0, buttons: type === "pointerdown" ? 1 : 0 })); }
+      function blocked(s) { try { return !!spr.no && !guestHere() && !!spr.no(s); } catch (x) { return false; } }   // 計算の側が黙って断る状態(スクラム中・引抜阻止・自動中。js/ctl-plants.js の no)
+      function back() { pos = 1; animTo(ang(1), true); }
+      function start(s) {
+        if (sp) return;
+        var i = s < 0 ? 0 : n - 1, t = hid(s), ck = spr.mode === "click" && !(host.__mp && host.__mp());
+        var t0 = performance.now(), me = sp = { t: t, t0: t0, ck: ck }, S = window.PPSSound;
+        if (S && S.holdCaution) S.holdCaution(true);   // 注意音は、端へ入って「ガチッ」と鳴ってから
+        pos = i; animTo(ang(i), true); arrive = function () { if (S && S.holdCaution) S.holdCaution(false); };
+        if (shut(btns[i]) || shut(t) || blocked(s)) { me.ck = true; deny(); return; }   // 接点は入れない(me.ck: 離した時に何も伝えない)
+        if (ck) t.click(); else pev(t, "pointerdown");
+        setTimeout(function () { if (sp === me && denyAt >= t0 && !me.ck) { me.ck = true; pev(t, "pointercancel"); } }, WAIT);   // 断られたら接点だけ切る。つまみは手を離すまで端に留まる
+      }
+      function cut() { var me = sp; sp = null; if (me && !me.ck) pev(me.t, "pointerup"); }   // 接点を切る
+      // つまみをつかんだ時は、ほかの切替スイッチと同じ手ごたえのドラッグで回す(1 目 = 44px、目盛間の 85% で隣へ入る。2026-12-31 ユーザーの指示)。
+      // つかんだだけでは回らない。端に入れている間だけ接点が入り、手を離すとばねで「保持」へ戻る。動かさずに離した時は、押した側へちょんと回す
+      function grab(e, s) { dg = { x: e.clientX, id: e.pointerId, s: s, shown: 1, moved: false }; }
+      function move(e) {
+        if (!dg || e.pointerId !== dg.id) return;
+        var dx = e.clientX - dg.x; if (!dg.moved && Math.abs(dx) < 3) return; dg.moved = true;
+        var stepA = span / (n - 1), a = Math.max(ang(0), Math.min(ang(n - 1), dx * stepA / 44)), f = a / stepA, k = dg.shown, to = k;
+        if (f > 0.85) to = 2; else if (f < -0.85) to = 0; else if (k === 2 && f < 0.15 || k === 0 && f > -0.15) to = 1;
+        if (to !== k) {
+          if (sp) cut();
+          dg.shown = to;
+          if (to === 1) back(); else start(to - 1);
+        } else tug(a);
+      }
+      function drop(e) {
+        if (!dg || (e && e.pointerId !== dg.id)) return;
+        var d = dg; dg = null;
+        if (!d.moved) { if (!e || e.type === "pointerup") { start(d.s); stop(); } return; }
+        if (sp) stop(); else tugEnd(ang(1));
+      }
+      function stop() {
+        var me = sp; if (!me || me.rel) return; me.rel = true;
+        setTimeout(function () { if (sp !== me) return; cut(); back(); }, Math.max(0, me.t0 + MIN - performance.now()));   // ちょんと押しても、接点が入って戻るまでは回っている
+      }
+      var side = function (e) { var h = e.target.closest && e.target.closest(".pps-hit"); if (!h || h.parentNode !== host) return 0; if (h === kl) return -1; if (h === kr) return 1; var k = hits.indexOf(h); return k === 0 ? -1 : k === n - 1 ? 1 : 0; };
+      host.addEventListener("pointerdown", function (e) { if (e.button > 0) return; var s = side(e); if (!s) return; e.preventDefault(); if (e.isTrusted) try { e.target.closest(".pps-hit").setPointerCapture(e.pointerId); } catch (x) {} if (e.isTrusted && hits.indexOf(e.target.closest(".pps-hit")) < 0) { if (!dg && !sp) grab(e, s); return; } start(s); });
+      host.addEventListener("pointermove", move);
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { host.addEventListener(ev, function (e) { if (dg) drop(e); else stop(); }); });
+      host.addEventListener("pointerleave", function (e) { if (!e.isTrusted) stop(); }, true);   // 参加者が押したまま外へ出た時(ホストの盤で起こした物)
+      window.addEventListener("blur", function () { if (dg) { dg.moved = true; drop(); } else stop(); });
+      function guestHere() { return !!(window.PPSHooks && PPSHooks.isGuest && PPSHooks.isGuest()); }
+      // キーボード: 左右の所で Enter・Space(押している間)、どこでも ← →
+      host.addEventListener("keydown", function (e) {
+        if (e.repeat || guestHere()) return;
+        var s = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : (e.key === "Enter" || e.key === " ") ? side(e) : 0;
+        if (!s) return; e.preventDefault(); keyAt = performance.now(); start(s);
+      });
+      host.addEventListener("keyup", function (e) { if (/^(ArrowLeft|ArrowRight|Enter| )$/.test(e.key)) { keyAt = performance.now(); stop(); } });
+      // キーで押した時の click(detail 0)。参加者の画面のキー操作は、この click だけがホストへ届くので、ちょんと回して戻す
+      host.addEventListener("click", function (e) { if (e.detail || performance.now() - keyAt < 1000) return; var s = side(e); if (s) { start(s); stop(); } });
+    })();
     btns[0].parentNode.insertBefore(host, btns[0]);
     btns.forEach(hide);
     sync(); watch(btns, sync); relayout();
@@ -368,12 +444,12 @@
     // つまみの動き(2026-12-08 ユーザー「クリックでもドラッグでも反応するように。アニメーションも」): 押すと押した側へ回り(約 0.12 秒)、端で接点が入り、
     // 押している間は端に留まり、手を放すとばねで中へ戻る(まん中でぱっと止まる)。止まる所の手前では加速して入る(下の moveTo)。
     // ドラッグ中は指に付いて回り、端まで回した時に接点が入る。角度は requestAnimationFrame で動かす(CSS の transition は使わない)
-    var h = host.querySelector(".pk-h"), MAX = 45, ang = 0, vel = 0, goal = 0, raf = 0, last = 0, hold = false, fired = 0, drag = null, relT = 0;
+    var h = host.querySelector(".pk-h"), MAX = 45, ang = 0, vel = 0, goal = 0, raf = 0, last = 0, hold = false, fired = 0, drag = null, relT = 0, was = 0;
     function draw() { h.setAttribute("transform", "rotate(" + ang.toFixed(2) + ")"); }
     // 止まる所(両端の接点・まん中)に近づくと、カムとばねの力で勝手に加速して入り、ぱっと止まる(行き過ぎて振れない)。
     // 端に入った時は「ガチャッ」、ばねでまん中へ戻った時は小さく「カチッ」と鳴る(2026-12-12 ユーザーの指示)
     // 速さは切替スイッチと同じ考え: 接点の山へ近づくほど重くて遅く、越えた残り(SNAP)は一気に入る。速く回しても必ずこの順に動く(2026-12-26 ユーザーの指示)
-    var snapE = 0, armC = false, ZONE = 12, SNAP = 18;
+    var snapE = 0, armC = false, ZONE = 12, SNAP = 18, mid = false;
     function snd(g) { if (window.PPSSound && PPSSound.sw) PPSSound.sw(g); }
     function moveTo(t2, dt) {
       var d = t2 - ang, dist = Math.abs(d), v;
@@ -393,10 +469,15 @@
         // 指の角度(goal)が端の手前 12° を越えたら、つまみは端へ入って留まる。指を 20° 戻すまで端から出ない
         if (snapE && (Math.abs(goal) < MAX - 20 || (goal < 0 ? -1 : 1) !== snapE)) snapE = 0;
         else if (!snapE && Math.abs(goal) >= MAX - ZONE) snapE = goal < 0 ? -1 : 1;
-        if (snapE) arrived = moveTo(snapE * MAX, dt);
+        mid = !snapE && Math.abs(goal) < (mid ? 14 : 9);   // つかんだまま真ん中へ戻した時も、真ん中へ入って止まる
+        if (snapE) arrived = moveTo(snapE * MAX, dt); else if (mid) arrived = moveTo(0, dt);
         else { ang += (goal - ang) * Math.min(1, dt * 30); vel = 0; arrived = Math.abs(goal - ang) < 0.05; if (arrived) ang = goal; }
-      } else { snapE = 0; arrived = moveTo(goal, dt); }
+      } else { snapE = 0; mid = false; arrived = moveTo(goal, dt); }
+      // つかんだまま左右へ動かした時も、真ん中・両端へ入るたびに鳴り、端では接点が入る(2026-12-31 ユーザーの指摘「ドラッグしたまま動かすと音が鳴らない」)
+      if (drag && armC && (mid ? ang === 0 : ang * was < 0)) { armC = false; fired = 0; snd(0.8); }
+      if (drag && Math.abs(ang) < MAX * 0.4) fired = 0;
       if (Math.abs(ang) > 15) armC = true;
+      if (ang) was = ang;
       if (Math.abs(ang) >= MAX - 0.5 && !fired) { fired = ang < 0 ? -1 : 1; snd(0.8); (fired < 0 ? off : on).click(); sync(); }   // 端まで回ると接点が入る
       if (!goal && !drag && ang === 0 && armC) { armC = false; snd(0.6); }      // まん中へ戻って止まった
       if (!goal && !drag && Math.abs(ang) < MAX * 0.4) fired = 0;
@@ -418,7 +499,7 @@
     host.addEventListener("pointermove", function (e) {
       var d = host.__d; if (!d || e.pointerId !== d.id) return;
       var dx = (e.clientX - d.x) / d.z;
-      if (!d.moved) { if (Math.abs(dx) < 3) return; d.moved = true; d.a0 = ang - dx * 1.8; }
+      if (!d.moved) { if (Math.abs(dx) < 3) return; d.moved = true; d.a0 = d.s ? ang - dx * 1.8 : 0; }
       drag = d; goal = Math.max(-MAX, Math.min(MAX, d.a0 + dx * 1.8));   // 指に付いて回る(25px で端)
       run();
     });

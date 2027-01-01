@@ -1,16 +1,15 @@
 /* 9号機 警報処置手順書。主操作盤の窓は gtcc/index.html の #annunGrid、警報履歴だけの物は js/gtcc-bop.js の collectAlarms、保護は js/plants/engine-gtcc.js の値 */
 "use strict";
+const V = require("../arpvalve.js");
 module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
-  const ORD = ["alEgtHi", "alEgtHihi", "alGtTrip", "alTitHi", "alLvlLo", "alLvlHi", "alPrsHi", "alStmLo", "alVacLo", "alOilLo", "alFuelLo", "alStTrip"], COL = [0, 1, 2, 3];   // 窓 62-01 の並び(4 列 × 3 段)
-  const docs = [], names = [], HT = [];
+  const ORD = ["alEgtHi", "alEgtHihi", "alGtTrip", "alTitHi", "alLvlLo", "alLvlHi", "alPrsHi", "alStmLo", "alVacLo", "alOilLo", "alFuelLo", "alStTrip", "alOvsp", "alSurge", "alCwpDmg", "alWHam"];   // 窓 62-01 の並び
+  const P = require("../arppos.js"), docs = [], names = [], HT = [];
   const body = (auto, cause, acts, ref) => [h("自動動作"), auto.length ? L(auto) : p("なし"), h("考えられる原因"), L(cause), h("処置"), proc(acts), ...(ref ? [h("参照"), p(ref)] : [])];
   const A = (id, win, det, sets, auto, cause, acts, ref) => {
     const i = ORD.indexOf(id), no = "ARP-GTCC-" + String(i + 1).padStart(2, "0"), t = win.replace(/<br>/g, " ");
-    let g = "";
-    for (let r = 0; r < 3; r++) g += "<tr>" + COL.map(c => `<td${r * 4 + c === i ? ' class="on"' : ""}></td>`).join("") + "</tr>";
     names[i] = [no, t];
     docs[i] = { no, title: t, rev: 0, alarm: id, blocks: [
-      raw(`<div class="al"><div class="wd">${win}</div><table class="wg">${g}</table><table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>主操作盤 62-01　${Math.floor(i / 4) + 1} 段 ${i % 4 + 1} 列</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
+      raw(`<div class="al"><div class="wd">${win}</div>${P.wg("GTCC", i, ORD.length)}<table class="t"><colgroup><col style="width:20mm"><col></colgroup><tr><th>盤</th><td>${P.at("62-01", i)}</td></tr><tr><th>検出</th><td>${det}</td></tr>${sets.map((v, k) => `<tr><th>${k ? "" : "設定値"}</th><td>${v}</td></tr>`).join("")}</table></div>`),
       ...body(auto, cause, acts, ref)] };
   };
   // 警報窓が無く、警報履歴(記録 12-02)だけに出る警報
@@ -78,6 +77,16 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     ["復水器真空 65 kPa 未満、EHC 制御油の停止。", "遮断器を開いた、または GT トリップ。", "ST の「停止」を押した。"],
     [S("GT が動いているかを確かめる", [["「GT トリップ」（62-01）", "消灯", "EOP-GTCC-00 の手順 1 へ。"], ["遮断器（63-03）", "赤ランプ 点灯", "EOP-GTCC-02 の手順 1 へ。"], ["EOP-GTCC-01 の手順 1 へ。"]])],
     "EOP-GTCC-01");
+  A("alOvsp", "過速度", "回転数（61-01）", ["3,300 rpm 超（定格の 110 %） … 赤"],
+    ["3,360 rpm 超（112 %） … GT トリップ（保護が「使用」の時）。"],
+    ["負荷運転中に遮断器が開いた。燃料が絞られるまでの数秒、回転が上がる。", "燃料ガス弁の固着、または回転計のずれ。"],
+    [S("回転が下がるのを確かめる", [["回転数（61-01）", "30 秒以内に 3,000 rpm 前後へ低下", "手動トリップ（63-04）のカバーを開け、「停止」を押す。EOP-GTCC-00 へ。"], ["「GT トリップ」（62-01）", "消灯", "EOP-GTCC-00 の手順 1 へ。"], ["EOP-GTCC-02 の手順 1 へ。"]])], "EOP-GTCC-02、EOP-GTCC-00");
+  A("alSurge", "サージ<br>警戒", "サージ余裕（吸気 22-06）", ["9 % 未満 … 橙"],
+    ["3.5 % 未満 … GT トリップ（点火中）。"], ["昇速の途中で、抽気弁が「閉」になっている。", "圧縮機が汚れている。"],
+    [S("余裕を戻す（吸気 22-11）", [["抽気弁（吸気 22-11）", "自動", "「自動」に回す。"], ["IGV（吸気 22-11）", "自動", "「自動」に回す。"], ["サージ余裕（吸気 22-06）", "9 % 以上", "昇速中は GT の「停止」（63-01）を押す。"]]),
+      S("汚れを取る", [["圧縮機汚れ（吸気 22-07）", "5 % 以下", "水洗浄（吸気 22-11）の「オンライン」を押す。"]])], "OP-GTCC-07");
+  A("alCwpDmg", "CWP<br>破損", "循環水 1・循環水 2（HRSG 55-01）", ["1 台以上 破損 … 赤"], ...V.damage({ S }, { nm: "循環水ポンプ", no: "記録 61-01", valves: [null, "吐出弁を閉じたまま運転した。約 2 分で破損する。"], spare: [["循環水 1・循環水 2（HRSG 55-01）", "1 台以上 運転", "手動トリップ（63-04）のカバーを開け、「停止」を押す。EOP-GTCC-00 へ。"], ["復水器圧力（64-18）", "12 kPa 以下", "負荷設定（63-11）の「下げ」を、12 kPa 以下になるまで押す。"]], ref: "EOP-GTCC-06 の手順 2 へ。" }), "EOP-GTCC-06");
+  { const O = { S, plate: "52-21", main: "HP 止め弁", add: (id, w, d, s, a, c, x) => id === "WATER_HAMMER" && A("alWHam", w, d, [s + " … 赤"], a, c, x, "OP-GTCC-02") }; V.steam(O); }
 
   H("TIT_BLD_HI", "TIT/1段動翼 高温", "1段動翼メタル（吸気 33-03）、または TIT の温度制限", ["905 ℃ 超、930 ℃ 超", "TIT 1,650 ℃ の温度制限"],
     ["945 ℃ … GT トリップ。"], ["TCA が止まった、または CCW が無い。", "TIT が高い（ARP-GTCC-04）。", "燃焼モードが拡散のまま負荷が高い。"],
@@ -86,10 +95,6 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     [], ["吸気フィルタの汚れ。", "パルス清掃弁の故障（現場報告に出る。差圧が 1.8 kPa 上がる）。"],
     [S("清掃する", [["パルス逆洗（吸気 21-01）の「清掃」を押す。", "差圧 1.3 kPa 以下", "手順 2 へ。"]]),
       S("修理を依頼する", [["現場報告（記録 61-01）", "吸気フィルタの報告 なし", "EOP-GTCC-13 の手順 1 へ。"], ["警報「TIT 高」（62-01）", "消灯", "負荷設定（63-11）を消灯するまで下げる。"]])], "EOP-GTCC-13");
-  H("SURGE_WARN", "圧縮機 サージ接近", "サージ余裕（吸気 22-06）", ["9 % 未満、5 % 未満"],
-    ["3.5 % 未満 … GT トリップ（点火中）。"], ["昇速の途中で、抽気弁が「閉」になっている。", "圧縮機が汚れている。"],
-    [S("余裕を戻す（吸気 22-11）", [["抽気弁（吸気 22-11）", "自動", "「自動」に回す。"], ["IGV（吸気 22-11）", "自動", "「自動」に回す。"], ["サージ余裕（吸気 22-06）", "9 % 以上", "昇速中は GT の「停止」（63-01）を押す。"]]),
-      S("汚れを取る", [["圧縮機汚れ（吸気 22-07）", "5 % 以下", "水洗浄（吸気 22-11）の「オンライン」を押す。"]])], "OP-GTCC-07");
   H("DLN_DYN", "DLN 燃焼振動/LBO", "燃焼振動（吸気 32-02）", ["4.5 kPa 超、8 kPa 超"],
     ["9.5 kPa 超 … GT トリップ。"], ["燃焼モードを「予混合」に固定したまま、負荷を下げた。", "DLN 燃焼器の故障。定格負荷で約 7.6 kPa、負荷を下げると小さくなる。"],
     [S("燃焼モードを戻す", [["切替（吸気 32-01）", "自動", "「自動」を押す。"], ["燃焼振動（吸気 32-02）", "30 秒以内に 4.5 kPa 以下", "EOP-GTCC-08 の手順 1 へ。"]])], "EOP-GTCC-08");
@@ -116,11 +121,10 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
     ["遮断器が開き、ST トリップ。GT は無負荷の定格回転で残る。"], ["外部電源が無くなった。"],
     [S("非常用 DG を起動する", [["非常用 DG（ST 63-11）の「起動」を押す。", "約 10 秒で「並列」点灯", "もう一度「起動」を押す。"], ["EOP-GTCC-03 の手順 1 へ。"]])], "EOP-GTCC-03");
 
-  let map = "<table class=\"t am\"><tr><th></th>" + COL.map(c => `<th>${c + 1} 列</th>`).join("") + "</tr>";
-  for (let r = 0; r < 3; r++) map += `<tr><th>${r + 1} 段</th>` + COL.map(c => `<td class="m">${names[r * 4 + c][1]}<br><span style="font-size:.82em;white-space:nowrap">${names[r * 4 + c][0]}</span></td>`).join("") + "</tr>";
-  map += "</table>";
+  const map = P.map(names);
+  require("../arppos.js").bump(docs, "GTCC");
   return {
-    key: "alarm", kind: "alarm", no: "ARP-GTCC", rev: 1, name: "警報処置手順書", docs, noList: true,
+    key: "alarm", kind: "alarm", no: "ARP-GTCC", rev: 2, name: "警報処置手順書", docs, noList: true,
     front: [
       h("手順書の使い方"),
       L(["警報窓が点滅したら「確認」（62-01）を押し、下の表で文書を選ぶ。",
@@ -134,6 +138,6 @@ module.exports = ({ h, p, L, tbl, raw, S, N, C, proc }) => {
       tbl([70, 40, 0], ["警報", "タグ", "文書"], HT, { mid: [1, 2], whole: 1 }),
       p("警報履歴には、窓と同じ警報も、窓より早い設定値で出る。GT 排気温度 高は 670 ℃、HRSG HP水位 異常は ±140 mm、復水器真空 低は 88 kPa（真空）。"),
     ],
-    history: [["1", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。"], ["0", "2026-12-23", "新規制定"]],
+    history: [["2", "2026-12-30", "警報窓の並びを今の盤に合わせ、窓の場所を「何番目」で書いた。増えた窓の文書を加えた。"], ["1", "2026-12-27", "操作する場所を、盤の番号でなく「タブ › 欄」の名前で書いた。"], ["0", "2026-12-23", "新規制定"]],
   };
 };

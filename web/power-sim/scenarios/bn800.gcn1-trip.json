@@ -9,13 +9,13 @@
   "priority": "P1",
   "difficulty": 1,
   "title": {
-    "ja": "ГЦН-1 1 台停止 (АП)",
-    "en": "One primary sodium pump trip (AP)",
+    "ja": "MCP-1 1 台停止 (RB)",
+    "en": "One primary sodium pump trip (RB)",
     "ru": "Отключение одного ГЦН-1 (АП)"
   },
   "brief": {
-    "ja": "定格運転中。1 次 Na ポンプ ГЦН-1 の 1 台が止まる。АП が出力を 60% へ下げるのを確かめ、止まったループの 2 次側と給水を合わせ、炉出口温度を保って運転を続ける。",
-    "en": "Rated operation. One primary sodium pump (GCN-1) trips. Confirm the AP power reduction to 60%, match the secondary loop and feedwater, and keep core outlet temperature under control.",
+    "ja": "定格運転中。1 次 Na ポンプ MCP-1 の 1 台が止まる。RB が出力を 60% へ下げるのを確かめ、止まったループの 2 次側と給水を合わせ、炉出口温度を保って運転を続ける。",
+    "en": "Rated operation. One primary sodium pump (MCP-1) trips. Confirm the RB power reduction to 60%, match the secondary loop and feedwater, and keep core outlet temperature under control.",
     "ru": "Номинальная мощность. Отключается один ГЦН-1. Проконтролируйте снижение мощности АП до 60%, согласуйте второй контур и питание, удержите температуру на выходе из активной зоны."
   },
   "requires": [
@@ -46,8 +46,8 @@
           "say": {
             "role": "RO",
             "text": {
-              "ja": "ГЦН-1-2 停止。АП 作動。",
-              "en": "GCN-1-2 tripped. AP actuated.",
+              "ja": "MCP-1-2 停止。RB 作動。",
+              "en": "MCP-1-2 tripped. RB actuated.",
               "ru": "ГЦН-1-2 отключился. Сработала АП."
             }
           }
@@ -93,8 +93,8 @@
         "value": 1
       },
       "text": {
-        "ja": "АЗ (原子炉停止)",
-        "en": "AZ (reactor scram)",
+        "ja": "EP (原子炉停止)",
+        "en": "EP (reactor scram)",
         "ru": "Срабатывание АЗ"
       }
     },
@@ -142,15 +142,15 @@
         ]
       },
       "text": {
-        "ja": "АЗ なしで出力 67% 以下・炉出口 560 ℃ 未満を 3 分保つ",
-        "en": "Hold power ≤67% and outlet <560 °C for 3 min without AZ",
+        "ja": "EP なしで出力 67% 以下・炉出口 560 ℃ 未満を 3 分保つ",
+        "en": "Hold power ≤67% and outlet <560 °C for 3 min without EP",
         "ru": "Удержать мощность ≤67% и выход <560 °C 3 мин без АЗ"
       }
     }
   ],
   "debrief": {
-    "ja": "1 次ポンプが 1 台止まると炉心流量が 2/3 になり、出力をそのままにすると出力/流量比で АЗ に至る。АП が КС を入れて 60% へ下げる。止まったループの 2 次ポンプは低速にして IHX の熱を取り続け、タービン負荷を出力に合わせて下げる。",
-    "en": "Losing one primary pump drops core flow to two thirds; at full power the power-to-flow trip follows. AP inserts the shim rods to 60%. Keep the affected secondary pump at low speed to remove IHX heat and reduce turbine load to match.",
+    "ja": "1 次ポンプが 1 台止まると炉心流量が 2/3 になり、出力をそのままにすると出力/流量比で EP に至る。RB が SHR を入れて 60% へ下げる。止まったループの 2 次ポンプは低速にして IHX の熱を取り続け、タービン負荷を出力に合わせて下げる。",
+    "en": "Losing one primary pump drops core flow to two thirds; at full power the power-to-flow trip follows. RB inserts the shim rods to 60%. Keep the affected secondary pump at low speed to remove IHX heat and reduce turbine load to match.",
     "ru": "Отключение одного ГЦН-1 снижает расход до 2/3; на полной мощности срабатывает защита по соотношению мощность/расход. АП вводит КС до 60%. Оставьте ГЦН-2 этой петли на малой скорости и снизьте нагрузку турбины."
   }
 }

@@ -6,6 +6,65 @@
 
 ---
 
+## 2027-01-01 人生すごろく: 選択肢を配る動きの間のスクロール棒(Claude、pc-firebase。規則は不変。公開はまだ)
+- `js/boards/life.mjs` の `animPanel`・`settle`。人生すごろくを移す時は必ず含める。
+
+## 2026-12-31 アイコンの木目を板目に描き直し(Claude、pc-firebase。規則は不変)
+- `assets/game-icons/*.webp` のうち木が写る 27 個。
+
+## 2026-12-31 ガイスター(`t3-geister.mjs`)・ドット＆ボックス(`t3-dots.mjs` 案B)の立体盤面を本実装(Antigravity、pc-firebase。規則は不変)
+- 新規 `js/boards/t3-geister.mjs`・`js/boards/t3-dots.mjs`、更新 `js/boards/t3-ui.js`・`sw.js`: ガイスター(オーク机＋紫檀額縁 6×6 木製市松盤・脱出矢印・藍灰フェルト捕獲トレイ・立体オバケ駒、ドラッグ対応)と、ドット＆ボックス(オーク机＋リング綴じ 5mm 方眼ノート・筆記具なし・3×3/4×4/5×5対応・インク線＆斜線塗りアニメ・ホバー下書き線)を実装(`?no3d` 時は従来の 2D 盤へフォールバック)。
+
+## 2026-12-31 ウサギと猟犬の立体盤・駒・メニューアイコン全面刷新(案A: 紋章入り木製円盤駒)(Antigravity、pc-firebase。規則は不変)
+- `js/boards/t3-hare.mjs`・`assets/game-icons/hare.webp`・`js/art.js`・`tools/game_art/cams.js`: 球体つなぎ人形・足あと焼印・首振り耳揺れを廃止し、オーク机＋紫檀額縁＋横木目の楓盤＋黒檀/楓象嵌線＋真ちゅう輪＋紋章入り木製円盤駒(93,385 → 9,632 三角、約90%削減)へ刷新。プレイヤー欄アイコン(`FACE`)およびメニューアイコン(`hare.webp` は `tools/game_art/shoot_boards.cjs` で新盤面を3D再撮影、`AR.hare` も統一)も刷新(`?no3d` 2D 盤はまだ未変更)。他版へ移植する際はこの新盤面・アイコンを使う。
+
+## 2026-12-31 アイコン・スタンプの作り直し(Claude、pc-firebase。規則は不変)
+- `assets/game-icons/*.webp`・`assets/stamps/*.webp`・`js/art.js`(`STAMPS`・`stamp`)。
+
+## 2026-12-31 立体盤の画質復元・自動降格バグ修正・人生すごろく高精細化・`@2x`オフラインフォールバック(Antigravity、pc-firebase。規則は不変)
+- `js/boards/table3d.mjs`(`pace()` の連続アニメ中限定計測・1段降格・`asobi-t3lv3` 化と旧キー削除・`lv=4` 静止時 SSAO 維持・`snapBase` `fast:false`・`skin()` 有限差分法線復元)・`t3-post.mjs`(20タップ SSAO＋5×5 2Dバイラテラル復元)・`t3-draw.mjs`(`MAX_SAMPLES` クランプ・`cullRect` の `aoR` 余白)・`t3-life.mjs`(盤面/ルーレット/当たり扇の `T.fineness()` 連動・異方性16倍)・立体盤/部品 17 ファイルのジオメトリ品質復元(`glows()` 差分・紙吹雪キャッシュ・`t3-hit` クリック修正は維持)・`js/boards/nine.js`(スカル布・バトルシップ海の `@2x`→1倍フォールバック)。他版へ立体盤や `@2x` 絵を移植する際は `bed0eea` と合わせて必ず含める。
+
+## 2026-12-31 盤面の画質(Claude、pc-firebase。規則は不変)
+- `js/boards/table3d.mjs`・`board-art.js`・`nine.js`・`chinchiro-table.js`・`mancala.mjs`・`css/twelve.css`・`css/desk.css` と、`assets/*/*@2x.webp`。中身は README4AI 5 章 2026-12-31。
+
+## 2026-12-30 ルール説明のライブ描画化 試作(リバーシ・ハーツ)(Antigravity、pc-firebase。規則は不変)
+- 新規 `js/rule-demo-host.js`・`js/rule-demo-runner.js`・`js/rule-demo-data.js` と `?demo=1` モード(`boot.js`・`state.js`・`modal-pause.js`・`pwa.js`・`mob-play.js`・`boards/table3d.mjs`・`app.js`・`css/app.css`)。同じ Web UI を使うスマホブラウザ・WebView(Android/exe)でもそのまま動く設計(試作承認後に他ゲームへ展開し MP4 を段階廃止予定)。
+
+## 2026-12-30 再チェック後半対応: バックギャモン・チャイニーズチェッカー初級CPU改善(Antigravity、pc-firebase。規則は不変)
+- **`web/pc-firebase/core/asobi-pc-core.mjs` を直接修正(Kotlinから再ビルドすると消える所なので要注意)**:
+  - バックギャモン(`Backgammon$brain$lambda` `case 0`): `softPick(rng, seqs, 6.0, Backgammon$brain$lambda$lambda(seat))`(`simple=true` でブロット未評価→500手超バー往復ループ)を `softPick(rng, seqs, 4.5, Backgammon$brain$lambda$lambda_0(seat))` へ変更。
+  - チャイニーズチェッカー(`ChineseCheckers$Companion$brain$lambda` `case 0`): `softPick` 温度 `1.6 → 0.95` に調整し後退・迷走を抑制。Kotlin元の `Backgammon.kt`・`ChineseCheckers.kt` がある環境で再ビルドする際は同じ変更を入れること。
+
+## 2026-12-30 再チェック所見3件の修正(`isReady`・ヒット＆ブロー開始クリック不能・コリドール遅延)(Antigravity、pc-firebase。規則は不変)
+- 3D `isReady` ページエラー: `js/vendor/three.module.js`(`compileAsync` 内 `checkMaterialsReady` に `! program ||` ガード追加)・`js/boards/table3d.mjs`(`disposeTable` で `prime` 完了前の材質破棄を `priming.finally` へ遅延、`t.disposed` ガード追加)。
+- ヒット＆ブロー開始直後クリック不能: `js/app.js`(「対局開始」カットインへ `soft: true, _tok` 追加、`enterPlay`/`leavePlay`/`end()` で `.cutting` と `#cutlayer` を即時掃除、`keepCut` から `.out` を除外)・`js/boards/t3-hit.mjs`(`render()` の `if (fresh)` 早期 `continue` 内で3D数字札の `p.cell` が `null` のまま抜けていた不具合を修正)。
+- コリドール遅延(CPU・計算速度のみ、合法手集合は100%同一): `core/games/quoridor.mjs`(`lv === 0` 初級CPUの壁/移動バランス改善と、`legalMovesFor` の基準最短経路による壁BFS枝刈り `wallBlocksPath`)。他版へ立体盤・コリドールを移植する時は含める。
+
+## 2026-12-30 拡大縮小の滑らか化と人生すごろく進行不能バグ修正(Antigravity、pc-firebase。通常ルールの挙動は不変)
+- 拡大縮小の滑らか化: `js/boards/table3d.mjs`・`t3-draw.mjs`・`t3-post.mjs`・`css/board3d.css`(3D盤面: `camOnly` 影再利用＋画面外カリング、2層GPU合成プレビュー `.t3base`/`.t3bg`＋停止後95msの鮮明WebGL切替、ホイール指数減衰補間、ピンチ/パンの1:1追従＋rAF集約)・`js/mines.js`(2Dホイール指数減衰補間＋ピンチ/パンrAF集約)。
+- 人生すごろく進行不能修正: `js/boards/life.mjs`(`st.pending`/`animUntil` の中断・新規対局・退出時の確実な解除と `leaveLife`、通信PCの `#sidenote` 不在時 `#acts` フォールバック、`reduce` 設定時の `animUntil` 短縮修正、`fresh` 判定厳密化と null/`NaN` ガード)・`js/app.js`(`enterPlay`/`leavePlay`/`render` の `animUntil`・`life.leave` 掃除、`cpuTurn` のモーダル一時停止中カウント停止と `cpuChoose` 例外フォールバック)・`core/games/life.mjs`(防御的ガード: `job` 候補空時の全プールフォールバックと `jobchange` AIの `p.job >= 0` ガード。通常局面では同一動作)。他版へ人生すごろくや立体盤を移植する時は必ず含める。
+
+## 2026-12-30 更新済み全ゲームのアニメーション滑らか化(Antigravity、pc-firebase。規則は不変)
+- 3D描画エンジン: `js/boards/t3-draw.mjs`(2.5万三角以上の盤面向け静的影マップキャッシュ＋動的駒のみ上書き、描画矩形外メッシュの画面空間カリング)・`t3-post.mjs`(SSAO 20→12タップ＋2パス分離バイラテラルブラー)・`table3d.mjs`(木目シェーダ `dFdx/dFdy` 化・HiDPI 2x MSAA・自動段階調整改善)・`t3-parts.mjs`(大理石シェーダと共通部品の軽量化)。
+- 3D各盤面: `t3-mancala.mjs`(石グロウの差分更新＋`UnsignedByteType`)・`t3-dice.mjs`/`t3-backgammon.mjs`/`t3-liars.mjs`(革縫い目の `BoxGeometry` 化)・`t3-stones.mjs`/`t3-hex.mjs`(飾り石の軽量化＋`castShadow=false`)・`t3-life.mjs`(紙吹雪キャッシュ共有＋ルーレットブラー軽量化)・ほか `t3-chess`/`t3-chinese`/`t3-quarto`/`t3-quoridor`/`t3-hare`/`t3-ludo`/`t3-connect`/`t3-hit`/`life-models` の過剰分割整理。
+- カード机: `js/boards/desk.js`(`poseCtx`/`measure` バッチ計測・`DocumentFragment` 一括挿入・`translate3d`＋一時 `will-change`・補間緻密化)・`fly.js`/`table.js`/`twelve.js`/`extra.js`(読取り先行のバッチ化とGPU合成)・`css/desk.css`/`css/app.css`(一時オーバーレイのGPUヒント)。他版へ立体盤やカード机を移植する時は一緒に入れる。
+
+## 2026-12-30 ルール動画第3弾B-1(カード机5ゲーム・28本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: ハーツ(`ht-v3-step1..6`、新カード机・3枚交換/♣2開始/♠Q+13点/ハートブレイク/ラウンド精算、見本HTMLの旧「6ニムト」誤記も修正)・戦争(`war-v4-step1..5`、新カード机・1段戦争6枚獲得/山札尽き再補充/52枚全取り、見本HTMLの旧「6ニムト」誤記も修正)・7ならべ(`sv-v4-step1..5`、旧6本のうち7のとなりと列の両はしをstep2に統合して5本へ整理・パス回数表示/4回目失格と手札展開/上がり)・Oh, No!(`oh-v3-step1..7`、旧9本のうちスキップ+リバースをstep4、ワイルド+色選択シート++4をstep6に統合して7本へ整理・Oh, No!宣言と上がり)・ババ抜き(`om-v3-step1..5`、step3に「手札を混ぜる」実演を追加・上がり/残り2人決着、見本HTMLの旧「6ニムト」誤記も修正)。
+
+## 2026-12-30 ルール動画第3弾A-2(3D盤面残り5ゲーム・26本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: ヘックス(`hx-v3-step1..5`、標準9×9盤面で録画・補足文更新)・クアルト(`qt-v3-step1..5`、見本HTMLの旧「6ニムト」誤記も修正)・コリドール(`qd-v3-step1..6`、壁を置く・壁で回り道をstep3に統合して6本へ整理・step2「進めるマスに点が出ます」)・ヒット＆ブロー(`hb-v3-step1..5`、step2「数字の札で4桁をならべ」)・ライアーズダイス(`ld-v3-step1..5`、step2「宣言はふきだしと右の欄に出て」・ダウト開封とワイルド「1」点灯を実演)。
+
+## 2026-12-29 ルール動画第3弾A-1(3D盤面5ゲーム・31本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: 5五将棋(`gg-v3-step1..6`、step2「行けるマスが光ります」)・五目ならべ(`gm-v3-step1..5`、縦・斜め5並びを統合して5本へ整理)・ナインメンズモリス(`mr-v3-step1..7`)・チェス(`ch-v4-step1..7`、チェックとチェックメイトを最終7本目へ移動)・チェッカー(`ck-v3-step1..6`、キングになる・キングの動きをstep5に統合して6本へ整理)。
+
+## 2026-12-29 ルール動画第2弾(優先度2の6ゲーム・40本)(Antigravity、pc-firebase。規則は不変)
+- ルール動画・文面: マンカラ(`mc-v4-step1..6`)・ヨット(`ya-v3-step1..7`、step3 文面「手前のくぼみに移ります」)・リバーシ(`rv-v5-step1..6`)・将棋(`sh-v3-step1..7`、step2 文面「行けるマスが光ります」)・大富豪(`df-v4-step1..8`、札の交換確認ダイアログ対応)・神経衰弱(`mm-v4-step1..6`)。
+
+## 2026-12-29 人生すごろく選択パネル白紙バグ修正・ルール動画第1弾(Antigravity、pc-firebase。規則は不変)
+- 画面(`js/boards/life.mjs`): `<template>` 内の要素に DOM 挿入前から `Element.animate(..., { fill: 'backwards' })` を掛けていたため、就職・転職・家購入の `.lf-opt` カードが透明(`opacity:0`)のままになる不具合を、`document.adoptNode` と `st.ov.append(e)` 後の `animPanel(e, b)` で修正。他版へ人生すごろくを移植する時は必ず含める。
+- ルール動画・文面: 人生すごろく(`lf-v3-step1..7`)・バトルシップ(`bs-v5-step1..5`)・チャイニーズチェッカー(`chx-v2-step1..5`)・碁(`go-v2-step1..5`)・バックギャモン(`bg-v2-step1..5`)。
+
 ## 2026-12-29 ルドー・ウサギと猟犬・コネクトフォーの作り直し(Claude、pc-firebase。規則は不変)
 - 画面だけ: `js/boards/t3-ludo.mjs`・`t3-hare.mjs`・`t3-connect.mjs`、`table3d.mjs` の `piece(…, { into })`、素材 `assets/table3d/hound.bin`・`hare.bin`(作る道具 `tools/table3d/carve.py`)。
 
