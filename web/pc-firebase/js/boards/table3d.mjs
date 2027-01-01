@@ -131,7 +131,7 @@ export function merge(list) {
 export function merge2(list) { const p = [], n = [], x = []; for (const g of list) { const at = p.length / 3, c = g.attributes.position.count; for (const v of g.attributes.position.array) p.push(v); for (const v of g.attributes.normal.array) n.push(v); if (g.index) for (const i of g.index.array) x.push(at + i); else for (let i = 0; i < c; i++) x.push(at + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(x); return g; }
 export function mesh(geo, mat, { cast = true, recv = true, at = null, parent = null } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; if (at) m.position.set(...at); if (parent) parent.add(m); return m; }
 /** 画面の細かさに合わせた、絵の細かさの倍率(フルHD で 1.3、WQHD で 1.7、4K で 2.2) */
-/** スマホの大きさの画面か(横持ちも)。場面の def に phone: true を付けた盤だけ、スマホ用の軽い段・影にする(今はチェス) */
+/** スマホの大きさの画面か(横持ちも)。場面の def に phone を付けた盤だけ、スマホ用の軽い段・影にする(チェス・マンカラ・ルドー)。phone: true = 影の絵 1024、数 = その大きさ */
 export const phone = () => Math.min(screen.width, screen.height) < 500;
 export const fineness = () => (lite() ? 1 : clamp(Math.max(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 2) / 1500, 1, 2.2));
 /** 絵(canvas)で描いた面: 盤の線・字など。w×d の大きさ、px = 1 の長さあたりの点の数 */
@@ -201,7 +201,7 @@ export class Table {
     this.def = def; this.scene = new THREE.Scene(); this.scene.environment = env; this.pieces = new Map(); this.marks = new THREE.Group(); this.hover = null; this.btn = new Map(); this.nid = 1; this.busyTo = 0; this.state = null; this.badges = []; this.still = true;
     this.scene.add(this.marks); this.root = new THREE.Group(); this.scene.add(this.root);
     const L = Object.assign({ at: [-5.5, 11, -5], color: '#fff1da', key: 2.35, sky: '#fffaf2', ground: '#b99b74', fill: .55, env: .4, span: 9 }, def.light);
-    const k = this.key = new THREE.DirectionalLight(L.color, L.key); k.position.set(...L.at); k.castShadow = true; { const m = def.phone && phone() ? 1024 : 2048; k.shadow.mapSize.set(m, m); } const c = k.shadow.camera, s = L.span; Object.assign(c, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 }); k.shadow.bias = -.0004; k.shadow.normalBias = .018; k.shadow.radius = L.soft || 3.4; this.scene.add(k, k.target);
+    const k = this.key = new THREE.DirectionalLight(L.color, L.key); k.position.set(...L.at); k.castShadow = true; { const m = phone() && def.phone ? (def.phone === true ? 1024 : def.phone) : 2048; k.shadow.mapSize.set(m, m); } const c = k.shadow.camera, s = L.span; Object.assign(c, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 }); k.shadow.bias = -.0004; k.shadow.normalBias = .018; k.shadow.radius = L.soft || 3.4; this.scene.add(k, k.target);
     this.scene.add(new THREE.HemisphereLight(L.sky, L.ground, L.fill)); this.envK = L.env; this.bg = def.bg || '#cbb999';
     def.build(this); this.applyEnv(this.scene);
   }
@@ -491,7 +491,9 @@ function frame() {
 const LV = [{ px: 9e6, still: 9e6, ms: 4, ao: true }, { px: 3.8e6, still: 9e6, ms: 4, ao: true }, { px: 2.2e6, still: 9e6, ms: 2, ao: true }, { px: 1.4e6, still: 6e6, ms: 2, ao: true }, { px: .9e6, still: 2.6e6, ms: 2, ao: false }], KEY = 'asobi-t3lv3';
 // スマホ用。画面全体でも 130 万画素ほどしか無く、上の表では 3 段下げても細かさが変わらないので、初めから動きの間だけ細かさを下げる
 const LVM = [{ px: .8e6, still: 9e6, ms: 2, ao: true }, { px: .6e6, still: 9e6, ms: 2, ao: true }, { px: .5e6, still: 1e6, ms: 2, ao: false }, { px: .42e6, still: .8e6, ms: 2, ao: false }, { px: .33e6, still: .8e6, ms: 2, ao: false }];
-const small = () => !!(cur && cur.def.phone && phone()), lvs = () => (small() ? LVM : LV);
+// 重ね描き(fine)をしない盤は、動くたびに全体を描き直して引っかからないように、遅い機械でだけ細かさを下げる
+const LVN = [{ px: 9e6, still: 9e6, ms: 2, ao: true }, LVM[0], LVM[1], LVM[2], LVM[4]];
+const small = () => !!(cur && cur.def.phone && phone()), lvs = () => (small() ? (cur.def.fine ? LVM : LVN) : LV);
 const samples = (L, k) => (stageEl && stageEl.closest('.mp') && k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
 let lv = 0, last = 0, probe = 0, wasMore = false; const keep = () => { if (window.__DEMO__) return; try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
 if (!window.__DEMO__) { try { localStorage.removeItem('asobi-t3lv'); localStorage.removeItem('asobi-t3lv2'); const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { } }
