@@ -1,7 +1,7 @@
 /* サイコロの部品(2026-12-29): 角の丸いサイコロ・革のコップ・コップで振って投げる動き。動きの計算は dice-sim.mjs。長さの単位は 1 辺 = 1。 */
 import * as T from './table3d.mjs';
 import * as D from './dice-sim.mjs';
-const { THREE, V } = T;
+const { THREE, V, ss } = T;
 const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
 export const Q = (q) => new THREE.Quaternion(...q);
 export const upQ = (v) => Q(D.up(v));
@@ -36,7 +36,7 @@ export function cup(r = 1.3, h = 2.7, { color = '#8a4b2a', trim = '#5d2f1a', fel
     const yaw = new THREE.Group(), hinge = new THREE.Group(), R = r + .07, top = h + .3, k = new THREE.Group(); yaw.add(hinge); g.add(yaw); hinge.position.set(0, h - .06, R + .02); k.position.set(0, -h + .06, -R - .02); hinge.add(k);
     T.mesh(T.lathe(T.curve([[R - .05, h - .14], [R, h - .15], [R + .02, h - .08], [R + .01, top - .12], [R - .05, top - .03], [R - .16, top - .005, 'c'], [R - .3, top, 'c']]), 64), lea(trim), { parent: k }); T.mesh(T.lathe([[R - .28, top - .02], [R - .28, top + .03], [R - .32, top + .045], [R - .36, top + .03], [R - .36, top]], 64), lea(trim), { parent: k });
     const disc = (y, m, up) => { const c = new THREE.CircleGeometry(R - .3, 48), u = c.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .8 + .1, u.getY(i) * .8 * 2.4 + .1); c.rotateX(up ? -Math.PI / 2 : Math.PI / 2); const d = T.mesh(c, m, { parent: k }); d.position.y = y; return d; }; disc(top + .005, lea(color), true);
-    T.mesh(T.lathe([[R - .05, h - .14], [R - .07, top - .12], [R - .2, top - .06], [0, top - .05]], 48), T.std({ map: T.tex('felt', { rep: [3, 1.4] }), color: felt, roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }), { parent: k });
+    T.mesh(T.lathe([[R - .05, h - .14], [R - .07, top - .12], [R - .2, top - .06], [0, top - .05]], 48), T.std({ map: T.tex('felt', { rep: [3, 1.4] }), color: '#' + new THREE.Color(felt).lerp(new THREE.Color('#8a7f86'), .34).getHexString(), roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }), { parent: k });
     const s2 = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.016, .1, 3, 6).rotateZ(Math.PI / 2), T.std({ color: thread, roughness: .85 }), 40); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; o.position.set(Math.sin(a) * (R - .42), top + .012, Math.cos(a) * (R - .42)); o.rotation.set(0, a, 0); o.updateMatrix(); s2.setMatrixAt(i, o.matrix); } s2.castShadow = false; s2.receiveShadow = true; k.add(s2);
     const strap = T.mesh(new THREE.BoxGeometry(.56, .5, .06), lea(trim), { parent: yaw }); strap.position.set(0, h - .3, R + .01); strap.rotation.x = .18; for (const x of [-.16, .16]) { const b = T.mesh(new THREE.SphereGeometry(.05, 12, 8), T.std({ color: '#b08a4a', metalness: .9, roughness: .35 }), { parent: yaw }); b.position.set(x, h - .36, R + .03); }
     g.userData.lid = { yaw, hinge };
@@ -52,8 +52,23 @@ export function pour(m, d, { r = .42, v = 15, spread = 3.4, spin = 26, gap = .74
   const D3 = new THREE.Vector3(...d).normalize(), a = V(0, 1, 0).cross(D3).normalize(), b = D3.clone().cross(a);
   return (rnd, i) => { const an = i * 2.5 + rnd() * .5, back = .3 + i * gap + rnd() * .1, R = r * (.8 + rnd() * .2), p = V(...m).addScaledVector(D3, -back).addScaledVector(a, Math.cos(an) * R).addScaledVector(b, Math.sin(an) * R), vel = D3.clone().multiplyScalar(v * (.86 + rnd() * .3)).addScaledVector(a, (rnd() - .5) * spread * 2).addScaledVector(b, (rnd() - .5) * spread); return { p: [p.x, Math.max(p.y, .9), p.z], q: D.mul(D.axis(rnd() - .5, rnd() - .5, rnd() - .5, rnd() * 6), D.axis(1, 0, 0, rnd() * 6)), v: [vel.x, vel.y, vel.z], w: [(rnd() - .5) * spin * 2, (rnd() - .5) * spin, (rnd() - .5) * spin * 2].map((x, j) => x + (j === 0 ? -d[2] : j === 2 ? d[0] : 0) * -v * .9), t0: 0 }; };
 }
-/** 動きの台本。list = [{ a, b, f(u, now), end }](a・b = 始まりからのミリ秒) */
-export function play(t, list) { const t0 = performance.now(); for (const e of list) e.done = false; const tick = (now) => { let live = false; for (const e of list) { if (e.done) continue; const u = (now - t0 - e.a) / Math.max(1, e.b - e.a); if (u < 0) { live = true; continue; } e.f(Math.min(1, u), now); if (u >= 1) { e.done = true; if (e.end) e.end(); } else live = true; } if (!live && t.fx === tick) t.fx = null; return live; }; t.fx = tick; t.stop = () => { for (const e of list) if (!e.done) { e.f(1, t0 + e.b); e.done = true; if (e.end) e.end(true); } t.fx = null; t.stop = null; }; T.dirty(); return Math.max(...list.map((e) => e.b)); }
+/** 動きの台本。list = [{ a, b, f(u, now), end(cut) }](a・b = 始まりからのミリ秒)。after = 前の台本が終わるまで待つミリ秒(t.rush の返り値)。
+ *  t.stop() = すぐ終わりの姿にする、t.rush(k) = 残りを k 倍の速さで済ませる(次の手が早く来た時。途中で飛ばさない) */
+export function play(t, list, { after = 0 } = {}) {
+  const L = t.tracks && t.tracks.length ? t.tracks : (t.tracks = []); for (const e of list) e.done = false; L.push({ t0: performance.now() + after, x0: 0, rate: 1, list, len: Math.max(0, ...list.map((e) => e.b)) });
+  const at = (k, now) => k.x0 + (now - k.t0) * k.rate, done = () => { t.tracks = []; if (t.fx === t.reel) t.fx = null; t.stop = t.rush = null; };
+  t.reel = t.reel || ((now) => { let live = false; for (const k of [...(t.tracks || [])]) { const x = at(k, now); let on = false; for (const e of k.list) { if (e.done) continue; const u = (x - e.a) / Math.max(1, e.b - e.a); if (u < 0) { on = true; continue; } e.f(Math.min(1, u), now); if (u >= 1) { e.done = true; if (e.end) e.end(false); } else on = true; } if (on) live = true; else if (t.tracks) t.tracks = t.tracks.filter((q) => q !== k); } if (!live && !(t.tracks && t.tracks.length)) done(); return live; });
+  t.fx = t.reel; t.stop = () => { const q = t.tracks || []; done(); for (const k of q) for (const e of k.list) if (!e.done) { e.f(1, k.t0 + e.b); e.done = true; if (e.end) e.end(true); } T.dirty(); };
+  t.rush = (r = 2.6) => { const now = performance.now(); let m = 0; for (const k of t.tracks || []) { const x = at(k, now), left = k.len - x; if (left <= 0) continue; if (x >= 0) { k.x0 = x; k.t0 = now; k.rate = Math.max(k.rate, r); m = Math.max(m, left / k.rate); } else m = Math.max(m, left); } return m; };
+  T.dirty(); return after + L[L.length - 1].len;
+}
+/** 音の時刻表: 当たった時刻(秒)を過ぎたら鳴らす。遅れすぎた物は鳴らさない */
+export const ringer = (hits, fn) => { const l = hits.slice().sort((a, b) => a.t - b.t); let i = 0; return (x) => { while (i < l.length && l[i].t <= x) { const h = l[i++]; if (x - h.t < .07) fn(h, i); } }; };
+/** 指でつまんで運ぶ: まっすぐ持ち上げ → 横へ → 真上から下ろして、最後だけ指を離して落とす。lift = 途中の高さ、lean = 進む向きへの傾き、drop = 指を離す高さ */
+export const pinch = ({ lift = 1, lean = .16, drop = .06, up = .34, down = .56 } = {}) => { const ax = V(0, 0, 0), q = new THREE.Quaternion(); return (u, p, a, b) => {
+  const g = p.g, top = Math.max(a.p.y, b.p.y) + lift, r = Math.min(1, u / up), h = ss(.1, .82, u); let y;
+  if (u < up) y = a.p.y + (top - a.p.y) * (1 - Math.pow(1 - r, 2.2)); else if (u < down) y = top; else if (u < .94) { const k = (u - down) / (.94 - down); y = top + (b.p.y + drop - top) * (k * k * (3 - 2 * k)); } else { const k = (u - .94) / .06; y = b.p.y + drop * (1 - k * k); }
+  g.position.set(a.p.x + (b.p.x - a.p.x) * h, y, a.p.z + (b.p.z - a.p.z) * h); g.quaternion.slerpQuaternions(a.q, b.q || T.Q0, ss(.06, .74, u)); const l = ax.set(b.p.z - a.p.z, 0, a.p.x - b.p.x).length(); if (l > .05 && u < 1) g.quaternion.premultiply(q.setFromAxisAngle(ax.divideScalar(l), Math.sin(Math.PI * 2 * ss(.05, .86, u)) * lean)); if (b.floor != null && u > .5) p.floor = b.floor; }; };
 
 /** 置いてあるサイコロを拾って投げる動き。x 秒の時の姿を g に写す関数を返す(lift 秒で拾って放し、その後は計算どおり)。at = 計算の原点の場所、s = サイコロの大きさ */
 export function toss(g, S, k, { at, s = 1, lift = .3, up = 5 }) {

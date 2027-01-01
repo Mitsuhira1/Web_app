@@ -1098,10 +1098,10 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .yacht2{width:min(100cqw,165cqh);height:100cqh;min-height:0;display:grid;grid-template-columns:1fr 1.05fr;gap:2.6cqh;padding:1cqh 0}
 .ytray{border-radius:2.6cqh;padding:1.2cqh;background:-webkit-image-set(url("../assets/tex/noise.webp") 1x,url("../assets/tex/noise@2x.webp") 2x),linear-gradient(180deg,#6A4022,#4A2A14);box-shadow:var(--sh-board);display:flex;align-self:stretch;min-height:0}
 .ytray-in{flex:1;width:100%;border-radius:1.6cqh;background:-webkit-image-set(url("../assets/tex/noise.webp") 1x,url("../assets/tex/noise@2x.webp") 2x),radial-gradient(ellipse at 50% 38%,#2E8A5A,#1A5E3B);box-shadow:inset 0 4px 16px rgba(0,0,0,.42);padding:2.2cqh 2cqh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8cqh;color:#fff}
-.ydice{display:flex;width:100%;justify-content:space-evenly;align-items:center;gap:1cqh}
+.ytray-in{overflow:clip}.ydice{display:flex;width:100%;justify-content:space-evenly;align-items:center;gap:1cqh}
 .yd{flex:0 0 auto;width:clamp(34px,min(11.5cqh,16%),76px);aspect-ratio:1;height:auto;position:relative;--ds:clamp(34px,min(11.5cqh,16%),76px);padding:0;border-radius:20%}
 .yd .d2{box-shadow:0 .55cqh 0 #B9AC8C,0 1.2cqh 1.2cqh rgba(0,0,0,.38)}
-.yd.held .d2{outline:.55cqh solid var(--mark);outline-offset:.2cqh}
+.yd.held .d2{outline:.55cqh solid var(--mark);outline-offset:.2cqh}.yd.held{transform:translateY(-22%)}
 .yd:disabled{opacity:1}
 .yd:not(:disabled):hover .d2{transform:translateY(-.45cqh)}
 .yturn-line{color:var(--mark);font-size:clamp(12px,2.3cqh,20px);font-weight:900;text-align:center;line-height:1.25}
@@ -1120,6 +1120,10 @@ html.reduce *,html.reduce *::before,html.reduce *::after{animation-duration:.001
 .ysheet td .ycell-in{display:inline-flex;align-items:center;justify-content:center;min-width:4.2cqh;padding:.15cqh .65cqh;border-radius:.8cqh;border:2px solid transparent}
 .ysheet td .ycell-in:empty::before{content:'\200b'} /* 空の欄も数字の欄と同じ高さに(書き込むと行がずれていた) */
 .ysheet td.yp{color:rgba(178,106,0,.78);font-weight:500}
+/* 鉛筆で書く・消して書き直す・勝った人の合計を赤鉛筆で囲む */
+.ysheet .yw{font-style:normal;display:inline-block;animation:yw linear both}@keyframes yw{from{clip-path:inset(-8% 104% -8% -4%)}to{clip-path:inset(-8% -4% -8% -4%)}}
+.ysheet .yov{display:inline-grid}.ysheet .yov>*{grid-area:1/1;font-style:normal;font-weight:inherit;white-space:pre}.ysheet .yrub{animation:yrub linear both}@keyframes yrub{to{opacity:0}}
+.ysheet td.yend{position:relative}.ysheet .yring{position:absolute;left:50%;top:50%;width:min(92%,5.4em);height:128%;transform:translate(-50%,-50%);overflow:visible;pointer-events:none}.ysheet .yring path{fill:none;stroke:#b8402c;stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1 1}@keyframes yring{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .ysheet tr.yrow.can{background:rgba(255,198,92,.22)}.ysheet tr.yrow.can [data-cat]{cursor:pointer}
 .ysheet tr.yrow.can:hover{background:rgba(255,198,92,.38)}
 .ysheet tr.yrow.can:hover td.yp{color:#2B2118;font-weight:800}

@@ -152,7 +152,11 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     if (cat === 10) return has([1, 2, 3, 4, 5]) || has([2, 3, 4, 5, 6]) ? 30 : 0;
     return cnt.some((c) => c === 5) ? 50 : 0;
   }
-  let yKeep = 0, yRolling = false, yRollUntil = 0, yLastCell = '';
+  let yKeep = 0, yRolling = false, yRollUntil = 0, yLastCell = '', yPen = null;
+  // 鉛筆で書く: 数字を 1 字ずつ、左から書く。盤を描き直しても書き直しにならないように、始めた時刻から遅れを決める(もう書き終わっていれば、ただの字)
+  const YCH = 130, pen = (v, at, sp) => { const el = (performance.now() - yPen.t0) / sp, t = String(v); return el > at + t.length * YCH ? t : [...t].map((c, i) => `<i class="yw" style="animation-delay:${Math.round((at + i * YCH - el) * sp)}ms;animation-duration:${Math.round(YCH * .9 * sp)}ms">${c}</i>`).join(''); };
+  /** 合計など、消して書き直す数字 */
+  const repen = (old, v, at, sp) => { const el = (performance.now() - yPen.t0) / sp; return String(old) === String(v) || el > at + 90 + String(v).length * YCH ? String(v) : `<span class="yov"><i class="yrub" style="animation-delay:${Math.round((at - el) * sp)}ms;animation-duration:${Math.round(90 * sp)}ms">${old}</i><b>${pen(v, at + 90, sp)}</b></span>`; };
   // 手番・点の表・押せる物。平面の盤(下の yacht)と、立体の盤(t3-yacht.mjs)が同じ物を使う。o.ms = 振ってから出目を見せるまでのミリ秒
   function yachtPrep(b, A, o = {}) {
     const me = A.mySeat, legal = new Set(A.view.human ? A.view.legal : []), turn = A.view.toMove;
@@ -179,13 +183,18 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     if (rolledNow) yRollUntil = performance.now() + (o.ms ? o.ms({ mask, old }) : 1000) * A.speed;
     const shaking = performance.now() < yRollUntil;
     if (shaking) setTimeout(() => { if (document.querySelector('.yacht2,.yacht3')) A.redraw(); }, yRollUntil - performance.now() + 20);
-    if (old && old.sheets) for (let k = 0; k < b.players; k++) for (let c2 = 0; c2 < b.sheets[k].length; c2++) if (old.sheets[k][c2] < 0 && b.sheets[k][c2] >= 0) yLastCell = `${k}-${c2}`;
+    if (old && old.sheets) for (let k = 0; k < b.players; k++) for (let c2 = 0; c2 < b.sheets[k].length; c2++) if (old.sheets[k][c2] < 0 && b.sheets[k][c2] >= 0) { yLastCell = `${k}-${c2}`; if (!A.reduce) yPen = { h: A.handle, seat: k, cat: c2, t0: performance.now(), sheet: old.sheets[k], n: String(b.sheets[k][c2]).length }; }
+    if (!old || (yPen && yPen.h !== A.handle)) yPen = null;
     if (!old) yLastCell = '';
+    // 点を書き終わってから、小計・合計を書き直す。終わった対局は、勝った人の合計を赤鉛筆で囲む
+    const wr = (k) => (yPen && yPen.seat === k ? yPen : null), T1 = yPen ? yPen.n * YCH + 110 : 0, tot0 = (r) => r.reduce((a, c) => a + Math.max(c, 0), 0) + (r.slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0) >= 63 ? 35 : 0), T2 = T1 + 90 + 3 * YCH + 120;
+    const full = over && b.sheets.every((r) => r.every((v) => v >= 0)), best = Math.max(...b.sheets.map((_, k) => tot(k))), ring = (k) => { if (!full || b.players < 2 || tot(k) !== best) return ''; const el = yPen ? (performance.now() - yPen.t0) / A.speed : 1e9; return `<svg class="yring" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M74 9C52 1 14 5 7 27c-6 20 24 29 48 27 25-2 42-15 38-32C89 7 62 3 40 8" ${el < T2 + 420 ? `style="animation:yring ${Math.round(420 * A.speed)}ms ${Math.round((T2 - el) * A.speed)}ms cubic-bezier(.4,.1,.5,1) both"` : ''}/></svg>`; };
+    if (full && yPen && (performance.now() - yPen.t0) < 60) A.anim(T2 + 620);
     const canCat = (cat) => mine && rolled && legal.has(100 + cat);
     const cell = (k, cat) => {
       const v = b.sheets[k][cat], at = `data-ycell="${k}-${cat}"`;
       const last = yLastCell === `${k}-${cat}` ? ' ylast' : '';
-      if (v >= 0) return `<td class="ys${last}" ${at}><span class="ycell-in">${v}</span></td>`;
+      if (v >= 0) return `<td class="ys${last}" ${at}><span class="ycell-in">${last && yPen ? pen(v, 0, A.speed) : v}</span></td>`;
       const isTurnHuman = k === turn && !over && rolled && A.view.seats[k] && A.view.seats[k].human;
       // 押して書き込めるのは自分の列の欄だけ(QA B2-YACHT-CELL: 同じ行の相手の記入済みの欄を押しても、自分の点が書き込まれた)
       if (!shaking && ((k === me && canCat(cat)) || isTurnHuman)) return `<td class="yp" ${at}${k === me && canCat(cat) ? ` data-cat="${cat}"` : ''}><span class="ycell-in">${ysc(b.dice, cat)}</span></td>`;
@@ -198,7 +207,8 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
       if (cat !== 5) return row;
       const bonusRow = `<tr class="bonus"><th>小計 / ボーナス</th>${Array.from({ length: b.players }, (_, k) => {
         const t = b.sheets[k].slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0);
-        return `<td class="ys${t >= 63 ? ' bon' : ''}">${t >= 63 ? `${t} +35` : `${t}/63`}</td>`;
+        const w = wr(k), sub = (x) => (x >= 63 ? `${x} +35` : `${x}/63`);
+        return `<td class="ys${t >= 63 ? ' bon' : ''}">${w && w.cat < 6 ? repen(sub(w.sheet.slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0)), sub(t), T1, A.speed) : sub(t)}</td>`;
       }).join('')}</tr>`;
       return row + bonusRow;
     }).join('');
@@ -219,7 +229,7 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
       : heldCount === 0 ? `${esc(turnName)}が全部を振り直しました`
       : `${esc(turnName)}が${heldCount}個残して振り直しました(黄の枠)`;
     const roll = () => { if (!canRoll || yRolling) return; yRolling = true; document.querySelectorAll('.yroll,#acts .btn').forEach((e) => { e.disabled = true; }); prev.yaSent = rolled ? mask : 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, mask); A.play(rollMove); };
-    const sheet = `<div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys">${tot(k)}</td>`).join('')}</tr></tbody></table></div>`;
+    const sheet = `<div class="ysheet"><table><thead><tr><th>役</th>${head}</tr></thead><tbody>${rows}<tr class="total"><th>合計</th>${Array.from({ length: b.players }, (_, k) => `<td class="ys${over ? ' yend' : ''}">${wr(k) ? repen(tot0(wr(k).sheet), tot(k), T1, A.speed) : tot(k)}${ring(k)}</td>`).join('')}</tr></tbody></table></div>`;
     const btn = MOBUI.on() ? '' : `<button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>${rolled ? '振り直す' : '振る'}</button>`;
     const tap = (d) => {
       if (d.roll != null) return roll();
@@ -231,23 +241,22 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
   }
   window.YACHT = { prep: yachtPrep };
   function yacht(b, A) {
-    const Y = yachtPrep(b, A), { old, mask, mine, rolled, rolledNow } = Y;
-    const dice = b.dice.map((v, i) => {
-      const held = (mask >> i) & 1;
-      const cls = ['yd', held ? 'held' : '', rolledNow && (old.turn !== b.turn || !held) ? 'roll' : ''].filter(Boolean).join(' ');
-      return `<button class="${cls}" data-die="${i}" data-v="${v}" ${mine && rolled ? '' : 'disabled'} aria-pressed="${held ? 'true' : 'false'}" aria-label="サイコロ ${v > 0 ? v : '未振り'}"><span class="d2 ${v > 0 ? '' : 'zero'}">${dface(v > 0 ? v : 1)}</span></button>`;
-    }).join('');
-    A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in"><div class="ydice">${dice}</div>${Y.info}${Y.btn}</div></div>${Y.sheet}</div>`, Y.tap);
-    if (rolledNow) {
-      // ふるふる: 左右に振ってから、目が決まる
-      document.querySelectorAll('.yd.roll').forEach((e, i) => {
-        const d2 = e.querySelector('.d2'), v = +e.dataset.v, dl = i * 60;
-        e.animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(14deg)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(6deg)' }, { transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 700 * A.speed, delay: dl });
-        const iv = setInterval(() => (d2.innerHTML = dface(1 + Math.floor(Math.random() * 6))), 70); setTimeout(() => { clearInterval(iv); d2.innerHTML = dface(v); }, 520 * A.speed + dl);
-      });
-      A.anim(1000); A.land(0);
-    }
+    flatDice(); const was = prev.ya && prev.ya.h === A.handle ? { dice: prev.ya.dice, left: prev.ya.left, mask: prev.yaMask || 0 } : null; let plan = null;
+    const Y = yachtPrep(b, A, { ms: ({ mask, old }) => { const fresh = old.turn !== b.turn || old.left === 3, l = [0, 1, 2, 3, 4].filter((i) => fresh || !((mask >> i) & 1)); if (A.reduce || !window.FLATDICE) return 0; plan = { l, ms: FLATDICE.plan('yacht', { vals: l.map((i) => b.dice[i]), from: !A.view.human && b.turn !== A.mySeat ? -Math.PI / 2 : Math.PI / 2, seed: A.view.moves * 7 + 3, clip: '.ytray-in' }) }; return plan.ms; } }), { mask, mine, rolled } = Y;
+    const dice = b.dice.map((v, i) => { const held = (mask >> i) & 1; return `<button class="yd${held ? ' held' : ''}" data-die="${i}" data-v="${v}" ${mine && rolled ? '' : 'disabled'} aria-pressed="${held ? 'true' : 'false'}" aria-label="サイコロ ${v > 0 ? v : '未振り'}"><span class="d2 ${v > 0 ? '' : 'zero'}">${dface(v > 0 ? v : 1)}</span></button>`; }).join('');
+    A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in"><div class="ydice">${dice}</div>${Y.info}${Y.btn}</div></div>${Y.sheet}</div>`, Y.tap); prev.yaMask = rolled ? mask : 0;
+    const el = [...document.querySelectorAll('#boardwrap .yd')];
+    if (plan) { prev.yaRoll = plan.l; A.anim(plan.ms); A.land(-1); }
+    if (window.FLATDICE && FLATDICE.rolling('yacht')) FLATDICE.attach('yacht', (prev.yaRoll || []).map((i) => el[i].querySelector('.d2')));
+    if (A.reduce || !was) return;
+    // 残す・戻す: 指で押して、上へ寄せる・元へ戻す
+    el.forEach((e, i) => { const a1 = (was.mask >> i) & 1, b1 = rolled ? (mask >> i) & 1 : 0; if (a1 !== b1 && !plan && rolled) e.animate([{ transform: a1 ? 'translateY(-22%)' : 'none' }, { transform: b1 ? 'translateY(-22%)' : 'none' }], { duration: 170 * A.speed, easing: 'cubic-bezier(.3,.1,.3,1)' }); });
+    // 点を書き込んだ: 前の目のまま手前へ集めて片づけ、まだ振っていない目に戻る
+    if (!rolled && was.left < 3) { const box = document.querySelector('.ytray-in').getBoundingClientRect(), R = el.map((e) => e.getBoundingClientRect()); el.forEach((e, i) => { const d2 = e.querySelector('.d2'), g = d2.cloneNode(), w = R[i].width, dx = (2 - i) * (R[4].left - R[0].left - w * 3.6) / 4, dy = box.bottom - R[i].top + 12, up = (was.mask >> i) & 1 ? -.22 * w : 0, a = (i - 2) * 4; g.className = 'd2'; g.innerHTML = dface(was.dice[i]); g.style.cssText = 'position:absolute;inset:0'; e.append(g);
+      d2.animate([{ opacity: 0 }, { opacity: 0, offset: .74 }, { opacity: 1 }], { duration: 700 * A.speed }); g.animate([{ transform: `translateY(${up}px)`, easing: 'cubic-bezier(.45,0,.7,.6)' }, { transform: `translate(${dx}px,${dy * .28}px) rotate(${a}deg)`, offset: .5, easing: 'cubic-bezier(.3,.35,.8,1)' }, { transform: `translate(${dx}px,${dy}px) rotate(${a * 1.5}deg)` }], { duration: 440 * A.speed, fill: 'forwards' }).onfinish = () => g.remove(); }); }
   }
+  /** 平らな盤のサイコロの部品を読んでおく */
+  let fdLoad = null; const flatDice = window.flatDice = () => fdLoad || (fdLoad = import('./flat-dice.mjs').catch(() => { fdLoad = null; }));
 
   Object.assign(window.RENDER, { hex, dots, hare, hitblow, yacht });
 })();
