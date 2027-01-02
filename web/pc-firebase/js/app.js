@@ -74,7 +74,10 @@ const meName = () => S.set.name || 'あなた';
 // 規則の側に渡す名前。半角の , | : ; = は名前の区切り・対局の記録の区切りに使われているので、同じ形の全角にする
 // (QA PC-NAME-01: 「赤,青」の「青」が 2 人目の名前になった / PC-NAME-02: 「赤|青」が続きから開くと「赤青」になった)
 const engName = (t) => String(t).replace(/[,|:;=]/g, (c) => ({ ',': '，', '|': '｜', ':': '：', ';': '；', '=': '＝' }[c])).replace(/[\r\n\t]/g, ' ');
-const isMob = () => window.innerWidth <= 680 || (window.innerWidth <= 960 && window.innerHeight <= 540);
+// 窓の大きさ。スマホの innerWidth は、読むたびに画面全体の並べ直しを待つので、ひと続きの処理の間だけ覚えておく(盤を描く途中で何度も読むと、1 手ごとに止まる)
+let winNow = null;
+const winSize = () => { if (!winNow) { winNow = { w: window.innerWidth, h: window.innerHeight }; queueMicrotask(() => { winNow = null; }); } return winNow; };
+const isMob = () => { const { w, h } = winSize(); return w <= 680 || (w <= 960 && h <= 540); };
 const isTouchDevice = () => {
   if (typeof window === 'undefined') return false;
   if (typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches) return true;
@@ -1012,6 +1015,7 @@ function resultSheet(show, html, init) {
 }
 function drawPlay(force) {
   if (S.screen !== 'play' || !view) return;
+  winSize(); // 画面を書き換える前に測っておく
   if (!$('#boardwrap')) render();
   if (typeof kickCursorLoop === 'function') kickCursorLoop();
   const keep = !force && drawnView === view && $('#boardwrap').firstChild;
