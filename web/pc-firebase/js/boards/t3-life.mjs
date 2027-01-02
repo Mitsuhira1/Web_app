@@ -154,6 +154,7 @@ export const solid = {
   solid: true,
   mount(b, A, html, onTap, o) {
     const mob = shapeIs(); const def = mob ? DEF.port : DEF.land, t = T.show(def, A); if (!t) return false; def.tap = o.tap; def.moved = o.moved; def.free = true; t.fx = (now) => run(t, now); const L = own(t), was = cur; cur = t; let made = was !== t;
+    if (o.re && L.n === b.n) L.h = A.handle; // もう一度: 前の対局の車と家は、そのまま(clear で片づける)
     if (L.n !== b.n || L.h !== A.handle) { made = true; for (const p of L.cars) t.drop(p); for (const g of L.homes.values()) g.removeFromParent(); L.homes.clear(); for (const g of L.tips || []) g.removeFromParent(); L.cars = Array.from({ length: b.n }, (_, i) => makeCar(t, i)); L.tips = L.cars.map((_, i) => makeTip(t, i)); L.lots = MV.lots(b.n, isPort(t)); L.on = -1; L.n = b.n; L.h = A.handle; t.anims = []; }
     if (made) this.sync(o.P, 0); const [x, z] = M.WHEEL; T.board(t, A, T.hit('data-spin="1"', [x, .2, z, 4.2, 4.2, .3], o.spin, 'ルーレットを回す') + html, onTap); return document.querySelector('#boardwrap .t3view');
   },
@@ -169,6 +170,13 @@ export const solid = {
   /** 盤が描けるようになるまで待つ */
   ready() { const t = cur, f = () => new Promise(requestAnimationFrame); return (t.ok ? Promise.resolve() : Promise.resolve(t.priming)).then(f).then(f); },
   hide() { const t = cur; for (const c of own(t).cars) { c.g.visible = false; t.ground(c); } T.dirty(); },
+  /** もう一度: 前の対局の車(乗っている人ごと)と家を、手で盤の外へ片づける */
+  clear(k) {
+    const t = cur, L = own(t), t0 = performance.now(); let end = 0; this.turn(-1);
+    L.cars.forEach((c, i) => { const a = c.g.position.clone(), q0 = c.g.quaternion.clone(), e = MV.edge(a.x, a.z, isPort(t)), ms = MV.reach(e.far, 300) * k, at = i * 95 * k, A = { x: a.x, y: a.y, z: a.z }, B = { x: e.x, y: 1.6, z: e.z }; end = Math.max(end, at + ms);
+      t.go(c, { p: V(e.x, 1.6, e.z), q: q0, s: MV.CAR, floor: 0 }, { at: t0 + at, dur: ms, ease: (u) => { const q = MV.carry(A, B, u, { pick: .3, put: 0 }); c.g.position.set(q.x, q.y, q.z); c.g.quaternion.copy(q0); c.g.scale.setScalar(MV.CAR); if (u >= 1) c.g.visible = false; } }); });
+    [...L.homes.keys()].forEach((h, j) => { end = Math.max(end, this.house(h, -1, k, null, (50 + j * 95) * k)); }); return end;
+  },
   /** 始まり: 車を 1 台ずつ、盤の外から手で運んで来て、スタートに置く */
   begin(k, snd) {
     const t = cur, L = own(t), t0 = performance.now(); let end = 0; L.cars.forEach((c, i) => { const h = poseOf(L.lots.pose(i)), e = MV.edge(h.p.x, h.p.z, isPort(t)), ms = MV.reach(e.far, 260) * k, at = i * 190 * k, A = { x: e.x, y: 1.5, z: e.z }, B = { x: h.p.x, y: ROAD, z: h.p.z }, y0 = L.lots.pose(i).a; end = Math.max(end, at + ms);
@@ -236,8 +244,8 @@ export const solid = {
     }); return end;
   },
   /** 家を、盤の外から運んで来て土地に置く。売る時は、持ち上げて盤の外へ下げる(i < 0) */
-  house(h, i, k, snd) {
-    const t = cur, L = own(t), old = L.homes.get(h), go = (g, out) => { const p = g.userData.at, e = MV.edge(p.x, p.z, isPort(t)), A = { x: e.x, y: 1.7, z: e.z }, B = { x: p.x, y: 0, z: p.z }, [dx] = seen(t, out ? A.x - B.x : B.x - A.x, out ? A.z - B.z : B.z - A.z), ms = MV.reach(e.far, 380) * k; return play(t, ms, (u) => { const q = out ? MV.carry(B, A, u, { pick: .3, put: 0 }) : MV.carry(A, B, u, { pick: 0, put: .36 }); g.position.set(q.x, q.y, q.z); g.rotation.z = -Math.sign(dx) * q.v * .05; }, { start: () => { g.visible = true; g.userData.edge.visible = false; }, end: () => { if (out) { g.removeFromParent(); return; } g.rotation.z = 0; if (snd) snd(); const e = g.userData.edge, m = e.material; e.visible = true; m.opacity = 0; play(t, 200 * k, (u) => { m.opacity = u; }); } }); }; // 持ち主の色の枠は地面の印なので、家と一緒には運ばず、置いた後に付ける
+  house(h, i, k, snd, delay = 0) {
+    const t = cur, L = own(t), old = L.homes.get(h), go = (g, out) => { const p = g.userData.at, e = MV.edge(p.x, p.z, isPort(t)), A = { x: e.x, y: 1.7, z: e.z }, B = { x: p.x, y: 0, z: p.z }, [dx] = seen(t, out ? A.x - B.x : B.x - A.x, out ? A.z - B.z : B.z - A.z), ms = MV.reach(e.far, 380) * k; return play(t, ms, (u) => { const q = out ? MV.carry(B, A, u, { pick: .3, put: 0 }) : MV.carry(A, B, u, { pick: 0, put: .36 }); g.position.set(q.x, q.y, q.z); g.rotation.z = -Math.sign(dx) * q.v * .05; }, { delay, start: () => { g.visible = true; g.userData.edge.visible = false; }, end: () => { if (out) { g.removeFromParent(); return; } g.rotation.z = 0; if (snd) snd(); const e = g.userData.edge, m = e.material; e.visible = true; m.opacity = 0; play(t, 200 * k, (u) => { m.opacity = u; }); } }); }; // 持ち主の色の枠は地面の印なので、家と一緒には運ばず、置いた後に付ける
     if (old) { L.homes.delete(h); if (i < 0) return go(old, true); old.removeFromParent(); } if (i < 0) return 0; const g = homeOn(t, h, i); g.visible = false; return go(g, false);
   },
   /** 盤の景色も少し動く: 船の旅 = 船が前へ進む、イルカ = もぐって、跳ねて、もとの所へ浮かぶ */

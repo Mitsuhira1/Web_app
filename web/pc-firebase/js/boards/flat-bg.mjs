@@ -28,6 +28,14 @@ export function deal({ now, mid, t0, wood }) {
   for (const [, l] of [...g].sort((a, b) => +a[0].slice(1) - +b[0].slice(1))) { const s = l[0][1][2], at = t0 + ord[s]++ * 150 + s * 40, [x, y] = l[0][1], sg = y < mid ? 1 : -1, len = B.setLen(l.length); l.forEach(([id], j) => list.push({ id, t0: at, t1: at + len, hide: 1, at: (t) => { const r = B.lay(t - at, j, 0, 0, sg); return [x, y + r[2] * K, r[1] * K]; } })); end = Math.max(end, at + len); for (let k = 0; k < l.length; k++) wood(k ? .3 : .5, k ? 1.1 + (k % 3) * .04 : .95, at + B.LAND + k * B.STEP - 6); }
   return { list, end };
 }
+/** もう一度: 二人が自分の駒を拾って、始めの場所へ戻す。溝の駒は、立っている姿(plates = その場所)から起こして運ぶ */
+export function again({ old, now, mid, t0, tilt = 'y', wood }) {
+  const list = [], plates = [], Q = (m, o) => [...m].filter(([id, p]) => { const q = o.get(id); return !q || q[2] !== p[2]; }).map(([id, p]) => ({ id, s: p[2], pile: id.split('-')[0], k: +id.split('-')[1], p: [p[0] / K, p[1] / K] })), r = B.regather(Q(old, now), Q(now, old));
+  r.list.forEach((m, j) => { const a = old.get(m.f.id), b = now.get(m.t.id), at = t0 + m.at, d = m.dur, out = m.f.id[0] === 'o', sg = b[1] < mid ? 1 : -1, e = [b[0], b[1] + sg * .16 * K], c = d * B.SLIDE, go = chain([{ t0: 0, at: carry(at, c, a, e, K * (out ? 1.3 : .9)) }, { t0: at + c, at: nudge(at + c, d - c, e, b) }]);
+    const up = (t) => { const k = Math.max(0, Math.min(1, ((t - at) / d - .1) / .35)), f = .27 + .73 * k * k * (3 - 2 * k); return tilt === 'x' ? [f, 1] : [1, f]; };
+    list.push({ id: m.t.id, t0: at, t1: at + d, hide: out ? 1 : 0, at: out ? (t) => [...go(t).slice(0, 3), 1, ...up(t)] : go }); if (out) { plates.push([m.f.id, a]); list.push({ id: 'x' + m.f.id, t0: 0, t1: at, show: 1, at: () => a }); } wood(m.t.k ? .32 : .45, 1.02 + (j % 4) * .03, at + d); });
+  return { list, end: t0 + r.end, plates };
+}
 /** サイコロの置き方(まだ振っていない時・続きから)。1 辺 = 1、真ん中が原点 */
 const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 export const still = (v, seed) => v.map((x, k) => { const yaw = (rnd(seed + k + 3) - .5) * .7; return { p: [(k ? 1 : -1) * .82 + (rnd(seed + k) - .5) * .2, .5, (rnd(seed + k + 7) - .5) * .16], q: D.mul(D.axis(0, 1, 0, yaw), D.up(x)), yaw }; });
@@ -39,4 +47,4 @@ export function roll(vals, { from, seat, seed, men, cx, mid, turn = 0, pick = .2
 /** 始まりに、盤の外(自分の側)から放る時の、手の中の姿 */
 export const hand = (vals, seat) => vals.map((v, k) => ({ p: [(k ? 1 : -1) * .5 * (seat ? -1 : 1), 3.4, (seat ? -1 : 1) * 9], q: D.up(v) }));
 export const twins = (rest, v, seed) => B.twins(rest, seed).map((d) => ({ p: d.p, q: D.mul(D.axis(0, 1, 0, d.yaw), D.up(v)), yaw: d.yaw }));
-globalThis.FLATBG = { DS, ROW, K, move, deal, still, roll, hand, twins };
+globalThis.FLATBG = { DS, ROW, K, move, deal, again, still, roll, hand, twins };

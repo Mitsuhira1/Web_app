@@ -17,14 +17,15 @@ const SPINS = new Set(['spin', 'lottery', 'betspin', 'startspin', 'stockspin', '
 const M_CARD = 10, M_PICK = 20, M_CHOOSE = 100, M_NO = 199;
 
 let dealt = null; // 始まりの動きを見せた対局
+const gone = () => (window.T3D && window.T3D.away ? window.T3D.away() : 0); // 対局の画面を離れた回数
 let st = null; // 今の対局の画面の状態 { h, moves, P(見せている人たち), turn, A, b, stage, root, ov, run }
 const STOP = Symbol('stop');
 
 export function life(b, A, stage) {
   if (!st || st.h !== A.handle || st.n !== b.n) {
     if (st && st.run) { st.run.dead = true; st.run = null; }
-    A.animClear();
-    st = { h: A.handle, n: b.n, moves: -1, P: null, money: [], ov: null, run: null, pinfo: null, pending: false };
+    A.animClear(); const o = st, re = o && o.P && o.n === b.n && o.stage === stage && o.gone === gone() && o.root && !A.view.moves && !A.reduce && !document.hidden && !A.view.outcome && dealt !== A.handle ? { P: o.P, sheet: o.ov && o.ov.querySelector('.lf-final') } : null; // もう一度: 前の対局の車と家を、手で片づける所から始める
+    st = { re, gone: gone(), h: A.handle, n: b.n, moves: -1, P: null, money: [], ov: null, run: null, pinfo: null, pending: false };
   }
   const first = !st.P, fresh = !first && A.view.moves === st.moves + 1 && b.ev && b.ev.length > 0, same = !first && A.view.moves === st.moves;
   if (st.run && !same) {
@@ -38,7 +39,7 @@ export function life(b, A, stage) {
   if (!running && !fresh) st.pending = false;
   if (running) A.anim(200000 / Math.max(.001, A.speed));
   if (!st.ov) { st.ov = document.createElement('div'); st.ov.className = 'lf-ov'; }
-  const root = stage.mount(b, A, '', onTap, { spin, tap: (k) => tileTap(k), moved: () => { if (st.pinfo != null) closeInfo(); }, P: st.P, run: running }); if (root === false) return false; st.root = root; if (!root) return; root.append(st.ov);
+  const root = stage.mount(b, A, '', onTap, { spin, tap: (k) => tileTap(k), moved: () => { if (st.pinfo != null) closeInfo(); }, P: st.re ? st.re.P : st.P, run: running, re: !!st.re }); if (root === false) return false; st.root = root; if (!root) return; root.append(st.ov);
   if (!root._lfCap) {
     root._lfCap = true;
     root.addEventListener('click', (e) => {
@@ -48,9 +49,9 @@ export function life(b, A, stage) {
       } else if (st.run && st.run.hold) { st.run.hold(); e.stopPropagation(); e.preventDefault(); }
     }, true);
   }
-  if (!running) stage.sync(st.P, fresh ? 0 : b.lastSpin); strip(); side();
+  if (!running) stage.sync(st.re ? st.re.P : st.P, fresh ? 0 : b.lastSpin); strip(); side();
   if (running) return; clearOv(fresh); if (fresh) { start(b, tell); return; }
-  if (first && !A.view.moves && !A.reduce && !document.hidden && !A.view.outcome && dealt !== A.handle) { dealt = A.handle; stage.hide(); start(b, opening); return; } settle();
+  if (first && !A.view.moves && !A.reduce && !document.hidden && !A.view.outcome && dealt !== A.handle) { dealt = A.handle; if (!st.re) stage.hide(); else if (st.re.sheet) st.ov.append(st.re.sheet); start(b, opening); return; } settle();
 }
 export function leaveLife() {
   if (st && st.run) { st.run.dead = true; st.run = null; }
@@ -90,9 +91,11 @@ function count(i, to, ms) { // 所持金を数え上げる
 }
 
 // ------------------------------------------------------------ 進行役
-/** 始まり: 「対局開始」の帯が消えてから、車を 1 台ずつスタートに置く */
+/** 始まり: 「対局開始」の帯が消えてから、車を 1 台ずつスタートに置く。もう一度の時は、その前に決算の紙を下げ、前の車と家を手で片づける */
 async function opening(b, D) {
-  const my = st; await my.stage.ready(); if (D.dead) throw STOP; await sleep((typeof S !== 'undefined' && S.set.cutin ? 1180 : 200) * my.k, D); await act(my.stage.begin(K(), (i) => my.A.sfx('WOOD', 0, { volume: .5, rate: .94 + i * .03 })) + 120 * K(), D);
+  const my = st; await my.stage.ready(); if (D.dead) throw STOP; const re = my.re, t0 = performance.now(); my.re = null;
+  if (re) { if (re.sheet) { shut(re.sheet); await sleep(150 * my.k, D); } await act(my.stage.clear(K()), D); my.stage.sync(my.P, 0); my.stage.hide(); }
+  await sleep((typeof S !== 'undefined' && S.set.cutin ? 1180 : re ? 0 : 200) * my.k - (performance.now() - t0), D); await act(my.stage.begin(K(), (i) => my.A.sfx('WOOD', 0, { volume: .5, rate: .94 + i * .03 })) + 120 * K(), D);
 }
 function start(b, show) {
   const D = st.run = { dead: false, hold: null }, my = st, A = st.A; A.anim(200000 / Math.max(.001, A.speed)); st.pending = true; side();
@@ -308,7 +311,7 @@ const fcar = (e, q) => { if (!e) return; fput(e, q, 200 + Math.round(q.z * 10) +
 const fadd = (html) => { const e = el(html); F.root.querySelector('.lf-fcars').append(e); return e; };
 export const flat = {
   mount(b, A, html, onTap2, o) {
-    A.board(`<div class="lf-flat"><div class="lf-fb"><div class="lf-fz"></div><canvas class="lf-fc0"></canvas><button class="lf-fspin" data-spin="1" ${o.spin ? '' : 'disabled'} aria-label="ルーレットを回す"><canvas></canvas><i></i></button><div class="lf-fcars">${b.players.map((_, i) => `<span class="lf-fcar" data-c="${i}">${carPic(i)}</span>`).join('')}</div></div></div>`, (d, e) => onTap2(d, e)); const root = document.querySelector('#boardwrap .lf-flat'); if (!root) return undefined; const was = F.h === A.handle && F.n === b.n && o.run && F.root; F.root = root;
+    A.board(`<div class="lf-flat"><div class="lf-fb"><div class="lf-fz"></div><canvas class="lf-fc0"></canvas><button class="lf-fspin" data-spin="1" ${o.spin ? '' : 'disabled'} aria-label="ルーレットを回す"><canvas></canvas><i></i></button><div class="lf-fcars">${b.players.map((_, i) => `<span class="lf-fcar" data-c="${i}">${carPic(i)}</span>`).join('')}</div></div></div>`, (d, e) => onTap2(d, e)); const root = document.querySelector('#boardwrap .lf-flat'); if (!root) return undefined; const was = F.n === b.n && F.root && (o.re || (F.h === A.handle && o.run)) && F.root; F.root = root; if (o.re) F.h = A.handle;
     if (F.h !== A.handle || F.n !== b.n) { F.h = A.handle; F.n = b.n; F.lots = MV.lots(b.n, false, true); fx0 = []; } if (was) { const q = was.querySelector('.lf-fcars'); root.querySelector('.lf-fcars').replaceWith(...was.querySelectorAll('.lf-fhome'), q); } else { F.lots.sync(o.P); this.place(o.P); } this.turn(F.on ?? -1); // 動いている途中の描き直しでは、車・お札・家をそのまま移す
     const c = root.querySelector('.lf-fc0'), q = 92; c.width = M.W * q; c.height = M.D * q; const paint = () => { const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, c.width / 2, c.height / 2); M.drawBoard(g, { turn: 0 }); }; paint(); document.fonts.load('900 40px "Zen Maru Gothic"', M.LABELS).then(() => c.isConnected && paint(), () => {});
     const w = root.querySelector('.lf-fspin canvas'), s = wheelFace(420); w.width = w.height = 420; w.getContext('2d').drawImage(s, 0, 0); w.style.transform = `rotate(${F.a}deg)`; root.querySelector('.lf-fb').addEventListener('click', (e) => { if (e.target.closest('button,.lf-ov *')) return; const r = c.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - .5) * M.W, z = ((e.clientY - r.top) / r.height - .5) * M.D; let bi = null, bd = .8; TILES.forEach((t) => { const d = Math.hypot(M.SPOT[t.id].x - x, M.SPOT[t.id].z - z); if (d < bd) { bd = d; bi = 'sq' + t.id; } }); o.tap(bi); }); return root.querySelector('.lf-fb');
@@ -321,6 +324,8 @@ export const flat = {
   face() { const c = F.root.querySelector('.lf-fspin canvas'); if (c) c.style.transform = `rotate(${F.a.toFixed(2)}deg)`; },
   ready: () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   hide() { F.root.querySelectorAll('.lf-fcar').forEach((e) => { e.style.visibility = 'hidden'; }); },
+  /** もう一度: 前の対局の車と家を、手で盤の外へ片づける */
+  clear(k) { let end = 0; this.turn(-1); F.lots.s.forEach((_, i) => { const c = this.car(i), h = F.lots.pose(i), A = { x: (parseFloat(c.style.left) / 100 - .5) * M.W, y: 0, z: (parseFloat(c.style.top) / 100 - .5) * M.D }, e = MV.edge(A.x, A.z, false, [OUT[0], 2]), B = { x: e.x, y: 1.2, z: e.z }; end = Math.max(end, fplay(MV.reach(e.far, 300) * k, (u) => { const q = MV.carry(A, B, u, { pick: .3, put: 0 }); q.a = h.a; fcar(this.car(i), q); }, { delay: i * 95 * k, end: () => { this.car(i).style.visibility = 'hidden'; } })); }); [...F.root.querySelectorAll('.lf-fhome[data-h]')].forEach((e, j) => { end = Math.max(end, this.house(+e.dataset.h, -1, k, null, (50 + j * 95) * k)); }); return end; },
   begin(k, snd) { let end = 0; F.lots.s.forEach((_, i) => { const h = F.lots.pose(i), e = MV.edge(h.x, h.z, false, [OUT[0], 9]), ms = MV.reach(e.far, 260) * k, A = { x: e.x, y: 1.2, z: h.z }, B = { x: h.x, y: 0, z: h.z }; end = Math.max(end, fplay(ms, (u) => { const c = this.car(i), q = MV.carry(A, B, u, { pick: 0, put: .34 }); if (c) { c.style.visibility = ''; q.a = h.a; fcar(c, q); } }, { delay: i * 190 * k, end: () => { if (snd) snd(i); } })); }); return end; },
   turn(i) { F.on = i; F.root.querySelectorAll('.lf-fcar').forEach((e) => e.classList.toggle('on', +e.dataset.c === i)); },
   nose(i, r) { const q = F.lots.s[i]; if (q && q.g == null) q.turn = F.lots.nose(i, r); fcar(this.car(i), F.lots.pose(i)); return 0; },
@@ -345,8 +350,8 @@ export const flat = {
     L.forEach((n, j) => { const g = n === 'heart' ? { x: M.HALL[0] - .2, z: M.HALL[1] + .6 } : fedge(c.x, c.z), A = { x: g.x, y: n === 'heart' ? 0 : 1, z: g.z }, ms = MV.reach(Math.hypot(A.x - B.x, A.z - B.z), 320) * k, e = fadd(`<span class="lf-fpeg">${svg(n === 'heart' ? 'bride' : n)}</span>`); e.style.visibility = 'hidden'; end = Math.max(end, fplay(ms, (u) => { e.style.visibility = ''; fput(e, MV.carry(A, B, u, { up: .6, pick: n === 'heart' ? .24 : 0, put: .3 }), u > .84 ? 1 : 900); }, { delay: j * 260 * k, end: () => { e.remove(); if (snd) snd(); } })); }); return end;
   },
   home(h, i) { const [x, z] = M.LOTS[h], e = el(`<span class="lf-fhome" data-h="${h}" style="left:${fx(x)}%;top:${fz(z - .14)}%;--c:${CARS[i]}"><img src="${pic('house-' + h)}" alt=""></span>`); F.root.querySelector('.lf-fcars').before(e); return e; },
-  house(h, i, k, snd) {
-    const o = F.root.querySelector(`[data-h="${h}"]`), [x, z0] = M.LOTS[h], z = z0 - .14, g = fedge(x, z), A = { x: g.x, y: 1.4, z: g.z }, B = { x, y: 0, z }, ms = MV.reach(g.far, 380) * k; if (i < 0) { if (!o) return 0; o.removeAttribute('data-h'); o.style.borderColor = 'transparent'; return fplay(ms, (u) => fput(o, MV.carry(B, A, u, { pick: .3, put: 0 })), { end: () => o.remove() }); }
+  house(h, i, k, snd, delay = 0) {
+    const o = F.root.querySelector(`[data-h="${h}"]`), [x, z0] = M.LOTS[h], z = z0 - .14, g = fedge(x, z), A = { x: g.x, y: 1.4, z: g.z }, B = { x, y: 0, z }, ms = MV.reach(g.far, 380) * k; if (i < 0) { if (!o) return 0; o.removeAttribute('data-h'); return fplay(ms, (u) => fput(o, MV.carry(B, A, u, { pick: .3, put: 0 })), { delay, start: () => { o.style.borderColor = 'transparent'; }, end: () => o.remove() }); }
     if (o) o.remove(); const e = this.home(h, i); e.style.visibility = 'hidden'; e.style.borderColor = 'transparent'; return fplay(ms, (u) => { e.style.visibility = ''; fput(e, MV.carry(A, B, u, { pick: 0, put: .36 })); }, { end: () => { e.style.borderColor = ''; if (snd) snd(); } }); // 持ち主の色の線は、置いた後に付ける
   },
   glow(list) { F.root.querySelectorAll('.lf-glow').forEach((e) => e.remove()); if (!list.length) return; F.root.querySelector('.lf-fz').insertAdjacentHTML('afterend', `<svg class="lf-glow" viewBox="${-M.W / 2} ${-M.D / 2} ${M.W} ${M.D}">${list.map(([id, c]) => `<path d="M${M.shapeOf(id, .04).map((p) => p.map((v) => v.toFixed(2)).join()).join('L')}Z" fill="none" stroke="${c || '#19b9d8'}" stroke-width=".1"/>`).join('')}</svg>`); },

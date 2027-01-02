@@ -40,3 +40,14 @@ export function lay(t, j, x, rail, sg) {
   const s = (t - LAND) / STEP, n = Math.min(j, Math.floor(s)), u = n < j ? s - n : 0, e = 1 - (1 - u) ** 2; return [x, (j - n) * H - (n < j ? H * ss(.78, 1, u) : 0), rail + sg * ROW * (n + e)];
 }
 globalThis.BGMOVE = { DS, R, H, ROW, roll, twins, carry, slide, clear, lay, setLen, LAND, STEP, SLIDE };
+/** もう一度: 二人が自分の駒を 1 枚ずつ拾って、始めの場所へ戻す。from・to = [{ id, s: 側, pile: 列, k: 何枚目, p: [x, z] }](動かす駒と、まだ空いている場所。数は側ごとに同じ)。
+ *  山の上の駒から取り、下の段から置く。相手の駒が残っている列へは、どくのを待って置く。返り値 = { list: [{ f, t, at, dur }], end }(ミリ秒) */
+export function regather(from, to) {
+  const list = [], dist = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]);
+  for (const s of [0, 1]) {
+    const F = from.filter((x) => x.s === s), G = to.filter((x) => x.s === s), way = (f) => to.some((x) => x.s !== s && x.pile === f.pile), shut = (g) => from.some((x) => x.s !== s && x.pile === g.pile);
+    for (let j = 0; F.length && G.length; j++) { let best = null; for (const f of F) { if (F.some((x) => x.pile === f.pile && x.k > f.k)) continue; for (const g of G) { if (G.some((x) => x.pile === g.pile && x.k < g.k)) continue; const c = dist(f, g) - (way(f) ? 60 : 0) + (shut(g) ? 30 : 0); if (!best || c < best.c) best = { c, f, g }; } } F.splice(F.indexOf(best.f), 1); G.splice(G.indexOf(best.g), 1); list.push({ f: best.f, t: best.g, at: j * 72 + s * 36, dur: 400 + dist(best.f, best.g) * 20 }); }
+  }
+  for (let n = 0; n < 8; n++) for (const m of list) { let a = m.at; for (const o of list) { if (o.f.s !== m.f.s && o.f.pile === m.t.pile) a = Math.max(a, o.at + o.dur * .45 - m.dur * .6); if (o !== m && o.t.pile === m.t.pile && o.t.k === m.t.k - 1) a = Math.max(a, o.at + o.dur + 45 - m.dur); } m.at = a; }
+  return { list, end: Math.max(0, ...list.map((m) => m.at + m.dur)) };
+}
