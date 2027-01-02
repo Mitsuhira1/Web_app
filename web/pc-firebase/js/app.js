@@ -1760,6 +1760,7 @@ function turnCut(a, b) {
 // カードを切る音のあとに、札を配る(卓の真ん中から順に)
 function dealIntro() {
   const wrap = $('#boardwrap'); if (!wrap || S.set.reduce) return;
+  if (window.DESK && DESK.open[cur.id]) return void DESK.open[cur.id](wrap, api()); // 手札を配らないゲームの、始まりの動き
   if (window.DESK && DESK.CLOTH[cur.id] && wrap.querySelector('.pc,.pcard')) return void DESK.deal(wrap, api(), cur.id, (n, v) => sfx.play(n, { volume: v }));
   const list = [...wrap.querySelectorAll('.pc, .pcard, .cd, .mjt')].filter((e) => !e.closest('.pinfo') && !e.matches('.slot, .empty'));
   if (!list.length) return;

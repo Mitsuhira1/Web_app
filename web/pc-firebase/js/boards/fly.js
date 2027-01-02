@@ -112,7 +112,7 @@ window.FLY = (() => {
     hana: { bend: 0, pace: .86, lift: .6, drop: 2.8, spin: 0, mess: .55, thick: .028, same: true, cut: 'hindu' },   // 小さくて厚い。高く持って、ぱちんと置く
     big: { bend: 1.15, pace: 1.16, lift: .36, drop: 1.35, spin: 0, mess: .8, thick: .005, same: false, cut: 'hindu' }, // 大きい札はゆっくり、よくしなる
   };
-  const BASE = { uno: 'uno', hanafuda: 'hana', take6: 'big', incangold: 'big', coyote: 'big' }, OWN = { poker: { cut: 'riffle' }, holdem: { cut: 'riffle' }, blackjack: { cut: 'riffle' } };
+  const BASE = { uno: 'uno', hanafuda: 'hana', take6: 'big', incangold: 'big', coyote: 'big' }, OWN = { vulture: { bend: .6, pace: .94, thick: .011 }, poker: { cut: 'riffle' }, holdem: { cut: 'riffle' }, blackjack: { cut: 'riffle' } };
   function paper(id, over) { if (over) OWN[id] = { ...(OWN[id] || {}), ...over }; const o = OWN[id] || {}; return { ...KIND.trump, ...KIND[o.base || BASE[id] || (KIND[id] ? id : 'trump')], ...o }; }
   const paperOf = (A, o) => typeof o.paper === 'object' && o.paper ? { ...paper(A.game), ...o.paper } : paper(o.paper || A.game);
 
@@ -269,8 +269,8 @@ window.FLY = (() => {
   function turnA(t, v, dir, B) { const u = dir > 0 ? v : 1 - v, an = -180 + 180 * ease((t - .02 - .15 * B * u) / .7) + 12 * B * hump(t, .68, .86, 1) * (1 - 2 * u); return dir > 0 ? an : -an; }
   function flip(el, before, A, o = {}) {
     if (!el || A.reduce) return 0;
-    const P = paperOf(A, o), to = DESK.pose(el), T = o.ms || 390 * P.pace, H = (o.lift ?? .07) * to.h, dir = o.dir || 1, ax = o.axis || 'y';
-    act(el, to, A, { q: (t) => ({ x: 0, y: 0, z: H * hump(t, .08, .42, .8), r: to.rot, a: (v) => turnA(t, v, dir, P.bend) }), T, delay: o.delay || 0, front: look(el), back: look(before), axis: ax, cut: o.cut || strips(P, ax === 'x' ? to.h : to.w), nat: natOf(el, to), N: 14, done: o.done });
+    const P = paperOf(A, o), to = o.to || DESK.pose(el), T = o.ms || 390 * P.pace, H = (o.lift ?? .07) * to.h, dir = o.dir || 1, ax = o.axis || 'y';
+    act(el, to, A, { q: (t) => ({ x: 0, y: 0, z: H * hump(t, .08, .42, .8), r: to.rot, a: (v) => turnA(t, v, dir, P.bend) }), T, delay: o.delay || 0, front: look(el), back: look(before), axis: ax, cut: o.cut || strips(P, ax === 'x' ? to.h : to.w), nat: natOf(el, to), N: 14, wait: o.wait, done: o.done });
     return (o.delay || 0) + T * .84;
   }
   // ---------------------------------------------------------------- 山から引く: 手前の縁を起こし、顔を自分へ向けながら引き寄せて、手札の間へ上から差し込む

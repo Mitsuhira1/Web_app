@@ -216,17 +216,6 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .play-screen:not(.mp) .stage.desk .pk.h-comm .pot{top:66%}.play-screen:not(.mp) .stage.desk .pk.h-comm .pinfo{top:77%}
 .play-screen:not(.mp) .stage.desk .pk .mybet{bottom:3cqh}
 .play-screen:not(.mp) .stage.desk .pk .tround{display:none}
-/* ---- ハゲタカのえじき: 数の札(紙に刷った数。伏せると茶の裏) */
-.stage.desk .twelve-scene .bid{width:56px;height:80px}
-.stage.desk .bid{position:relative;border:0;outline:0;border-radius:4px;background:#fdf6e2;box-shadow:inset 0 0 0 .7px rgba(70,52,30,.4),inset 0 0 0 3.5px #fdf6e2,inset 0 0 0 4.3px #b98a52,0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42);color:#5a2f1b;display:grid;place-items:center}
-.stage.desk .bid b{font:400 33px/1 "Zen Antique",serif}
-.stage.desk .bid i{position:absolute;left:8px;top:7px;font:700 11px/1 "Zen Antique",serif;color:#5a2f1b}
-.stage.desk .bid i:last-child{left:auto;top:auto;right:8px;bottom:7px;transform:rotate(180deg)}
-.stage.desk .bid.back{background:#6b3d25;box-shadow:inset 0 0 0 3px #fdf6e2,inset 0 0 0 4px #4d2917,0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42)}
-.stage.desk .bid.back svg{width:40px;height:32px}
-.stage.desk .bid.slot{background:rgba(0,0,0,.09);box-shadow:inset 0 0 0 1.5px rgba(255,246,228,.42)}
-.stage.desk .bid-reveal.won{outline:none;border-radius:4px;box-shadow:0 0 0 3px #ffce62}
-.stage.desk .prize{border-radius:7px;background:#3b2a30;box-shadow:inset 0 0 0 .7px rgba(0,0,0,.5),inset 0 0 0 5px #f3e3c2,inset 0 0 0 6px #8d6a3c,0 1px 0 #cbbd9f,0 2px 0 #8d7f63,0 5px 8px rgba(24,10,2,.45)}
 /* ---- スマホ(js/mob-play.js の形)。縦 = 敷物を敷く。横 = 木の卓にそのまま置く */
 .play-screen.mp .stage.desk #boardwrap>.tw,.play-screen.mp .stage.desk #boardwrap>.felt-table{--bw:18px}
 .play-screen.mp .stage.desk[data-cloth="rail"] #boardwrap>.tw{--bw:34px}
@@ -240,7 +229,6 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .play-screen.mp .pile2:has(.pset){width:0;height:0;display:block}
 .play-screen.mp-v .stage.desk .boardwrap.k-cards .pile2{--cw:min(96px,24cqw,24cqh)}
 .play-screen.mp-h .stage.desk #boardwrap :is(.tw>.table,.felt-table){border:0;border-image:none;box-shadow:none}
-.mp-scene .bid i{display:none}
 .play-screen:not(.mp) .stage.desk .upass{width:12cqh;height:12cqh;font-size:3.4cqh;border-width:.6cqh;margin-left:-2cqh}
 .play-screen.mp-v.mpg-rummikub .mp-dock #acts .btn{padding-inline:4px;font-size:13px;letter-spacing:-.02em}
 

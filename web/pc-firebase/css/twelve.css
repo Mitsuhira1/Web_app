@@ -23,11 +23,6 @@
 :is(.twelve-scene,.mp-scene) .slot-num{position:absolute;color:#fff4dc;background:#6b201bdc;border:1px solid #ffeacf6b;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:15px}
 .twelve-scene .meld{padding-bottom:7px;border-bottom:4px solid #64ad89}
 .twelve-scene .meld.loose{border-color:transparent}
-:is(.twelve-scene,.mp-scene) .bid{width:53px;height:77px;border-radius:8px;background:linear-gradient(145deg,#fdf7de,#e8d5a6);box-shadow:var(--sh-piece);border:3px solid #fff3d2;outline:1px solid #b38c56;outline-offset:-7px;color:#75462c;display:grid;align-content:center;justify-items:center}
-:is(.twelve-scene,.mp-scene) .bid b{font:400 31px/1.1 "Zen Antique",serif}
-:is(.twelve-scene,.mp-scene) .bid i{font-size:11px;color:#bc8750}
-:is(.twelve-scene,.mp-scene) .prize{width:110px;height:154px;display:grid;align-content:center;justify-items:center;color:#f9d79b;border-radius:11px;background:radial-gradient(ellipse at 40% 25%,#70524d,#392c38 75%);box-shadow:var(--sh-piece),inset 0 0 0 3px #f2d8a3,inset 0 0 0 6px #49363a,inset 0 0 0 7px #b98c5a}
-:is(.twelve-scene,.mp-scene) .prize b{font:400 45px/.95 "Zen Antique",serif}
 /* 手駒・牌の台、ごいたの盤と駒、ラミィキューブの牌: 立体を撮った絵(tools/tiles/)。影も絵に入っているので、CSS の影は付けない */
 :is(.twelve-scene,.mp-scene) :is(.wood-rack,.tile-rack){padding:0;border:solid transparent;border-width:31px 33px 32px;border-image:url(../assets/tiles/rack-1.webp) 75 78 78 78 fill stretch}
 :is(.twelve-scene,.mp-scene) .goita-table{position:absolute;left:39px;right:39px;top:0;height:446px;background:url(../assets/tiles/goita-board.webp) 50% 50%/100% 100% no-repeat}
@@ -113,7 +108,6 @@
 :is(.twelve-scene,.mp-scene) .tile-melds.scroll-table{width:740px;max-height:256px;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px;column-gap:20px;justify-items:center;padding:6px}
 :is(.twelve-scene,.mp-scene) .tile-rack{max-width:832px;max-height:230px;overflow:auto;min-height:70px;border-width:23px 27px 25px;padding:4px 8px 3px}
 :is(.twelve-scene,.mp-scene) .tile-rack .piece-row{justify-content:flex-start;flex-wrap:wrap}
-:is(.twelve-scene,.mp-scene) .bid-reveal.won{outline:3px solid var(--mark);outline-offset:3px;border-radius:8px}
 
 /* ================= 新規9ゲーム(js/boards/nine.js) ================= */
 .nine-scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--ns,1));isolation:isolate;line-height:1.2;font-family:var(--font)}
@@ -623,3 +617,14 @@ html.pcimg .stage.desk .fan[data-step].fan[data-fan] .pc.back:not(.svgc):not(.tu
 .gin-row{display:flex;justify-content:center;gap:calc(var(--cw)*.22)}.gin-set{display:flex;flex:none}.gin-set>.pc{flex:none}.gin-set>.pc+.pc{margin-left:calc(var(--cw)*(var(--st) - 1))}.gin-set.dead:not(:first-child){margin-left:calc(var(--cw)*.2)}
 .twelve-scene .twelve-control.up{transform:translateY(-12px)}
 .stage.desk .twelve-scene .meld.wait{border-color:transparent}.on-desk.wait,.mp-side.wait{visibility:hidden}
+/* ハゲタカのえじき: 数の札(.bid)と得点札(.prize)。bk = 裏。大きさは --cw(幅)だけで決まる。枠は ::after(飛んでいる間も同じに見えるように、影で描かない) */
+.bid,.prize{position:relative;display:grid;place-items:center;align-content:center;flex:none;width:var(--cw);height:calc(var(--cw)*1.43);border-radius:calc(var(--cw)*.07);font-family:"Zen Antique",serif;box-shadow:0 0 0 .6px rgba(70,52,30,.5),0 1.4px 0 #b3a78d,0 2.6px 0 rgba(24,10,2,.26)}
+:is(.bid,.prize):not(.slot)::after{content:"";position:absolute;inset:calc(var(--cw)*.062);border:max(.7px,calc(var(--cw)*.014)) solid #b98a52}
+.bid{background:#fdf6e2;color:#5a2f1b}.bid b{font-size:calc(var(--cw)*.59);font-weight:400;line-height:1}
+.bid i{position:absolute;left:14%;top:9%;font:700 calc(var(--cw)*.2)/1 "Zen Antique",serif}.bid i:last-child{left:auto;top:auto;right:14%;bottom:9%;transform:rotate(180deg)}
+.bid.bk{background:#6b3d25}.bid.bk::after{border-color:#d9b98a}.bid.bk svg{width:72%;height:auto}
+.prize{background:#3b2a30;color:#f9d79b;gap:calc(var(--cw)*.03)}.prize::before{content:"";position:absolute;inset:0;border:calc(var(--cw)*.05) solid #f3e3c2;border-radius:inherit}.prize::after{border-color:#8d6a3c}
+.prize i{position:absolute;left:11%;top:7.5%;font:400 calc(var(--cw)*.21)/1 "Zen Antique",serif}.prize svg{width:80%;height:auto}.prize b{font-size:calc(var(--cw)*.43);font-weight:400;line-height:.95}
+.prize.bk{background:#4a3324}.prize.bk svg{width:70%;transform:rotate(-90deg);opacity:.75}
+.bid.slot{background:rgba(0,0,0,.09);box-shadow:inset 0 0 0 1.5px rgba(255,246,228,.42)}:is(.bid,.prize).none{visibility:hidden}
+.fly-in>:is(.bid,.prize){--cw:inherit!important}

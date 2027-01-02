@@ -373,16 +373,13 @@ mobBoards.ginrummy = (b,A) => {
   return mpScene(A,{...seats,board:`<div class="mp-trick mp-gint">${mid}</div>`,hand:mpHand(A,b.me>=0&&!open?items:[],'gin'),cls:'maidsc'});
 };
 
-// ---- ハゲタカのえじき: 真ん中に得点札、相手の札のすぐ下にその人の出した札
+// ---- ハゲタカのえじき: 真ん中に得点札の山とめくった札。相手の名札のすぐ下に、その人の手札の束・取った得点札・出した札
 mobBoards.vulture = (b,A) => {
-  const n=countSeats(A), me=ownSeat(b);
-  const spot=(seat,html)=>`<div class="mp-bid" data-bseat="${seat}">${html}</div>`;
-  const opps=Array.from({length:n-1},(_,i)=>{ const seat=relSeat(b,A,i+1); return spot(seat,b.pickedFlags[seat]?bidBack('bid-'+seat):slot('var(--bw)')); }).join('');
-  let txt='得点札';
-  if(b.carryPot.length){ const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); txt=tot===0?'合計 0':`合計 ${tot>0?'+':''}${tot}・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`; }
-  const round='第'+b.roundNo+'戦'+(b.carryPot.length?'　持ち越し '+b.carryPot.join('・'):'');
-  const board=`<div class="mp-vult"><div class="mp-bids n${n-1}">${opps}</div><div class="mp-prize">${lab(round)}<div class="prize">${bird}<b>${b.currentTarget>0?'+':''}${b.currentTarget}</b></div>${lab(txt)}</div>${spot(me,b.myPick?bid(b.myPick):slot('var(--bw)'))}</div>`;
-  return mpScene(A,{...mpSeats(b,A,i=>b.scores[i]+'点'),board,hand:mpHand(A,b.myHand.map(v=>move(A,v,bid(v),v+'を出す')),'bids',8),cls:'tops'});
+  const n=countSeats(A), me=ownSeat(b), v=vuSync(b,A), w='var(--mw)', p='var(--pw)', pot=vuPot(b), land=A.mob.land;
+  const opps=Array.from({length:n-1},(_,i)=>{ const seat=relSeat(b,A,i+1); return `<div class="vs" style="--k:${i};--m:${n-1};--c:${i%2};--r:${i>>1}"><div class="vh">${vuHand(b,seat,w)}</div><div class="vw">${vuWon(v.won[seat],seat,p)}</div><div class="vb">${vuSpot(b,seat,w)}</div></div>`; }).join('');
+  const mid=`<div class="vc" style="--m:${pot.length}"><div class="vt">${vuStock(b,p)}</div>${pot.map((x,i)=>`<div class="vp" style="--i:${i}">${prize(x,p,'vt-prize-'+x)}</div>`).join('')}${v.gone.length?`<div class="vg">${vuGone(v.gone,p)}</div>`:''}<div class="vl">${lab(vuLabel(b))}</div></div>`;
+  const board=`<div class="mp-vult n${n-1}">${opps}${mid}<div class="vs own"><div class="vw">${vuWon(v.won[me],me,p)}</div><div class="vb">${vuSpot(b,me,w)}</div></div></div>`;
+  return mpScene(A,{...mpSeats(b,A,i=>b.scores[i]+'点'),board,hand:mpHand(A,b.myHand.map(x=>move(A,x,bid(x,w,'vh-'+x),x+'を出す')),'bids',8),cls:'tops vult'+(n>4?' five':'')});
 };
 
 // ---- ごいた: 4 人の出した駒を、それぞれの手前に置く
@@ -451,20 +448,49 @@ boards.ginrummy = (b,A) => {
   return table(html,'handtable');
 };
 const bird=`<svg viewBox="0 0 120 96" width="104" height="83" aria-hidden="true"><g fill="none" stroke="#e1ae65" stroke-width="1" opacity=".45"><circle cx="61" cy="44" r="31"/><circle cx="61" cy="44" r="26"/></g><path d="M8 28Q25 31 42 38L50 43Q59 41 66 47Q72 33 103 16L116 12 107 23 112 21 99 32 104 30 91 42 96 39 82 53Q73 61 67 64L60 81 56 74 52 78 52 64Q45 60 43 54L29 50 32 48 18 43 24 44 12 35 19 37Z" fill="#f0c37d"/><path d="M46 52Q44 44 48 39Q52 32 58 36L63 38 62 43 58 40Q54 39 55 45L58 50 63 54 57 59Z" fill="#fff5d9"/><path d="M59 37l7 3-4 4-1-3z" fill="#ad5a40"/><circle cx="56" cy="37.5" r="1.3" fill="#322532"/></svg>`;
-const bid=n=>`<span class="bid"><i>${n}</i><b>${n}</b><i>${n}</i></span>`;
-const bidBack=(key)=>`<span class="bid back" data-piece="${key}">${bird}</span>`; // 伏せて出した札
-boards.vulture = (b,A) => {
-  let html=at(450,209,`<div class="prize">${bird}<b>${b.currentTarget>0?'+':''}${b.currentTarget}</b></div>`)+at(450,308,lab('得点札'));
-  const pos=[[200,161],[608,88],[700,185],[321,74]];
-  for(let i=1;i<b.n;i++){
-    const [x,y]=pos[i-1], seat=relSeat(b,A,i);
-    html+=seatAt(A,x,y,seat)+at(x,y+73,b.pickedFlags[seat]?bidBack('bid-'+seat):`<span class="bid slot"></span>`);
+// 札の大きさは --cw(幅)だけで決まる。bid = 手札の数の札、prize = 得点札。bk = 裏
+const vst=(w,rot)=>`style="--cw:${typeof w==='number'?w+'px':w}${rot?`;transform:rotate(${rot.toFixed(1)}deg)`:''}"`;
+const bid=(n,w=56,key='',rot=0,cls='')=>`<span class="bid ${cls}" ${key?`data-piece="${key}"`:''} ${vst(w,rot)}><i>${n}</i><b>${n}</b><i>${n}</i></span>`;
+const bidBack=(key='',w=56,rot=0,cls='')=>`<span class="bid bk ${cls}" ${key?`data-piece="${key}"`:''} ${vst(w,rot)}>${bird}</span>`;
+const prize=(n,w=72,key='',rot=0,cls='')=>`<span class="prize ${n==null?'bk':''} ${cls}" ${key?`data-piece="${key}"`:''} ${vst(w,rot)}>${n==null?bird:`<i>${n>0?'+':''}${n}</i>${bird}<b>${n>0?'+':''}${n}</b>`}</span>`;
+const vuPile=(top,under,n)=>`<div class="heap ${n>1?'thk':''}" style="--th:${Math.min(8,(n-1)*.5).toFixed(1)}px">${under}${top}</div>`;
+// だれがどの得点札を取ったかは盤の情報に無いので、1 戦ごとの結果から覚える(途中から開いた時は、点のある人の前に 1 枚伏せて置く)
+const VU={h:-1,n:0,won:[],gone:[],all:[]}; // all[第n戦] = その戦の結果(出した札の山の、下の札を描く)
+function vuSync(b,A) {
+  const r=b.lastRound, k=r?r.roundNo:0;
+  if(VU.h!==A.handle||k<VU.n) Object.assign(VU,{h:A.handle,n:0,won:Array.from({length:b.n},()=>[]),gone:[],all:[]});
+  if(k>VU.n) {
+    if(k>VU.n+1) b.scores.forEach((c,i)=>{ if(c-(r.winner===i?r.potSum:0)) VU.won[i].push(null); });
+    if(r.winner>=0) VU.won[r.winner].push(...r.pot); else if(!b.carryPot.length) VU.gone.push(...r.pot);
+    VU.n=k; VU.all[k]=r;
   }
-  html+=seatAt(A,297,250,ownSeat(b))+at(297,311,b.myPick?bid(b.myPick):`<span class="bid slot"></span>`);
-  const round='第'+b.roundNo+'戦'+(b.carryPot.length?'　持ち越し '+b.carryPot.join('・'):'');
-  // 持ち越しがある時は、取り合う合計と、どちらの数が取るかを出す(QA PC-VULT-01: +1 と持ち越し -4 が別々で、合計 -3 を小さい数が取ると分からなかった)
-  if(b.carryPot.length){ const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); html=html.replace(lab('得点札'),lab(tot===0?'合計 0':`合計 ${tot>0?'+':''}${tot}・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`)); }
-  html+=at(450,87,lab(round))+at(450,490,row(b.myHand.map(n=>move(A,n,bid(n),n+'を出す')),5));
+  return VU;
+}
+const vuOver=b=>b.turn<0&&!b.mid;                                   // 15 戦が終わった
+const vuPot=b=>vuOver(b)?[]:[...b.carryPot,b.currentTarget];          // いま取り合っている得点札
+const vuStock=(b,w)=>{ const n=15-b.roundNo; return n>0?vuPile(prize(null,w,'vt-stock'),'',n):`<span class="prize none" ${vst(w)}></span>`; };
+const vuGone=(l,w)=>vuPile(prize(null,w,'vt-gone',DESK.jit(l.length,4)*4),l.length>1?prize(null,w,'',DESK.jit(l.length-1,4)*4,'under'):'',l.length);
+const vuWon=(l,seat,w)=>{ const n=l.length, one=(k,cls,key)=>prize(l[k],w,key,DESK.jit(seat*16+k,2)*4,cls); return n?vuPile(one(n-1,'','vw-'+seat),n>1?one(n-2,'under',''):'',n):`<span class="prize none" data-piece="vw-${seat}" ${vst(w)}></span>`; };
+const vuHand=(b,seat,w)=>{ const n=16-b.roundNo-(b.pickedFlags[seat]||vuOver(b)?1:0); return n>0?vuPile(bidBack('vp-'+seat,w),'',n):`<span class="bid none" data-piece="vp-${seat}" ${vst(w)}></span>`; };
+// 出した札: 前の戦の札の上へ重ねていく。数がかぶって無効になった札は、斜めにずらしておく
+const vuTilt=(r,seat)=>DESK.jit(seat*16+r.roundNo,7)*2.4+(r.picks.filter(x=>x===r.picks[seat]).length>1?(seat%2?-16:16):0);
+function vuSpot(b,seat,w) {
+  const down=b.pickedFlags[seat]&&!b.show, top=b.show||b.lastRound, n=down||b.show?b.roundNo:b.lastRound?.roundNo||0, key='bid-'+seat, low=VU.all[n-1];
+  if(!n) return `<span class="bid slot" ${vst(w)}></span>`;
+  const under=n<2?'':low?bid(low.picks[seat],w,'',vuTilt(low,seat),'under'):bidBack('',w,0,'under');
+  return vuPile(down?bidBack(key,w,DESK.jit(seat*16+b.roundNo,7)*2.4):bid(top.picks[seat],w,key,vuTilt(top,seat)),under,n);
+}
+// 持ち越しがある時は、取り合う合計と、どちらの数が取るかを出す(QA PC-VULT-01: +1 と持ち越し -4 が別々で、合計 -3 を小さい数が取ると分からなかった)
+function vuLabel(b) { const tot=b.currentTarget+b.carryPot.reduce((a,v)=>a+v,0); return `第${b.roundNo}戦`+(vuOver(b)||!b.carryPot.length?'':`　合計 ${tot>0?'+':''}${tot}${tot?`・${tot<0?'いちばん小さい数':'いちばん大きい数'}が取る`:''}`); }
+// 席の置き方: n 名札・p 手札の束・w 取った得点札・b 出した札
+const VUS={ me:{n:[362,340],b:[450,340],w:[532,330]}, l:{n:[94,106],p:[94,164],w:[94,262],b:[182,214]}, r:{n:[806,106],p:[806,164],w:[806,262],b:[718,214]}, t:{n:[322,70],p:[406,96],w:[474,103],b:[554,96]}, tl:{n:[196,58],p:[204,116],w:[276,111],b:[346,112]}, tr:{n:[704,58],p:[696,116],w:[624,111],b:[554,112]} };
+const VUN={2:['t'],3:['l','r'],4:['l','t','r'],5:['l','tl','tr','r']};
+boards.vulture = (b,A) => {
+  const v=vuSync(b,A), W=56, P=72, me=ownSeat(b), pot=vuPot(b), st=Math.min(78,146/Math.max(1,pot.length-1)), Y=b.n>4?218:208; // 持ち越しは横へ並べ、多い時は左上の数だけ見えるように重ねる
+  let html=at(412,Y,vuStock(b,P))+pot.map((x,i)=>at(494+i*st,Y,prize(x,P,'vt-prize-'+x))).join('')+(v.gone.length?at(330,Y,vuGone(v.gone,P)):'')+at(453,Y+65,lab(vuLabel(b)));
+  const seat=(i,q)=>seatAt(A,...q.n,i)+(q.p?at(...q.p,vuHand(b,i,W)):'')+at(...q.w,vuWon(v.won[i],i,P))+at(...q.b,vuSpot(b,i,W));
+  html+=seat(me,VUS.me); for(let i=1;i<b.n;i++) html+=seat(relSeat(b,A,i),VUS[VUN[b.n][i-1]]);
+  html+=at(450,490,row(b.myHand.map(n=>move(A,n,bid(n,W,'vh-'+n),n+'を出す')),5));
   return table(html,'handtable');
 };
 // 駒の絵は、つげの駒を立体で撮った物(assets/tiles/。作り方は tools/tiles/)
@@ -865,7 +891,7 @@ function readPositions(wrap) {
   const boxes=new Map(), ctx=DESK.poseCtx(wrap);
   wrap.querySelectorAll('[data-piece]').forEach(node=>{
     const {left,top,width,height,right,bottom}=node.getBoundingClientRect();
-    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc')?{...DESK.pose(node,ctx),el:node}:null)}); // 札は傾きと、傾ける前の幅も覚える(el = 前の盤の札。見た目の写しに使う)
+    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc,.bid,.prize')?{...DESK.pose(node,ctx),el:node}:null)}); // 札は傾きと、傾ける前の幅も覚える(el = 前の盤の札。見た目の写しに使う)
   });
   return boxes;
 }
@@ -1205,12 +1231,65 @@ interlude.ginrummy = (o,b,m) => {
 };
 // 捨てる札を選んだ・選び直した: その札だけを、手から少し引き上げる・戻す
 const regrip = { ginrummy({wrap,A,boxes,was}) { [...new Set([was,A.selected])].forEach(id=>{ const e=id!=null&&wrap.querySelector(`[data-piece="gin-hand-${id}"]`), f=e&&boxPose(boxes.get('gin-hand-'+id)); if(e&&f&&!FLY.flying(e)) FLY.slip(e,f,A,{ms:120}); }); } };
+// ---- ハゲタカのえじき: 伏せて出し、全員がそろったら一斉に開く。見比べてから、取った人が得点札を引き取り、次の得点札をめくる
+motions.vulture = ({wrap,b,A,old,m,actor,boxes}) => {
+  const $=k=>wrap.querySelector(`[data-piece="${k}"]`), from=k=>boxPose(boxes.get(k)), el=$('bid-'+actor), pic=boxes.get('vh-'+m)?.el, mine=!!pic&&old.me===actor, src=mine?from('vh-'+m):from('vp-'+actor); if(!el||!src) return;
+  const face=mine?FLY.look(pic):null, back=FLY.look(bidBack()); A.sfx('CARD',30,{volume:.25});
+  if(mine&&b.me===old.me) FLY.tidy([...wrap.querySelectorAll('[data-piece^="vh-"]')].map(e=>[e,from(e.dataset.piece)]),A,{delay:50,gap:src.x});
+  if(!b.show) { const t=FLY.play(el,src,A,{back:face,lift:mine?.26:.2,cut:mine?3:1}); A.land(t); return DESK.moving(A,t); }
+  // 最後の人が伏せて置いたら、ひと呼吸おいて、全員が同時に開く
+  const ctx=DESK.poseCtx(wrap), to=DESK.pose(el,ctx), all=b.show.picks.map((_,i)=>$('bid-'+i)), poses=all.map(e=>e&&DESK.pose(e,ctx)), tilt=i=>vuTilt(b.show,i), rot=i=>`rotate(${(DESK.jit(i*16+b.show.roundNo,7)*2.4).toFixed(1)}deg)`;
+  const t0=carryPc(A,src,{...to,rot:DESK.jit(actor*16+b.show.roundNo,7)*2.4},{html:back,back:face,lift:mine?.26:.2,keep:170}), tF=t0+150; let end=tF; A.land(t0);
+  b.show.picks.forEach((n,i)=>{
+    const e=all[i]; if(!e) return; const d=tF+(DESK.jit(i+b.show.roundNo,2)+1)*16, dup=b.show.picks.filter(x=>x===n).length>1;
+    // かぶった札は、開いた後に斜めへずらす
+    if(dup) { e.animate([{transform:rot(i),easing:'cubic-bezier(.3,0,.2,1)'},{transform:`rotate(${tilt(i).toFixed(1)}deg)`}],{duration:190*A.speed,delay:(tF+560)*A.speed,fill:'backwards'}); end=Math.max(end,tF+750); }
+    end=Math.max(end,FLY.flip(e,back,A,{to:poses[i],delay:d,wait:i===actor,ms:340,dir:i%2?-1:1}));
+  });
+  A.sfx('CARD_FLIP',tF+120,{volume:.6}); A.sfx('CARD',tF+290,{volume:.5}); if(end>tF+700) A.sfx('CARD',tF+600,{volume:.35});
+  A.anim(end); DESK.moving(A,end);
+};
+interlude.vulture = (o,b,m) => {
+  const r=b.lastRound; if(!r||r.roundNo===(o.lastRound?.roundNo||0)) return null;
+  return {...o,mid:true,turn:-1,show:r,scores:b.scores,pickedFlags:o.pickedFlags.map(()=>true),myHand:o.turn===o.me?o.myHand.filter(x=>x!==m):o.myHand,hold:430,info:430+390};
+};
+// 開いた後: 取った人が得点札を引き取る。だれも取れなければ、裏返して脇へ。その後、山の上の 1 枚をめくる
+const onward = { vulture({wrap,b,A,boxes}) {
+  const r=b.lastRound, $=k=>wrap.querySelector(`[data-piece="${k}"]`), was=k=>boxes.get(k), from=k=>boxPose(was(k)), top=r.winner>=0?$('vw-'+r.winner):b.carryPot.length?null:$('vt-gone'); let end=0, go=40;
+  if(top) {
+    const D=DESK.pose(top), under=top.parentElement.querySelector('.under'), pots=r.pot.filter(x=>from('vt-prize-'+x)), out=r.winner<0;
+    pots.forEach((x,i)=>{ const last=i===pots.length-1, p=from('vt-prize-'+x), pic=FLY.look(was('vt-prize-'+x).el), d=i*70;
+      if(last) end=FLY.play(top,p,A,{delay:d,lift:.3,cut:out?3:1,back:out?pic:null,ms:330+Math.sqrt(Math.hypot(p.x-D.x,p.y-D.y)/D.h)*60}); else carryPc(A,p,{...D,rot:D.rot+DESK.jit(x+9,3)*5},{html:out?FLY.look(prize(null)):pic,back:out?pic:null,delay:d,keep:160}); });
+    // 何枚かまとめて取る時は、着くまで、下の札を前の山の上の札にしておく
+    if(pots.length>1&&under) { const o=!out&&was('vw-'+r.winner); const box=top.parentElement; under.style.visibility='hidden'; box.classList.remove('thk'); A.later(end,()=>{ under.style.visibility=''; box.classList.add('thk'); }); if(o&&!o.el.matches('.none')) FLY.act(null,{...from('vw-'+r.winner)},A,{T:end,gone:true,plain:true,under:true,front:FLY.look(o.el),N:2,q:()=>({x:0,y:0,r:from('vw-'+r.winner).rot})}); }
+    A.land(end); go=170;
+  }
+  b.carryPot.forEach(x=>{ const e=$('vt-prize-'+x), f=from('vt-prize-'+x); if(e&&f) FLY.slip(e,f,A,{ms:180}); });
+  const next=!vuOver(b)&&$('vt-prize-'+b.currentTarget), st=from('vt-stock');
+  if(next&&st) { const last=!$('vt-stock'), e=FLY.play(next,st,A,{back:FLY.look(prize(null)),delay:go,wait:!last,lift:.34,axis:'y',ms:380}); A.sfx('CARD_FLIP',go+120,{volume:.45}); A.sfx('CARD',e,{volume:.6}); end=Math.max(end,e); }
+  DESK.moving(A,end);
+} };
+// 始まり: 得点札を切って山に置き、1 枚目をめくる。自分の手札は、束を手に取って開く
+DESK.open.vulture = (wrap,A) => {
+  const $=k=>wrap.querySelector(`[data-piece="${k}"]`), stock=$('vt-stock'), first=wrap.querySelector('[data-piece^="vt-prize-"]'), hand=[...wrap.querySelectorAll('[data-piece^="vh-"]')]; if(!stock||!first) return;
+  const back=FLY.look(prize(null)), S=DESK.pose(stock), F=DESK.pose(first), own=A.mob?DESK.pose(wrap.querySelector('.vs.own .vb .bid')):null, c={...S,x:(S.x+F.x)/2,y:own?own.y:S.y+S.h*1.3}, pile=stock.parentElement, thick=FLY.thickOf(FLY.paper('vulture'),15,S.w);
+  pile.style.visibility='hidden';
+  const t=FLY.shuffle(c,A,{back,count:15,delay:120,times:3,paper:'vulture',sound:(n,v)=>A.sfx(n,0,{volume:v})}), T=300;
+  FLY.act(null,S,A,{T,delay:t-10,wait:true,gone:true,thick,front:back,N:12,q:k=>{ const u=FLY.hand(k); return {x:(c.x-S.x)*(1-u),y:(c.y-S.y)*(1-u),z:S.h*.16*Math.sin(Math.PI*Math.min(1,u))}; },done:()=>{ pile.style.visibility=''; }}); A.sfx('CARD',t+T*.9,{volume:.5});
+  const e=FLY.play(first,S,A,{back,delay:t+T+60,wait:true,lift:.34,axis:'y',ms:400}); A.sfx('CARD_FLIP',t+T+190,{volume:.45}); A.sfx('CARD',e,{volume:.6});
+  if(hand.length>1) {
+    const P=hand.map(x=>DESK.pose(x)), m=P[0], p={...m,x:P.reduce((a,q)=>a+q.x,0)/P.length,y:P.reduce((a,q)=>a+q.y,0)/P.length,rot:0}, t1=Math.max(0,t-260), T1=t1+290, open=()=>{ hand.forEach(x=>{ x.style.visibility=''; FLY.slip(x,p,A,{ms:280}); }); A.sfx('CARD',0,{volume:.4}); };
+    hand.forEach(x=>{ x.style.visibility='hidden'; });
+    FLY.act(null,p,A,{T:T1,gone:true,thick:FLY.thickOf(FLY.paper('vulture'),15,m.w),front:FLY.look(hand[hand.length-1]),back:FLY.look(bidBack()),axis:'x',N:24,done:open,q:k=>{ const u=Math.max(0,(k*T1-t1)/290); return {x:0,y:0,z:p.h*.2*Math.sin(Math.PI*u),a:()=>-180+180*FLY.hand(u)}; }});
+    A.anim(T1+300);
+  }
+  DESK.moving(A,e);
+};
 // 3 勝先取: 上がった札を置いて確かめてから、次の回を配る
 interlude.takoyaki = (o,b,m) => b.roundNo!==o.roundNo&&m>=10&&m<20 ? {...o,held:null,turn:-1,phase:'draw',wins:b.wins,boards:o.boards.map((l,p)=>p===o.turn?l.map((c,i)=>i===m-10?o.held:c):l),open:o.open.map((l,p)=>p===o.turn?l.map((c,i)=>i===m-10||c):l)} : null;
 function animateMove(wrap,b,A,last) {
   if (!last || last.handle!==A.handle || last.moves+1!==A.view.moves) return;
-  // 「アニメーションの省略」でも、ハゲタカの全員の出した札は止めた絵で見せる(QA PC-VULT-02)
-  if (A.reduce) { if (b.kind==='vulture' && (b.roundNo!==last.board.roundNo || A.view.outcome)) flashVulture(wrap,b,A); return; }
+  if (A.reduce) return; // ハゲタカの全員の出した札は、次に出すまで前に置いたままなので、動きを減らしても見える(QA PC-VULT-02)
   const old=last.board, m=A.lastMove, actor=old.turn;
   const boardBox=wrap.getBoundingClientRect();
   const point=(x,y)=>({left:boardBox.left+boardBox.width*x,top:boardBox.top+boardBox.height*y,width:0,height:0});
@@ -1230,10 +1309,6 @@ function animateMove(wrap,b,A,last) {
   DESK.settle(wrap,A);
   if(!A.mob&&b.kind!=='butanoshippo') slideBatch(wrap.querySelectorAll('.piece-row .pc[data-piece]'),boxes,A,el=>/hand/.test(el.dataset.piece));
   switch(b.kind) {
-    case 'vulture':
-      if(b.roundNo!==old.roundNo || A.view.outcome) flashVulture(wrap,b,A);
-      else if(b.pickedFlags[actor]) place('bid-'+actor,seatBox||point(.5,.83),true);
-      break;
     case 'goita':
       if(b.played[actor]?.length>old.played[actor]?.length) place('goita-'+actor+'-'+(b.played[actor].length-1),A.mob&&actor!==b.me&&seatBox||point(.5,actor===b.me?.85:.30));
       break;
@@ -1272,38 +1347,6 @@ function animateMove(wrap,b,A,last) {
       break;
     }
   }
-}
-function flashVulture(wrap,b,A) {
-  if(!b.lastRound) return;
-  if(A.mob) return flashVultureMob(wrap,b,A);
-  const scene=wrap.querySelector('.twelve-scene');
-  const pos=[[297,311],[200,234],[608,161],[700,258],[321,147]];
-  const points=b.lastRound.potSum;
-  scene.insertAdjacentHTML('beforeend',at(450,209,`<div class="prize">${bird}<b>${points>0?'+':''}${points}</b></div>`));
-  const prize=scene.lastElementChild.firstElementChild, w=b.lastRound.winner, S=scene.getBoundingClientRect(), wp=w>=0&&pos[(w-ownSeat(b)+b.n)%b.n];
-  // 得点札は、取った人(負けの札は引き取る人)の所へ行く。同じ数でだれも取れない時はその場に残る
-  if(wp&&!A.reduce) { const end=FLY.gather([prize],{left:S.left+S.width*wp[0]/900,top:S.top+S.height*wp[1]/560,width:0,height:0},A,{delay:900,meet:90,ms:380,small:.34}); A.sfx('CARD',980,{volume:.6}); setTimeout(()=>prize.parentElement.remove(),(end+20)*A.speed); }
-  else removeAfter(prize,A,900);
-  b.lastRound.picks.forEach((n,seat)=>{
-    if(n<1) return;
-    const [x,y]=pos[(seat-ownSeat(b)+b.n)%b.n];
-    scene.insertAdjacentHTML('beforeend',at(x,y,`<div class="bid-reveal ${b.lastRound.winner===seat?'won':''}">${bid(n)}</div>`));
-    const el=scene.lastElementChild.firstElementChild;
-    if(!A.reduce) el.animate([{transform:'rotateY(85deg)'},{transform:'none'}],{duration:260*A.speed});
-    removeAfter(el,A,A.reduce||!wp?1200:1360);
-  });
-}
-// スマホの新しい形: 全員の出した札を、それぞれの置き場の上で同時にめくって見せる
-function flashVultureMob(wrap,b,A) {
-  const box=wrap.querySelector('.mp-prize .prize'), points=b.lastRound.potSum;
-  if(box){ box.insertAdjacentHTML('afterend',`<div class="mp-flash"><div class="prize">${bird}<b>${points>0?'+':''}${points}</b></div></div>`); const el=box.nextElementSibling.firstElementChild, to=b.lastRound.winner>=0&&(wrap.querySelector(`[data-mpseat="${b.lastRound.winner}"]`)||wrap.querySelector(`[data-bseat="${b.lastRound.winner}"]`)); if(to&&!A.reduce) { const end=FLY.gather([el],to.getBoundingClientRect(),A,{delay:900,meet:90,ms:360,small:.34}); setTimeout(()=>el.parentElement.remove(),(end+20)*A.speed); } else removeAfter(el,A,900); }
-  b.lastRound.picks.forEach((n,seat)=>{
-    const spot=wrap.querySelector(`[data-bseat="${seat}"]`); if(n<1||!spot) return;
-    spot.insertAdjacentHTML('beforeend',`<div class="mp-flash"><div class="bid-reveal ${b.lastRound.winner===seat?'won':''}">${bid(n)}</div></div>`);
-    const el=spot.lastElementChild.firstElementChild;
-    if(!A.reduce) el.animate([{transform:'rotateY(85deg)'},{transform:'none'}],{duration:260*A.speed});
-    removeAfter(el,A,A.reduce||b.lastRound.winner<0?1200:1340);
-  });
 }
 // 札・駒の動きが終わるまで、盤の中の字(獲得の枚数・第n戦・引き取りの知らせなど)と勝った札の枠を、動く前のままにする
 // (前は、札がめくれる前に「獲得 2枚」や「引き取り」と出て、結果が先に分かった 2026-12-22)
@@ -1376,7 +1419,7 @@ function renderTwelve(b0,base) {
     if(previous&&previous.handle===A.handle&&previous.moves+1===A.view.moves&&previous.board.me===b.me) holdLabels(wrap,A,previous.labels,b);
     previous={handle:A.handle,moves:A.view.moves,board:b,boxes,labels,sel:A.selected};
     if(mid) { // 最後の 1 手を見せてから、次の回の盤を描いて配る
-      A.info(Math.max(0,animUntil-performance.now())/(A.speed||1)); // 点は、札を取り終わった時に出す(次の回を配り終わるまで待たせない)
+      A.info(Math.max(0,animUntil-performance.now())/(A.speed||1)+(mid.info||0)); // 点は、札を取り終わった時に出す(次の回を配り終わるまで待たせない)
       const me=inter={h:A.handle,n:now0,wait:true,mid}, ms=Math.max(0,(animUntil-performance.now())/(A.speed||1))+(mid.hold||350), c=mid.cut&&S.set.cutin?mid.cut:null, on=()=>inter===me&&me.wait&&!me.out;
       me.go=()=>{ if(on()) { me.out=true; me.sweep=DESK.gather(document.getElementById('boardwrap')); A.redraw(); } };
       if(mid.sheet) { // 結果の窓を閉じるまで待つ
@@ -1385,8 +1428,8 @@ function renderTwelve(b0,base) {
     }
   } else if(motions[b.kind]) {
     if(regrip[b.kind]&&!A.reduce&&previous.sel!==A.selected) regrip[b.kind]({wrap,A,boxes:previous.boxes,was:previous.sel});
-    previous={...previous,sel:A.selected,board:b,boxes:readPositions(wrap),labels:readLabels(wrap)};
-    if(inter?.wait&&inter.h===A.handle&&inter.n===now0&&!hold) { inter.wait=false; if(!A.reduce) DESK.deal(wrap,A,b.kind,undefined,inter.sweep||true); }
+    const {boxes,labels:said}=previous; previous={...previous,sel:A.selected,board:b,boxes:readPositions(wrap),labels:readLabels(wrap)};
+    if(inter?.wait&&inter.h===A.handle&&inter.n===now0&&!hold) { inter.wait=false; if(A.reduce) ; else if(onward[b.kind]) { onward[b.kind]({wrap,b,A,boxes}); holdLabels(wrap,A,said,b); } else DESK.deal(wrap,A,b.kind,undefined,inter.sweep||true); }
   }
 }
 

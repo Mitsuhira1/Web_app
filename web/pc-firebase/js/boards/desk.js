@@ -129,6 +129,7 @@ window.DESK = (() => {
   //   lay: true        渡さず、列に沿って 1 枚ずつ並べる(神経衰弱)。'ring' = 輪に沿って、束をまわしながら置いていく(ぶたのしっぽ)
   //   order(ctx)       渡す順を自分で決める。[[受け取る人 or 場の札, …], …] の代わりに { who, field } を受け取り、札の並び [{ x, i } | { e }] を返す
   //   ready(wrap, A)   測る前の支度                 skip  山から配らない札(after で出す)の選び方
+  // DESK.open[id] = (wrap, A) => … : 手札を配らないゲーム(ハゲタカのえじき)の、始まりの動き。ある時は deal を使わない
   // DESK.after[id] = (wrap, A, t, ctx) => 終わる時刻: 配り終わった時刻 t に続ける動き(7ならべの 7 を出す・最初の 1 枚をめくる、など)
   const HOW = { memory: { lay: true }, butanoshippo: { lay: 'ring' }, hanafuda: { by: 4 } }, after = {};
   const STOCK = '.ustock .pc:last-of-type,.card-stack>.pc,.hstock .pc.hback,.soltop .slot:first-child .pcard.back,.srow .stack';
@@ -276,5 +277,5 @@ window.DESK = (() => {
       if (k % 3 === 0) later(t + 93, () => sound('DEAL', .34)); return () => { hide(e, 0); e.animate([{ ...f[0], opacity: 0, offset: 0 }, { ...f[0], opacity: 1, offset: .0001 }, ...f.slice(1)], { duration: 150 * sp, delay: t * sp, fill: 'backwards' }); };
     }); jobs.forEach((f) => f()); later(fin, done);
   }
-  return { mount, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, moving, deal, gather, after, HOW, get was() { return was; } };
+  return { mount, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, moving, deal, gather, after, open: {}, HOW, get was() { return was; } };
 })();

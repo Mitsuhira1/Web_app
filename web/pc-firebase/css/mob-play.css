@@ -565,7 +565,6 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-scene .board-note{font-size:13px;white-space:nowrap}
 .mp-scene .pc{display:block}
 .mp-scene .pc.selectable{outline:2.5px solid #ffd674;outline-offset:1px}
-.mp-flash{position:absolute;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none}
 .mp-flight{position:absolute;z-index:9;pointer-events:none}.mp-flight .pc{display:block}
 .play-screen.mp-h.mpt-table.h-nohand.h-nohand{--hh:0px}
 /* 相手の札を全部上に並べる卓(横向き): その人の札・台を、名前のすぐ下に置く */
@@ -634,27 +633,21 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .mp-side{color:#d9decd}.mp-h .mp-side b{color:#fff}
 .mp-h.mpt-table .mp-pl:has(.mp-side){max-width:250px}
 /* ハゲタカのえじき */
-.mp-vult{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 6px 12px;--bw:min(54px,13cqh)}
-.mp-bids{display:grid;width:100%;justify-items:center}.mp-bids.n2{grid-template-columns:1fr 1fr}.mp-bids.n3{grid-template-columns:repeat(3,1fr)}.mp-bids.n4{grid-template-columns:repeat(4,1fr)}
-.mp-bid{position:relative;width:var(--bw);height:calc(var(--bw)*1.45);display:grid;place-items:center}
-.mp-scene .bid{width:var(--bw);height:calc(var(--bw)*1.45);border-width:2px;outline-offset:-5px}
-.mp-scene .bid b{font-size:calc(var(--bw)*.52)}.mp-scene .bid i{font-size:calc(var(--bw)*.2)}
-.mp-prize{display:grid;justify-items:center;gap:10px;position:relative}
-.mp-prize .mp-flash{top:0;bottom:0}
-.mp-prize .prize{height:min(154px,31cqh);width:calc(min(154px,31cqh)*.715)}.mp-prize .prize svg{width:86%;height:auto}.mp-prize .prize b{font-size:min(43px,9cqh)}
-.mp-v .mp-scene .mp-hand.bids{--hw:min(46px,calc((100cqw - 40px)/8));--bw:var(--hw);height:calc(var(--hw)*2.9 + 14px)}
-.play-screen.mp-h.mpg-vulture{--hw:min(48px,calc((100cqw - 76px)/15),17cqh)}
-.mp-h .mp-hand.bids{--bw:var(--hw)}
-.mp-h .mp-vult{padding:56px 0 6px;--bw:min(40px,14cqh)}
-.mp-h .mp-prize{position:absolute;left:0;right:0;top:calc(62px + var(--bw)*1.45);bottom:calc(12px + var(--bw)*1.45);grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
-.mp-h .mp-prize>.board-label:first-child{justify-self:end}.mp-h .mp-prize>.board-label:last-child{justify-self:start}.mp-h .mp-prize .mp-flash{left:0;right:0}
-.mp-h .mp-prize .prize{height:min(130px,100cqh - 74px - var(--bw)*2.9);width:calc(min(130px,100cqh - 74px - var(--bw)*2.9)*.72)}.mp-h .mp-prize .prize b{font-size:min(34px,11cqh)}
-.mp-h .mp-vult>.mp-bid{position:absolute;bottom:6px;left:50%;translate:-50% 0}
-.mp-h .mp-bids{position:absolute;left:0;right:0;top:56px;display:block;height:calc(var(--bw)*1.45)}
-.mp-h .mp-bids>.mp-bid{position:absolute;translate:-50% 0;left:50%}
-.mp-h .mp-bids.n2>:nth-child(1){left:33%}.mp-h .mp-bids.n2>:nth-child(2){left:67%}
-.mp-h .mp-bids.n3>:nth-child(1){left:25%}.mp-h .mp-bids.n3>:nth-child(3){left:75%}
-.mp-h .mp-bids.n4>:nth-child(1){left:20%}.mp-h .mp-bids.n4>:nth-child(2){left:40%}.mp-h .mp-bids.n4>:nth-child(3){left:60%}.mp-h .mp-bids.n4>:nth-child(4){left:80%}
+.mp-v .mp-scene.vult{--mw:min(46px,calc((100cqw - 40px)/8),7.9cqh);--pw:calc(var(--mw)*1.28);--hw:var(--mw)}
+.mp-v .mp-scene.vult.five{--mw:min(46px,calc((100cqw - 40px)/8),6.9cqh)}
+.mp-vult{position:absolute;inset:0;--ph:calc(var(--pw)*1.43);--bh:calc(var(--mw)*1.43)}
+.vs{position:absolute;left:calc((var(--k) + .5)*100%/var(--m));top:10px;width:0;height:0}.vs>div,.vc>div{position:absolute;translate:-50% -50%}
+.vh{left:calc(var(--pw)*-.5 - 2px);top:calc(var(--ph) - var(--bh)*.5)}.vw{left:calc(var(--mw)*.5 + 2px);top:calc(var(--ph)*.5)}.vb{left:0;top:calc(var(--ph) + var(--bh)*.5 + 8px)}
+.mp-v .five .vs:not(.own){left:calc(25% + var(--c)*50%);top:calc(10px + var(--r)*(var(--ph) + 9px))}.mp-v .five .vs:not(.own) .vh{left:calc(var(--mw)*-.5 - var(--pw)*.5 - 3px)}.mp-v .five .vs:not(.own) .vb{left:calc(var(--pw)*-.5 + var(--mw)*.5);top:calc(var(--ph) - var(--bh)*.5)}.mp-v .five .vs:not(.own) .vw{left:calc(var(--mw) + 3px)}.mp-v .five .vc{top:calc(50% + var(--ph)*.5 - 6px)}
+.vs.own{left:50%;top:auto;bottom:10px}.vs.own .vb{left:0;top:calc(var(--bh)*-.5)}.vs.own .vw{left:calc(var(--mw)*.5 + var(--pw)*.5 + 10px);top:calc(var(--ph)*-.5)}
+.vc{position:absolute;left:50%;top:calc(50% + var(--bh)*.5 - 8px);width:0;height:0;--st:min(calc(var(--pw) + 4px),calc((50cqw - var(--pw)*1.1 - 18px)/max(1,var(--m) - 1)))}
+.vt{left:calc(var(--pw)*-.5 - 5px)}.vp{left:calc(var(--pw)*.5 + 5px + var(--i)*var(--st))}.vg{left:calc(var(--pw)*-1.5 - 15px)}.vl{top:calc(var(--ph)*.5 + 16px)}
+.vc>.vl,.vc .board-label{white-space:nowrap}
+.mp-scene .mp-hand.bids{--hw:var(--mw)!important}.mp-v .mp-scene .mp-hand.bids{height:calc(var(--hw)*2.9 + 14px)}
+.mp-h .mp-scene.vult{--mw:min(48px,calc((100cqw - 76px)/15),calc((100cqh - 84px)/7.3));--pw:calc(var(--mw)*1.28);--hw:var(--mw)}
+.mp-h .mp-vult .vs:not(.own){top:56px}.mp-h .mp-vult .vh{left:calc(var(--mw)*-1 - 4px);top:calc(var(--ph) - var(--bh)*.5)}.mp-h .mp-vult .vs:not(.own) .vb{top:calc(var(--ph) - var(--bh)*.5)}.mp-h .mp-vult .vs:not(.own) .vw{left:calc(var(--mw)*.5 + var(--pw)*.5 + 4px)}
+.mp-h .mp-vult.n2 .vs:not(.own){left:calc(33.3% + var(--k)*33.4%)}.mp-h .mp-vult.n3 .vs:not(.own){left:calc(25% + var(--k)*25%)}.mp-h .mp-vult.n4 .vs:not(.own){left:calc(20% + var(--k)*20%)}
+.mp-h .vs.own{bottom:4px}.mp-h .vs.own .vw{left:calc(var(--pw)*-1.5 - 22px)}.mp-h .vc{top:calc(56px + var(--ph)*1.5 + 6px)}.mp-h .vc>.vl{top:0;left:calc(var(--pw)*-1 - 20px);translate:-100% -50%}.mp-h .vg{left:calc(var(--pw)*4)}
 /* ごいた */
 .mp-goit{position:absolute;inset:2px -4px;border:34px solid transparent;border-image:url(../assets/tiles/goita-board-v.webp) 148 fill stretch;--gp:min(32px,8cqw,calc((100cqh - 120px)/9))}
 .mp-v .wood .mp-table{overflow:hidden}
