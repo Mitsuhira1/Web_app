@@ -95,7 +95,15 @@ function reversi(b, A) {
 }
 
 // ============================================================ 碁・五目ならべ
-const CZ = 1.075; let stG = null, stM = null, dead = null; const SHH = .365;
+const CZ = 1.075; let stG = null, stM = null; const SHH = .365, GR = .485, TILT = .27, heapK = (R) => Math.min(1, R / 1.5), heapTop = (R) => Math.min(R * .80 + heapK(R) * .78, R * 1.235); // 碁笥の中の石の山の高さ(ふたを閉めても当たらない)
+/** 碁石を th だけ傾けて、縁を盤に付けた時の中心の高さ */
+const restY = (th) => { const s = Math.abs(Math.sin(th)), c = Math.cos(th); let y = SHH / 2 * c; if (s > .001) for (let i = 1; i <= 14; i++) { const a = i / 14 * Math.PI / 2; y = Math.max(y, GR * Math.pow(Math.sin(a), .82) * s + SHH / 2 * Math.pow(Math.cos(a), 1.15) * c); } return y; };
+/** ふたの中に取った石が積もる所: 空いている低い所へ 1 つずつ入れて行く(石どうしがめり込まない)。返り値 = [x, y, z, 傾き] の並び */
+const heaps = new Map(); function heapOf(R) {
+  if (heaps.has(R)) return heaps.get(R); const A = [], B = R * .8 - GR * .86, seats = []; for (let i = 0; i < 90; i++) { const r = Math.sqrt(i / 90) * Math.max(.1, B), a = i * 2.39996; seats.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  for (let k = 0; k < 42; k++) { let best = null; seats.forEach(([x, z], j) => { const r = Math.hypot(x, z); let y = R * .07 + Math.max(0, r + GR * .5 - R * .5) * .3 + SHH / 2; for (const q of A) { const d = Math.hypot(q[0] - x, q[2] - z) / (GR * 2); if (d < 1) y = Math.max(y, q[1] + SHH * Math.sqrt(1 - d * d)); } const v = y + r * .05 + T.rnd(k * 97 + j) * .03; if (!best || v < best[0]) best = [v, x, y, z]; }); A.push([best[1], best[2], best[3], k ? (T.rnd(k + 50) - .5) * .16 : 0]); }
+  heaps.set(R, A); return A;
+}
 const goDef = (N, five) => {
   const W = N - 1 + (N > 15 ? 1.5 : 1.7), D = (N - 1) * CZ + (N > 15 ? 1.55 : 1.75), F = -Math.max(1.6, W * .13), R = W * .122, bx = W / 2 + R * 1.1, bz = D / 2 - R * 1.1, lz = bz - R * 2.15;
   return {
@@ -107,11 +115,11 @@ const goDef = (N, five) => {
       const legs = T.std({ map: T.tex('kaya', { rep: [.3, .3] }), color: '#e9c88f' }); for (const x of [-1, 1]) for (const z of [-1, 1]) sc.add(T.mesh(new THREE.CylinderGeometry(.42 * s, .3 * s, .3 * s, 28), legs, { at: [x * (W / 2 - .8 * s), F + .13 * s, z * (D / 2 - .8 * s)] }));
       const h = (N - 1) / 2, st = five ? [3, 7, 11] : N === 19 ? [3, 9, 15] : N === 13 ? [3, 6, 9] : [2, 4, 6];
       sc.add(T.drawn(N, N * CZ, N > 15 ? 100 : 130, (g) => { g.strokeStyle = g.fillStyle = '#1d140b'; g.lineCap = 'square'; g.lineWidth = .032; g.beginPath(); for (let i = 1; i < N - 1; i++) { g.moveTo(i - h, -h * CZ); g.lineTo(i - h, h * CZ); g.moveTo(-h, (i - h) * CZ); g.lineTo(h, (i - h) * CZ); } g.stroke(); g.lineWidth = .052; g.strokeRect(-h, -h * CZ, h * 2, h * CZ * 2); for (const r of st) for (const c of st) { if (five && (r === 7) !== (c === 7)) continue; g.beginPath(); g.arc(c - h, (r - h) * CZ, .095, 0, 7); g.fill(); } })).position.y = .003;
-      stG = P.stoneGeo(.485, SHH); stM = P.stoneMats(); dead = stM.map((m) => { const c = m.clone(); c.transparent = true; c.opacity = .42; return c; }); sc.lids = {};
+      stG = P.stoneGeo(GR, SHH); stM = P.stoneMats();
       // 碁笥: 右の手前 = 自分、左の奥 = 相手。中の石は動かないので、まとめて描く
       sc.bw = [];
-      for (const mine of [1, 0]) { const q = mine ? 1 : -1, g = P.bowl(R); g.position.set(q * bx, F, q * bz); sc.add(g); sc.bw[mine] = { g }; const n = 74, im = new THREE.InstancedMesh(stG, stM[0], n), o = new THREE.Object3D(), rr = R * .74, k1 = Math.min(1, R / 1.5); o.scale.setScalar(k1); /* 9 路は石が大きいので、碁笥の中の石を少し小さく */ let k = 0; for (let l = 0; l < 3; l++) for (let i = 0; i < [36, 26, 12][l]; i++) { const a = i * 2.39996 + l, r = Math.sqrt((i + .5) / [36, 26, 12][l]) * (rr - .4 * k1 - l * .12 * k1); o.position.set(Math.cos(a) * r, R * .66 + l * .3 * k1 + (1 - r / rr) * R * .14, Math.sin(a) * r); o.rotation.set((T.rnd(k) - .5) * .8, 0, (T.rnd(k + 9) - .5) * .8); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); } im.castShadow = im.receiveShadow = true; g.add(im); sc[mine ? 'myBowl' : 'opBowl'] = im;
-        if (!five) { const l = P.lidOf(R); l.position.set(q * bx, F, q * lz); sc.add(l); sc.bw[mine].l = l; } }
+      for (const mine of [1, 0]) { const q = mine ? 1 : -1, g = P.bowl(R); g.position.set(q * bx, F, q * bz); sc.add(g); sc.bw[mine] = { g }; const n = 74, im = new THREE.InstancedMesh(stG, stM[0], n), o = new THREE.Object3D(), rr = R * .74, k1 = heapK(R), dy = heapTop(R) - (R * .80 + k1 * .78); o.scale.setScalar(k1); /* 9 路は石が大きいので、碁笥の中の石を少し小さく */ let k = 0; for (let l = 0; l < 3; l++) for (let i = 0; i < [36, 26, 12][l]; i++) { const a = i * 2.39996 + l, r = Math.sqrt((i + .5) / [36, 26, 12][l]) * (rr - .4 * k1 - l * .12 * k1); o.position.set(Math.cos(a) * r, R * .66 + l * .3 * k1 + (1 - r / rr) * R * .14 + dy, Math.sin(a) * r); o.rotation.set((T.rnd(k) - .5) * .8, 0, (T.rnd(k + 9) - .5) * .8); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); } im.castShadow = im.receiveShadow = true; g.add(im); sc[mine ? 'myBowl' : 'opBowl'] = im;
+        sc.bw[mine].l = Object.assign(sc.piece(P.lidOf(R), 'lid', { foot: 0, floor: F }), { free: true }); } // ふた: 対局の始めに取って、返して横に置く。取った石を入れる
     },
     view({ port }) { const w = W / 2, d = D / 2, p = [[-w, 0, -d], [w, 0, -d], [-w, 0, d], [w, 0, d], [-w, F * .55, d], [w, F * .55, d]]; if (port) return { pitch: 1.2, fov: 20, pts: [...p, [0, 0, -d - R * .7], [0, F, d + R * .7]], pad: [0, .008, 0, .008] }; return { pitch: 1.13, fov: 18, pts: document.querySelector('.play-screen.mp-h') ? p : [...p, ...[bz, lz].flatMap((z) => [[bx + R * 1.02, F, z], [-bx - R * 1.02, F, -z]])], pad: [.0, .0, .012, .0] }; },
     cell(ray, t, on, cx, cy) { const p = on(cx, cy, .08); if (!p) return null; const c = Math.round(p.x + (N - 1) / 2), r = Math.round(p.z / CZ + (N - 1) / 2); return c < 0 || c >= N || r < 0 || r >= N ? null : 'i' + (t.flip ? N * N - 1 - (r * N + c) : r * N + c); },
@@ -119,32 +127,71 @@ const goDef = (N, five) => {
   };
 };
 /** 碁笥とふたの場所。横持ちのスマホは、左上の相手の名札・右下の自分の名札とボタンをよけて、相手を下げ、自分を上げる */
-function goPlaces(t, def) { const out = t.port ? 1.55 : 1 /* 縦長の画面は横に置く所が無いので、端で切れて見えないように画面の外に置く(石はそこから飛んで来る) */, land = !t.port && !!document.querySelector('.play-screen.mp-h'), { R, D, bx, bz, lz } = def, z = land ? [[R * .35, D / 2 - R * .75], [-R * 1.05, -D / 2 - R * .15 + R * .3]] : [[-bz, -lz], [bz, lz]]; t.at = [0, 1].map((m) => ({ x: (m ? 1 : -1) * bx * out, z: z[m][0], lx: (m ? 1 : -1) * bx * out, lz: z[m][1] })); [0, 1].forEach((m) => { const o = t.bw[m], a = t.at[m]; o.g.position.set(a.x, def.F, a.z); if (o.l) o.l.position.set(a.lx, def.F, a.lz); }); }
+function goPlaces(t, def) { const out = t.port ? 1.55 : 1 /* 縦長の画面は横に置く所が無いので、端で切れて見えないように画面の外に置く(石はそこから飛んで来る) */, land = !t.port && !!document.querySelector('.play-screen.mp-h'), { R, D, bx, bz, lz } = def, z = land ? [[R * .35, D / 2 - R * .75], [-R * 1.05, -D / 2 - R * .15 + R * .3]] : [[-bz, -lz], [bz, lz]]; t.at = [0, 1].map((m) => ({ x: (m ? 1 : -1) * bx * out, z: z[m][0], lx: (m ? 1 : -1) * bx * out, lz: z[m][1] })); [0, 1].forEach((m) => { const o = t.bw[m], a = t.at[m]; o.g.position.set(a.x, def.F, a.z); const to = V(a.lx, def.F, a.lz); if (!o.l.home || o.l.home.p.distanceToSquared(to) > 1e-8) t.put(o.l, { p: to, q: T.yaw(.5), floor: def.F }); }); }
 const goDefs = {}; const goOf = (N, five) => goDefs[N + (five ? 'f' : '')] || (goDefs[N + (five ? 'f' : '')] = goDef(N, five));
 function go(b, A) {
-  const five = b.kind === 'gomoku', N = five ? 15 : b.n, cells = five ? b.cells : b.board, def = goOf(N, five), t = T.show(def, A); if (!t) return false; pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C', five ? undefined : b.captures);
-  goPlaces(t, def); t.flip = A.turned; t.turn = A.view.toMove; const me = A.mySeat, base = turnXZ(t, N), xz = t.xz = (i) => { const [x, z] = base(i); return [x, z * CZ]; }; t.myBowl.material = stM[me === 1 ? 1 : 0]; t.opBowl.material = stM[me === 1 ? 0 : 1];
-  const mk = (v, d) => () => t.piece(T.mesh(stG, (d ? dead : stM)[v - 1], { cast: !d }), '', { foot: 1.12, blobOp: .5 }), lidAt = (mine, k) => { const o = t.at[mine ? 1 : 0], a = k * 2.39996, r = Math.sqrt(k % 14 + .4) * .26 * def.R / 2.2 * 1.5; return { p: V(o.lx + Math.cos(a) * r, def.F + def.R * .11 + SHH / 2 + Math.floor(k / 14) * .3, o.lz + Math.sin(a) * r), q: T.yaw(a), floor: def.F + def.R * .1 }; };
-  const wants = (cs, cap) => { const w = new Map(); cs.forEach((v, i) => { if (!v) return; const [x, z] = xz(i), d = !five && b.dead && b.dead[i]; w.set('c' + i, { key: v + (d ? 'd' : ''), pose: { p: V(x + (T.rnd(i) - .5) * .03, SHH / 2, z + (T.rnd(i + 400) - .5) * .03), q: T.yaw(0), floor: 0 }, cell: null, make: mk(v, d) }); }); if (!five) for (const s of [0, 1]) for (let k = 0; k < Math.min(cap[s], 42); k++) w.set(`k${s}-${k}`, { key: '' + (2 - s), pose: lidAt(s === me, k), cell: null, make: mk(2 - s) }); return w; };
-  const st = t.state, caps = five ? [0, 0] : b.captures, fresh = st && st.h === A.handle && st.n === N, added = fresh ? cells.map((v, i) => (v && !st.cells[i] ? i : -1)).filter((i) => i >= 0) : [], gone = fresh ? cells.map((v, i) => (!v && st.cells[i] ? i : -1)).filter((i) => i >= 0) : [], moved = fresh && added.length === 1 && added[0] === b.last, now = performance.now(), sp = A.speed;
-  if (fresh && st.me !== me) T.sync(t, wants(st.cells, st.caps), { fresh: true, reduce: true }); let landAt = 0, end = 0;
-  T.sync(t, wants(cells, caps), { fresh, speed: sp, reduce: A.reduce, plan: !moved ? null : (c) => {
-    const w = c.need('c' + b.last); if (!w) return; const v = cells[b.last], s = v - 1, mine = s === me, o = t.at[mine ? 1 : 0], p = c.make('c' + b.last, w); p.g.position.set(o.x, def.F + def.R * 1.2, o.z); t.ground(p); landAt = t.go(p, w.pose, { at: now, dur: 400 * sp, hop: 1.7 }); end = landAt;
-    gone.forEach((i, k) => { const g = c.take('c' + i); if (!g) return; const slot = c.miss.find(([x]) => x.startsWith('k' + s)), at = landAt + (60 + k * 45) * sp; g.cell = null; if (slot) { const wh = c.need(slot[0]); c.adopt(g, slot[0], wh); end = Math.max(end, t.go(g, wh.pose, { at, dur: 520 * sp, hop: 2.2, ease: 'fly' })); } else { g.slot = null; end = Math.max(end, t.go(g, lidAt(mine, 41), { at, dur: 520 * sp, hop: 2.2, ease: 'fly', land: (z) => t.drop(z) })); } if (k < 6) A.sfx('STONE', (at - now) / sp + 490, { volume: .4, rate: 1.1 }); });
-  } });
-  if (moved && !A.reduce) { A.anim((end - now) / sp + 40); A.land((landAt - now) / sp - 15); }
-  const legal = new Set(A.view.human ? A.view.legal : []), M = [], at = (i, y) => { const [x, z] = xz(i); return V(x, y, z); };
-  t.fx = null;
-  if (b.last >= 0 && b.last < N * N && cells[b.last]) { const m = T.mark('can', at(b.last, SHH + .012), { shape: 'spot', r: .13, color: '#e2442f', op: 1 }); if (moved && !A.reduce) { m.visible = false; } M.push(m); t.lastDot = m; }
-  if (!five && b.owner) b.owner.forEach((o, i) => { if (o > 0 && (!cells[i] || (b.dead && b.dead[i]))) { const m = T.mark('can', at(i, cells[i] ? SHH + .02 : .01), { w: .36, d: .36, color: o === 1 ? '#1d1e21' : '#fbf8ef', op: 1 }); M.push(m); } });
-  if (five && b.win && b.win.length > 1) { // そろった 5 つ: 端から順にはね、金の輪が残る
-    const w = b.win.slice().sort((x, y) => x - y), k = A.handle + ':' + w.join(), first = t.won !== k && !A.reduce; t.won = k; const T0 = Math.max(now, landAt) + 80 * sp, rs = w.map((i) => { const m = T.mark('win', at(i, .02), { shape: 'spot', r: .66 }); M.push(m); return m; });
-    if (first) { A.anim((T0 - now) / sp + 1300); w.forEach((i, n) => { const p = [...t.pieces.values()].find((q) => q.slot === 'c' + i); if (p) t.go(p, p.home, { at: T0 + n * 110 * sp, dur: 420 * sp, hop: 1.1, ease: 'plain' }); rs[n].visible = false; }); t.fx = (tn) => { let live = false; rs.forEach((m, n) => { const u = (tn - T0) / (110 * sp) - n - 2; m.visible = u > 0; if (u < 1) live = true; m.scale.setScalar(1 + .35 * Math.max(0, 1 - Math.max(0, u))); }); return live; }; }
+  const five = b.kind === 'gomoku', N = five ? 15 : b.n, def = goOf(N, five), t = T.show(def, A); if (!t) return false; const { F, R, W, D } = def;
+  // 終局: 死に石は、取り上げて相手のふたへ(アゲハマに加えて数える)
+  const cells = five ? b.cells : b.board.map((v, i) => (b.dead && b.dead[i] ? 0 : v)), caps = five ? [0, 0] : [0, 1].map((s) => b.captures[s] + (b.dead ? b.board.filter((v, i) => v === 2 - s && b.dead[i]).length : 0));
+  pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C', five ? undefined : caps);
+  const st = t.state, was = st && st.h === A.handle && st.n === N && st.port === t.port; goPlaces(t, def); t.flip = A.turned; t.turn = A.view.toMove; const me = seatOf(A), base = turnXZ(t, N), xz = t.xz = (i) => { const [x, z] = base(i); return [x, z * CZ]; }; t.myBowl.material = stM[me === 1 ? 1 : 0]; t.opBowl.material = stM[me === 1 ? 0 : 1];
+  const own = (s) => (s === me ? 1 : -1), box = { x: 0, z: 0, hx: W / 2, hz: D / 2, top: 0 }, heap = heapOf(R), mk = (v) => () => t.piece(T.mesh(stG, stM[v - 1]), '', { foot: 1.12, blobOp: .5 }), lidAt = (mine, k) => { const o = t.at[mine ? 1 : 0], [x, y, z, a] = heap[Math.min(k, heap.length - 1)]; return { p: V(o.lx + x, F + y, o.lz + z), q: QX(a), floor: F + R * .1 }; };
+  const wants = (cs, cp) => { const w = new Map(); cs.forEach((v, i) => { if (!v) return; const [x, z] = xz(i); w.set('c' + i, { key: '' + v, pose: { p: V(x + (T.rnd(i) - .5) * .03, SHH / 2, z + (T.rnd(i + 400) - .5) * .03), q: T.yaw(0), floor: 0 }, cell: null, make: mk(v) }); }); if (!five && !t.port) for (const s of [0, 1]) for (let k = 0; k < Math.min(cp[s], heap.length); k++) w.set(`k${s}-${k}`, { key: '' + (2 - s), pose: lidAt(s === me, k), cell: null, make: mk(2 - s) }); return w; };
+  const now = performance.now(), sp = A.speed, quick = A.reduce, added = was ? cells.map((v, i) => (v && !st.cells[i] ? i : -1)).filter((i) => i >= 0) : [], moved = was && added.length === 1 && added[0] === b.last, fresh = was && (moved || (st.me === me && st.flip === t.flip)); let landAt = 0, end = 0, dotAt = 0;
+  if (moved && (st.me !== me || st.flip !== t.flip)) H.sync(t, wants(st.cells, st.caps), { fresh: false });
+  // ---- 動き。far = 盤の大きさに合わせた長さ。石は碁笥の山から 1 つつまみ、打つ人から遠い縁を先に当て、下の指を抜いてパチッと打つ。丸い底なので、少し揺れて止まる
+  const far = (a, c) => H.dist(a, c) / (W / 10), on = () => [...t.pieces.values()].filter((p) => p.slot && p.slot[0] === 'c').map((p) => ({ x: p.home.p.x, z: p.home.p.z, top: SHH, r: GR, p })), say = (name, v, r = 1) => (z, ok) => { if (ok !== false) A.sfx(name, 0, { volume: v, rate: r * (1 + (T.rnd(z.id) - .5) * .06) }); };
+  const bowlAt = (s) => { const o = t.at[s === me ? 1 : 0]; return t.port ? { p: H.outside(own(s), own(s) * .16, .9), q: QX(0), floor: F } : { p: V(o.x, F + heapTop(R) - .40, o.z), q: QX(0), floor: F }; };
+  const place = (p, w, s, at, vol = 1) => {
+    const a = H.from(p), q = own(s), f = V(-.34 * q, 0, -.94 * q), ax = V(f.z, 0, -f.x), to = w.pose, tip = { p: V(to.p.x - f.x * .08, restY(TILT) + .004, to.p.z - f.z * .08), q: new THREE.Quaternion().setFromAxisAngle(ax, TILT), floor: 0 }, d = far(a, tip), o = { sp, dur: (136 + 82 * Math.sqrt(d) + 6 * Math.max(0, d - 5)) * sp, lag: t.port ? .1 : .66, brake: .04, hit: .7, axis: ax, grip: .16 };
+    o.top = H.over(a, tip, o, { r: GR, under: .3 }, [...on().filter((z) => z.p !== p), box], Math.max(.74 + .03 * d, a.p.y + .3)); const e0 = H.carry(t, p, tip, { ...o, at }), P = 44 * sp, e1 = e0 + P, K = 150 * sp, turn = new THREE.Quaternion();
+    const pose = (g, th) => { const u = Math.max(0, th) / TILT; g.position.set(to.p.x - f.x * .08 * u, restY(th), to.p.z - f.z * .08 * u); g.quaternion.copy(turn.setFromAxisAngle(ax, th)); };
+    t.go(p, to, { at: e0, dur: P, ease: (k, z) => pose(z.g, TILT * (1 - k * k)), land: (z) => say('GO', vol)(z, Math.abs(performance.now() - e1) < 250) });
+    t.go(p, to, { at: e1, dur: K, ease: (k, z) => { if (k >= 1) t.pose(z, to); else pose(z.g, -.085 * vol * Math.sin(k * 7.9) * Math.exp(-2.6 * k) * (1 - k)); } });
+    landAt = Math.max(landAt, e1); dotAt = Math.max(dotAt, e1 + K); end = Math.max(end, e1); return e0;
+  };
+  /** 取った石・死に石: 盤から 1 つずつつまみ上げ、盤の縁を越えてから、ふたの中へ置く */
+  const gather = (p, to, at, obs, land) => { const a = H.from(p), d = far(a, to), o = { sp, dur: (156 + 78 * Math.sqrt(d) + 6 * Math.max(0, d - 5)) * sp, lag: .5, brake: .13, fall: .22, hit: .55 }; o.top = H.over(a, to, o, { r: GR, under: SHH / 2 }, [...obs.filter((z) => z.p !== p), box], .66 + .02 * d); const e = H.carry(t, p, to, { ...o, at, land }); end = Math.max(end, e); return e; };
+  const click = (z, ok) => say('STONE', .3, 1.14)(z, ok), away = (s) => ({ p: H.outside(own(s), own(s) * .2, .7), q: QX(0), floor: F });
+  const plan = !moved ? null : (c) => {
+    const w = c.need('c' + b.last), v = cells[b.last], s = v - 1, p = c.make('c' + b.last, w, bowlAt(s)); place(p, w, s, Math.max(now, (t.lidTo || 0) - 240 * sp));
+    const [x0, z0] = xz(b.last), L = [...c.left].filter((q) => q.slot[0] === 'c' && +q.key !== v).sort((q, r) => Math.hypot(q.home.p.x - x0, q.home.p.z - z0) - Math.hypot(r.home.p.x - x0, r.home.p.z - z0)), obs = on(), step = Math.min(92, 640 / L.length) * sp;
+    L.forEach((q, k) => { const slot = c.miss.find(([m]) => m.startsWith('k' + s)), at = landAt + 130 * sp + k * step; c.left.delete(q); if (slot) { const wh = c.need(slot[0]); c.adopt(q, slot[0], wh); gather(q, wh.pose, at, obs, click); } else { q.slot = q.cell = null; gather(q, t.port ? away(s) : lidAt(s === me, 99), at, obs, (z, ok) => { if (!t.port) click(z, ok); t.drop(z); }); } });
+  };
+  // 待った: 打った石を碁笥へ戻し、取られていた石を盤へ戻す。終局: 死に石を順に取り上げる
+  const nDead = five || !b.dead ? 0 : b.dead.filter(Boolean).length, match = (p, slot, w) => (p.key !== w.key || p.slot[0] === slot[0] ? 1e9 : p.g.position.distanceTo(w.pose.p)); let nd = 0, obs0 = null;
+  const move = (p, slot, w, i, at) => {
+    if (!p && slot[0] === 'k') return false; if (slot[0] === 'k') return gather(p, w.pose, now + (240 + nd++ * Math.min(105, 900 / nDead)) * sp, obs0 || (obs0 = on()), click);
+    const s = p ? 2 - +w.key : +w.key - 1; if (!p) { p = w.make(); p.slot = slot; p.key = w.key; t.put(p, bowlAt(s)); } return place(p, w, s, Math.max(at, H.free(p, now)) + (150 + i * 80) * sp, .6);
+  };
+  const gone = (p) => { const s = +p.key - 1, dead = nDead > 0 && t.port; if (p.slot[0] === 'k') return false; p.slot = p.cell = null; const at = H.free(p, now) + (dead ? 240 + nd++ * Math.min(105, 900 / nDead) : 0) * sp; return gather(p, dead ? away(1 - s) : bowlAt(s), at, obs0 || (obs0 = on()), (z, ok) => { if (!t.port) say('GO', .34, .9)(z, ok); t.drop(z); }); };
+  H.sync(t, wants(cells, caps), { fresh, reduce: quick, plan, pair: match, move, gone, adjust: (p, w) => { if (p.segs.length) p.home = w.pose; else t.put(p, w.pose); } });
+  // ---- 印: 最後の石の点(揺れが止まってから)、終局の地(石を片付けてから、上から順に)、そろった 5 つの輪
+  const legal = new Set(A.view.human ? A.view.legal : []), M = [], at = (i, y) => { const [x, z] = xz(i); return V(x, y, z); }, live = fresh && !quick; t.fx = null; if (t.each) t.each.clear();
+  if (b.last >= 0 && b.last < N * N && cells[b.last]) M.push(T.mark('can', at(b.last, SHH + .012), { shape: 'spot', r: .13, color: '#e2442f', op: 1 }));
+  const steps = []; // [印, 出す時刻]
+  if (!five && b.owner) { const K = A.handle + ':' + A.view.moves, L = [1, 2].map((o) => b.owner.map((v, i) => (v === o && !cells[i] ? i : -1)).filter((i) => i >= 0).sort((p, q) => xz(p)[1] - xz(q)[1] || xz(p)[0] - xz(q)[0])), n = Math.max(1, L[0].length, L[1].length); if (live && st.ended !== K) t.terr = { K, t0: Math.max(now + 200 * sp, end + 90 * sp), step: Math.min(26, 520 / n) * sp }; const r = t.terr && t.terr.K === K ? t.terr : null; L.forEach((l, o) => l.forEach((i, k) => { const m = T.mark('can', at(i, .01), { w: .36, d: .36, color: o ? '#fbf8ef' : '#1d1e21', op: 1 }); M.push(m); if (r && !quick) steps.push([m, r.t0 + k * r.step]); })); if (r) end = Math.max(end, r.t0 + n * r.step); }
+  if (five && b.win && b.win.length > 1) { // そろった 5 つ: 指で端からなでるように、石が順に揺れる
+    let w = b.win.slice().sort((x, y) => x - y); if (b.last === w[0]) w.reverse(); const K = A.handle + ':' + w.join(); if (live && moved) t.won = { K, t0: landAt + 220 * sp }; const r = t.won && t.won.K === K && !quick ? t.won : null, [x0, z0] = xz(w[0]), [x1, z1] = xz(w[w.length - 1]), l = Math.hypot(x1 - x0, z1 - z0), ax = V((z1 - z0) / l, 0, -(x1 - x0) / l), q = new THREE.Quaternion();
+    w.forEach((i, n) => { const m = T.mark('win', at(i, .02), { shape: 'spot', r: .66, thin: .11 }); M.push(m); if (r) steps.push([m, r.t0 + (n * 96 + 150) * sp]); });
+    if (live && moved) { w.forEach((i, n) => { const p = [...t.pieces.values()].find((z) => z.slot === 'c' + i), e = r.t0 + n * 96 * sp; if (!p) return; const to = p.home; t.go(p, to, { at: Math.max(e, H.free(p, now)), dur: 360 * sp, ease: (k, z) => { if (k >= 1) return t.pose(z, to); const th = .17 * Math.sin(k * Math.PI * 3.2) * Math.exp(-2.6 * k) * (1 - k); z.g.position.set(to.p.x, restY(th), to.p.z); z.g.quaternion.copy(q.setFromAxisAngle(ax, -th)); } }); A.sfx('STONE', (e + 60 * sp - now) / sp, { volume: .16, rate: 1.16 }); }); end = Math.max(end, r.t0 + 860 * sp); }
   }
-  if (t.lastDot && moved && !A.reduce) { const m = t.lastDot, f0 = t.fx, la = landAt; t.fx = (tn) => { m.visible = tn >= la; const l = f0 ? f0(tn) : false; return l || tn < la; }; }
-  t.setMarks(M); t.state = { h: A.handle, n: N, cells: cells.slice(), caps: caps.slice(), me };
+  H.marks(t, M, live ? dotAt : 0, /^can$/); const show = steps.filter((x) => x[1] > now); for (const [m] of steps) { m.visible = true; m.userData.late = 0; } if (show.length) { for (const [m] of show) m.visible = false; H.every(t, (tn) => { for (const x of show) if (!x[0].visible && tn >= x[1]) x[0].visible = true; return tn < show.reduce((a, x) => Math.max(a, x[1]), 0); }); }
+  if (live && end > now) { A.anim((end - now) / sp + 40); A.land(-1); }
+  t.state = { h: A.handle, n: N, cells: cells.slice(), caps: caps.slice(), me, flip: t.flip, port: t.port, ended: !five && b.owner ? A.handle + ':' + A.view.moves : null };
   let html = ''; for (let i = 0; i < N * N; i++) { const [x, z] = xz(i); html += T.hit(`data-i="${i}"`, [x, 0, z, 1, CZ], legal.has(i) && !cells[i], `${(i % N) + 1}-${Math.floor(i / N) + 1}`); }
-  T.board(t, A, html, (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); }); if (!five) A.acts([{ label: 'パス', move: N * N, enabled: legal.has(N * N) }]); return true;
+  T.board(t, A, html, (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); }); if (!five) A.acts([{ label: 'パス', move: N * N, enabled: legal.has(N * N) }]);
+  // ---- 始まり: 両者が碁笥のふたを取り、返して横に置く
+  if (!was) { t.lidTo = 0; for (const m of [1, 0]) { const o = t.at[m], l = t.bw[m].l; t.put(l, { p: V(o.lx, F, o.lz), q: T.yaw(.5), floor: F }); } }
+  if (!was && !A.view.moves && !quick && !t.port) {
+    const L = [1, 0].map((m) => { const l = t.bw[m].l, o = t.at[m], to = l.home; t.put(l, { p: V(o.x, F + R * 1.325, o.z), q: QX(Math.PI), floor: F }); return [l, to, m ? 1 : -1]; });
+    H.ready(t, () => {
+      const t0 = performance.now() + 130; let e1 = 0; L.forEach(([l, to, q], n) => { if (l.gone || l.segs.length || l.home === to) return; const turn = T.yaw(.5), d = { dur: 620 * sp, top: F + R * 1.95, lift: 230 * sp, lag: .5, brake: .05, hit: .35, put: 70 * sp, tilt: .16, ...H.rim(0, -q, R * .42), rot: (h, a, c, z) => z.setFromAxisAngle(T.X, q * Math.PI * (1 - H.mj((h - .06) / .84))).multiply(turn) };
+        e1 = Math.max(e1, H.carry(t, l, to, { ...d, at: t0 + n * 120 * sp, land: (z, ok) => say('WOOD', .2, .8)(z, ok) })); });
+      t.lidTo = e1; if (e1 && S.screen === 'play') A.anim((e1 - performance.now()) / sp);
+    });
+  }
+  return true;
 }
 
 // ============================================================ ナインメンズモリス

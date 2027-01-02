@@ -79,55 +79,71 @@
       e.animate(kind === 'run' ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-22%)', offset: .4 }, { transform: 'translateY(0)' }] : [{ transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: .4 }, { transform: 'scale(.94)', offset: .7 }, { transform: 'scale(1)' }],
         { duration: kind === 'run' ? 350 : 450, delay: delay + (kind === 'run' ? 120 + k * 80 : k * 160), easing: 'ease-out' }); }));
   }
+  // 碁石の動き(五目ならべ・碁)。立体の盤(js/boards/t3-stones.mjs)と同じ手順・同じ長さ。手つきは js/boards/hand2d.js
+  // 手元から 1 つ持って来て、打つ人から遠い縁を先に当ててパチッと打つ。取った石・死に石は 1 つずつつまんで、取った人の手元へ。待ったは、打った石を下げてから、取られていた石を戻す
+  // cells = 盤の石(死に石は除く)、ended = 終局の片付け。返り値 { one 1 手進んだ, put 打ち終わる時刻, end 全部終わる時刻, old 前の盤 }
+  const prevSt = {};
+  function stonePlay(A, hs, key, K, cells, last, ended) {
+    const HD = window.HAND2D, O = B3.SPR.go, old = prevSt[key] && prevSt[key].h === A.handle ? prevSt[key] : null, me = !A.turned && typeof mode !== 'undefined' && mode === 'pass' ? 0 : A.mySeat, own = (c) => (c - 1 === me ? 1 : -1), svg = document.querySelector('#boardwrap svg'), m = svg.getScreenCTM(), box = svg.getBoundingClientRect(), idx = (sl) => +sl.slice(1);
+    const spot = (i) => { const q = K.at(i), k = q.s * K.g; return { x: m.e + m.a * (q.x + (O.w / 2 - O.ax) * k), y: m.f + m.d * (q.y + (O.h / 2 - O.ay) * k), w: m.a * O.w * k, h: m.d * O.h * k }; }, offAt = (c, P, x = .3) => HD.outside(own(c), box.left + box.width / 2 + (P.x - box.left - box.width / 2) * x, P), img = (c) => `<img src="${B3.DIR}go-${+c === 1 ? 'b' : 'w'}.webp" alt="" draggable="false" style="position:absolute;left:0;top:0;width:100%;height:100%">`;
+    if (old && old.turned !== A.turned) for (const k of [...hs.was.keys()]) hs.was.set(k, spot(idx(k))); // 盤の向きが変わった時は、今の向きで始める
+    const trip = (P, R, up = .3) => { const d = Math.hypot(P.x - R.x, P.y - R.y) / (box.width / 10); return { ms: 150 + 84 * Math.sqrt(d) + 6 * Math.max(0, d - 5), h: R.w * up, lift: 80, lag: .3, brake: .04, hit: .7, grow: .07 }; };
+    const added = old ? cells.map((v, i) => (v && !old.cells[i] ? i : -1)).filter((i) => i >= 0) : [], lost = old ? cells.map((v, i) => (!v && old.cells[i] ? i : -1)).filter((i) => i >= 0) : [], one = added.length === 1 && added[0] === last, P1 = one ? spot(last) : null, put = one ? trip(offAt(cells[last], P1), P1) : null, caps = one ? lost.slice().sort((p, q) => { const a = spot(p), c = spot(q); return Math.hypot(a.x - P1.x, a.y - P1.y) - Math.hypot(c.x - P1.x, c.y - P1.y); }) : lost, step = Math.min(one ? 92 : 105, (one ? 640 : 900) / Math.max(1, caps.length)); let n = 0;
+    const style = (q) => {
+      if (q.to) { const c = +q.b, back = !one && !(old && old.cells[idx(q.to)]), R = spot(idx(q.to)); return { ...(one ? put : trip(offAt(back ? 3 - c : c, R), R)), lift: 40, lag: 0, now: one ? 0 : (lost.length ? 190 : 0) + n++ * 80, tip: own(c) > 0 ? 'top' : 'bottom', html: img(c), wait: false, sound: ['GO', one ? 1 : .6] }; } // 写しで運ぶ(盤の下の「パス」の下をくぐらない)
+      const i = idx(q.from), c = +q.a, k = caps.indexOf(i), P = hs.was.get(q.from) || spot(i), take = one || ended; return { ...trip(P, offAt(take ? 3 - c : c, P), .5), lift: 110, lag: .5, now: (one ? put.ms + 130 : ended ? 240 : 0) + k * step, html: img(c) };
+    };
+    const want = new Map(); cells.forEach((v, i) => { if (v) want.set('c' + i, '' + v); });
+    const res = hs.end(want, { style, from: (q) => offAt(one ? +q.b : 3 - q.b, spot(idx(q.to))), to: (q) => { const P = hs.was.get(q.from); return P && offAt(one || ended ? 3 - q.a : +q.a, P); } });
+    if (res.ms) { A.anim(res.ms + 40); A.land(-1); } res.late('.h2dot'); prevSt[key] = { h: A.handle, cells: cells.slice(), turned: A.turned }; return { one, put: one && hs.fresh && res.ms ? put.ms : 0, end: hs.fresh ? res.ms : 0, old, els: res.els };
+  }
   function gomoku(b, A) {
     pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C');
-    const legal = new Set(A.view.human ? A.view.legal : []), win = new Set(b.win);
+    const legal = new Set(A.view.human ? A.view.legal : []);
     const N = 15, K = kayaGrid(N, [48, 52, 56, 108, 112, 116, 168, 172, 176], A.turned);
     B3.preload(['kaya', 'go-b', 'go-w']);
-    const d = diff(A, 'gomoku', b.cells);
     const s = KAYA.open('kaya', '五目ならべの盤') + K.lines;
     let st = '', taps = '';
     for (let k = 0; k < N * N; k++) { // 奥の石から順に(手前の石の影が、後ろの石にかからないように)
       const i = A.turned ? N * N - 1 - k : k, v = b.cells[i], t = K.top(i);
-      if (v) st += `<g data-pc="${i}">${K.stone(v === 1, i)}${b.last === i ? lastMark(t.x, t.y, .85) : ''}</g>`;
+      if (v) st += `<g data-h2="c${i}">${K.stone(v === 1, i)}${b.last === i ? `<g class="h2dot">${lastMark(t.x, t.y, .85)}</g>` : ''}</g>`;
       taps += tapQ(K.sq(i), i, legal.has(i), K.stone(A.view.toMove === 0, i));
     }
-    // そろった 5 つ: 脈打つ光の輪 + 白い縁 + 結ぶ線(Android 版と同じ。盤の状態から描くので、描き直しても消えない)
-    let wl = '';
-    if (b.win && b.win.length >= 2) {
-      const P = (i) => { const t = K.top(i); return [t.x, t.y]; }, pts = b.win.map(P).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-      const k = A.handle + ':' + b.win.join(','), fresh = lineSeen.gomoku !== k; lineSeen.gomoku = k;
-      wl = winFx(pts, 5.6, fresh, 260 * A.speed, 'run');
-      if (fresh) { A.anim(260 * A.speed + 900); winBounce((i) => `[data-pc="${i}"]`, b.win.slice().sort((x, y) => P(x)[0] - P(y)[0] || P(x)[1] - P(y)[1]), 'run', 260 * A.speed); }
+    // そろった 5 つ: 端から順に石が揺れ、金の線がそれに付いて伸びて残る
+    const P = (i) => { const t = K.top(i); return [t.x, t.y]; }, w = b.win && b.win.length >= 2 ? b.win.slice().sort((x, y) => P(x)[0] - P(y)[0] || P(x)[1] - P(y)[1]) : []; if (w.length && b.last === w[0]) w.reverse();
+    const wl = w.length ? `<g class="wfx run" pointer-events="none"><path class="wl" pathLength="1" d="M${P(w[0]).join(' ')}L${P(w[w.length - 1]).join(' ')}" stroke="#F5B83D" stroke-width="1.46" stroke-linecap="round" fill="none"/></g>` : '', hs = window.HAND2D.begin(A);
+    A.board(s + `<g>${st}</g>` + wl + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
+    const r = stonePlay(A, hs, 'gomoku', K, b.cells, b.last, false);
+    if (w.length) {
+      const k = A.handle + ':' + w.join(','), now = performance.now(), sp = A.speed; if (r.put) lineSeen.gomoku = { k, t0: now + (r.put + 220) * sp }; const g = lineSeen.gomoku, t0 = g && g.k === k && !A.reduce ? g.t0 - now : -1e9, [[x0, y0], [x1, y1]] = [P(w[0]), P(w[w.length - 1])], an = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+      if (t0 > -900 * sp) { const e = document.querySelector('#boardwrap .wl'); e.animate([{ strokeDashoffset: 1, visibility: 'hidden' }, { strokeDashoffset: 1, visibility: 'visible', offset: .001 }, { strokeDashoffset: 0, visibility: 'visible' }], { duration: (w.length - 1) * 96 * sp, delay: t0 + 60 * sp, fill: 'backwards' }); }
+      if (r.put) { w.forEach((i, j) => { const e = r.els.get('c' + i), at = r.put + 220 + j * 96, fr = []; if (!e) return; for (let q = 0; q <= 16; q++) { const x = q / 16, th = .17 * Math.sin(x * Math.PI * 3.2) * Math.exp(-2.6 * x) * (1 - x); fr.push({ transform: `rotate(${an}deg) translateX(${(th * 9).toFixed(2)}%) scaleX(${Math.cos(th * 2.2).toFixed(4)}) rotate(${-an}deg)` }); } e.style.transformBox = 'fill-box'; e.style.transformOrigin = '44% 48%'; e.animate(fr, { duration: 360 * sp, delay: at * sp }); A.sfx('STONE', at + 60, { volume: .16, rate: 1.16 }); }); A.anim(r.put + 1080); }
     }
-    A.board(s + st + wl + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
-    d.adds.forEach((i) => animPlace(q(`[data-pc="${i}"]`), 230 * A.speed));
-    if (d.adds.length) { A.land(200); A.anim(260); }
   }
 
   // ---------------------------------------------------------------- 碁
   function go(b, A) {
-    pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C', b.captures);
-    const legal = new Set(A.view.human ? A.view.legal : []);
-    const n = b.n, sp = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6], K = kayaGrid(n, sp.flatMap((r) => sp.map((c) => r * n + c)), A.turned), G = K.g * 9.6;
+    const n = b.n, legal = new Set(A.view.human ? A.view.legal : []), cells = b.board.map((v, i) => (b.dead && b.dead[i] ? 0 : v)), caps = [0, 1].map((s) => b.captures[s] + (b.dead ? b.board.filter((v, i) => v === 2 - s && b.dead[i]).length : 0)); // 終局: 死に石は取り上げて、アゲハマに加える
+    pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C', caps);
+    const sp = n === 19 ? [3, 9, 15] : n === 13 ? [3, 6, 9] : [2, 4, 6], K = kayaGrid(n, sp.flatMap((r) => sp.map((c) => r * n + c)), A.turned), G = K.g * 9.6;
     B3.preload(['kaya', 'go-b', 'go-w']);
-    const d = diff(A, 'go' + n, b.board);
     const s = KAYA.open('kaya', '碁盤') + K.lines;
-    let st = '', taps = '';
+    let st = '', taps = '', own = '';
     for (let k = 0; k < n * n; k++) { // 奥の石から順に
-      const i = A.turned ? n * n - 1 - k : k, v = b.board[i], dead = b.dead && b.dead[i], t = v ? K.top(i) : K.at(i);
-      if (v) st += `<g data-pc="${i}"${dead ? ' opacity=".4"' : ''}>${K.stone(v === 1, i)}${b.last === i ? lastMark(t.x, t.y, G * .15) : ''}</g>`;
-      if (b.owner && b.owner[i] > 0 && (!v || dead)) st += `<rect x="${t.x - G * .17}" y="${t.y - G * .17}" width="${G * .34}" height="${G * .34}" fill="${b.owner[i] === 1 ? '#232529' : '#f3efe3'}" stroke="#7a5a2a" stroke-width=".2"/>`;
+      const i = A.turned ? n * n - 1 - k : k, v = cells[i], t = v ? K.top(i) : K.at(i);
+      if (v) st += `<g data-h2="c${i}">${K.stone(v === 1, i)}${b.last === i ? `<g class="h2dot">${lastMark(t.x, t.y, G * .15)}</g>` : ''}</g>`;
+      if (b.owner && b.owner[i] > 0 && !v) own += `<rect class="gown" data-o="${b.owner[i]}" x="${t.x - G * .17}" y="${t.y - G * .17}" width="${G * .34}" height="${G * .34}" fill="${b.owner[i] === 1 ? '#232529' : '#f3efe3'}" stroke="#7a5a2a" stroke-width=".2"/>`;
       taps += tapQ(K.sq(i), i, legal.has(i) && !v, K.stone(A.view.toMove === 0, i));
     }
-    // 取られた石は、少しの間うすく残して消す
-    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${K.stone(v === 1, j)}</g>`).join('');
-    A.board(s + st + ghosts + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
+    const hs = window.HAND2D.begin(A), ended = !!b.owner;
+    A.board(s + own + `<g>${st}</g>` + taps + '</svg>', (e) => { if (e.i != null && legal.has(+e.i)) A.play(+e.i); });
     // 降参は右の共通の「降参」(確認あり)だけにする。前は盤の下の金色の「降参」が確認なしで負けになった(QA 2026-12-04)
     A.acts([{ label: 'パス', move: n * n, enabled: legal.has(n * n) }]);
-    d.adds.forEach((i) => animPlace(q(`[data-pc="${i}"]`), 230 * A.speed));
-    d.gone.forEach(([j]) => animGone(q(`[data-gh="${j}"]`), 260 * A.speed, 240 * A.speed));
-    if (d.adds.length) { A.land(200); A.anim(d.gone.length ? 520 : 260); }
+    const r = stonePlay(A, hs, 'go' + n, K, cells, b.last, ended);
+    if (ended) { // 地の印は、石を片付けてから、黒白とも奥から順に
+      const k = A.handle + ':' + A.view.moves, now = performance.now(), L = ['1', '2'].map((o) => [...document.querySelectorAll(`#boardwrap .gown[data-o="${o}"]`)]), m = Math.max(1, L[0].length, L[1].length); if (r.old && lineSeen.goEnd !== k && hs.fresh) lineSeen.terr = { k, t0: now + Math.max(200, r.end + 90) * A.speed, step: Math.min(26, 520 / m) * A.speed }; lineSeen.goEnd = k; const g = lineSeen.terr;
+      if (g && g.k === k && !A.reduce) { L.forEach((l) => l.forEach((e, j) => window.HAND2D.hide(A, e, (g.t0 + j * g.step - now) / A.speed))); A.anim(Math.max(0, g.t0 + m * g.step - now) / A.speed + 40); }
+    } else lineSeen.goEnd = null;
   }
 
   // ---------------------------------------------------------------- ナインメンズモリス
