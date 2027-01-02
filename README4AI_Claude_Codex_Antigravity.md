@@ -57,6 +57,12 @@
 
 ## 5. 変更の記録(新しいものを上に)
 
+### 2027-01-02(JST)/ Claude / あそび箱: Windows の exe 版(`windows/asobibako/`)を作った
+- ユーザーの指示「window exe版を同様に作って」。Electron で、`web/pc-firebase/` をそのまま読む(発電所の `windows/power-sim/` と同じ作り)。Web 版のファイルは変えていない。くわしくは `windows/asobibako/README.md`。
+- Web 版に残っていた exe 用の呼び出し(`window.__TAURI__`: 終了・× の確認・窓の大きさ・全画面・保存の場所)を、Electron につないだ。
+- 確かめたこと(Linux で起動): `npm test` 6 件、`npm run test:app` 18 件(設定・大きさ・F11・チェス・× の確認・開き直し)。Windows 用の組み立ても通る。
+- **確かめていないこと**: Windows の実機での動き(音・通信対戦・立体の盤の速さ・SmartScreen)。
+
 ### 2027-01-02(JST)/ Claude / あそび箱: Android アプリ(`android/`)を作った(ビルドはまだ)
 - ユーザーの指示「ビルドはしなくても良いので、これをベースにandroidアプリを作って。ほかの部分は今後更新の予定がある」。`web/pc-firebase/` をビルドのたびに写して入れる形。Web 版のファイルは変えていない。くわしくは `android/README.md`。
 - 確かめたこと: Kotlin は Android 14 の部品に対して型の確認(エラー 0)、`copyWeb` の実行(約 39MB)、写した中身をブラウザで開いてメニュー・設定(テーマ・全画面)・将棋・戻る。
