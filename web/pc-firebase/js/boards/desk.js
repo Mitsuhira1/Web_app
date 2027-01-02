@@ -191,14 +191,14 @@ window.DESK = (() => {
   // deal(…, { gather: [{ r: 前の置かれ方, html }, …] }) = 前の回の札(場・捨て札・残った手札)を、配る人の前へ集めてから切る
   // DESK.after[id] = (wrap, A, t, ctx) => 終わる時刻: 配り終わった時刻 t に続ける動き(7ならべの 7 を出す・最初の 1 枚をめくる、など)。ctx.put = 残りの束を山に置いた時刻
   const HOW = { memory: { lay: true }, hanafuda: { by: 4 } }, after = {};
-  const STOCK = '.ustock .pc:last-of-type,.card-stack>.pc,.hstock .pc.hback,.soltop .slot:first-child .pcard.back,.srow .stack';
+  const STOCK = '.ustock .pc:last-of-type,.pkdeck .pc:last-of-type,.card-stack>.pc,.hstock .pc.hback,.soltop .slot:first-child .pcard.back,.srow .stack';
   const mix = (a, b, t) => a + (b - a) * t;
   let hush = null;
   // 動きの間だけの見せ方(css/desk.css の .moving: 押せる所の印・出せない札の暗さを、着いてから出す)
   function moving(A, ms) { const w = document.getElementById('boardwrap'), at = performance.now() + ms * A.speed; if (!w || A.reduce) return; if (hush && hush.w === w && w.classList.contains('moving') && hush.at >= at) return; hush = { w, at }; const me = hush; w.classList.add('moving'); A.later(ms, () => { if (hush === me) { hush = null; w.classList.remove('moving'); } }); }
   function deal(wrap, A, id, sound = (n, v) => A.sfx(n, 0, { volume: v }), quick = false, { gather = null } = {}) {
     id = id || A.game; const P = FLY.paper(id), how = HOW[id] || {}, sp = A.speed; if (!quick && how.ready) how.ready(wrap, A);
-    const all = [...wrap.querySelectorAll('.pc,.pcard')].filter((e) => !e.closest('.pinfo,.card-turn') && !e.matches('.slot,.empty') && e.offsetWidth), stock = all.filter((e) => e.matches(STOCK) || e.closest('.ustock,.card-stack')); if (!all.length) return 0;
+    const all = [...wrap.querySelectorAll('.pc,.pcard')].filter((e) => !e.closest('.pinfo,.card-turn') && !e.matches('.slot,.empty') && e.offsetWidth), stock = all.filter((e) => e.matches(STOCK) || e.closest('.ustock,.pkdeck,.card-stack')); if (!all.length) return 0;
     const rest = all.filter((e) => !stock.includes(e)), hand = rest.filter((e) => e.closest('.hand2,.mp-hand') || (e.closest('.piece-row') && e.closest('.handtable~*'))), fans = [...wrap.querySelectorAll('[data-fan]')].map((f) => [...f.children].filter((e) => rest.includes(e))).filter((f) => f.length);
     const ctx = poseCtx(wrap), snaps = new Map(all.map((e) => [e, measure(e, ctx)])), poses = new Map(all.map((e) => [e, snaps.get(e).to])), used = new Set([...hand, ...fans.flat()]), skipped = how.skip ? rest.filter((e) => e.matches(how.skip)) : [], field = rest.filter((e) => !used.has(e) && !skipped.includes(e));
     // 山が 2 つ以上ある時: 場の札が無ければ全部を 1 枚ずつ配り切る(戦争)。あれば、切った後に束を分けて、先に渡す(スピード)

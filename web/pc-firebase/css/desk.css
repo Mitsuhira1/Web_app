@@ -253,3 +253,35 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .stage.desk[data-cloth="own"] .nine-scene .bs-table{box-shadow:0 1px 1px rgba(20,8,0,.5),0 3px 5px rgba(20,8,0,.36),0 9px 18px rgba(20,8,0,.26)}
 /* スマホの盤の上の数字(山札の枚数など)は、木の卓の上でも読める明るい字に */
 .play-screen.mp .stage:is(.desk,.t3on) .mp-info .kv b{color:var(--t3ink)}
+/* ---- ポーカー・テキサスポーカーのチップ: 上から見た丸い札。kN = 重ねた枚数(側面の段の数)。場の山(.heap)も、賭けた分(.pkb)も、動いている物(.chip-air)も、同じ大きさ */
+.ck{display:block;flex:none;width:var(--cd);height:var(--cd);border-radius:50%;--cs:calc(var(--cd)*.07);--ch:#b2322a;--ch2:#7d1d18;--e1:0 var(--cs) 0 var(--ch2),0 calc(var(--cs)*2) 0 var(--ch);--e2:var(--e1),0 calc(var(--cs)*3) 0 var(--ch2),0 calc(var(--cs)*4) 0 var(--ch);--e3:var(--e2),0 calc(var(--cs)*5) 0 var(--ch2),0 calc(var(--cs)*6) 0 var(--ch);--e4:var(--e3),0 calc(var(--cs)*7) 0 var(--ch2),0 calc(var(--cs)*8) 0 var(--ch);--sh:rgba(20,8,0,.45);background:radial-gradient(circle,#fff6e4 0 24%,var(--ch) 26% 44%,rgba(255,246,228,.75) 45% 47%,transparent 48%),repeating-conic-gradient(from -9deg,#fff6e4 0 18deg,var(--ch) 18deg 60deg)}
+.ck.k1{box-shadow:var(--e1),0 calc(var(--cs)*3.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k2{transform:translateY(calc(var(--cs)*-2));box-shadow:var(--e2),0 calc(var(--cs)*5.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k3{transform:translateY(calc(var(--cs)*-4));box-shadow:var(--e3),0 calc(var(--cs)*7.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k4{transform:translateY(calc(var(--cs)*-6));box-shadow:var(--e4),0 calc(var(--cs)*9.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k5{transform:translateY(calc(var(--cs)*-8));box-shadow:var(--e4),0 calc(var(--cs)*9) 0 var(--ch2),0 calc(var(--cs)*10) 0 var(--ch),0 calc(var(--cs)*11.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k6{transform:translateY(calc(var(--cs)*-10));box-shadow:var(--e4),0 calc(var(--cs)*9) 0 var(--ch2),0 calc(var(--cs)*10) 0 var(--ch),0 calc(var(--cs)*11) 0 var(--ch2),0 calc(var(--cs)*12) 0 var(--ch),0 calc(var(--cs)*13.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k7{transform:translateY(calc(var(--cs)*-12));box-shadow:var(--e4),0 calc(var(--cs)*9) 0 var(--ch2),0 calc(var(--cs)*10) 0 var(--ch),0 calc(var(--cs)*11) 0 var(--ch2),0 calc(var(--cs)*12) 0 var(--ch),0 calc(var(--cs)*13) 0 var(--ch2),0 calc(var(--cs)*14) 0 var(--ch),0 calc(var(--cs)*15.4) calc(var(--cs)*2.4) var(--sh)}
+.ck.k8{transform:translateY(calc(var(--cs)*-14));box-shadow:var(--e4),0 calc(var(--cs)*9) 0 var(--ch2),0 calc(var(--cs)*10) 0 var(--ch),0 calc(var(--cs)*11) 0 var(--ch2),0 calc(var(--cs)*12) 0 var(--ch),0 calc(var(--cs)*13) 0 var(--ch2),0 calc(var(--cs)*14) 0 var(--ch),0 calc(var(--cs)*15) 0 var(--ch2),0 calc(var(--cs)*16) 0 var(--ch),0 calc(var(--cs)*17.4) calc(var(--cs)*2.4) var(--sh)}
+.heap{position:relative;display:block;flex:none;width:calc(var(--cd)*4);height:calc(var(--cd)*1.75)}
+.heap>.ck{position:absolute;left:calc(50% + var(--cd)*(var(--x) - .5));top:calc(50% + var(--cd)*(var(--y) - .5))}
+.chip-air{position:absolute;inset:0;pointer-events:none}.chip-air>div{position:absolute;left:0;top:0;width:var(--cd);height:var(--cd);will-change:transform,opacity}
+.pkd{--cd:3.2cqh}.mp .pkd{--cd:16px}
+.ck.cb{--ch:#2f5fa6;--ch2:#183a6b} /* 赤い布の卓では青いチップ */
+.pkd .nil,.pkd .pot.blank .ck,.pkd .pot.blank .num{visibility:hidden}
+.pkd .chips .num{min-width:2.4em;text-align:left}
+.pc.slot.gone{visibility:hidden}
+/* 山札と捨て札 */
+.pkdeck,.pkmuck{position:absolute;--cw:7cqh;width:var(--cw);aspect-ratio:5/7;transform:translate(-50%,-50%);top:74%}.pkdeck{left:36%}.pkmuck{left:64%}
+.pkdeck .pc,.pkmuck .pc{position:absolute;left:0;top:0;width:100%;height:100%}.pkdeck .s3{transform:translate(.8cqh,.8cqh)}.pkdeck .s2{transform:translate(.4cqh,.4cqh)}
+.pkmuck .pc{transform:translate(var(--x),var(--y)) rotate(var(--r))}
+/* 賭けたチップは、その人の前(卓の真ん中の側)に置く。紙やチップが出ても、名札は動かない */
+.play-screen:not(.mp) .stage.desk .pkd .tseat .pkb{position:absolute;margin:0}
+.play-screen:not(.mp) .stage.desk .pkd .tseat.sd-t .pkb{left:54%;top:calc(100% + 1.6cqh)}
+.play-screen:not(.mp) .stage.desk .pkd .tseat.sd-l .pkb{left:calc(100% + 1.6cqh);top:50%;translate:0 -50%}
+.play-screen:not(.mp) .stage.desk .pkd .tseat.sd-r .pkb{right:calc(100% + .4cqh);top:50%;translate:0 -50%}
+.play-screen:not(.mp) .stage.desk .pkd .tseat .dlr{position:absolute;white-space:nowrap}
+.play-screen:not(.mp) .stage.desk .pkd .tseat.sd-t .dlr{left:calc(100% + 1.2cqh);top:50%;translate:0 -50%}
+.play-screen:not(.mp) .stage.desk .pkd .tseat:is(.sd-l,.sd-r) .dlr{left:50%;top:calc(100% + .8cqh);translate:-50% 0}
+.play-screen:not(.mp) .stage.desk .pkd .tseat:is(.sd-l,.sd-r) .tnote{position:absolute;top:6.7cqh}.play-screen:not(.mp) .stage.desk .tw.pkd .tseat:is(.sd-l,.sd-r) .scards{margin-top:4.4cqh}
+.mp-v .pkd .pkdeck{left:26%}.mp-v .pkd .pkmuck{left:74%}.mp-v .pkd .tseat .pkb{margin-top:7px}

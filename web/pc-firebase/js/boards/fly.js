@@ -4,7 +4,7 @@
  *
  *   FLY.play(el, from, A, o)     場へ出す   手で持ち上げて運び、先の縁から触れて、ぺたんと置く。o.back(裏の HTML か 'pc')を渡すと、運びながら表に返す。o.held = 指で引いて放した札
  *   FLY.lay(els, froms, A, o)    まとめて出す 何枚かを手の中で小さな扇にそろえ、1 つの束のまま運んで一度に置き、指で横へ開く。o.slam = たたきつけるように置く。ほかは play と同じ
- *   FLY.pass(list, A, o)         人へ渡す   裏のまま机の上を押して滑らせる。list = [{ el か to, from, html, was }]
+ *   FLY.pass(list, A, o)         人へ渡す   裏のまま机の上を押して滑らせる。list = [{ el か to, from, html, was }]・o.stay = 順が来るまで、前の所に見せておく(手札から出す時)
  *   FLY.clear(list, to, A, o)    場を流す   場の札をそろえ、束ごと裏返して、捨て札の山(to)の上へ置く。list = [{ r, html }](下から)
  *   FLY.toss(el, from, A, o)     配る       低く飛ばして机を滑らせ、こすれて止める。o.back を渡すと、止まってから表に返す
  *   FLY.draw(el, deck, A, o)     山から引く 山の上の札を手前の縁から起こし、o.back を見せてから表へ返しながら手札へ入れる。相手が引く時は o.back を渡さない(裏のまま運ぶ)
@@ -289,7 +289,7 @@ window.FLY = (() => {
       const dx = f.x - to.x, dy = f.y - to.y, L = Math.hypot(dx, dy), h = to.h, k = i - (n - 1) / 2, T = (o.ms || 330 + Math.sqrt(L / h) * 78) * P.pace, at = (o.delay || 0) + i * 55, r0 = near((f.rot || 0) - (to.rot || 0), P.same), front = look(it.html || it.el), was = it.was ? look(it.was) : null, down = was && was !== front ? 1 : 0, W = Math.max(f.w, to.w), nx = L ? -dy / L : 1, ny = L ? dx / L : 0, c1 = it.from.clip, c2 = it.to && it.to.clip;
       const clip = c1 && c2 ? [Math.max(c1[0], c2[0]), Math.max(c1[1], c2[1]), Math.min(c1[2], c2[2]), Math.min(c1[3], c2[3])] : c1 || c2 || null, up = (down ? .3 : .12) * h;
       const q = (t) => { const p = hand(Math.pow(clamp((t - (down ? .16 : 0)) / (down ? .84 : 1), 0, 1), .86)), m = Math.sin(Math.PI * p) * k * W * .2; return { x: dx * (1 - p) + nx * m, y: dy * (1 - p) + ny * m, z: up * hump(t, 0, .2, .62) + .1 * h * hump(t, .72, .88, 1), s: mix(f.w / to.w, 1, p), r: (to.rot || 0) + r0 * (1 - ease(t / .8)) + k * 3 * Math.sin(Math.PI * p), a: down ? () => 180 * (1 - ease((t - .03) / .34)) : null }; };
-      act(it.el || null, to, A, { q, T, delay: at, front, back: down ? was : null, axis: 'x', cut: 1, nat: it.el ? natOf(it.el, to) : { w: to.w, h: to.h }, clip, wait: !!o.delay || i > 0, done: o.done && !i ? o.done : null }); end = Math.max(end, at + T * .93);
+      act(it.el || null, to, A, { q, T, delay: at, front, back: down ? was : null, axis: 'x', cut: 1, nat: it.el ? natOf(it.el, to) : { w: to.w, h: to.h }, clip, wait: !was && !o.stay && (!!o.delay || i > 0), done: o.done && !i ? o.done : null }); end = Math.max(end, at + T * .93);
     });
     return end;
   }
