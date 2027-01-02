@@ -268,7 +268,7 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .chip-air{position:absolute;inset:0;pointer-events:none}.chip-air>div{position:absolute;left:0;top:0;width:var(--cd);height:var(--cd);will-change:transform,opacity}
 .pkd{--cd:3.2cqh}.mp .pkd{--cd:16px}
 .ck.cb{--ch:#2f5fa6;--ch2:#183a6b} /* 赤い布の卓では青いチップ */
-.pkd .nil,.pkd .pot.blank .ck,.pkd .pot.blank .num{visibility:hidden}
+.pkd .nil,.pkd .blank .ck,.pkd .blank .num{visibility:hidden}
 .pkd .chips .num{min-width:2.4em;text-align:left}
 .pc.slot.gone{visibility:hidden}
 /* 山札と捨て札 */
@@ -285,3 +285,17 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .play-screen:not(.mp) .stage.desk .pkd .tseat:is(.sd-l,.sd-r) .dlr{left:50%;top:calc(100% + .8cqh);translate:-50% 0}
 .play-screen:not(.mp) .stage.desk .pkd .tseat:is(.sd-l,.sd-r) .tnote{position:absolute;top:6.7cqh}.play-screen:not(.mp) .stage.desk .tw.pkd .tseat:is(.sd-l,.sd-r) .scards{margin-top:4.4cqh}
 .mp-v .pkd .pkdeck{left:26%}.mp-v .pkd .pkmuck{left:74%}.mp-v .pkd .tseat .pkb{margin-top:7px}
+/* テキサスポーカー: 場の 5 枚の左に山札とよけた札、右に降りた人の札 */
+.pkburn{position:absolute;--cw:7cqh;width:var(--cw);aspect-ratio:5/7;transform:translate(-50%,-50%)}
+.pkburn .pc{position:absolute;left:0;top:0;width:100%;height:100%;transform:translate(var(--x),var(--y)) rotate(var(--r))}
+.comm .hdc{position:relative;display:block}.comm .hdc .pc:not(.slot){position:absolute;inset:0}
+.pkd .pc.up{translate:0 -13%}
+.hd .pkdeck,.hd .pkburn,.hd .pkmuck{top:75%}.hd .pkdeck{left:31%}.hd .pkburn{left:23%}.hd .pkmuck{left:69%}
+.play-screen:not(.mp) .stage.desk .pkd.hd .comm{top:46%}.play-screen:not(.mp) .stage.desk .pkd.hd.h-comm .pot{top:70%}.play-screen:not(.mp) .stage.desk .pkd.hd.h-comm .pinfo{top:77.5%}
+.play-screen:not(.mp) .stage.desk .hd .tseat.sd-t.sd-t .pkb{left:calc(100% + 1.4cqh);top:50%;translate:0 -50%}.play-screen:not(.mp) .stage.desk .hd .tseat.sd-t.sd-t .dlr{left:auto;right:calc(100% + 1.2cqh)}
+.play-screen:not(.mp) .stage.desk .pkd.hd .tseat.sd-l .pkb{left:calc(100% - .4cqh)}.play-screen:not(.mp) .stage.desk .pkd.hd .tseat.sd-r .pkb{right:calc(100% - 2.6cqh)}
+.mp-v .hd .pkdeck,.mp-v .hd .pkburn,.mp-v .hd .pkmuck{top:calc(46% + min(49px,17cqh) + 94px)}.mp-v .pkd.hd .pkdeck{left:28%}.mp-v .hd .pkburn{left:18%}.mp-v .pkd.hd .pkmuck{left:76%}
+@media (max-height:700px){.mp-v .hd .pkdeck,.mp-v .hd .pkburn,.mp-v .hd .pkmuck{top:calc(46% + min(49px,17cqh) + 34px)}.mp-v .pkd.hd .pkdeck{left:22%}.mp-v .hd .pkburn{left:14%}.mp-v .pkd.hd .pkmuck{left:83%}.play-screen.mp-v .boardwrap.k-cards .tw.hd .pinfo{bottom:-4px}}
+/* 押せるボタンの数が変わっても、卓の大きさが変わらないように、ボタン 2 段分の高さをいつも取っておく */
+.play-screen.mp-v.mpg-holdem .mp-dock{min-height:114px;align-content:center;align-items:center}.play-screen.mp-v.mpg-holdem .mp-dock[data-n="4"] #acts .btn{flex:1 1 40%;height:46px}
+.mp-h .hd .pkdeck,.mp-h .hd .pkburn,.mp-h .hd .pkmuck{top:50%}.mp-h .hd .pkdeck{left:26%}.mp-h .hd .pkburn{left:21%}.mp-h .hd .pkmuck{left:75%}.mp-h .pkd .pc.up{translate:0 -7%}
