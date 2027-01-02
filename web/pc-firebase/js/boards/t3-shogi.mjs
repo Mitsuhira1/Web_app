@@ -245,16 +245,18 @@ export function render(b, A) {
     if (d > .6 && !w.pose.up) { H.free(p, now); p.home = w.pose; return lay(p, .8); } // 行き先の上で待っていた駒を、元のマスへ戻す
     H.shift(t, p, w.pose, (w.pose.up ? 130 : d > .3 ? 220 : 150) * sp, { soft: d > .02, land: w.pose.up || d > .02 ? null : (z, ok) => snd(ok, .22, 1.06) });
   };
+  const sweep = H.again(t, A) ? H.clear(t, sp, .55) : null;
   H.sync(t, wants(b.cells, b.hands, sel, ask), { fresh, reduce: quick, plan, adjust, pair, move, gone });
   tally(); if (mob && !snap && moves !== st.moves) makeRoom(now + Math.min(180 * sp, Math.max(0, doneAt - now) * .4));
   if (!snap && moves !== st.moves) { A.land(-1); A.anim(Math.max(0, doneAt - now) / sp + 30); }
-  t.state = { h, moves, last: b.last, cells: b.cells.slice(), hands: b.hands.slice(), flip, sel: sel && human ? sel.from : null, ask, landAt: Math.max(landAt, fresh ? st.landAt || 0 : 0) };
+  t.state = { h, moves, last: b.last, cells: b.cells.slice(), hands: b.hands.slice(), flip, port: t.port, sel: sel && human ? sel.from : null, ask, landAt: Math.max(landAt, fresh ? st.landAt || 0 : 0) };
   // ---- 始まり: 大橋流の順に、両者が手元から並べる
   if (!fresh && !moves && !quick) {
-    const sides = [[], []]; for (const p of t.pieces.values()) if (p.slot[0] === 'c') { const i = +p.slot.slice(1), x = parse(p.key); sides[x.away ? 1 : 0].push({ p, k: x.k, c: x.away === flip ? i % W : W - 1 - i % W, r: x.away === flip ? Math.floor(i / W) : W - 1 - Math.floor(i / W) }); }
-    for (const q of t.pieces.values()) q.g.visible = false;
+    const sides = [[], []]; for (const p of t.pieces.values()) if (p.slot && p.slot[0] === 'c') { const i = +p.slot.slice(1), x = parse(p.key); sides[x.away ? 1 : 0].push({ p, k: x.k, c: x.away === flip ? i % W : W - 1 - i % W, r: x.away === flip ? Math.floor(i / W) : W - 1 - Math.floor(i / W) }); }
+    for (const q of t.pieces.values()) if (q.slot) q.g.visible = false;
+    t.clearTo = 0; if (sweep) sweep(); // もう一度: 前の対局の駒を引き上げてから並べる
     H.ready(t, () => {
-      const t0 = performance.now() + 80, step = (W === 9 ? 30 : 84) * sp; let e1 = 0;
+      const t0 = Math.max(performance.now() + 80, t.clearTo), step = (W === 9 ? 30 : 84) * sp; let e1 = 0;
       sides.forEach((L, s) => { const kc = (L.find((q) => q.k === 8 || q.k === 15) || { c: 4 }).c; lineUp(W, L, kc).forEach((q, n) => {
         const { p, k } = q, b0 = p.home, src = H.outside(s ? -1 : 1, b0.p.x / (W + 6) * .7, .6), from = { p: src, q: b0.q.clone(), floor: 0 }, o = { sp, dur: (W === 9 ? 330 : 380) * sp, lift: 40 * sp, lag: 0, put: 44 * sp, tilt: .22, grip: .12, hit: .7, top: .34 + Math.max(.14, (W - 1 - q.r) * .2) * HS, ...toe(k, b0, !!s) };
         if (p.gone || p.segs.length) return; t.pose(p, from); const show = () => { p.g.visible = true; }; e1 = Math.max(e1, H.carry(t, p, b0, { ...o, at: t0 + n * step, start: show, land: (z, ok) => { show(); if (!s && (W !== 9 || n % 2 === 0 || n === L.length - 1)) snd(ok, .3 + T.rnd(n) * .1, .97 + T.rnd(n + 5) * .08); } }));

@@ -76,7 +76,7 @@ export const free = (p, now) => { if (!p.segs.length) return now; if (p.adj) { p
 export function carry(t, p, to, o) {
   const last = p.segs[p.segs.length - 1], at = Math.max(o.at ?? performance.now(), last ? last.t1 : 0), P = V(0, 0, 0), R = Q(); let f = null; p.adj = false;
   const ease = (k, q, a, b) => {
-    const g = q.g, s1 = b.s ?? 1; if (!f) f = path(a, b, o); const h = f(k >= 1 ? o.dur : k * o.dur, P, R); g.position.copy(P); g.quaternion.copy(R); if (s1 !== a.s) g.scale.setScalar(a.s + (s1 - a.s) * h); else if (g.scale.x !== s1) g.scale.setScalar(s1);
+    const g = q.g, s1 = b.s ?? 1; if (!f) { f = path(a, b, o); g.visible = true; } const h = f(k >= 1 ? o.dur : k * o.dur, P, R); g.position.copy(P); g.quaternion.copy(R); if (s1 !== a.s) g.scale.setScalar(a.s + (s1 - a.s) * h); else if (g.scale.x !== s1) g.scale.setScalar(s1);
     if (k > .5) { if (b.floor != null) q.floor = b.floor; if (b.fade != null) q.fade = b.fade; }
   };
   const e = at + o.dur; t.go(p, to, { at, dur: o.dur, ease, land: o.land ? (z) => o.land(z, Math.abs(performance.now() - e) < 250) : null, start: o.start }); return e;
@@ -96,6 +96,21 @@ export function shift(t, p, to, dur, o = {}) {
 }
 
 const same = (a, b) => a && b && a.p.distanceToSquared(b.p) < 1e-8 && Math.abs((a.q || T.Q0).dot(b.q || T.Q0)) > .99999 && Math.abs((a.s ?? 1) - (b.s ?? 1)) < 1e-4;
+/** もう一度(同じ画面のまま、次の対局が始まる)か */
+export const again = (t, A) => { const st = t.state; return !!st && st.h !== A.handle && t.pieces.size > 0 && st.port === t.port && !A.view.moves && !A.reduce; };
+/** もう一度: 前の対局の駒を、両者が自分に近い物から持ち上げて、手元へ引き上げる。sync の前に呼ぶと、今の駒を置き場から外す。返り値を sync の後に呼ぶと動き出し、次の駒を並べ始めてよい時刻(t.clearTo)を決める */
+export function clear(t, sp, up = .5) {
+  for (const p of [...t.pieces.values()]) if (!p.g.visible) t.drop(p); // まだ並べていない駒
+  const L = [...t.pieces.values()]; for (const p of L) { p.segs.length = 0; p.slot = p.cell = null; p.free = true; p.adj = false; p.goal = null; } // 動いている途中なら、そこから引き上げる
+  return () => {
+    const t0 = performance.now() + 20, zs = L.map((p) => Math.abs(p.g.position.z)), far = Math.max(1, ...zs), edge = { '1': outside(1, 0, up).z, '-1': outside(-1, 0, up).z }; if (!L.length) return;
+    L.forEach((p, i) => {
+      const a = p.g.position.clone(), s = a.z >= 0 ? 1 : -1, D = Math.abs(edge[s]), dur = 300 * sp, lift = 130 * sp, at = t0 + (1 - zs[i] / far) * 90 * sp; // 近い物から順に、みな同じ向き・同じ速さで出るので、ほかの駒に当たらない
+      t.go(p, { p: V(a.x * .9, a.y + up, s * (Math.abs(a.z) + D)), q: p.g.quaternion.clone(), s: p.g.scale.x, floor: p.floor }, { at, dur, land: (z) => t.drop(z), ease: (k, z) => { const x = k * dur, u = clamp((x - lift * .4) / (dur - lift * .4), 0, 1) ** 1.9; z.g.position.set(a.x * (1 - .1 * u), a.y + up * mj(x / lift), a.z + s * D * u); if (Math.abs(z.g.position.z) >= D) z.g.visible = false; } });
+    }); t.clearTo = t0 + 320 * sp;
+  };
+}
+
 /** 前の盤との違いを動きにする。want: Map(置き場の名前 → { key, pose, cell, make })
  *  plan(c) = 1 手の動きを決める所(c.take・need・adopt・make)。
  *  残った違い(待った・2 手以上進んだ)は、pair(駒, 置き場, w) の値が小さい組から move(駒か null, 置き場, w, 番号, 始めてよい時刻) で運ぶ(返り値 = その駒が元の場所を離れる時刻)。
@@ -146,7 +161,7 @@ export function page(p) { const v = document.querySelector('#boardwrap .t3view')
 export const plate = (seat) => document.querySelector(`.stage .mp-pl[data-mpseat="${seat}"]`);
 /** 画面の外(手前 side = 1、奥 = -1)の世界の点。x = 盤の枠の中での左右(-.5〜.5)。対局の始めに、駒や石を手元から出す所。スマホでは、その人の札の下 */
 export function outside(side, x, y = .5) {
-  const r = document.querySelector('.stage').getBoundingClientRect(), b = document.querySelector('#boardwrap .t3view').getBoundingClientRect(), el = document.querySelector(side > 0 ? '.stage .mp-me .mp-pl' : '.stage .mp-opps .mp-pl'), k = b.left + b.width * (.5 + x);
+  const r = document.querySelector('.stage').getBoundingClientRect(), b = (document.querySelector('#boardwrap .t3view') || document.querySelector('#boardwrap') || document.querySelector('.stage')).getBoundingClientRect() /* もう一度の始めは、押す所がまだ無い */, el = document.querySelector(side > 0 ? '.stage .mp-me .mp-pl' : '.stage .mp-opps .mp-pl'), k = b.left + b.width * (.5 + x);
   if (el) { const e = el.getBoundingClientRect(); if (e.width > r.width * .6) return T.onPlane(clamp(k, e.left + 30, e.right - 30), e.top + e.height / 2, y); } return T.onPlane(k, side > 0 ? r.bottom + 46 : r.top - 46, y);
 }
 /** スマホ: プレイヤーの札は立体の絵より手前にあるので、駒が札の上を通る間だけ、札の中に同じ駒の絵を重ねて、立体の駒と同じ所・向き・大きさで動かす(札の縁で、絵から立体の駒へつながって見える)
@@ -163,6 +178,6 @@ export function twin(t, p, { seat, src, unit, mid, front = 0, done = null }) {
 }
 /** ドラッグ: 駒を、指の下へなめらかに付いて来させる(1 コマで飛び付かない) */
 export function follow(t, p, x, y, z, up) {
-  const g = p.goal; if (g) { g.x = x; g.y = y; g.z = z; return; } p.goal = { x, y, z }; p.adj = false; const q = up || p.g.quaternion.clone();
+  const g = p.goal; if (g) { g.x = x; g.y = y; g.z = z; return; } p.goal = { x, y, z }; p.adj = false; p.g.visible = true; /* 始めに並べている途中の、まだ出ていない駒をつかんだ時 */ const q = up || p.g.quaternion.clone();
   every(t, (now, dt) => { const k = p.goal, o = p.g.position; if (!k || p.gone || p.segs.length) { p.goal = null; return false; } const e = 1 - Math.exp(-dt / 34); o.set(o.x + (k.x - o.x) * e, o.y + (k.y - o.y) * e, o.z + (k.z - o.z) * e); p.g.quaternion.slerp(q, e); t.ground(p); return true; });
 }

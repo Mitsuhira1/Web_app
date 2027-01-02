@@ -73,6 +73,27 @@ window.HAND2D = (() => {
     for (const m of out) if (!m.to) put(m); for (const m of out) put(m); return list;
   }
 
+  /** 決着の後の盤の姿を覚えておく(「もう一度」では画面ごと作り直されるので、その前に測る) */
+  function remember(A, ms) {
+    const me = last, size = () => { const r = stage().getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }; me.snap = null;
+    setTimeout(() => {
+      if (last !== me || !document.querySelector('.stage [data-h2]')) return; const r = stage().getBoundingClientRect(), z = zoom(), L = [];
+      for (const e of document.querySelectorAll('.stage [data-h2]')) { const url = /url\("?([^")]+)/.exec(getComputedStyle(e).backgroundImage); if (url) { const q = e.getBoundingClientRect(); L.push({ src: url[1], x: (q.left - r.left) / z, y: (q.top - r.top) / z, w: q.width / z, h: q.height / z, fit: 'fill', up: !!e.closest('.rot180') }); continue; } for (const g of e.querySelectorAll('img, image')) { const q = g.getBoundingClientRect(), m = g.ownerSVGElement ? null : getComputedStyle(g); if (q.width < 2) continue; L.push({ src: g.ownerSVGElement ? g.getAttribute('href') || g.getAttributeNS('http://www.w3.org/1999/xlink', 'href') : g.currentSrc || g.src, x: (q.left - r.left) / z, y: (q.top - r.top) / z, w: q.width / z, h: q.height / z, fit: m ? m.objectFit : 'fill', up: !g.ownerSVGElement && !!e.closest('.rot180') !== /matrix\(-1/.test(m.transform) }); } }
+      me.snap = { size: size(), at: size, L };
+    }, (ms + 80) * A.speed);
+  }
+  /** もう一度: 前の対局の駒を、上半分は奥へ・下半分は手前へ、近い段から順に持ち上げて引き上げる。段ごとにまとめて動かす(軽い)。返り値 = 次の駒を並べ始めてよい時刻(ミリ秒) */
+  function sweep(A, old) {
+    const q = old && old.snap; if (!q || A.reduce || A.view.moves || q.size !== q.at() || !q.L.length) return 0; const st = stage(), H = st.offsetHeight, cy = q.L.reduce((a, p) => a + p.y + p.h / 2, 0) / q.L.length, top = Math.min(...q.L.map((p) => p.y)), bot = Math.max(...q.L.map((p) => p.y + p.h)), mid = (top + bot) / 2, rows = new Map(), u = q.L[0].h; if (!(cy > 0)) return 0;
+    for (const p of q.L) { const c = p.y + p.h / 2, s = c >= mid ? 1 : -1, k = s + ':' + Math.round((s > 0 ? bot - c : c - top) / (u * .9)); (rows.get(k) || rows.set(k, { s, n: +k.split(':')[1], L: [] }).get(k)).L.push(p); }
+    const most = Math.max(1, ...[...rows.values()].map((r) => r.n)); for (const { s, n, L } of rows.values()) {
+      const g = document.createElement('div'); g.className = 'h2fly'; Object.assign(g.style, { left: 0, top: 0, width: '100%', height: '100%', zIndex: 20 - n }); g.innerHTML = L.map((p) => `<img src="${p.src}" alt="" draggable="false" style="position:absolute;left:${n2(p.x)}px;top:${n2(p.y)}px;width:${n2(p.w)}px;height:${n2(p.h)}px;object-fit:${p.fit};max-width:none${p.up ? ';transform:rotate(180deg)' : ''}">`).join(''); st.append(g);
+      const D = s > 0 ? H - Math.min(...L.map((p) => p.y)) + u * .3 : Math.max(...L.map((p) => p.y + p.h)) + u * .3, all = (s > 0 ? H - mid : mid) + u, fr = []; for (let i = 0; i <= 16; i++) { const x = i / 16, v = x < .16 ? 0 : ((x - .16) / .84) ** 1.9; fr.push({ transform: `translate(0,${n2(-u * .16 * mj(x / .4) + s * Math.min(D + u * .16, all * v))}px)` }); }
+      const a = g.animate(fr, { duration: 300 * A.speed, delay: (20 + 90 * n / most) * A.speed, fill: 'both' }), off = () => g.remove(); a.finished.then(off, off);
+    }
+    return 330;
+  }
+
   /** A.board の前に呼ぶ(物の今の場所を覚える)。返り値の end を、A.board の後に呼ぶ */
   function begin(A) {
     const was = new Map(), W = document.querySelector('#boardwrap'), box = W && W.getBoundingClientRect(), same = last && last.h === A.handle; if (!same) clear();
@@ -81,11 +102,11 @@ window.HAND2D = (() => {
   }
   /** want = Map(置き場 → 種類)。cost は diff と同じ。style(m, 距離 px) = その動き(frames の o と、at・html・cls・hold・stay・sound。now = 始める時刻を、行き先が空くのを待たずに決める)。from(m)・to(m) = 盤の外の場所。start(置き場, 種類, 場所) = 対局の始めに並べる動き(style と同じ物 + from) */
   function end(A, was, box, want, o) {
-    const old = last && last.h === A.handle ? last : null, W = document.querySelector('#boardwrap'), b1 = W.getBoundingClientRect(), els = new Map(), base = (s) => s.split('/')[0]; document.querySelectorAll('.stage [data-h2]').forEach((e, n) => { e.h2n = n; els.set(e.dataset.h2, e); }); last = { h: A.handle, want };
+    const old = last && last.h === A.handle ? last : null, W = document.querySelector('#boardwrap'), b1 = W.getBoundingClientRect(), els = new Map(), base = (s) => s.split('/')[0]; document.querySelectorAll('.stage [data-h2]').forEach((e, n) => { e.h2n = n; els.set(e.dataset.h2, e); }); const wait = last && last.h !== A.handle ? sweep(A, last) : 0; last = { h: A.handle, want }; if (A.view.outcome && !A.reduce) setTimeout(() => last && last.h === A.handle && remember(A, Math.max(0, until - now()) / A.speed), 0);
     const same = old && (was.size || !old.want.size) && !A.reduce && box && Math.abs(box.width - b1.width) < 1 && Math.abs(box.height - b1.height) < 1, el = (s) => (s ? els.get(base(s)) : null);
     for (const [s, f] of [...live]) { const e = el(s); if (now() > f.end - 4 || !same || want.get(s) !== f.key || !e) { live.delete(s); if (!same || want.get(s) !== f.key) for (const g of [f.g, f.and]) if (g) g.remove(); } else f.again(e); }
     const out = { list: [], ms: 0, els, el, late: (q) => { const ms = (until - now()) / A.speed; if (ms > 8 && !A.reduce) document.querySelectorAll('.stage ' + q).forEach((e) => hide(A, e, ms)); } };
-    if (!same) { until = 0; if (!old && o.start && !A.reduce) for (const [s, k] of want) { const e = el(s); if (!e) continue; const P = at(e), q = o.start(s, k, P); if (q) { go(A, { to: s, b: k }, e, q.from, P, { at: 0, ...q }); out.ms = Math.max(out.ms, q.at + q.ms); } } return out; }
+    if (!same) { until = 0; if (!old && o.start && !A.reduce) for (const [s, k] of want) { const e = el(s); if (!e) continue; const P = at(e), q = o.start(s, k, P); if (q) { go(A, { to: s, b: k }, e, q.from, P, { ...q, at: (q.at || 0) + wait }); out.ms = Math.max(out.ms, (q.at || 0) + wait + q.ms); } else if (wait) hide(A, e, wait); } else if (wait) for (const e of els.values()) hide(A, e, wait); return out; }
     const list = out.list = diff(old.want, want, o.cost);
     for (const m of list) {
       const e = el(m.to), P0 = (m.from && was.get(base(m.from))) || (o.from && o.from(m)), P1 = e ? at(e) : o.to && o.to(m); m.t = m.after ? (m.after.t || 0) + (o.wait ?? 110) : 0; if (!P0 || !P1 || !P1.w) continue;

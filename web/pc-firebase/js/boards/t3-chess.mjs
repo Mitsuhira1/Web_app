@@ -177,6 +177,7 @@ function chess(b, A) {
     if (p.fade === 0 || (d > .5 && !w.pose.up)) { const o = trip(k, a, w.pose, solids(p), { low: p.fade === 0 ? .3 : .09, slow: p.fade === 0 ? 120 : 0 }); landAt = Math.max(landAt, end(H.carry(t, p, w.pose, { ...o, at: H.free(p, now), land: (z, ok) => { z.fade = 1; t.ground(z); snd(ok, k, .6); } }))); return; } // 倒れたキングを起こす・行き先まで運んでいた駒を戻す
     H.shift(t, p, w.pose, (w.pose.up ? 120 : 140) * (.8 + .25 * MASS[k]) * sp, { soft: d > .02, land: w.pose.up ? null : (z, ok) => snd(ok, k, .3) });
   };
+  const sweep = H.again(t, A) ? H.clear(t, sp, .5) : null;
   H.sync(t, wants(b.board, sel, ask, falling ? null : fall), { fresh, reduce: quick, plan, adjust, pair: match, move, gone });
   if (!fresh || quick) for (const p of t.pieces.values()) { p.fade = fall && p.slot === 'c' + ki ? 0 : 1; t.ground(p); }
   if (falling) { const p = [...t.pieces.values()].find((q) => q.slot === 'c' + ki); if (p) { // 指で押されてゆっくり傾き、支えを越えると自分の重さで倒れる。盤に当たって小さくはね、少し転がって止まる
@@ -189,9 +190,10 @@ function chess(b, A) {
   t.state = { h: A.handle, moves, last: b.last, cells: b.board.slice(), flip, port: t.port, ask, fall, landAt: Math.max(landAt, fresh ? st.landAt || 0 : 0) };
   // ---- 始まり: 両者が両手で、真ん中から左右へ、歩・奥の列の順に並べる
   if (!fresh && !moves && !quick) {
-    const sides = [[], []]; for (const p of t.pieces.values()) { const x = p.home.p.x, z = p.home.p.z, k = kindOf(p); sides[z > 0 ? 0 : 1].push({ p, k, n: (k === 1 ? 0 : 4) + Math.round(Math.abs(x) - .5), r: x > 0 ? 1 : 0 }); p.g.visible = false; }
+    const sides = [[], []]; for (const p of t.pieces.values()) { if (!p.slot) continue; const x = p.home.p.x, z = p.home.p.z, k = kindOf(p); sides[z > 0 ? 0 : 1].push({ p, k, n: (k === 1 ? 0 : 4) + Math.round(Math.abs(x) - .5), r: x > 0 ? 1 : 0 }); p.g.visible = false; }
+    t.clearTo = 0; if (sweep) sweep(); // もう一度: 前の対局の駒を引き上げてから並べる
     H.ready(t, () => {
-      const t0 = performance.now() + 80; let e1 = 0;
+      const t0 = Math.max(performance.now() + 80, t.clearTo); let e1 = 0;
       sides.forEach((L, s) => { for (const q of L) { const { p, k } = q, to = p.home, a = { p: H.outside(s ? -1 : 1, to.p.x / 15, .7), q: to.q.clone(), floor: 0 }; if (p.gone || p.segs.length) continue; t.pose(p, a); const show = () => { p.g.visible = true; }, o = trip(k, a, to, [], { low: .42, slow: -60 }); e1 = Math.max(e1, H.carry(t, p, to, { ...o, lift: 40 * sp, lag: 0, at: t0 + (q.n * 84 + q.r * 30 + s * 12) * sp, start: show, land: (z, ok) => { show(); if (!s) snd(ok, k, q.r ? .3 : .42); } })); } });
       if (S.screen === 'play') A.anim((e1 - performance.now()) / sp);
     });
@@ -290,6 +292,7 @@ function checkers(b, A) {
     if (d > .3) { const o = trip(a, w.pose, solids(p), { low: prefix && prefix.length > 1 ? .4 : .3, tap: !!(prefix && prefix.length > 1) }); landAt = Math.max(landAt, end(H.carry(t, p, w.pose, { ...o, at: H.free(p, now), land: (z, ok) => snd(ok, .8, crownOf(z) ? .88 : 1) }))); return; } // 途中のマスまで跳ぶ・やめて元のマスへ戻す
     H.shift(t, p, w.pose, (w.pose.up ? 110 : 130) * sp, { land: w.pose.up ? null : (z, ok) => snd(ok, .3) });
   };
+  const sweep = H.again(t, A) ? H.clear(t, sp, .5) : null;
   H.sync(t, wants(b.cells, prefix), { fresh, reduce: quick, plan, adjust, pair: match, move, gone });
   const base = new Map(); for (const p of t.pieces.values()) if (p.slot && p.slot[0] === 'c') base.set(idx(p.slot), p); for (const p of t.pieces.values()) { p.on = p.slot && p.slot[0] === 'k' ? base.get(idx(p.slot)) : null; if (!fresh || quick) { p.fade = p.on ? 0 : 1; t.ground(p); } } riding();
   if (fresh && !quick && moves !== st.moves) { A.land(-1); A.anim(Math.max(0, doneAt - now) / sp + 30); }
@@ -299,9 +302,10 @@ function checkers(b, A) {
   const late = /^(last|from|able)$/; H.marks(t, M, moved || back ? Math.max(t.state.landAt, doneAt) : t.state.landAt, late);
   // ---- 始まり: 両者が、前の列から順に、端から端へ折り返しながら 1 枚ずつ並べる
   if (!fresh && !moves && !quick) {
-    const sides = [[], []]; for (const p of t.pieces.values()) { sides[p.home.p.z > 0 ? 0 : 1].push(p); p.g.visible = false; } const row = (p) => Math.round(Math.abs(p.home.p.z) - .5); for (const m of t.marks.children) m.visible = false; sides.forEach((L) => L.sort((p, q) => row(p) - row(q) || (row(p) % 2 ? -1 : 1) * (p.home.p.x - q.home.p.x)));
+    const sides = [[], []]; for (const p of t.pieces.values()) { if (!p.slot) continue; sides[p.home.p.z > 0 ? 0 : 1].push(p); p.g.visible = false; } const row = (p) => Math.round(Math.abs(p.home.p.z) - .5); for (const m of t.marks.children) m.visible = false; sides.forEach((L) => L.sort((p, q) => row(p) - row(q) || (row(p) % 2 ? -1 : 1) * (p.home.p.x - q.home.p.x)));
+    t.clearTo = 0; if (sweep) sweep(); // もう一度: 前の対局の駒を引き上げてから並べる
     H.ready(t, () => {
-      const t0 = performance.now() + 80; let e1 = 0;
+      const t0 = Math.max(performance.now() + 80, t.clearTo); let e1 = 0;
       sides.forEach((L, s) => L.forEach((p, n) => { if (p.gone || p.segs.length) return; const to = p.home, a = { p: H.outside(s ? -1 : 1, to.p.x / 15, .6), q: to.q.clone(), floor: 0 }, show = () => { p.g.visible = true; }; t.pose(p, a); e1 = Math.max(e1, H.carry(t, p, to, { ...trip(a, to, [], { low: .34, slow: -40 }), lift: 40 * sp, lag: 0, at: t0 + (n * 66 + s * 20) * sp, start: show, land: (z, ok) => { show(); if (!s) snd(ok, n % 2 ? .3 : .42); } })); }));
       H.marks(t, M, e1, late); if (S.screen === 'play') A.anim((e1 - performance.now()) / sp);
     });
