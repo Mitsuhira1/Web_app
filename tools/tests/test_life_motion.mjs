@@ -1,0 +1,20 @@
+// 人生すごろくの車の動きの試験: 1 コマで飛ばない・止まっている車をすり抜けない・決めた場所に止まる
+import { GOAL, START, TILES, nextOf } from '../../web/pc-firebase/core/games/life-data.mjs';
+import * as MV from '../../web/pc-firebase/js/boards/life-move.mjs';
+const why = {}, by = {}; let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, DEG = 180 / Math.PI;
+let bad = 0, moves = 0, lifts = 0, maxStep = 0, maxTurn = 0, maxDur = 0, t0 = performance.now(); const ng = (s) => { bad++; if (bad < 12) console.log('NG', s); };
+for (const port of [false, true]) for (let game = 0; game < 60; game++) {
+  const n = 2 + game % 5, P = Array.from({ length: n }, () => ({ pos: START, road1: rnd() < .5 ? 0 : 1, road2: rnd() < .5 ? 0 : 1, finish: 0 })), L = MV.lots(n, port); L.sync(P); let turn = 0, guard = 0, rest = 0, on = false;
+  while (P.some((p) => !p.finish) && guard++ < 400) {
+    const i = turn, p = P[i]; if (p.finish) { turn = (turn + 1) % n; rest = 0; continue; } let path = [], left = rest || 1 + Math.floor(rnd() * 10), q = p.pos, back = false; rest = 0; // rest = 給料日で 1 度止まった後の残り
+    if (!on && rnd() < .06 && p.pos > 9 && p.pos < 14) { back = true; path = [p.pos - 1, p.pos - 2]; if (path.some((x) => x < 6)) continue; } else while (left-- > 0) { q = nextOf(q, p); if (q < 0) break; path.push(q); if (TILES[q].stop) { left = 0; break; } if (TILES[q].type === 'payday') { rest = Math.max(0, left); break; } } on = rest > 0; if (!on) turn = (turn + 1) % n; if (!path.length) continue;
+    const from = L.pose(i), ids = [p.pos, ...path], end = path[path.length - 1], { D, to } = MV.depart(L, i, path, P, back), rank = end === GOAL ? 1 + P.filter((x) => x.finish).length : 0, others = P.map((_, j) => j).filter((j) => j !== i).map((j) => L.pose(j)), after = others, name = `${port ? '縦' : '横'} ${ids.join('→')}${back ? '(戻る)' : ''}`; moves++; (by[n] = by[n] || [0, 0])[0]++; if (D.lift) by[n][1]++; if (D.lift) { lifts++; if (process.env.WHY) { const hitAt = D.pts.findIndex((q) => others.some((o) => MV.hit(q, o, -.04))), u = hitAt / D.pts.length, h = others.find((o) => MV.hit(D.pts[hitAt], o, -.04)), k = `${u < .12 ? '出る時' : u > .8 ? '止まる時' : '途中'}`; why[k] = (why[k] || 0) + 1; if (rnd() < +(process.env.R || .004) && (!process.env.N || n === +process.env.N)) console.log(k, name, u.toFixed(2), 'from', JSON.stringify(from), 'to', JSON.stringify(to), 'hit', JSON.stringify(h)); } } maxDur = Math.max(maxDur, D.dur / ids.length);
+    let w = D.at(0); if (Math.hypot(w.x - from.x, w.z - from.z) > .01) ng(name + ' 始めがずれる'); for (let t = 1 / 60; t <= D.dur + 1 / 60; t += 1 / 60) { const c = D.at(t), s = Math.hypot(c.x - w.x, c.z - w.z), r = Math.abs(c.a - w.a) * DEG; maxStep = Math.max(maxStep, s); maxTurn = Math.max(maxTurn, r); if (s > .17) ng(`${name} 1 コマで ${s.toFixed(2)} 進む`); if (r > 24) ng(`${name} 1 コマで ${r.toFixed(0)} 度回る ${t.toFixed(2)}/${D.dur.toFixed(2)} ${JSON.stringify(c)} ${JSON.stringify(from)} ${JSON.stringify(to)}`); if (c.y < .42 && others.some((o) => MV.hit(c, o, -.05))) ng(`${name} 車をすり抜ける(高さ ${c.y.toFixed(2)})`); w = c; }
+    const e = D.at(D.dur); if (Math.hypot(e.x - to.x, e.z - to.z) > .01 || Math.abs(MV.near(e.a, to.a) - e.a) > .02) ng(`${name} 止まる場所がずれる ${Math.hypot(e.x - to.x, e.z - to.z).toFixed(2)} ${((MV.near(e.a, to.a) - e.a) * DEG).toFixed(0)}度`);
+    if (after.some((o) => MV.hit(to, o, -.02))) ng(`${name} 止まった車が重なる ${JSON.stringify(L.s.filter((q) => q && q.id === end))}`); if (D.ticks.some((x, j) => j && x < D.ticks[j - 1]) || D.ticks[D.ticks.length - 1] > D.dur) ng(name + ' 音の順');
+    p.pos = end; if (rank) p.finish = rank; L.sync(P);
+  }
+  const g = P.map((_, j) => L.pose(j)); g.forEach((a, i) => g.forEach((b, j) => { if (i < j && MV.hit(a, b, -.01)) ng(`${port ? '縦' : '横'} ゴールの車 ${i}・${j} が重なる`); }));
+}
+console.log(`${moves} 手  1 コマの最大 ${maxStep.toFixed(3)}(マスの長さ 1.5)・${maxTurn.toFixed(0)} 度  持ち上げて越えた ${lifts}  1 マスの最長 ${(maxDur * 1000).toFixed(0)}ms  計算 平均 ${((performance.now() - t0) / moves).toFixed(1)}ms`);
+if (process.env.WHY) console.log(why, by); if (bad) { console.log(`NG ${bad} 件`); process.exit(1); } console.log('OK 人生すごろくの車の動き');

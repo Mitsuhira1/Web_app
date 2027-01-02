@@ -361,7 +361,7 @@ const FILES = [
 "./js/boards/life.mjs",
 "./js/boards/life-art.mjs",
 "./js/boards/life-map.mjs",
-"./js/boards/life-models.mjs","./js/boards/life-spin.mjs",
+"./js/boards/life-models.mjs","./js/boards/life-spin.mjs","./js/boards/life-move.mjs",
 "./js/boards/t3-life.mjs","./js/boards/t3-yacht.mjs","./js/boards/t3-ludo.mjs","./js/boards/t3-liars.mjs","./js/boards/t3-hit.mjs","./js/boards/t3-connect.mjs","./js/boards/t3-hex.mjs","./js/boards/t3-blokus.mjs","./assets/ground/damask.webp","./assets/ground/hide.webp","./assets/ground/linen.webp","./assets/ground/twill.webp","./assets/tiles/goita-0.webp","./assets/tiles/goita-1.webp","./assets/tiles/goita-2.webp","./assets/tiles/goita-3.webp","./assets/tiles/goita-4.webp","./assets/tiles/goita-5.webp","./assets/tiles/goita-6.webp","./assets/tiles/goita-7.webp","./assets/tiles/goita-8.webp","./assets/tiles/goita-board-v.webp","./assets/tiles/goita-board.webp","./assets/tiles/plank.webp","./assets/tiles/rack-1.webp","./assets/tiles/rack-2.webp","./assets/tiles/rum.webp","./js/boards/t3-chinese.mjs","./js/boards/t3-hare.mjs","./js/boards/t3-quoridor.mjs","./js/boards/t3-dice.mjs","./js/boards/dice-sim.mjs","./js/boards/t3-peg.mjs","./js/boards/t3-mahjong.mjs","./js/boards/t3-chinchiro.mjs","./js/boards/chin-bowl.mjs",
 "./js/boards/table.js",
 "./js/net.js",
