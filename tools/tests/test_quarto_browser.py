@@ -44,7 +44,7 @@ def enter_local(page, mode, reduced=False):
 def move(page, value, method="click"):
     before = page.evaluate("view.moves")
     button = page.locator(f'#boardwrap button[data-m="{value}"]:enabled')
-    wait(page, "!busy && !cutOn() && animUntil <= performance.now()")
+    wait(page, "!document.querySelector('#ld.on') && !busy && !cutOn() && animUntil <= performance.now()")  # 読み込み画面が消えるまで、盤は押せない
     expect(button).to_have_count(1)
     if method == "key":
         button.focus()
