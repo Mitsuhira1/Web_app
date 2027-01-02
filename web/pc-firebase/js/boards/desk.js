@@ -144,7 +144,7 @@ window.DESK = (() => {
   function deal(wrap, A, id, sound = (n, v) => A.sfx(n, 0, { volume: v }), quick = false) {
     id = id || A.game; const P = FLY.paper(id), how = HOW[id] || {}, sp = A.speed; if (!quick && how.ready) how.ready(wrap, A);
     const all = [...wrap.querySelectorAll('.pc,.pcard')].filter((e) => !e.closest('.pinfo,.card-turn') && !e.matches('.slot,.empty') && e.offsetWidth), stock = all.filter((e) => e.matches(STOCK) || e.closest('.ustock,.card-stack')); if (!all.length) return 0;
-    const rest = all.filter((e) => !stock.includes(e)), hand = rest.filter((e) => e.closest('.hand2,.mp-hand') || (e.closest('.piece-row') && e.closest('.handtable~*'))), fans = [...wrap.querySelectorAll('[data-fan]')].map((f) => [...f.children].filter((e) => rest.includes(e))).filter((f) => f.length);
+    const rest = all.filter((e) => !stock.includes(e)), hand = rest.filter((e) => e.closest('.hand2,.mp-hand,.maid-hand') || (e.closest('.piece-row') && e.closest('.handtable~*'))), fans = [...wrap.querySelectorAll('[data-fan]')].map((f) => [...f.children].filter((e) => rest.includes(e))).filter((f) => f.length);
     const ctx = poseCtx(wrap), snaps = new Map(all.map((e) => [e, measure(e, ctx)])), poses = new Map(all.map((e) => [e, snaps.get(e).to])), used = new Set([...hand, ...fans.flat()]), skipped = how.skip ? rest.filter((e) => e.matches(how.skip)) : [], field = rest.filter((e) => !used.has(e) && !skipped.includes(e));
     // 山が 2 つ以上ある時: 場の札が無ければ全部を 1 枚ずつ配り切る(戦争)。あれば、切った後に束を分けて、先に渡す(スピード)
     const piles = []; for (const e of stock) { const p = poses.get(e), q = piles.find((x) => Math.hypot(x.p.x - p.x, x.p.y - p.y) < p.w * .5); if (q) { q.l.push(e); q.p = p; } else piles.push({ p, l: [e] }); }

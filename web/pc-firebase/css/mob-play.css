@@ -601,14 +601,19 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .mp-pigb{inset:52px 0 4px;--rw:min(42px,14cqh);--zt:0px;--zb:0px;--u:min(calc((50cqw - 210px)/var(--rx)),calc((50cqh - 27px - var(--rw)*.78)/var(--ry)))}
 .mp-h .mp-won.p-l{left:146px;top:calc(36cqh - 30px)}.mp-h .mp-won.p-r{left:calc(100% - 146px);top:calc(36cqh - 30px)}.mp-h .mp-won.p-t{left:calc(50% + 97px);top:-20px}.mp-h .mp-won.p-tl{left:calc(27% + 78px);top:-20px}.mp-h .mp-won.p-tr{left:calc(73% + 79px);top:-20px}.mp-h .mp-won.mine{left:146px;bottom:24px;translate:-50% 0}
 /* ババ抜き */
-.mp-maid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;--tw:min(78px,20cqw,calc((100cqh - 90px)/3.1))}
+@property --mw{syntax:"<length>";inherits:true;initial-value:48px} /* 手札の幅を px で持つ(盤の中でも、手札と同じ大きさにする) */
+.mp-v .mp-scene.maidsc{--mw:min(72px,calc((100cqw - 34px)/7),9.2cqh)}.mp-h .mp-scene.maidsc{--mw:min(60px,calc((100cqw - 56px)/13),21cqh);--hw:var(--mw)}
+.mp-maid{position:absolute;inset:0;--tw:var(--mw)}
+.mp-mf{position:absolute;width:0;height:0;left:calc((var(--k) + .5)*100%/var(--m));top:calc(var(--mw)*.7 + 16px)}.mp-mf>.fan{left:0;top:0;z-index:0}
+.mp-mpile,.mp-mrm{position:absolute;left:50%;top:40%;translate:-50% -50%}.mp-mrm{left:82%;display:grid;justify-items:center;gap:6px}
+.mp-offer{position:absolute;left:0;right:0;top:75%;translate:0 -50%;display:grid;gap:14px;justify-items:center}.mp-offer.r2{gap:9px;top:78%}
 .mp-fan{display:flex;justify-content:center;--n:1}.mp-fan>*{flex:none}
 .mp-fan>*+*{margin-left:min(calc(var(--tw)*-.22),calc((100cqw - 56px - var(--n)*var(--tw))/max(1,var(--n) - 1)))}
-.mp-maid .maid-fan-card{display:block;transform-origin:50% 100%}
-.mp-rm{display:grid;justify-items:center;gap:8px}
-.mp-h .mp-maid{inset:54px 160px 0;gap:14px;--tw:min(82px,calc((100cqh - 100px)/1.55))}
-.mp-h .mp-fan>*+*{margin-left:min(calc(var(--tw)*-.22),calc((100cqw - 380px - var(--n)*var(--tw))/max(1,var(--n) - 1)))}
-.mp-h .mp-maid:has(.mp-fan+.mp-fan){--tw:min(70px,calc((100cqh - 110px)/3))}
+.mp-maid .mp-fan .maid-fan-card{display:block;transform-origin:50% 100%}
+.mp-h .mp-mf.p-l{left:166px;top:127px}.mp-h .mp-mf.p-r{left:calc(100% - 166px);top:127px}.mp-h .mp-mf.p-t{left:calc(50% + 124px);top:48px}.mp-h .mp-mf.p-tl{left:calc(27% + 98px);top:48px}.mp-h .mp-mf.p-tr{left:calc(73% + 98px);top:48px}
+.mp-h .m5 .mp-mf.p-t{left:calc(50% + 97px)}.mp-h .m5 .mp-mf.p-l,.mp-h .m5 .mp-mf.p-r{top:166px}
+.mp-h .mp-mpile{top:112px}.mp-h .mp-mrm{left:calc(50% - 110px);top:116px}.mp-h .m5 .mp-mrm{left:calc(50% - 178px)}
+.mp-h .mp-offer{top:calc(100% - var(--mw)*.95);padding-inline:210px}.mp-h .mp-offer .board-label{display:none}.mp-h .mp-offer .mp-fan>*+*{margin-left:min(calc(var(--tw)*-.22),calc((100cqw - 440px - var(--n)*var(--tw))/max(1,var(--n) - 1)))}
 /* ジンラミー */
 .mp-gin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:min(44px,10cqw);--tw:min(112px,29cqw,calc((100cqh - 60px)/1.5))}
 .mp-gin>div{display:grid;justify-items:center;gap:16px}
