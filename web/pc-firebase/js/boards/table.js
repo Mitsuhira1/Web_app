@@ -35,7 +35,7 @@
   }
   // 相手の手札: 裏の札を扇に持っている(枚数が多い時は 13 枚分まで。枚数は名札に出ている)。d = 卓のどちら側の人か
   const fan = (A, s, n, back = pc(-1)) => { if (mb(A) || !n) return ''; const m = Math.min(13, n), d = s.x < 24 ? 'l' : s.x > 76 ? 'r' : 't'; return `<span class="fan ${d}" data-fan="${s.seat}">${Array.from({ length: m }, (_, i) => back.replace('class="pc', `style="--a:${((i - (m - 1) / 2) * Math.min(7, 58 / m)).toFixed(1)}deg" class="pc`)).join('')}</span>`; };
-  const seatHtml = (A, s, o = {}) => `<div class="tseat ${mb(A) ? 'ms-' + (s.p || 'me') : s.x < 24 ? 'sd-l' : s.x > 76 ? 'sd-r' : 'sd-t'} ${A.view.toMove === s.seat && !A.view.outcome ? 'turn' : ''} ${o.dim ? 'dim' : ''}" data-seat="${s.seat}" ${o.count != null ? `data-n="${o.deal ?? o.count}"` : ''} style="left:${s.x}%;top:${s.y}%">${o.fan || ''}
+  const seatHtml = (A, s, o = {}) => `<div class="tseat ${mb(A) ? 'ms-' + (s.p || 'me') : s.x < 24 ? 'sd-l' : s.x > 76 ? 'sd-r' : 'sd-t'} ${(o.turn ?? (A.view.toMove === s.seat && !A.view.outcome)) ? 'turn' : ''} ${o.dim ? 'dim' : ''}" data-seat="${s.seat}" ${o.count != null ? `data-n="${o.deal ?? o.count}"` : ''} style="left:${s.x}%;top:${s.y}%">${o.fan || ''}
     <div class="tplate"><span class="face">${esc(A.name(s.seat)[0])}</span><span class="tn">${esc(A.name(s.seat))}</span>${o.count != null ? `<span class="left"><i></i><b class="num">${o.count}</b></span>` : ''}</div>
     ${o.note ? `<small class="tnote ${o.noteCls || ''}">${esc(o.note)}</small>` : ''}${o.extra || ''}</div>`;
   const chip = (n, cls = '') => `<span class="chips ${cls}"><i></i><b class="num">${n}</b></span>`;
@@ -106,6 +106,17 @@
   // 盤の中の物(枚数・得点など)を、ms の間だけ前の中身にしておく
   const keepOld = (A, find, was, ms) => was != null && hold(A, ms, (m) => { const el = find(); if (!el || el.innerHTML === was) return; const o = el.cloneNode(false); o.innerHTML = was; A.swap(el, o.outerHTML, m); });
   const noteOf = (seat) => document.querySelector(`#boardwrap .tseat[data-seat="${seat}"] .tnote`);
+  // 名札の下の小さい紙(パス・順位)を、ms の後に、名札の縁からぱたんと出す・引っこめる・裏返す。was = 描き直す前の noteAs(席)
+  const noteAs = (seat) => { const e = noteOf(seat); return e ? `<small class="${e.className}">${e.innerHTML}</small>` : ''; };
+  function tagAt(A, seat, was, ms) {
+    const now = noteOf(seat); if (mb(A) || was == null || was === noteAs(seat)) return; const tip = (e, a, b, d) => { e.style.transformOrigin = '50% 0'; return e.animate([{ transform: a }, { transform: b }], { duration: d * A.speed, easing: 'ease-out', fill: 'backwards' }); }, up = 'perspective(200px) rotateX(-90deg)';
+    if (was && now) { const d = document.createElement('div'); d.innerHTML = was; return turnTag(A, () => noteOf(seat), d.firstElementChild.innerHTML, ms); }
+    hold(A, ms, (m) => {
+      const s = document.querySelector(`#boardwrap .tseat[data-seat="${seat}"]`); if (!s) return;
+      if (now) { const e = noteOf(seat); if (!e) return; e.style.visibility = 'hidden'; A.later(m, () => { e.style.visibility = ''; tip(e, up, 'none', 150); }); return; }
+      const d = document.createElement('div'); d.innerHTML = was; const e = d.firstElementChild; e._tmp = 1; s.append(e); A.later(m, () => { const go = () => e.remove(); tip(e, 'none', up, 110).finished.then(go, go); });
+    });
+  }
   // 山札から引いた札を飛ばす。自分の手札の新しい札は山札から手札の位置へ、ほかの人の分は裏の札を山札から席へ
   function flyFromStock(A, mineSel, others, ms = 400) {
     const root = document.querySelector('#boardwrap .tw'); if (!root || A.reduce) return;
@@ -137,26 +148,44 @@
   const sheetBtns = (A, title, list) => A.sheet(`<h2>${esc(title)}</h2><div class="btns">${list.map(([l, m, st]) => `<button class="btn" data-m="${m}" ${st ? `style="${st}"` : ''}>${esc(l)}</button>`).join('')}</div>`, (box) => box.querySelectorAll('button[data-m]').forEach((x) => (x.onclick = () => { A.closeSheet(); A.sel = null; (A.playSoon || A.play)(+x.dataset.m); })));
 
   // 次の回・次の手の札を配る(切る所は省く)
-  const redeal = (A) => { const w = document.getElementById('boardwrap'); if (!A.reduce && w && w.querySelector('.tw')) DESK.deal(w, A, '', undefined, true); };
+  // gather = 前の回に出ていた札(onTable で、描き直す前に取っておく)。集めてから切る。返り値は配り終わる時刻
+  const redeal = (A, gather = null) => { const w = document.getElementById('boardwrap'); return !A.reduce && w && w.querySelector('.tw') ? DESK.deal(w, A, '', undefined, true, { gather }) || 0 : 0; };
+  const onTable = (sel) => { const w = document.getElementById('boardwrap'), ctx = DESK.poseCtx(w); return [...w.querySelectorAll(sel)].filter((e) => e.offsetWidth && e.style.visibility !== 'hidden').map((e) => ({ r: DESK.pose(e, ctx), html: e.outerHTML })); };
 
   // ------------------------------------------------------------ 大富豪
+  // 手の番号 → 場に出した札(core の Daifugo と同じ並び): 1 = ジョーカー・2000〜 = 階段・100〜 = 同じ数。ほかは空
+  const dfCards = (m) => { const c = (s, v) => s * 13 + (v + 1) % 13, x = m - 100, r = (m - 2000) % 200; return m === 1 ? [52] : m >= 2000 && m < 10000 ? Array.from({ length: r % 14 }, (_, k) => c(Math.floor((m - 2000) / 200), Math.floor(r / 14) + k)) : m >= 100 && m < 2000 ? [0, 1, 2, 3].filter((s) => x >> s & 1).map((s) => c(s, x >> 6)).concat(x & 16 ? [52] : []) : []; };
+  // w = 前に描いた時の様子・sets = 場に重なっている組・outs = 流した札の山。
+  // s = 規則の側より遅れて見せている場面: 'end' 回の終わり(最後の札が着いた盤)・'cut' 出してすぐ流れる札(8 切りなど)が着いた所・'pre' 次の回を配る間(札を交換する前の手札)
+  let dfSt = { h: -1 };
   function daifugo(b, A) {
-    const t = b.tbl, me = A.mySeat, human = A.view.human, total = t.n.length;
+    const B = b.tbl, me = A.mySeat, mv = A.view.moves, total = B.n.length; if (dfSt.h !== A.handle) dfSt = { h: A.handle, w: null, sets: [], outs: [], s: null };
+    const st = dfSt, w0 = st.w && st.w.me === me && st.w.mv <= mv ? st.w : null, one = !!w0 && !w0.s && mv === w0.mv + 1, by = one ? w0.to : -1, mine0 = b.zones[1].cards, cards = one ? dfCards(A.lastMove) : [], over = one && B.round > w0.t.round, pr = A.handle + ':dfr', r0 = prev[pr]; prev[pr] = B.round;
+    if (st.s && (st.s.mv !== mv || st.s.me !== me)) { if (st.s.kind !== 'pre') { st.sets = []; if (st.s.kind === 'end') st.outs = []; } st.s = null; }
+    if (over) {
+      const n = w0.t.n.slice(), hand = w0.hand.filter((c) => !cards.includes(c.id)); if (by >= 0) n[by] = Math.max(0, n[by] - Math.max(1, cards.length));
+      st.s = { kind: 'end', mv, me, hand, field: cards.length ? cards.map((id) => ({ id })) : w0.field, t: { ...w0.t, n, pts: B.pts, place: B.prev, prev: w0.t.prev, passed: n.map(() => false), phase: 1, rev: w0.t.rev, fieldOwner: by, ex: [] } };
+    } else if (one && cards.length && !b.zones[0].cards.length) st.s = { kind: 'cut', mv, me, hand: mine0, field: cards.map((id) => ({ id })), t: { ...B, passed: w0.t.passed, fieldOwner: by } };
+    const S = st.s, pre = S && S.kind === 'pre', ex0 = Array.isArray(B.ex) ? B.ex : [], human = A.view.human && !S;
+    const t = S && S.t ? S.t : pre ? { ...B, ex: [], phase: 1, n: B.n.map((v, i) => v + ex0.filter((e) => e[0] === i).length - ex0.filter((e) => e[1] === i).length) } : B;
     // 終了直後は状態が次の回戦に進んでいるため、終わった回までの数を出す(結果ダイアログ表示中の「N+1回戦」対策)
     const roundNo = A.view.outcome && t.round >= (parseInt(A.cfg && A.cfg.opts && A.cfg.opts.rounds) || 3) ? t.round : t.round + 1;
     A.round(`${roundNo}回戦`);
     const RANKN = ['大富豪', '富豪', '平民', '貧民', '大貧民'];
     // 人数ごとの身分(結果の窓と右の側板で同じ物を使う。QA 2026-12-04: 3 人で 2 位が側板だけ「富豪」になっていた)
     const titlesFor = (n) => n === 2 ? [RANKN[0], RANKN[4]] : n === 3 ? [RANKN[0], RANKN[2], RANKN[4]] : n === 4 ? [RANKN[0], RANKN[1], RANKN[3], RANKN[4]] : n === 5 ? RANKN : [RANKN[0], RANKN[1], ...Array(n - 4).fill(RANKN[2]), RANKN[3], RANKN[4]];
-    // 回の終わり: 最後の札が出た瞬間に配り直しが始まって「勝手に次が始まる」ように見えたので、その回の順位を出して区切る。
+    // 回の終わり: 最後の札が場に着いてから、その回の順位を出して区切る。
     // ひとりで遊ぶ時は「次の回へ」を押すまで待つ(シートを開いている間は CPU が手を出さない)。みんなで遊ぶ時は数秒見せる
-    const rk = A.handle + ':dfr', pr = prev[rk]; prev[rk] = t.round;
-    if (pr != null && t.round > pr && !A.view.outcome && Array.isArray(t.prev) && t.prev.some((x) => x >= 0)) {
+    const next = r0 != null && B.round > r0 && !A.view.outcome && Array.isArray(B.prev) && B.prev.some((x) => x >= 0) ? () => dfNext(mv) : null;
+    if (next) {
       const names = titlesFor(total);
-      const order = t.prev.map((pl, i) => [pl, i]).filter(([pl]) => pl >= 0).sort((x, y) => x[0] - y[0]);
-      const list = `<ol class="rrank">${order.map(([pl, i]) => `<li class="${i === me ? 'me' : ''}"><b>${esc(names[pl] || `${pl + 1}位`)}</b><span>${esc(A.name(i))}</span></li>`).join('')}</ol>`;
-      if (A.isOnline) A.cut({ text: `${pr + 1}回戦 終了`, tone: 'dark', ms: 1800 });
-      else A.result(`<h2>${pr + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => { const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); redeal(A); }; });
+      const order = B.prev.map((pl, i) => [pl, i]).filter(([pl]) => pl >= 0).sort((x, y) => x[0] - y[0]);
+      const list = `<ol class="rrank">${order.map(([pl, i]) => `<li class="${i === me ? 'mine' : ''}"><b>${esc(names[pl] || `${pl + 1}位`)}</b><span>${esc(A.name(i))}</span></li>`).join('')}</ol>`;
+      if (A.isOnline) A.cut({ text: `${r0 + 1}回戦 終了`, tone: 'dark', ms: 1800, afterAnim: true, late: true, onEnd: () => lastA.after(next) });
+      else A.result(`<h2>${r0 + 1}回戦の結果</h2>${list}<div class="btns"><button class="btn gold" id="dfNext">次の回へ</button></div>`, (box) => {
+        const bt = box.querySelector('#dfNext'); if (bt) bt.onclick = () => { A.closeSheet(); next(); };
+        const shut = () => { if (!st.s || st.s.kind !== 'end' || st.s.mv !== mv) return; if (A.sheetOpen()) A.later(200, shut); else next(); }; shut();   // 窓の外を押して閉じた時も、次の回へ進む
+      });
     }
     // 札の交換(2 回戦から): だれがだれに何を渡したか。前は画面に何も出ず「交換されていない」ように見えた(2026-12-04 QA)。
     // 自分が渡した・もらった札だけ名前を出す(ほかの人どうしは枚数だけ)
@@ -166,17 +195,17 @@
     const exPairs = [...new Set(ex.map((e) => e[0] + ',' + e[1]))].map((k) => k.split(',').map(Number));
     const gotNow = ex.filter((e) => e[1] === me);
     const exKey = A.handle + ':dfx:' + t.round;
-    if (t.phase !== 0 && ex.length && !prev[exKey] && t.round > 0) {
+    if (!S && t.phase !== 0 && ex.length && !prev[exKey] && t.round > 0) {
       prev[exKey] = 1;
       const rows = exPairs.map(([f, to]) => `<li class="${f === me || to === me ? 'mine' : ''}"><span>${esc(A.name(f))} → ${esc(A.name(to))}</span><em>${esc(exLine(f, to))}</em></li>`).join('');
-      if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200 }); }
+      if (A.isOnline) { const mine = exPairs.filter(([f, to]) => f === me || to === me).map(([f, to]) => `${A.name(f)}→${A.name(to)} ${exLine(f, to)}`).join(' / '); if (mine) A.cut({ text: '札の交換', sub: mine, tone: 'dark', ms: 2200, afterAnim: true, late: true }); }
       else A.result(`<h2>札の交換</h2><ul class="dfex">${rows}</ul><div class="btns"><button class="btn gold" id="dfExOk">OK</button></div>`, (box) => { const bt = box.querySelector('#dfExOk'); if (bt) bt.onclick = () => { A.closeSheet(); A.redraw(); }; });
     }
-    const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? titlesFor(total)[t.prev[p]] || '' : '';
-    A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || (mb(A) && t.passed[i] ? 'パス' : t.pts[i] + '点'))}</span></span>${cnt(A, t.n[i])}</div>`).join(''));
+    const rankOf = (p) => t.place[p] >= 0 ? `${t.place[p] + 1}位で上がり` : t.prev[p] >= 0 ? titlesFor(total)[t.prev[p]] || '' : '', turnOf = (i) => (!S ? A.view.toMove === i && !A.view.outcome : S.kind === 'cut' && i === by);
+    A.strip(b.scores.map((s, i) => `<div class="pl${S ? (turnOf(i) ? ' turn' : '') : s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${esc(rankOf(i) || (mb(A) && t.passed[i] ? 'パス' : t.pts[i] + '点'))}</span></span>${cnt(A, t.n[i])}</div>`).join(''));
     // 手札は弱い順(3 … A・2・ジョーカー)、同じ強さはマーク順に並べる(選ぶ札は id で持つので、並べ替えても手は変わらない)
     const dfPow = (id) => (id === 52 ? 13 : ((id % 13) + 2 - 3 + 13) % 13) * 4 + (id === 52 ? 0 : Math.floor(id / 13));
-    const field = b.zones[0].cards, hand = b.zones[1].cards.slice().sort((x, y) => dfPow(x.id) - dfPow(y.id));
+    const field = S && S.field ? S.field : pre ? [] : b.zones[0].cards, held0 = S && S.hand ? S.hand : pre ? [...mine0.filter((c) => !ex0.some((e) => e[1] === me && e[2] === c.id)), ...ex0.filter((e) => e[0] === me).map((e) => ({ id: e[2] }))] : mine0, hand = held0.slice().sort((x, y) => dfPow(x.id) - dfPow(y.id));
     const picked = new Set(A.sel && A.sel.ids ? A.sel.ids.filter((x) => hand.some((c) => c.id === x)) : []);
     const moves = human ? t.moves.filter(([m, cs]) => cs.length) : [];
     const usable = new Set(); moves.forEach(([, cs]) => cs.forEach((c) => usable.add(c)));
@@ -184,27 +213,64 @@
     const hit = moves.find(([, cs]) => same(cs));
     // いま選んでいる札と一緒に出せる札だけ明るくする
     const can = new Set(); moves.forEach(([, cs]) => { if ([...picked].every((p) => cs.includes(p))) cs.forEach((c) => can.add(c)); });
-    const nf = fresh(A, 'df', field.map((c) => c.id));
-    const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], fan: fan(A, s, t.n[s.seat]), note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.passed[s.seat] ? 'パス' : '', dim: t.place[s.seat] >= 0 })).join('');
+    // 場に出た札は、流れるまで前の札の上に重なっていく(置いた時の傾きのまま)。流れた札は、卓のすみに伏せて重ねておく
+    const ids = field.map((c) => c.id), last = st.sets[st.sets.length - 1], all = B.n.reduce((x, y) => x + y, 0); let flow = null, nf = [];
+    if (!w0) { st.sets = ids.length ? [ids] : []; st.outs = S || B.round < 0 ? [] : [3, 8, 15].slice(0, Math.ceil(Math.max(0, 53 - all - ids.length) / 18)); }
+    else if (ids.length && (!last || last.join() !== ids.join())) { nf = ids; st.sets = [...st.sets.filter((q) => !q.some((c) => ids.includes(c))), ids].slice(-6); }
+    else if (!ids.length && last) { flow = st.sets.flat(); st.sets = []; }
+    if (pre || (w0 && t.round > w0.t.round)) { st.outs = []; flow = null; }
+    // 10 捨て・12 ボンバー: 手札から捨てた札も、流した札の山へ
+    const M = one ? A.lastMove : -1, dump = !S && M >= 31000 ? t.n.flatMap((v, i) => Array.from({ length: Math.max(0, w0.t.n[i] - v) }, () => i)) : [];
+    if (flow || dump.length) st.outs = [...st.outs, mv].slice(-4);
+    const rank = (i) => (t.place[i] >= 0 ? `${t.place[i] + 1}位` : t.passed[i] ? 'パス' : ''), gray = (i) => t.place[i] >= 0 && !t.n[i];
+    const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], fan: fan(A, s, t.n[s.seat]), note: rank(s.seat), dim: gray(s.seat), turn: turnOf(s.seat) })).join('');
     // 11バックの間も、強さが逆になっていることを出す(QA PC-DF-02)。革命と重なると元の強さに戻る
     const tags = (t.rev ? '<span class="tag2 red">革命中</span>' : '') + (t.jback ? '<span class="tag2 red">11バック</span>' : '') + (t.lock ? '<span class="tag2">しばり</span>' : '');
-    // 場に出た札は、流れるまで前の札の上に重なっていく(少しずつずれて置かれる)。手数が戻った時(待った)は、今の札だけにする
-    const pk0 = A.handle + ':dfp', ids = field.map((c) => c.id), P = prev[pk0] && prev[pk0].mv <= A.view.moves ? prev[pk0] : { sets: [] }, last = P.sets[P.sets.length - 1];
-    if (!ids.length) P.sets = []; else if (!last || last.join() !== ids.join()) P.sets = [...P.sets.filter((q) => !q.some((c) => ids.includes(c))), ids].slice(-6);
-    P.mv = A.view.moves; prev[pk0] = P;
-    const pile = P.sets.map((q, k) => { const top = k === P.sets.length - 1, j = (n) => (window.DESK ? DESK.jit(q[0], n) : 0); return `<div class="pset" style="--n:${q.length};--r:${(j(1) * 7).toFixed(1)}deg;--x:${(j(2) * 9).toFixed(1)}%;--y:${(j(4) * 5).toFixed(1)}%">${q.map((c) => pc(c, top && nf.includes(c) ? 'new' : '', `data-fc="${c}"`)).join('')}</div>`; }).join('');
-    const center = `<div class="pile2">${pile}</div><div class="pinfo">${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''} ${tags}</div><div class="tround">${roundNo}回戦</div>`;
+    const jit = (q, n) => (window.DESK ? DESK.jit(q, n) : 0), pile = st.sets.map((q) => `<div class="pset" style="--n:${q.length};--r:${(jit(q[0], 1) * 5).toFixed(1)}deg;--x:${(jit(q[0], 2) * 8).toFixed(1)}%;--y:${(jit(q[0], 4) * 5).toFixed(1)}%">${q.map((c) => pc(c, nf.includes(c) ? 'new' : '', `data-fc="${c}"`)).join('')}</div>`).join('');
+    const outs = st.outs.length ? `<div class="pile2 dfout">${st.outs.map((k) => pc(-1, '', `data-pos="o${k}" style="--r:${(jit(k, 1) * 16).toFixed(1)}deg;--x:${(jit(k, 2) * 12).toFixed(1)}%;--y:${(jit(k, 4) * 7).toFixed(1)}%"`)).join('')}</div>` : '';
+    const center = `<div class="pile2">${pile}</div>${outs}<div class="pinfo"><span>${field.length && t.fieldOwner >= 0 ? `${esc(A.name(t.fieldOwner))} が出した札` : t.phase === 0 ? (gotNow.length ? `${esc(A.name(gotNow[0][0]))} から ${esc(gotNow.map((e) => cn(e[2])).join('・'))} をもらいました${human ? '。渡す札を選んでください' : ''}` : '札を交換します') : ''}</span>${tags ? `<span class="tags">${tags}</span>` : ''}</div><div class="tround">${roundNo}回戦</div>`;
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${picked.has(c.id) ? 'on' : ''} ${human && !can.has(c.id) ? 'no' : ''} ${human && can.has(c.id) ? 'tap' : ''}`, `data-card="${c.id}"`)).join(''));
     // 自分の札の前(卓の下の真ん中)にも、ほかの人と同じ名札と残りの枚数
-    const mine = mb(A) ? '' : seatHtml(A, { seat: me, x: 50, y: 93 }, { count: t.n[me], note: t.place[me] >= 0 ? `${t.place[me] + 1}位` : t.passed[me] ? 'パス' : '', dim: t.place[me] >= 0 }).replace('class="tseat', 'class="tseat myseat');
-    const gone = nowAt(A, '.pile2 .pc[data-fc]');   // 描き直す前の場の札
-    A.board(wrap('oval m2', seats + mine + center, handHtml), (d) => {
+    const mine = mb(A) ? '' : seatHtml(A, { seat: me, x: 50, y: 93 }, { count: t.n[me], note: rank(me), dim: gray(me), turn: turnOf(me) }).replace('class="tseat', 'class="tseat myseat');
+    const tags0 = Array.from({ length: total }, (_, i) => noteAs(i)), inf0 = document.querySelector('#boardwrap .pinfo'), info0 = inf0 && inf0.innerHTML;
+    A.board(wrap('oval m2 daif', seats + mine + center, handHtml), (d) => {
       if (d.card == null || !human) return; const id = +d.card;
       if (picked.has(id)) picked.delete(id); else if (can.has(id)) picked.add(id); else if (usable.has(id)) { picked.clear(); picked.add(id); } else return;
       A.sel = { ids: [...picked] }; A.sfx('TAP'); A.redraw();
     });
-    if (nf.length) fly(A, '.pile2 .pc.new', t.fieldOwner);
-    if (!field.length) sweep(A, gone, false);
+    // ---- 動き
+    const $$ = (q) => document.querySelector('#boardwrap ' + q), info = () => $$('.pinfo'), had = window.DESK && DESK.was, was = (c) => had && (had.hand.get(String(c)) || had.field.get(String(c))); let end = 0, at = 0;
+    if (w0 && !A.reduce && (one || flow || nf.length || ex.length > w0.ex)) {
+      const wr = document.getElementById('boardwrap'), from = (seat, c, i) => (seat === me ? was(c) : DESK.seatPose(wr, seat, i)), back = pc(-1);
+      if (one && M === 0 && !over) { A.land(-1); end = DESK.say(by, 'パス', A, { hold: 260, wait: 170 }) + 30; A.sfx('DEAL', end * .2, { volume: .6 }); at = 220; }
+      if (nf.length) {
+        // 出す: 何枚でも 1 つの束にそろえて置く。革命の 4 枚は、高く上げて、たたきつける
+        const slam = nf.length > 3 && (t.rev !== w0.t.rev || over); end = DESK.put(document.querySelectorAll('#boardwrap .pile2 .pc.new'), t.fieldOwner, A, { together: true, slam, drop: A.takeDrop() }); A.land(end); if (slam) A.sfx('CARD', end, { volume: 1 });
+        const E = end; hold(A, E, (m) => DESK.moving(A, m)); if (S) A.anim(E + (S.kind === 'end' ? 620 : 420));
+        if (S && S.kind === 'cut') A.later(E + 300, () => { if (st.s === S) { st.s = null; lastA.redraw(); } });
+      }
+      // 手札から山へ捨てる札・流れた場の札
+      const top = st.outs.length && (flow || dump.length) ? $$('.dfout .pc:last-child') : null;
+      if (top) {
+        const D = DESK.pose(top); let T = 0;
+        if (dump.length) { const gone = w0.hand.filter((c) => !mine0.some((x) => x.id === c.id)).map((c) => c.id); T = FLY.pass(dump.map((i, k) => { const c = i === me ? gone.pop() : null; return { to: D, from: from(i, c, k), html: back, was: c != null ? pc(c) : null }; }).filter((q) => q.from), A); A.land(-1); }
+        if (flow) { T = FLY.clear(flow.map((c) => { const p = was(c); return p && { r: p, html: p.html }; }), D, A, { delay: at, back }); A.sfx('DEAL', at + 60, { volume: .45 }); keepOld(A, info, info0, at + 60); }
+        A.sfx('CARD', T, { volume: .7 }); end = Math.max(end, T); hold(A, T, (m) => { const e = $$('.dfout .pc:last-child'); if (!e) return; e.style.visibility = 'hidden'; A.later(m, () => { e.style.visibility = ''; }); });
+      }
+      // 人から人へ渡す札(札の交換・7 渡し)。自分の札は伏せて渡し、もらった札は引き寄せて表にし、手札へ差し込む
+      const give = !S && ex.length > w0.ex ? ex.slice(w0.ex) : !S && M >= 30000 && M < 31000 ? t.n.flatMap((v, i) => (v > w0.t.n[i] ? [[by, i, M - 30000]] : [])) : [];
+      if (give.length) {
+        A.land(-1); [...new Set(give.map((e) => e[0] + ',' + e[1]))].forEach((key, k) => {
+          const [f, to] = key.split(',').map(Number), l = give.filter((e) => e[0] === f && e[1] === to), d = k * 130; let T = 0;
+          if (to === me) l.forEach((e, i) => { const el = $$(`.hand2 [data-cc="${e[2]}"]`), q = from(f, e[2], i); if (!el || !q) return; const go = d + i * 110; el.animate([{ transform: 'translateY(-16%)' }, { transform: 'translateY(-16%)', offset: .82, easing: 'cubic-bezier(.4,0,.3,1)' }, { transform: 'none' }], { duration: (go + 1150) * A.speed }); T = FLY.draw(el, q, A, { back, delay: go }); A.anim(go + 1150); });
+          else T = FLY.pass(l.map((e, i) => ({ to: DESK.seatPose(wr, to, i), from: from(f, e[2], i), html: back, was: f === me ? pc(e[2]) : null })).filter((q) => q.to && q.from), A, { delay: d });
+          A.sfx('DEAL', d + 70, { volume: .55 }); A.sfx('CARD', T, { volume: .5 }); keepOld(A, () => $$(`.tseat[data-seat="${to}"] .left .num`), String(w0.t.n[to]), T); end = Math.max(end, T);
+        });
+      }
+      // 番の印・名札の下の紙・真ん中の字は、札が着いてから替える
+      if (end) { if (one && !S) turnAt(A, end); for (let i = 0; i < total; i++) tagAt(A, i, tags0[i], flow && !rank(i) ? at + 60 : end); if (!flow) keepOld(A, info, info0, end); }
+    }
+    st.w = { mv, me, t, s: S && S.kind, to: A.view.toMove, field, hand, ex: ex.length };
     A.drag({
       src: '.hand2 [data-card]',
       dst: '.feltin',
@@ -223,11 +289,19 @@
       },
     });
     const lab = (m) => t.phase === 0 || (m >= 10000 && m < 30000) ? '渡す' : m >= 30000 && m < 31000 ? '渡す(7渡し)' : m >= 31000 && m < 32000 ? '捨てる(10捨て)' : '出す';
-    const acts = [{ label: 'パス', move: 0, enabled: human && A.view.legal.includes(0), cls: '' }, ...b.buttons.filter((x) => x.m >= 32000).map((x) => ({ label: x.label, move: x.m, enabled: human, cls: '' }))];
+    const acts = [{ label: 'パス', move: 0, enabled: human && A.view.legal.includes(0), cls: '' }, ...(S ? [] : b.buttons.filter((x) => x.m >= 32000).map((x) => ({ label: x.label, move: x.m, enabled: human, cls: '' })))];
     acts.push({ label: '選び直す', enabled: human && picked.size > 0, cls: '', fn: () => { A.sel = null; A.redraw(); } });
     acts.push({ label: hit ? lab(hit[0]) : moves.length ? lab(moves[0][0]) : '出す', enabled: !!hit && human, cls: 'gold', fn: () => { const m = hit[0]; A.sel = null; A.play(m); } });
     A.acts(acts);
   }
+  // 次の回へ: 場・流した山・残った手札を集めて切り、配り終わってから、札を交換する
+  function dfNext(mv) {
+    const A = lastA, st = dfSt, was = st.s && st.s.kind === 'end' ? onTable('.dfout .pc,.pset .pc,[data-fan]>.pc,.hand2 .pc') : null; if (!A || st.h !== A.handle || A.view.moves !== mv || (st.s && st.s.kind !== 'end')) return;
+    const ex = (A.view.board.tbl.ex || []).length; st.s = ex && !A.reduce ? { kind: 'pre', mv, me: A.mySeat } : null; const S = st.s; A.redraw(); const end = redeal(lastA, was); if (!S) return;
+    lastA.anim(end + 900); lastA.later(end + 60, () => { if (st.s === S) { st.s = null; lastA.redraw(); } });
+  }
+  // 2 回戦からは、大貧民(前の回の最下位)が切って配る
+  if (window.DESK) DESK.HOW.daifugo = { dealer: () => { const t = lastA && lastA.view.board.tbl, p = t && Array.isArray(t.prev) ? t.prev.indexOf(t.n.length - 1) : -1; return p >= 0 ? p : null; } };
 
   // ------------------------------------------------------------ 7ならべ
   // 配り終わった時、7 はだれの手札にあったか。最初の番の人がダイヤの 7。ほかは、配った枚数より減っている人に順に

@@ -81,7 +81,11 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .play-screen:not(.mp) .stage.desk .pile2{top:47%;width:0;height:0;--cw:13.4cqh;display:block}
 .pset{position:absolute;left:0;top:0;display:flex;translate:var(--x) var(--y);transform:translate(-50%,-50%) rotate(var(--r))}
 .pset .pc{margin-left:calc(var(--cw)*-.36)}.pset .pc:first-child{margin-left:0}
-.pset:last-child{--r:0deg;--x:0%;--y:0%}
+.play-screen .stage.desk .pile2.dfout.dfout{left:81%;top:79%;width:0;height:0;display:block} /* 流した札の山(伏せて、卓のすみに重ねておく) */
+.play-screen.mp-v .stage.desk .pile2.dfout.dfout{left:80%;top:70%}.play-screen.mp-h .stage.desk .pile2.dfout.dfout{left:73%;top:50%;--b:0deg}
+.dfout .pc{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(calc(var(--b,90deg) + var(--r)))}
+.daif .pinfo.pinfo{flex-flow:column;gap:.5em}.daif .pinfo>span:first-child{min-height:1.4em;line-height:1.4} /* 字が出たり消えたりしても「革命中」の札が動かないように、行を分ける */
+.play-screen:not(.mp) .stage.desk .daif .tseat:not(.myseat) .tnote{position:absolute;top:calc(100% + .5cqh)} /* 紙が出ても、名札が動かないように */
 .play-screen:not(.mp) .stage.desk .m2 .pinfo{top:71%}
 /* ---- 配る */
 .deal-layer{position:absolute;inset:0;z-index:30;pointer-events:none}

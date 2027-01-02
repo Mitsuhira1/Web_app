@@ -3,6 +3,9 @@
  * el = 描き直した後の、着いた所に置いてある札。from = 前にあった所(要素・画面の四角・DESK.pose の形のどれでもよい)
  *
  *   FLY.play(el, from, A, o)     場へ出す   手で持ち上げて運び、先の縁から触れて、ぺたんと置く。o.back(裏の HTML か 'pc')を渡すと、運びながら表に返す。o.held = 指で引いて放した札
+ *   FLY.lay(els, froms, A, o)    まとめて出す 何枚かを手の中で小さな扇にそろえ、1 つの束のまま運んで一度に置き、指で横へ開く。o.slam = たたきつけるように置く。ほかは play と同じ
+ *   FLY.pass(list, A, o)         人へ渡す   裏のまま机の上を押して滑らせる。list = [{ el か to, from, html, was }]
+ *   FLY.clear(list, to, A, o)    場を流す   場の札をそろえ、束ごと裏返して、捨て札の山(to)の上へ置く。list = [{ r, html }](下から)
  *   FLY.toss(el, from, A, o)     配る       低く飛ばして机を滑らせ、こすれて止める。o.back を渡すと、止まってから表に返す
  *   FLY.draw(el, deck, A, o)     山から引く 山の上の札を手前の縁から起こし、o.back を見せてから表へ返しながら手札へ入れる。相手が引く時は o.back を渡さない(裏のまま運ぶ)
  *   FLY.flip(el, before, A, o)   めくる     その場で返す。before = 返す前の見た目(HTML か 'pc')。o.dir = 1(右の縁から)・-1(左から)、o.axis = 'x'(手前の縁から)
@@ -227,15 +230,21 @@ window.FLY = (() => {
       });
     }
     if (wait && delay) u.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: delay * sp, fill: 'backwards' });
-    const f = { el, u, key: keyOf(el), at: () => { const r = body.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: to.w, h: to.h, rot: 0, z: 1 }; },
+    const f = { el, u, top, key: keyOf(el), at: () => { const r = body.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: to.w, h: to.h, rot: 0, z: 1 }; },
       end: () => { if (!live.delete(f)) return; top.remove(); if (f.el && !gone) f.el.style.visibility = ''; if (done) done(f.el); } };
     if (el) el.style.visibility = 'hidden'; live.add(f); main.finished.then(f.end, f.end); A.anim(delay + T); return f;
   }
   const strips = (P, px) => P.bend > .2 ? clamp(Math.round(px / 18), 3, 6) : 1;
   // 手の通り道は、少しふくらむ(右利きの人の弧。向かいの人は反対)
   const way = (f, to) => { const dx = f.x - to.x, dy = f.y - to.y, L = Math.hypot(dx, dy); return { dx, dy, L, px: L ? dy / L : 0, py: L ? -dx / L : 0 }; };
-  const start = (el, from, to) => { const c = el.dataset && el.dataset.cc, l = c && lost.get(c), f = l || poseOf(from); return { ...f, s: f.w ? f.w / to.w : .9, k: f.w && f.h ? f.h * to.w / (f.w * to.h) : 1, rot: f.rot || 0, born: !l && !f.w && !f.clip, clip: l ? null : f.clip }; };   // k = 縦横の比の違い(手札と場で札の形が違う時)
+  const start = (el, from, to) => { const c = el.dataset && el.dataset.cc, l = c && lost.get(c), f = l || poseOf(from); return { ...f, s: f.w ? f.w / to.w : .9, k: f.w && f.h ? f.h * to.w / (f.w * to.h) : 1, rot: f.rot || 0, born: !l && !f.w && !f.clip && !f.far, clip: l ? null : f.clip }; };   // k = 縦横の比の違い(手札と場で札の形が違う時)
 
+  // 出す札の紙の曲がり: 持ち上げる時は縁が立ち、運ぶ間はしなり、置く時は先の縁から触れて寝る。roll = 途中で表に返す向き
+  function laidA(t, v, lead, roll, B) {
+    const u = lead > 0 ? v : 1 - v;   // u = 0 持っている縁 → 1 先の縁
+    let an = 15 * hump(t, 0, .24, .56) - 14 * hump(t, .46, .8, 1) + B * ((2 * u - 1) * (13 * hump(t, .3, .56, .82) - 15 * hump(t, 0, .13, .4)) + (1 - 2 * u) * 13 * hump(t, .72, .88, 1));
+    an *= lead; if (roll) an += roll * 180 * (1 - ease((t - .12 - .12 * B * u) / .5)); return an;
+  }
   // ---------------------------------------------------------------- 場へ出す: 持ち上げる → 運ぶ → 先の縁から触れる → 手を離して、ぺたんと寝る
   function play(el, from, A, o = {}) {
     if (!el || !from || A.reduce) return 0;
@@ -245,14 +254,56 @@ window.FLY = (() => {
     const q = (t) => {
       const p = hand(Math.pow(clamp(t / .9, 0, 1), held ? .7 : .88)), b = Math.sin(Math.PI * p) * arc, up = held ? 1 : ease(t / .28), dn = 1 - Math.pow(clamp((t - (held ? .1 : .4)) / (held ? .72 : .45), 0, 1), P.drop);
       return { x: dx * (1 - p) + px * b, y: dy * (1 - p) + py * b, z: H * up * dn, s: mix(f.s, 1, p), k: mix(f.k, 1, p), r: to.rot + r0 * (1 - ease(t / .72)) + wr * hump(t, 0, .4, .86),
-        a: (v) => {
-          const u = lead > 0 ? v : 1 - v;   // u = 0 持っている縁 → 1 先の縁
-          let an = 15 * hump(t, 0, .24, .56) - 14 * hump(t, .46, .8, 1) + B * ((2 * u - 1) * (13 * hump(t, .3, .56, .82) - 15 * hump(t, 0, .13, .4)) + (1 - 2 * u) * 13 * hump(t, .72, .88, 1));
-          an *= lead; if (roll) an += roll * 180 * (1 - ease((t - .12 - .12 * B * u) / .5)); return an;
-        } };
+        a: (v) => laidA(t, v, lead, roll, B) };
     };
     act(el, to, A, { q, T, born: f.born, clip: o.clip || f.clip, delay: o.delay || 0, front: look(el), back: o.back ? look(o.back) : null, axis, cut: o.cut || strips(P, axis === 'x' ? h : to.w), nat: natOf(el, to), done: o.done });
     return (o.delay || 0) + T * .86;
+  }
+  // ---------------------------------------------------------------- まとめて出す: 何枚かを手の中で小さな扇にそろえ、1 つの束のまま運んで一度に置き、指で横へ開く
+  // els = 着いた所の札(左から)・from = それぞれの前の置かれ方。o.slam = 高く上げて、たたきつけるように置く
+  function lay(els, from, A, o = {}) {
+    const n = els.length; if (!n || A.reduce) return 0; if (n === 1) return play(els[0], from[0], A, o);
+    const P = paperOf(A, o), to = els.map((e) => DESK.pose(e)), f = els.map((e, i) => start(e, from[i], to[i])), held = !!o.held, mid = (l) => ({ x: l.reduce((a, q) => a + q.x, 0) / n, y: l.reduce((a, q) => a + q.y, 0) / n });
+    const M = mid(to), F = mid(f), R = to[0].rot, { w, h } = to[0], dx = F.x - M.x, dy = F.y - M.y, L = Math.hypot(dx, dy), px = L ? dy / L : 0, py = L ? -dx / L : 0, half = P.same && !!o.back, id = seedOf(els[0]);
+    const turn = (x, y, r) => { const c = Math.cos(r * RAD), s = Math.sin(r * RAD); return [x * c - y * s, x * s + y * c]; }, off = to.map((p) => turn(p.x - M.x, p.y - M.y, -R)), rs = f.map((p) => near(p.rot - R, half)), r0 = rs.reduce((a, b) => a + b, 0) / n;
+    const axis = o.axis || (Math.abs(dy) >= Math.abs(dx) * .7 ? 'x' : 'y'), lead = axis === 'x' ? (dy < 0 ? 1 : -1) : (dx < 0 ? 1 : -1), roll = o.back ? (o.roll || lead) : 0, fan = axis === 'x' && dy < 0 ? -1 : 1, gap = Math.min(Math.abs(off[1][0] - off[0][0]), w * .3);
+    const T = (o.ms || (held ? 190 : 250) + Math.sqrt(L / h) * (held ? 62 : 88) + (o.slam ? 90 : 0)) * (o.ms ? 1 : P.pace), H = (o.lift ?? P.lift * (o.slam ? 1.9 : 1.12)) * h, B = P.bend, arc = L * .05 * (held ? 0 : 1) * (1 + .5 * rnd(id, 5)), wr = 3 * rnd(id, 6), drop = o.slam ? 2.6 : P.drop, cut = o.cut || Math.min(n > 2 ? 3 : 4, strips(P, axis === 'x' ? h : w));
+    const us = els.map((el, i) => {
+      const k = i - (n - 1) / 2, q = (t) => {
+        const p = hand(Math.pow(clamp(t / .86, 0, 1), held ? .7 : .88)), b = Math.sin(Math.PI * p) * arc, g = ease(t / (held ? .16 : .3)), sp = ease((t - .74) / .22), up = held ? 1 : ease(t / .26), dn = 1 - Math.pow(clamp((t - (held ? .1 : .38)) / (held ? .68 : .42), 0, 1), drop), c = axis === 'y' && roll ? Math.cos(Math.PI * (1 - ease((t - .12 - .06 * B) / .5))) : 1;
+        const r = r0 * (1 - ease(t / .72)) + wr * hump(t, 0, .4, .84), [X, Y] = turn(mix(k * gap, off[i][0], sp) * c, mix(k * k * w * .014 * fan, off[i][1], sp), R + r);
+        return { x: M.x + dx * (1 - p) + px * b + mix(f[i].x - F.x, X, g) - to[i].x, y: M.y + dy * (1 - p) + py * b + mix(f[i].y - F.y, Y, g) - to[i].y, z: H * up * dn + (1 - Math.abs(c)) * Math.abs(k) * gap * .5, s: mix(f[i].s, 1, p), k: mix(f[i].k, 1, p), r: R + mix(rs[i], r + k * 4.2 * fan * (1 - sp) * c, g), a: (v) => laidA(t, v, lead, roll, B) };
+      };
+      return act(el, to[i], A, { q, T, born: f[i].born, clip: o.clip || f[i].clip, delay: o.delay || 0, front: look(el), back: o.back ? look(o.back) : null, axis, cut, nat: natOf(el, to[i]), N: 16, done: o.done && !i ? o.done : null });
+    });
+    // 裏を見せている間は、重なりの順が逆になる(束ごと返るため)。真横を向いた時に入れ替える
+    if (roll) { us.forEach((u, i) => u && (u.top.style.zIndex = n - i)); A.later((o.delay || 0) + T * (.12 + .06 * B + .25), () => us.forEach((u, i) => u && (u.top.style.zIndex = i + 1))); }
+    return (o.delay || 0) + T * .8;
+  }
+  // ---------------------------------------------------------------- 人から人へ渡す: 何枚かをそろえ、裏のまま机の上を押して滑らせ、着いたら手札へ入れる
+  // list = [{ el: 着いた所の札(無ければ null), to: 着く置かれ方(el があれば省く), from: 前の置かれ方, html: 着いた時の見た目, was: 渡す前の見た目(自分の札は表。渡す前に伏せる) }]
+  function pass(list, A, o = {}) {
+    if (A.reduce) return 0; let end = 0; const P = paperOf(A, o), n = list.length;
+    list.forEach((it, i) => {
+      const to = it.el ? DESK.pose(it.el) : poseOf(it.to), f = poseOf(it.from); if (!to.w) to.w = f.w || 40, to.h = f.h && f.w ? f.h * to.w / f.w : to.w * 1.4; if (!f.w) f.w = to.w, f.h = to.h;
+      const dx = f.x - to.x, dy = f.y - to.y, L = Math.hypot(dx, dy), h = to.h, k = i - (n - 1) / 2, T = (o.ms || 330 + Math.sqrt(L / h) * 78) * P.pace, at = (o.delay || 0) + i * 55, r0 = near((f.rot || 0) - (to.rot || 0), P.same), front = look(it.html || it.el), was = it.was ? look(it.was) : null, down = was && was !== front ? 1 : 0, W = Math.max(f.w, to.w), nx = L ? -dy / L : 1, ny = L ? dx / L : 0, c1 = it.from.clip, c2 = it.to && it.to.clip;
+      const clip = c1 && c2 ? [Math.max(c1[0], c2[0]), Math.max(c1[1], c2[1]), Math.min(c1[2], c2[2]), Math.min(c1[3], c2[3])] : c1 || c2 || null, up = (down ? .3 : .12) * h;
+      const q = (t) => { const p = hand(Math.pow(clamp((t - (down ? .16 : 0)) / (down ? .84 : 1), 0, 1), .86)), m = Math.sin(Math.PI * p) * k * W * .2; return { x: dx * (1 - p) + nx * m, y: dy * (1 - p) + ny * m, z: up * hump(t, 0, .2, .62) + .1 * h * hump(t, .72, .88, 1), s: mix(f.w / to.w, 1, p), r: (to.rot || 0) + r0 * (1 - ease(t / .8)) + k * 3 * Math.sin(Math.PI * p), a: down ? () => 180 * (1 - ease((t - .03) / .34)) : null }; };
+      act(it.el || null, to, A, { q, T, delay: at, front, back: down ? was : null, axis: 'x', cut: 1, nat: it.el ? natOf(it.el, to) : { w: to.w, h: to.h }, clip, wait: !!o.delay || i > 0, done: o.done && !i ? o.done : null }); end = Math.max(end, at + T * .93);
+    });
+    return end;
+  }
+  // ---------------------------------------------------------------- 場を流す: 場の札を両側から寄せてそろえ、束ごと裏返して、捨て札の山の上へ置く
+  // list = [{ r: 前の置かれ方, html }](下の札から)・to = 山のいちばん上の置かれ方
+  function clear(list, to, A, o = {}) {
+    const it = list.filter((e) => e && e.r); if (!it.length || !to || A.reduce) return 0;
+    const P = paperOf(A, o), D = poseOf(to), n = it.length, top = it[n - 1].r, l3 = it.slice(-4), C = { x: l3.reduce((a, e) => a + e.r.x, 0) / l3.length, y: l3.reduce((a, e) => a + e.r.y, 0) / l3.length }, d = o.delay || 0, T1 = 190 * P.pace, L = Math.hypot(C.x - D.x, C.y - D.y), T2 = (250 + Math.sqrt(L / D.h) * 92) * P.pace, dy = C.y - D.y, dx = C.x - D.x, H = D.h * .5, th = Math.max(1.4, thickOf(P, n, D.w) * 1.6), rc = near(-D.rot, P.same);
+    // 1) 寄せてそろえる
+    it.forEach((e, k) => { const r1 = rnd(k, 3) * 3; act(null, e.r, A, { plain: true, T: T1, delay: d, front: e.html, N: 8, q: (t) => { const p = hand(Math.pow(t, .8)); return { x: (C.x - e.r.x) * p, y: (C.y - e.r.y) * p, z: 0, r: mix(e.r.rot, r1, p) }; } }); });
+    // 2) 束を起こして裏返しながら運ぶ
+    act(null, D, A, { T: T2, delay: d + T1 - 8, wait: true, thick: th, front: it[n - 1].html, back: look(o.back || 'pc'), axis: 'x', cut: 1, nat: { w: D.w, h: D.h }, N: 18, done: o.done,
+      q: (t) => { const p = hand(Math.pow(clamp((t - .06) / .9, 0, 1), .95)), a = ease((t - .04) / .6); return { x: dx * (1 - p), y: dy * (1 - p), z: H * ease(t / .36) * (1 - Math.pow(clamp((t - .5) / .46, 0, 1), 1.7)), s: mix(top.w / D.w, 1, p), r: D.rot + rc * (1 - ease((t - .1) / .7)), a: () => 180 * a }; } });
+    return d + T1 + T2 * .94;
   }
   // ---------------------------------------------------------------- 配る: 山から指ではじき、低く飛んで机に触れ、こすれて止まる。着く前に回りも止まる
   function toss(el, from, A, o = {}) {
@@ -300,8 +351,9 @@ window.FLY = (() => {
     order.forEach((e, k) => {
       const go = clamp(((e.p.x - far.p.x) * ux + (e.p.y - far.p.y) * uy) / L, 0, .92); let t0 = 0; while (at(t0) < go && t0 < .8) t0 += .02;
       const s1 = D.w ? D.w / e.p.w : o.small ?? 1, ox = (k - (n - 1) / 2) * e.p.w * (o.spread ?? .05), jr = rnd(k, 3) * 4 * P.mess, H = (o.lift ?? .12) * e.p.h, r1 = (D.rot || 0) + jr;
-      act(e.el, e.p, A, { plain: !o.back, back: o.back ? look(o.back) : null, clip: o.clip, gone: true, N: 16, T, delay: o.delay || 0, front: e.html, nat: e.nat, done: o.done && k === n - 1 ? o.done : null,
-        q: (t) => { const m = ease((t - t0) / .3), c = at(t), X = far.p.x + (D.x - far.p.x) * c + ox, Y = far.p.y + (D.y - far.p.y) * c; return { x: (X - e.p.x) * m, y: (Y - e.p.y) * m, z: H * ease((t - t0) / .3) * (1 - ease((t - .74) / .24)), s: mix(1, s1, ease((c - .3) / .7)), r: e.p.rot + near(r1 - e.p.rot, P.same) * m, o: o.fade ? 1 - ease((t - .8) / .2) : undefined, a: o.back ? () => -180 * ease((t - t0 - .04) / .5) : null }; } });
+      const bk = o.back && look(o.back) !== e.html ? look(o.back) : null;
+      act(e.el, e.p, A, { plain: !bk, back: bk, clip: o.clip, gone: true, N: 16, T, delay: o.delay || 0, front: e.html, nat: e.nat, done: o.done && k === n - 1 ? o.done : null,
+        q: (t) => { const m = ease((t - t0) / .3), c = at(t), X = far.p.x + (D.x - far.p.x) * c + ox, Y = far.p.y + (D.y - far.p.y) * c; return { x: (X - e.p.x) * m, y: (Y - e.p.y) * m, z: H * ease((t - t0) / .3) * (1 - ease((t - .74) / .24)), s: mix(1, s1, ease((c - .3) / .7)), r: e.p.rot + near(r1 - e.p.rot, P.same) * m, o: o.fade ? 1 - ease((t - .8) / .2) : undefined, a: bk ? () => -180 * ease((t - t0 - .04) / .5) : null }; } });
     });
     return (o.delay || 0) + T * .94;
   }
@@ -331,7 +383,7 @@ window.FLY = (() => {
   const thickOf = (P, n, w) => Math.min(w * .26, n * P.thick * w * .9 + 1);
   // at = 山の置かれ方 { x, y, w, h }・host = 置く先(省くと盤の上の層)・times = 切る回数・sound(名前, 音量) を渡すと、札が当たる時に鳴らす。終わる時刻を返す
   // hindu = 家で切る時の切り方(下の束を手前へ抜き、上の数枚ずつを手のひらに残していく)・riffle = 店の親の切り方(2 つに分け、縁を起こして交互に落とす)
-  function shuffle(at, A, { back = 'pc', delay = 0, count: many = 52, host = null, paper: pp = null, times = 0, sound = null, done = null } = {}) {
+  function shuffle(at, A, { back = 'pc', delay = 0, count: many = 52, host = null, paper: pp = null, times = 0, sound = null, done = null, wait = false } = {}) {
     if (A.reduce) return 0;
     const P = paperOf(A, { paper: pp }), hr = host && host.getBoundingClientRect(), k = host ? { el: host, x: hr.left, y: hr.top, z: hr.width / (host.offsetWidth || 1) || 1 } : sky(); if (!k) return 0;
     const w = at.w / k.z, h = at.h / k.z, box = document.createElement('div'), html = look(back), sp = A.speed, H = thickOf(P, many, w); let T = 0;
@@ -358,7 +410,8 @@ window.FLY = (() => {
       });
       for (let j = 0; j < M - 1; j++) hit((j + .96) * c, 'CARD', .26 + .03 * j); hit((M - 1) * c + 95, 'CARD', .42);
     }
+    if (wait && delay) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: delay * sp, fill: 'backwards' });   // 集めた札が着くまで、束を見せない
     A.anim(delay + T); const end = () => { box.remove(); if (done) done(); }; box.lastElementChild.getAnimations()[0].finished.then(end, end); return delay + T;
   }
-  return { arc, svg, gather, route, open, copy, play, toss, draw, flip, collect, tidy, slip, shuffle, pack, thickOf, paper, look, act, adopt, flying, landAll, sky, skid, hand, CAM };
+  return { arc, svg, gather, route, open, copy, play, lay, pass, clear, toss, draw, flip, collect, tidy, slip, shuffle, pack, thickOf, paper, look, act, adopt, flying, landAll, sky, skid, hand, CAM };
 })();

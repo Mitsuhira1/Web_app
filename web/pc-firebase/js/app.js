@@ -703,7 +703,8 @@ async function cpuTurn(my, opts = {}) {
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   if (my !== token) return;
   /* 設定・確認を開いている間は、CPU は手を出さずに待つ(シングルプレイのみ。modalPause が判定) */
-  while (modalPause() && my === token) await new Promise((r) => setTimeout(r, 200));
+  // 考えている間に始まった動き(回の結果の窓を閉じた後の、札の配り直しなど)も、終わるまで待つ
+  while (my === token && (modalPause() || performance.now() < animUntil)) await new Promise((r) => setTimeout(r, modalPause() ? 200 : 60));
   if (my !== token) return;
   if (auto && (!online || !view || view.outcome || view.toMove !== forSeat || !isSeatAutoCpu(forSeat))) {
     busy = false; cpuTurnKey = ''; hideCursor(); drawPlay(); return refresh();
