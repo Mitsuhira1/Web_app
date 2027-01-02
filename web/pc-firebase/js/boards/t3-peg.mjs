@@ -15,7 +15,7 @@ function outPose(k, port, tri, N) { const t = trayAt(port, tri, N), c = k % t.c,
 
 const cache = {};
 const def = (kind, N, holes) => cache[kind + N] || (cache[kind + N] = {
-  name: 'peg-' + kind + N, ink: ['#2b2118', '#463721'], bg: '#8fb5b3',
+  name: 'peg-' + kind + N, phone: 1536, ink: ['#2b2118', '#463721'], bg: '#8fb5b3',
   light: { at: [-5.2, 10.5, -4.6], key: 2.3, color: '#fff5e6', fill: .58, sky: '#fffaf0', ground: '#bd9c6c', env: .46, span: 9, soft: 2.7 },
   need() { for (const k of ['walnut', 'maple', 'rosewood']) T.tex(k); },
   build(sc) {
@@ -25,20 +25,20 @@ const def = (kind, N, holes) => cache[kind + N] || (cache[kind + N] = {
     // 盤の形: 上の面(穴あき)と、角を落とした側面
     let edge; if (tri) { const q = [[0, B.z0 - .62], [B.x + .72, B.z1], [-B.x - .72, B.z1]]; edge = (d) => { const s = T.rounded(q, .95, 12), o = s.map((p) => [p[0] - p[2] * d, p[1] - p[3] * d]); return o; }; } else edge = (d) => T.circlePts(R - d, 96).map((p) => [p[0], p[1]]);
     const out = tri ? T.rounded([[0, B.z0 - .62], [B.x + .72, B.z1], [-B.x - .72, B.z1]], .95, 12) : T.circlePts(R, 96);
-    sc.add(T.mesh(P.plate(edge(.13), { uvs: .17, rot: Math.PI / 2, off: [.2, .35], holes: cir(mouth) }), wal));
+    sc.add(T.mesh(P.plate(edge(.13), { uvs: .17, rot: Math.PI / 2, off: [.2, .35], holes: cir(mouth, T.sm(40, 24)) }), wal));
     sc.add(T.mesh(T.loft(out, [{ y: TY + .1, d: .30, a: -.5 }, { y: TY + .14, d: .22, a: -.5 }, { y: TY + .3, d: .05, a: -.3 }, { y: -.2, d: 0 }, { y: -.1, d: .012, a: .3 }, { y: -.04, d: .045, a: .8 }, { y: -.01, d: .09, a: 1.2 }, { y: 0, d: .13, a: 1.57 }], { uvs: .022, cap: false }), wal));
     sc.add(T.mesh(T.loft(out, [{ y: TY, d: .42 }, { y: TY + .1, d: .42 }], { uvs: .2, cap: false }), w('walnut', 1, '#5b4032')));
     // ふちの溝と、真ちゅうの輪
     const ring = (a, c, y, m, k) => { const p = edge(a), q = edge(c); sc.add(T.mesh(P.strip(p, q, { y, uvs: .5 }), P.lay(m, k), { cast: false })); };
     ring(.29, .325, .003, brass, 2);
     // 穴: 面取りした口・壁・底
-    sc.add(T.mesh(many(T.lathe([[mouth, 0], [mouth - .018, -.008], [HR + .012, -.038], [HR, -.06]], 36)), w('walnut', 1, '#7d543f'), { cast: false }));
-    const inn = T.std({ color: '#3b2619', roughness: .8 }); inn.side = THREE.DoubleSide; sc.add(T.mesh(many(T.lathe([[HR, -.055], [HR - .004, -HD]], 32)), inn, { cast: false }));
-    sc.add(T.mesh(P.inlay(cir(HR, 28), { y: -HD }), T.std({ color: '#2a1a11', roughness: .9 }), { cast: false }));
+    sc.add(T.mesh(many(T.lathe([[mouth, 0], [mouth - .018, -.008], [HR + .012, -.038], [HR, -.06]], T.sm(36, 24))), w('walnut', 1, '#7d543f'), { cast: false }));
+    const inn = T.std({ color: '#3b2619', roughness: .8 }); inn.side = THREE.DoubleSide; sc.add(T.mesh(many(T.lathe([[HR, -.055], [HR - .004, -HD]], T.sm(32, 24))), inn, { cast: false }));
+    sc.add(T.mesh(P.inlay(cir(HR, T.sm(28, 24)), { y: -HD }), T.std({ color: '#2a1a11', roughness: .9 }), { cast: false }));
     // 皿
     sc.trays = [false, true].map((port) => { const t = trayAt(port, tri, N), g = new THREE.Group(), e = T.rectPts(t.w, t.d); g.position.set(t.x, 0, t.z); T.mesh(P.plate(e, { y: FL, uvs: .2, rot: port ? Math.PI / 2 : 0, off: [.6, .1] }), w('walnut', 1, '#a97c5f'), { parent: g, cast: false }); T.mesh(P.moulding(t.w, t.d, [[0, FL - .02], [0, FL + .03], [.012, TY + .30], [.035, TY + .335], [.085, TY + .345], [.125, TY + .32], [.15, TY + .26], [.155, TY + .07], [.13, TY + .02], [.11, TY]], { r0: .06, r1: .2, seg: 8, uvs: .24 }), wal, { parent: g }); sc.add(g); return g; });
     // ペグ: ろくろで引いた玉と、くびれ、穴に入る軸。木目が縦に通る
-    const pr = T.curve([[0, -.30, 1], [.118, -.30, 1], [.132, -.285], [.142, -.1], [.150, .02], [.152, .06], [.128, .17], [.116, .235], [.138, .285], [.205, .335], [.250, .41], [HEAD, .485], [.248, .575], [.205, .655], [.13, .715], [.06, .737], [0, TOP]], 6), g = T.lathe(pr, 44), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)); u.setXY(i, Math.cos(a) * r * .9 + .3, p.getY(i) * .42 + Math.sin(a) * r * .25); }
+    const pr = T.curve([[0, -.30, 1], [.118, -.30, 1], [.132, -.285], [.142, -.1], [.150, .02], [.152, .06], [.128, .17], [.116, .235], [.138, .285], [.205, .335], [.250, .41], [HEAD, .485], [.248, .575], [.205, .655], [.13, .715], [.06, .737], [0, TOP]], T.sm(6, 3)), g = T.lathe(pr, T.sm(44, 24)), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)); u.setXY(i, Math.cos(a) * r * .9 + .3, p.getY(i) * .42 + Math.sin(a) * r * .25); }
     sc.pegG = g; const o = { roughness: .34, clearcoat: .6, clearcoatRoughness: .16, grain: 2 }; sc.pegM = { blue: P.dyed('#2f66ad', o), red: P.dyed('#bb352e', o), maple: w('maple', 1, '#f6dfb8', { roughness: .34, clearcoat: .6, clearcoatRoughness: .16, grain: 1.3 }) };
   },
   view({ port }) {

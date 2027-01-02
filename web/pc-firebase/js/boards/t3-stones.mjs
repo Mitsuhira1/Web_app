@@ -5,6 +5,19 @@ import * as H from './t3-hand.mjs';
 const { THREE, V } = T;
 const { pair } = window.BOARDKIT;
 const QX = (a) => new THREE.Quaternion().setFromAxisAngle(T.X, a);
+// ------------------------------------------------------------ そろった列(五目ならべ・モリス)。ユーザーが 2026-11-15 に選び、2027-01-02 に「残して」と決めた形: 順にはねる・輪がポンと付く・金の線が伸びる・線の上を光が流れ続ける
+const HOP = 1 / 1.3; // はねて下りるまで : 小さくもう一度はねて止まるまで(同じ重さの落ち方なので、2 度目の高さは 1 度目の .3 × .3)
+/** その場で真上にはねる。T1 = 初めに盤へ触れるまでの長さ */
+function jump(t, p, h, at, T1) { const to = p.home; t.go(p, to, { at, dur: T1 / HOP, ease: (k, z) => { if (k >= 1) return t.pose(z, to); const u = k < HOP ? k / HOP : (k - HOP) / (1 - HOP); z.g.position.set(to.p.x, to.p.y + 4 * u * (1 - u) * h * (k < HOP ? 1 : .09), to.p.z); z.g.quaternion.copy(to.q); } }); }
+/** 印を、はねて下りた時に 1 つずつポンと出す。steps = [印, 時刻] */
+function reveal(t, steps, now, sp) {
+  const D = 190 * sp, show = steps.filter((x) => x[1] + D > now), set = (m, u) => { m.visible = u > 0; m.children[0].scale.setScalar(u >= 1 ? 1 : .74 + .44 * T.ss(0, .5, u) - .18 * T.ss(.5, 1, u)); }; for (const [m] of steps) { m.visible = true; m.userData.late = 0; } if (!show.length) return;
+  for (const [m, a] of show) set(m, (now - a) / D); H.every(t, (tn) => { let on = false; for (const [m, a] of show) { const u = (tn - a) / D; set(m, u); if (u < 1) on = true; } return on; });
+}
+/** 金の線と、その上を流れる光。盤を描き直さないように、画面の上に重ねる(css/board3d.css の .t3wl)。a・b = [x, z]、w = 太さ、wait = 伸び始めるまで(ミリ秒。負 = もう伸びている)、grow = 伸びる長さ、out = 消え始めるまで */
+const streak = (a, b, y, w, wait, grow, out = null) => `<div class="t3wl${out == null ? '' : ' out'}" data-l="${[a[0], y, a[1], b[0], b[1], w].map((v) => +v.toFixed(3)).join()}" style="--t:${Math.round(wait)}ms;--g:${Math.round(grow)}ms${out == null ? '' : `;--o:${Math.round(out)}ms`}"><span><i></i></span></div>`;
+/** 線を、今のカメラの所へ合わせる */
+function lay5(t, root) { for (const e of root.querySelectorAll('.t3wl')) { const [x0, y, z0, x1, z1, w] = e.dataset.l.split(',').map(Number), g = t.region, p = T.toRegion(new THREE.Vector3(x0, y, z0)), q = T.toRegion(new THREE.Vector3(x1, y, z1)), dx = (q[0] - p[0]) * g.w, dy = (q[1] - p[1]) * g.h, h = T.pxAt(new THREE.Vector3((x0 + x1) / 2, y, (z0 + z1) / 2)) * w; Object.assign(e.style, { left: (p[0] * 100).toFixed(3) + '%', top: (p[1] * 100).toFixed(3) + '%', width: (Math.hypot(dx, dy) / g.w * 100).toFixed(3) + '%', height: (h / g.h * 100).toFixed(3) + '%', transform: `translateY(-50%) rotate(${Math.atan2(dy, dx).toFixed(4)}rad)` }); } }
 const turnXZ = (t, W, H = W) => (i) => { let r = Math.floor(i / W), c = i % W; if (t.flip) { r = H - 1 - r; c = W - 1 - c; } return [c - (W - 1) / 2, r - (H - 1) / 2]; };
 
 // ============================================================ リバーシ
@@ -14,7 +27,7 @@ let revG = null, revM = null;
 function revStone() { return T.mesh(revG, revM); }
 const rackPose = (t, mine, k) => { const s = mine ? 1 : -1, l = RSTEP * (RACKN - 1); return { p: V(s * RACKX, RT + .16 + SR, s * (l / 2 - k * RSTEP)), q: QX(Math.PI / 2), floor: RT + .16 }; };
 const revDef = {
-  name: 'reversi', ink: ['#2b2118', '#463721'], bg: '#e3d8c2', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
+  name: 'reversi', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#e3d8c2', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
   need() { T.tex('rosewood');  T.tex('felt'); T.tex('felt-n', { color: false }); },
   build(sc) {
     P.ground(sc, RT, 'linen', '#e3d8c2'); const f = 1 / 3.2;
@@ -24,8 +37,8 @@ const revDef = {
     sc.add(T.mesh(P.moulding(8.3, 8.3, [[0, -.05], [.02, .15], [.07, .21], [.15, .235], [.42, .235], [.56, .20], [.66, .10], [.70, -.05], [.70, RT + .06], [.66, RT]], { r0: .12, r1: .62, seg: 14 }), wood));
     // 石の入れ物(左 = 相手、右 = 自分)
     if (!sc.port && !document.querySelector('.play-screen.mp')) { const l = RSTEP * RACKN; for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(s * RACKX, 0, 0); sc.add(g); T.mesh(P.moulding(SR * 2 + .06, l + .1, [[0, RT + .1], [0, RT + .46], [.02, RT + .50], [.09, RT + .51], [.13, RT + .48], [.14, RT + .42], [.14, RT]], { r0: .04, r1: .16 }), wood, { parent: g }); T.mesh(T.flat(SR * 2 + .1, l + .12), T.std({ color: '#0d5a2e', roughness: .95 }), { parent: g, at: [0, RT + .16, 0] }); } sc.racks = true; }
-    const pr = (sg) => { const h = SH / 2, b = .045, o = [[SR, 0]]; o.push([SR, h - b]); for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; o.push([SR - b + Math.cos(t) * b, h - b + Math.sin(t) * b]); } o.push([SR * .8, h + .003], [0, h + .006]); return (sg > 0 ? o : o.slice().reverse()).map(([x, y]) => [x, y * sg]); };
-    const a = T.lathe(pr(-1), 56), b = T.lathe(pr(1), 56); revG = T.merge([a, b]); revG.addGroup(0, a.index.count, 1); revG.addGroup(a.index.count, b.index.count, 0); revM = [T.phy({ fin: 'stone', color: '#1b1c20', roughness: .4, clearcoat: .2, clearcoatRoughness: .3 }), T.phy({ fin: 'stone', color: '#f5f2e9', roughness: .34, clearcoat: .3, clearcoatRoughness: .25 })];
+    const NB = T.sm(5, 3), pr = (sg) => { const h = SH / 2, b = .045, o = [[SR, 0]]; o.push([SR, h - b]); for (let i = 1; i <= NB; i++) { const t = i / NB * Math.PI / 2; o.push([SR - b + Math.cos(t) * b, h - b + Math.sin(t) * b]); } o.push([SR * .8, h + .003], [0, h + .006]); return (sg > 0 ? o : o.slice().reverse()).map(([x, y]) => [x, y * sg]); };
+    const a = T.lathe(pr(-1), T.sm(56, 36)), b = T.lathe(pr(1), T.sm(56, 36)); revG = T.merge([a, b]); revG.addGroup(0, a.index.count, 1); revG.addGroup(a.index.count, b.index.count, 0); revM = [T.phy({ fin: 'stone', color: '#1b1c20', roughness: .4, clearcoat: .2, clearcoatRoughness: .3 }), T.phy({ fin: 'stone', color: '#f5f2e9', roughness: .34, clearcoat: .3, clearcoatRoughness: .25 })];
   },
   view({ port, sc }) { const w = 4.86, p = [[-w, .2, -w], [w, .2, -w], [-w, RT, w], [w, RT, w], [-w, .2, w], [w, .2, w]]; if (!sc.racks) return { pitch: 1.2, fov: 20, pts: p, pad: [.008, .012, .008, .012] }; const x = RACKX + .62, l = 3.4; return { pitch: 1.14, fov: 18, pts: [...p, [-x, -.1, -l], [x, -.1, -l], [-x, RT, l], [x, RT, l]], pad: [.0, .01, .008, .01] }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, .05); if (!p) return null; const c = Math.floor(p.x + 4), r = Math.floor(p.z + 4); return c < 0 || c > 7 || r < 0 || r > 7 ? null : 'i' + (t.flip ? (7 - r) * 8 + 7 - c : r * 8 + c); },
@@ -43,7 +56,7 @@ function flipOver(t, p, w, at, { ax, dx, dz, dur, land }) {
   } }); return at + dur * A2;
 }
 function reversi(b, A) {
-  const t = T.show(revDef, A); if (!t) return false; t.flip = A.turned; t.turn = A.view.toMove + 1; const me = seatOf(A), xz = t.xz = turnXZ(t, 8), now = performance.now(), sp = A.speed, quick = A.reduce, count = (c, v) => c.filter((q) => q === v).length;
+  const t = T.show(revDef, A); if (!t) return false; t.flip = A.turned; t.turn = A.view.toMove + 1; const me = seatOf(A), xz = t.xz = turnXZ(t, 8), now = performance.now(), sp = A.speed, quick = A.reduce || H.still(t, A), count = (c, v) => c.filter((q) => q === v).length;
   const tags = (n) => pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', n);
   const again = H.again(t, A), st = again ? { ...t.state } : t.state, was = again || (st && st.h === A.handle && t.pieces.size > 0 && st.port === t.port), total = 64 - count(b.cells, 0), rem = 64 - total, d0 = was ? total - (64 - count(st.cells, 0)) : 0, moved = was && d0 === 1 && b.last >= 0 && !st.cells[b.last] && b.cells[b.last] > 0, fresh = was && (moved || (st.me === me && st.flip === t.flip)), changed = fresh && b.cells.some((v, i) => v !== st.cells[i]);
   if (again && st.flip !== t.flip) { st.cells = st.cells.slice().reverse(); st.flip = t.flip; for (const p of t.pieces.values()) if (p.slot && p.slot[0] === 'c') p.slot = 'c' + (63 - +p.slot.slice(1)); }
@@ -70,7 +83,7 @@ function reversi(b, A) {
   const gap = b.cells.map((v, i) => (!v !== !(st && st.cells[i]) ? i : -1)).filter((i) => i >= 0), near = (w) => { let r = null, bd = 99; for (const i of gap) { const [x, z] = xz(i), d = Math.hypot(w.pose.p.x - x, w.pose.p.z - z); if (d < bd) { bd = d; r = [x, z]; } } return r ? [r[0], r[1], bd] : [w.pose.p.x - 1, w.pose.p.z, 1]; };
   const match = (q, slot, w) => { const a = q.slot && q.slot[0], s = slot[0]; return q.slot === slot ? 0 : a === 'c' && s === 'c' ? 1e9 : (a === 'r' && s === 'r' ? 50 : 2) + q.g.position.distanceTo(w.pose.p) * .01; }; let nf = 0, back = now;
   const ord = (slot) => { const [s, k] = slot.slice(1).split('-'); return +k - st.rack[s]; }, most = again ? Math.max(1, rack[0] - st.rack[0], rack[1] - st.rack[1]) : 1, tidy = Math.min(80, 460 / most), loud = Math.ceil(most / 8); // もう一度: 両方の入れ物へ、下の段から次々に返す
- 
+
   const move = (p, slot, w, i, at) => {
     if (!p) { p = w.make(); p.slot = slot; p.key = w.key; t.put(p, slot[0] === 'c' ? hand(b.cells[+slot.slice(1)] - 1, b.cells[+slot.slice(1)]) : w.pose); if (slot[0] === 'r') return at; }
     else if (slot[0] === 'c' && Math.hypot(p.g.position.x - w.pose.p.x, p.g.position.z - w.pose.p.z) < .5) { const [x, z] = near(w), hit = turn(p, w, now + nf++ * 46 * sp, 2 * w.pose.p.x - x, 2 * w.pose.p.z - z); A.sfx('STONE', (hit - now) / sp, { volume: nf > 1 ? .2 : .34, rate: 1.1 }); back = Math.max(back, now + 120 * sp); return at; }
@@ -102,8 +115,6 @@ function reversi(b, A) {
 const CZ = 1.075; let stG = null, stM = null; const SHH = .365, GR = .485, TILT = .27, heapK = (R) => Math.min(1, R / 1.5), heapTop = (R) => Math.min(R * .80 + heapK(R) * .78, R * 1.235); // 碁笥の中の石の山の高さ(ふたを閉めても当たらない)
 /** 碁石を th だけ傾けて、縁を盤に付けた時の中心の高さ */
 const restY = (th) => { const s = Math.abs(Math.sin(th)), c = Math.cos(th); let y = SHH / 2 * c; if (s > .001) for (let i = 1; i <= 14; i++) { const a = i / 14 * Math.PI / 2; y = Math.max(y, GR * Math.pow(Math.sin(a), .82) * s + SHH / 2 * Math.pow(Math.cos(a), 1.15) * c); } return y; };
-/** 五目がそろった時、指が石の上をなでて行く: 手前の縁を押されて向こうが浮き、指が離れて戻り、2、3 度揺れて止まる。k = 0〜1、返り値 = 傾き(手前の縁が下がる向きが正) */
-const nudge = (k) => { if (k < .26) { const u = k / .26; return .34 * u * u * (3 - 2 * u); } const u = (k - .26) / .74; return .34 * Math.cos(u * 11) * Math.exp(-3.1 * u) * (1 - u); };
 /** ふたの中に取った石が積もる所: 空いている低い所へ 1 つずつ入れて行く(石どうしがめり込まない)。返り値 = [x, y, z, 傾き] の並び */
 const heaps = new Map(); function heapOf(R) {
   if (heaps.has(R)) return heaps.get(R); const A = [], B = R * .8 - GR * .86, seats = []; for (let i = 0; i < 90; i++) { const r = Math.sqrt(i / 90) * Math.max(.1, B), a = i * 2.39996; seats.push([Math.cos(a) * r, Math.sin(a) * r]); }
@@ -113,7 +124,7 @@ const heaps = new Map(); function heapOf(R) {
 const goDef = (N, five) => {
   const W = N - 1 + (N > 15 ? 1.5 : 1.7), D = (N - 1) * CZ + (N > 15 ? 1.55 : 1.75), F = -Math.max(1.6, W * .13), R = W * .122, bx = W / 2 + R * 1.1, bz = D / 2 - R * 1.1, lz = bz - R * 2.15;
   return {
-    name: (five ? 'gomoku' : 'go') + N, N, W, D, F, R, bx, bz, lz, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368', light: { at: [-W * .55, W * 1.1, -W * .47], key: 2.3, color: '#fff4e0', fill: .5, sky: '#fff9ee', ground: '#a08c60', env: .42, span: W * .98, soft: 2.6 },
+    name: (five ? 'gomoku' : 'go') + N, phone: 2048, placed: five ? lay5 : null, N, W, D, F, R, bx, bz, lz, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368', light: { at: [-W * .55, W * 1.1, -W * .47], key: 2.3, color: '#fff4e0', fill: .5, sky: '#fff9ee', ground: '#a08c60', env: .42, span: W * .98, soft: 2.6 },
     need() { T.tex('tatami'); T.tex('tatami-n', { color: false }); T.tex('kaya'); T.tex('rosewood'); T.tex('cloth'); },
     build(sc) {
       const s = W / 10; P.tatami(sc, F, { s, hx: null }); const L = this.light; Object.assign(sc.key.shadow.camera, { far: W * 4 }); sc.key.shadow.camera.updateProjectionMatrix();
@@ -144,7 +155,7 @@ function go(b, A) {
   if (again) { st.me = me; st.flip = t.flip; } // もう一度: 石はみな碁笥へ戻るので、席・向きの違いは気にしない
   const own = (s) => (s === me ? 1 : -1), box = { x: 0, z: 0, hx: W / 2, hz: D / 2, top: 0 }, heap = heapOf(R), mk = (v) => () => t.piece(T.mesh(stG, stM[v - 1]), '', { foot: 1.12, blobOp: .5 }), lidAt = (mine, k) => { const o = t.at[mine ? 1 : 0], [x, y, z, a] = heap[Math.min(k, heap.length - 1)]; return { p: V(o.lx + x, F + y, o.lz + z), q: QX(a), floor: F + R * .1 }; };
   const wants = (cs, cp) => { const w = new Map(); cs.forEach((v, i) => { if (!v) return; const [x, z] = xz(i); w.set('c' + i, { key: '' + v, pose: { p: V(x + (T.rnd(i) - .5) * .03, SHH / 2, z + (T.rnd(i + 400) - .5) * .03), q: T.yaw(0), floor: 0 }, cell: null, make: mk(v) }); }); if (!five && !t.port) for (const s of [0, 1]) for (let k = 0; k < Math.min(cp[s], heap.length); k++) w.set(`k${s}-${k}`, { key: '' + (2 - s), pose: lidAt(s === me, k), cell: null, make: mk(2 - s) }); return w; };
-  const now = performance.now(), sp = A.speed, quick = A.reduce, added = was ? cells.map((v, i) => (v && !st.cells[i] ? i : -1)).filter((i) => i >= 0) : [], moved = was && added.length === 1 && added[0] === b.last, fresh = was && (moved || (st.me === me && st.flip === t.flip)); let landAt = 0, end = 0, dotAt = 0;
+  const now = performance.now(), sp = A.speed, quick = A.reduce || H.still(t, A), added = was ? cells.map((v, i) => (v && !st.cells[i] ? i : -1)).filter((i) => i >= 0) : [], moved = was && added.length === 1 && added[0] === b.last, fresh = was && (moved || (st.me === me && st.flip === t.flip)); let landAt = 0, end = 0, dotAt = 0;
   if (moved && (st.me !== me || st.flip !== t.flip)) H.sync(t, wants(st.cells, st.caps), { fresh: false });
   // ---- 動き。far = 盤の大きさに合わせた長さ。石は碁笥の山から 1 つつまみ、打つ人から遠い縁を先に当て、下の指を抜いてパチッと打つ。丸い底なので、少し揺れて止まる
   const far = (a, c) => H.dist(a, c) / (W / 10), on = () => [...t.pieces.values()].filter((p) => p.slot && p.slot[0] === 'c').map((p) => ({ x: p.home.p.x, z: p.home.p.z, top: SHH, r: GR, p })), say = (name, v, r = 1) => (z, ok) => { if (ok !== false) A.sfx(name, 0, { volume: v, rate: r * (1 + (T.rnd(z.id) - .5) * .06) }); };
@@ -179,16 +190,18 @@ function go(b, A) {
   if (b.last >= 0 && b.last < N * N && cells[b.last]) M.push(T.mark('can', at(b.last, SHH + .012), { shape: 'spot', r: .13, color: '#e2442f', op: 1 }));
   const steps = []; // [印, 出す時刻]
   if (!five && b.owner) { const K = A.handle + ':' + A.view.moves, L = [1, 2].map((o) => b.owner.map((v, i) => (v === o && !cells[i] ? i : -1)).filter((i) => i >= 0).sort((p, q) => xz(p)[1] - xz(q)[1] || xz(p)[0] - xz(q)[0])), n = Math.max(1, L[0].length, L[1].length); if (live && st.ended !== K) t.terr = { K, t0: Math.max(now + 200 * sp, end + 90 * sp), step: Math.min(26, 520 / n) * sp }; const r = t.terr && t.terr.K === K ? t.terr : null; L.forEach((l, o) => l.forEach((i, k) => { const m = T.mark('can', at(i, .01), { w: .36, d: .36, color: o ? '#fbf8ef' : '#1d1e21', op: 1 }); M.push(m); if (r && !quick) steps.push([m, r.t0 + k * r.step]); })); if (r) end = Math.max(end, r.t0 + n * r.step); }
-  if (five && b.win && b.win.length > 1) { // そろった 5 つ: 指で端からなでるように、石が順に揺れる
-    let w = b.win.slice().sort((x, y) => x - y); if (b.last === w[0]) w.reverse(); const K = A.handle + ':' + w.join(); if (live && moved) t.won = { K, t0: landAt + 220 * sp }; const r = t.won && t.won.K === K && !quick ? t.won : null, [x0, z0] = xz(w[0]), [x1, z1] = xz(w[w.length - 1]), l = Math.hypot(x1 - x0, z1 - z0), ax = V((z1 - z0) / l, 0, -(x1 - x0) / l), q = new THREE.Quaternion();
-    w.forEach((i, n) => { const m = T.mark('win', at(i, .02), { shape: 'spot', r: .66, thin: .11 }); M.push(m); if (r) steps.push([m, r.t0 + (n * 112 + 110) * sp]); });
-    if (live && moved) { w.forEach((i, n) => { const p = [...t.pieces.values()].find((z) => z.slot === 'c' + i), e = r.t0 + n * 112 * sp; if (!p) return; const to = p.home; t.go(p, to, { at: Math.max(e, H.free(p, now)), dur: 480 * sp, ease: (k, z) => { if (k >= 1) return t.pose(z, to); const th = nudge(k); z.g.position.set(to.p.x - (x1 - x0) / l * th * .18, restY(th), to.p.z - (z1 - z0) / l * th * .18); z.g.quaternion.copy(q.setFromAxisAngle(ax, -th)); } }); A.sfx('STONE', (e + 200 * sp - now) / sp, { volume: .2, rate: 1.12 }); }); end = Math.max(end, r.t0 + ((w.length - 1) * 112 + 480) * sp); }
+  let line = '';
+  if (five && b.win && b.win.length > 1) { // そろった 5 つ: 端から順にはね、下りた所まで金の線が伸び、線の上を光が流れ続ける
+    let w = b.win.slice().sort((x, y) => x - y); if (b.last === w[0]) w.reverse(); const K = A.handle + ':' + w.join(), n1 = w.length - 1; if (live && moved) t.won = { K, t0: landAt + 200 * sp }; const r = t.won && t.won.K === K && !quick ? t.won : null;
+    w.forEach((i, n) => { const m = T.mark('win', at(i, .02), { shape: 'spot', r: .66, thin: .11 }); M.push(m); if (r) steps.push([m, r.t0 + (n * 95 + 300) * sp]); });
+    if (live && moved) { w.forEach((i, n) => { const p = [...t.pieces.values()].find((z) => z.slot === 'c' + i), e = r.t0 + n * 95 * sp; if (!p) return; jump(t, p, .85, Math.max(e, H.free(p, now)), 300 * sp); A.sfx('STONE', (e + 300 * sp - now) / sp, { volume: .34, rate: 1.06 + n * .03 }); if (i === b.last) dotAt = Math.max(dotAt, e + 300 / HOP * sp); }); end = Math.max(end, r.t0 + (n1 * 95 + 300 + 720) * sp); }
+    line = streak(xz(w[0]), xz(w[n1]), SHH + .015, .17, r ? r.t0 + 300 * sp - now : -9999, n1 * 95 * sp);
   }
-  H.marks(t, M, live ? dotAt : 0, /^can$/); const show = steps.filter((x) => x[1] > now); for (const [m] of steps) { m.visible = true; m.userData.late = 0; } if (show.length) { for (const [m] of show) m.visible = false; H.every(t, (tn) => { for (const x of show) if (!x[0].visible && tn >= x[1]) x[0].visible = true; return tn < show.reduce((a, x) => Math.max(a, x[1]), 0); }); }
+  H.marks(t, M, live ? dotAt : 0, /^can$/); reveal(t, steps, now, sp);
   if (live && end > now) { A.anim((end - now) / sp + 40); A.land(-1); }
   t.state = { h: A.handle, n: N, cells: cells.slice(), caps: caps.slice(), me, flip: t.flip, port: t.port, ended: !five && b.owner ? A.handle + ':' + A.view.moves : null };
   let html = ''; for (let i = 0; i < N * N; i++) { const [x, z] = xz(i); html += T.hit(`data-i="${i}"`, [x, 0, z, 1, CZ], legal.has(i) && !cells[i], `${(i % N) + 1}-${Math.floor(i / N) + 1}`); }
-  T.board(t, A, html, (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); }); if (!five) A.acts([{ label: 'パス', move: N * N, enabled: legal.has(N * N) }]);
+  T.board(t, A, html + line, (d) => { if (d.i != null && legal.has(+d.i)) A.play(+d.i); }); if (!five) A.acts([{ label: 'パス', move: N * N, enabled: legal.has(N * N) }]);
   // ---- 始まり: 両者が碁笥のふたを取り、返して横に置く
   const shut = (m) => { const o = t.at[m]; return { p: V(o.x, F + R * 1.325, o.z), q: new THREE.Quaternion().setFromAxisAngle(T.X, (m ? 1 : -1) * Math.PI).multiply(T.yaw(.5)), floor: F }; };
   const lid = (l, to, q, at, open) => H.carry(t, l, to, { sp, dur: (open ? 620 : 430) * sp, top: F + R * 1.95, lift: (open ? 230 : 160) * sp, lag: .5, brake: .05, hit: .35, ...(open ? { put: 70 * sp, tilt: .16, ...H.rim(0, -q, R * .42) } : {}), rot: (h, a, c, z) => { const k = H.mj((h - .06) / .84); z.setFromAxisAngle(T.X, q * Math.PI * (open ? 1 - k : k)).multiply(T.yaw(.5)); }, at, land: say('WOOD', .2, .8) });
@@ -210,7 +223,7 @@ const MP = [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 
 const ML = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23], [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23]];
 const MT = -.62, MH = .25, MF = 4.2; let mG = null, mM = null;
 const morDef = {
-  name: 'morris', ink: ['#fff6e4', '#ecdcc2'], bg: '#39567a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
+  name: 'morris', phone: 1536, placed: lay5, ink: ['#fff6e4', '#ecdcc2'], bg: '#39567a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
   need() { for (const k of ['walnut', 'maple', 'rosewood', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
   build(sc) { // 作り直し(2026-12-29「安っぽい」「プラスチック感を消す」): 木目が辺にそう 4 枚はぎを三重に、線は黒檀と楓の象嵌、交点は真ちゅうの輪、枠は紫檀に菱形の帯
     P.ground(sc, MT, 'twill', '#39567a'); const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)), rose = w('rosewood', 1, '#e3b99c'), brass = P.brass(), F = 3.62;
@@ -222,7 +235,7 @@ const morDef = {
     const bars = (h, e, y) => P.inlay(seg.map(([x0, z0, x1, z1]) => { const l = Math.hypot(x1 - x0, z1 - z0), u = (x1 - x0) / l, v = (z1 - z0) / l, E = e; return [[x0 - u * E - v * h, z0 - v * E + u * h], [x1 + u * E - v * h, z1 + v * E + u * h], [x1 + u * E + v * h, z1 + v * E - u * h], [x0 - u * E + v * h, z0 - v * E - u * h]]; }), { y, uvs: .6 });
     sc.add(T.mesh(bars(.062, .062, .002), P.lay(w('maple', 1, '#fff0d4')), { cast: false })); sc.add(T.mesh(bars(.04, .04, .004), P.lay(w('walnut', 1, '#3d291f'), 2), { cast: false }));
     // 交点: 真ちゅうの輪に、黒檀の浅い皿
-    const rg = T.lathe([[.215, .004], [.21, .016], [.19, .02], [.17, .014], [.165, .002]], 40), dk = T.lathe([[.166, .006], [.12, .003], [0, .002]], 32); { const n = dk.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); } const all = (g) => T.merge(MP.map(([x, y]) => { const c = g.clone(); c.translate(x - 3, 0, y - 3); return c; })); sc.add(T.mesh(all(rg), brass, { cast: false })); sc.add(T.mesh(all(P.plate(T.circlePts(.168, 32).map((p) => [p[0], p[1]]), { y: .006, uvs: .6 })), P.lay(w('walnut', 1, '#4a3226'), 3), { cast: false }));
+    const rg = T.lathe([[.215, .004], [.21, .016], [.19, .02], [.17, .014], [.165, .002]], T.sm(40, 24)), dk = T.lathe([[.166, .006], [.12, .003], [0, .002]], T.sm(32, 20)); { const n = dk.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); } const all = (g) => T.merge(MP.map(([x, y]) => { const c = g.clone(); c.translate(x - 3, 0, y - 3); return c; })); sc.add(T.mesh(all(rg), brass, { cast: false })); sc.add(T.mesh(all(P.plate(T.circlePts(.168, 32).map((p) => [p[0], p[1]]), { y: .006, uvs: .6 })), P.lay(w('walnut', 1, '#4a3226'), 3), { cast: false }));
     // 真ん中の星
     P.star(.74, { y: .003, n: 8 }).forEach((g, i) => sc.add(T.mesh(g, P.lay(w('maple', 1, i ? '#a87446' : '#f6e2bf'), 2), { cast: false })));
     // 枠
@@ -231,7 +244,7 @@ const morDef = {
     sc.add(T.mesh(P.inlay(D[0], { y: .021, uvs: .8 }), P.lay(w('maple', 1, '#f2dcb8')), { cast: false })); sc.add(T.mesh(P.inlay(D[1], { y: .021, uvs: .8 }), P.lay(w('maple', 1, '#b9743f')), { cast: false }));
     for (const q of [.062, .318]) sc.add(T.mesh(P.moulding(F * 2, F * 2, [[q, .021], [q + .003, .027], [q + .012, .027], [q + .015, .021]], { r0: .02, r1: .02, seg: 4 }), brass, { cast: false }));
     // 駒: 楓と黒檀のろくろ。上の面は木口、溝に真ちゅうの輪
-    const R = .4, h = MH / 2, bv = .045, body = (sg) => { const o = [[R - .012, 0], [R, .02]]; for (const t of [0, .35, .7, 1]) o.push([R - bv + Math.cos(t * Math.PI / 2) * bv, h - bv + Math.sin(t * Math.PI / 2) * bv]); return o.map(([x, y]) => [x, y * sg]); }; const sideG = T.lathe([...body(-1).slice(1).reverse(), ...body(1)], 56), topG = T.merge([P.plate(T.circlePts(R - bv + .001, 56).map((p) => [p[0], p[1]]), { y: h, uvs: 1.15, off: [.5, .5] })]), ringG = T.lathe([[R * .70 + .018, h], [R * .70 + .012, h + .006], [R * .70 - .012, h + .006], [R * .70 - .018, h]], 56), dish = T.lathe([[R * .24, h], [R * .2, h + .012], [R * .1, h + .02], [0, h + .022]], 32);
+    const R = .4, h = MH / 2, bv = .045, body = (sg) => { const o = [[R - .012, 0], [R, .02]]; for (const t of [0, .35, .7, 1]) o.push([R - bv + Math.cos(t * Math.PI / 2) * bv, h - bv + Math.sin(t * Math.PI / 2) * bv]); return o.map(([x, y]) => [x, y * sg]); }; const sideG = T.lathe([...body(-1).slice(1).reverse(), ...body(1)], T.sm(56, 36)), topG = T.merge([P.plate(T.circlePts(R - bv + .001, T.sm(56, 36)).map((p) => [p[0], p[1]]), { y: h, uvs: 1.15, off: [.5, .5] })]), ringG = T.lathe([[R * .70 + .018, h], [R * .70 + .012, h + .006], [R * .70 - .012, h + .006], [R * .70 - .018, h]], T.sm(56, 36)), dish = T.lathe([[R * .24, h], [R * .2, h + .012], [R * .1, h + .02], [0, h + .022]], T.sm(32, 20));
     { const u = sideG.attributes.uv, p = sideG.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 1.1, p.getY(i) * .4); } mG = { sideG, topG, ringG, dish }; const end = T.tex('endgrain');
     mM = [[w('maple', 1, '#fff4de', { grain: 1.4 }), T.phy({ map: end, color: '#fffaf0', roughness: .5, clearcoat: .3 }), w('maple', 1, '#d9b98c')], [w('walnut', 1, '#4a342a'), T.phy({ map: end, color: '#3f2a20', roughness: .5, clearcoat: .3 }), w('walnut', 1, '#8a6550')]]; mM.brass = brass;
   },
@@ -242,11 +255,9 @@ const morDef = {
 const MRIM = [[3.91, 0, .29, MF], [-3.91, 0, .29, MF], [0, 3.91, MF, .29], [0, -3.91, MF, .29]].map(([x, z, hx, hz]) => ({ x, z, hx, hz, top: .05 })), MNEXT = (a, b) => ML.some((l) => { const i = l.indexOf(a), j = l.indexOf(b); return i >= 0 && j >= 0 && Math.abs(i - j) === 1; }); // 盤の額ぶち / 線でつながった隣どうしか
 /** 平たい駒の後ろの縁(角の丸みの内側)を支えにして起こす */
 const mrim = (dx, dz) => { const r = H.rim(dx, dz, .36); r.arm.y = -MH / 2; return r; };
-/** ミル: 指が縁を押すと向こうの縁が浮き、指が離れるとパタッと倒れて、もう 1 度だけ小さく当たる。k = 0〜1 */
-const press = (k) => (k < .42 ? .17 * H.mj(k / .42) : k < .72 ? .17 * (1 - ((k - .42) / .3) ** 2) : .03 * Math.sin((k - .72) / .28 * Math.PI));
 function morris(b, A) {
   const t = T.show(morDef, A); if (!t) return false; pair(A, '白', '#F6F2E8;border:1px solid #B9AC8C', '黒', '#15151A', [0, 1].map((s) => b.inHand[s] + b.board.filter((v) => v === s + 1).length));
-  const sg = A.turned ? -1 : 1, me = seatOf(A), who = A.mySeat, xz = t.xz = (i) => [(MP[i][0] - 3) * sg, (MP[i][1] - 3) * sg], human = A.view.human, legal = new Set(human ? A.view.legal : []), moves = A.view.moves, sp = A.speed, now = performance.now(), quick = A.reduce, idx = (sl) => +sl.slice(1), own = (s) => (s === me ? 1 : -1);
+  const sg = A.turned ? -1 : 1, me = seatOf(A), who = A.mySeat, xz = t.xz = (i) => [(MP[i][0] - 3) * sg, (MP[i][1] - 3) * sg], human = A.view.human, legal = new Set(human ? A.view.legal : []), moves = A.view.moves, sp = A.speed, now = performance.now(), quick = A.reduce || H.still(t, A), idx = (sl) => +sl.slice(1), own = (s) => (s === me ? 1 : -1);
   const sel = A.sel != null && b.board[A.sel] === who + 1 && human ? A.sel : -1, turnOf = (i) => T.yaw((T.rnd(i + 2) - .5) * .8);
   const mk = (s) => () => { const g = new THREE.Group(), m = mM[s]; T.mesh(mG.sideG, m[0], { parent: g }); T.mesh(mG.topG, m[1], { parent: g, cast: false }); T.mesh(mG.ringG, mM.brass, { parent: g, cast: false }); T.mesh(mG.dish, m[2], { parent: g, cast: false }); return t.piece(g, '', { foot: 1.0, blobOp: .6 }); }, row = (q, k) => (t.port ? V(q * (-3.4 + k * .85), MT + MH / 2, q * (MF + .62)) : V(q * (MF + .72), MT + MH / 2, q * (MF - .5 - k * .9))), side = (s, k) => ({ p: row(own(s), k), floor: MT, q: turnOf(k + 30) });
   // 盤の横: 手前から、まだ置いていない自分の駒。取った相手の駒は、奥の端から
@@ -274,19 +285,21 @@ function morris(b, A) {
   const gone = (p) => { const at = H.free(p, now); return at + (off(p, at, own(+p.key)) - at) * .4; };
   let nb = 0; const adjust = (p, w) => { if (p.goal) { p.home = w.pose; return; } if (H.dist(H.from(p), w.pose) > .3) { landAt = Math.max(landAt, carry(p, w.pose, now + (again ? nb++ * 24 * sp : 0), { low: again ? (+p.key === me ? .4 : 1.1) : .3 }, again ? .3 : .6)); return; } H.shift(t, p, w.pose, (w.pose.up ? 110 : 120) * sp, { land: w.pose.up ? null : (z, ok) => snd(ok, .3) }); };
   H.sync(t, wants(b.board, b.inHand, sel), { fresh, reduce: quick, plan, pair: match, move, gone, adjust });
-  // ---- 印。3 つそろった列は、指で端から押さえて数えるように 1 つずつパタッと鳴り、鳴った駒から輪が付いて残る(取る駒を選ぶ間も、取った後も)
+  // ---- 印。3 つそろった列は、端から順にはね、下りた駒から輪が付き、最後に金の線が伸びて光が流れる(取る駒を選ぶ間も)。取ったら線は消え、輪は次の手まで残る
   const M = [], at = (i, y = .022) => { const [x, z] = xz(i); return V(x, y, z); }, Z = { shape: 'spot', r: .53, thin: .13 }, dest = b.last >= 0 && b.last < 24 ? b.last : b.last >= 100 && b.last < 1000 ? (b.last - 100) % 24 : -1, can = (i) => T.mark('can', at(i), { shape: 'spot', r: .3, ring: true, thin: .17, op: 1 }), steps = []; t.fx = null; if (t.each) t.each.clear();
   if (dest >= 0) M.push(T.mark('last', at(dest), Z)); if (b.last >= 100 && b.last < 1000) M.push(T.mark('from', at(Math.floor((b.last - 100) / 24)), { shape: 'spot', r: .3 })); if (sel >= 0) M.push(T.mark('sel', at(sel), Z));
   for (let i = 0; i < 24; i++) { if ((sel >= 0 && legal.has(100 + sel * 24 + i)) || (legal.has(i) && !b.board[i])) M.push(can(i)); if (legal.has(1000 + i)) M.push(T.mark('cap', at(i), { shape: 'spot', r: .56, op: .6 })); }
-  let tri = null; if (dest >= 0 && b.board[dest]) { const L = ML.filter((l) => l.includes(dest) && l.every((j) => b.board[j] === b.board[dest])).map((l) => (l[0] === dest ? l.slice().reverse() : l)); if (L.length) tri = [...new Set(L.flat())]; } if (!tri && b.last >= 1000 && t.tri && t.tri.h === A.handle && t.tri.l.every((j) => b.board[j] === t.tri.v)) tri = t.tri.l;
+  let tri = null, lines = [], line = ''; if (dest >= 0 && b.board[dest]) { const L = ML.filter((l) => l.includes(dest) && l.every((j) => b.board[j] === b.board[dest])).map((l) => (l[0] === dest ? l.slice().reverse() : l)); if (L.length) { tri = [...new Set(L.flat())]; lines = L; } } if (!tri && b.last >= 1000 && t.tri && t.tri.h === A.handle && t.tri.l.every((j) => b.board[j] === t.tri.v)) { tri = t.tri.l; lines = t.tri.ls; }
   if (tri) {
-    const k = A.handle + ':' + tri.join(); if (moved && fresh && !quick && dest >= 0) t.mill = { k, t0: landAt + 130 * sp }; const r = t.mill && t.mill.k === k && !quick ? t.mill : null, [x0, z0] = xz(tri[0]), [x1, z1] = xz(tri[2]), E = mrim(x1 - x0, z1 - z0); t.tri = { h: A.handle, l: tri, v: b.board[tri[0]] };
-    tri.forEach((i, n) => { const m = T.mark('win', at(i, .012), { shape: 'spot', r: .53 }); M.push(m); if (r) steps.push([m, r.t0 + (n * 115 + 185) * sp]); });
-    if (moved && r && dest >= 0) tri.forEach((i, n) => { const p = [...t.pieces.values()].find((z) => z.slot === 'c' + i), e = r.t0 + n * 115 * sp; if (!p) return; const to = p.home; t.go(p, to, { at: Math.max(e, H.free(p, now)), dur: 260 * sp, ease: (k, z) => { if (k >= 1) t.pose(z, to); else H.hinge(to, E.axis, E.arm, press(k), z.g.position, z.g.quaternion); } }); A.sfx('WOOD', (e + 187 * sp - now) / sp, { volume: .42, rate: 1.22 + n * .03 }); end(e + 260 * sp); });
+    const k = A.handle + ':' + tri.join(); if (moved && fresh && !quick && dest >= 0) t.mill = { k, t0: landAt + 130 * sp }; const r = t.mill && t.mill.k === k && !quick ? t.mill : null; t.tri = { h: A.handle, l: tri, ls: lines, v: b.board[tri[0]] };
+    const t1 = (tri.length - 1) * 115 + 270 + 50, past = b.last >= 1000, out = past && !quick ? (t.triOut && t.triOut.k === A.handle + moves ? t.triOut : (t.triOut = { k: A.handle + moves, t0: now })) : null;
+    tri.forEach((i, n) => { const m = T.mark('win', at(i, .012), { shape: 'spot', r: .53 }); M.push(m); if (r) steps.push([m, r.t0 + (n * 115 + 270) * sp]); });
+    if (!past || out) line = lines.map((l) => streak(xz(l[0]), xz(l[2]), MH + .02, .15, r ? r.t0 + t1 * sp - now : -9999, 240 * sp, out ? out.t0 - now : null)).join('');
+    if (moved && r && dest >= 0) { tri.forEach((i, n) => { const p = [...t.pieces.values()].find((z) => z.slot === 'c' + i), e = r.t0 + n * 115 * sp; if (!p) return; jump(t, p, .6, Math.max(e, H.free(p, now)), 270 * sp); A.sfx('WOOD', (e + 270 * sp - now) / sp, { volume: .46, rate: 1.16 + n * .03 }); }); end(r.t0 + (t1 + 240) * sp); }
   } else t.tri = null;
   const back = was && moves < st.moves; landAt = Math.max(landAt, was ? st.landAt || 0 : 0); H.marks(t, M, moved || back ? Math.max(landAt, doneAt) : landAt, /^(last|from|can|cap)$/);
   if (!moved && !back) for (const m of M) if (/can|cap/.test(m.userData.mark) && landAt <= now) { m.visible = true; m.userData.late = 0; }
-  const show = steps.filter((x) => x[1] > now); for (const [m] of steps) { m.visible = true; m.userData.late = 0; } if (show.length) { for (const [m] of show) m.visible = false; H.every(t, (tn) => { for (const x of show) if (!x[0].visible && tn >= x[1]) x[0].visible = true; return tn < show[show.length - 1][1]; }); }
+  reveal(t, steps, now, sp);
   if (fresh && !quick && moves !== st.moves) { A.land(-1); A.anim(Math.max(0, doneAt - now) / sp + 30); }
   t.state = { h: A.handle, moves, board: b.board.slice(), hand: b.inHand.slice(), me, sg, port: t.port, landAt: Math.max(landAt, fresh && !moved && !back ? 0 : doneAt) };
   // ---- 押す所
@@ -294,8 +307,8 @@ function morris(b, A) {
   let html = ''; for (let i = 0; i < 24; i++) { const [x, z] = xz(i); html += T.hit(`data-i="${i}"`, [x, 0, z, .95, .95], human && on(i), `${MP[i][0] + 1}-${MP[i][1] + 1}`); }
   const lay = (p) => { const a = H.from(p), to = p.home; H.carry(t, p, to, { ...trip(a, to, solids(p)), at: H.free(p, performance.now()), land: (z, ok) => snd(ok, .5) }); }, drag = human ? { lift: .35, cellAt: (p) => { let c = null, bd = .62; for (let i = 0; i < 24; i++) { const [x, z] = xz(i), d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; c = 'i' + i; } } return c; }, can: (k) => b.board[idx(k)] === who + 1 && mv.has(idx(k)), ok: (k, to) => legal.has(100 + idx(k) * 24 + idx(to)),
     start: (k) => { const f = idx(k); A.sel = f; const l = [...t.marks.children].filter((m) => !/can|sel/.test(m.userData.mark)); l.push(T.mark('sel', at(f), Z)); for (let i = 0; i < 24; i++) if (legal.has(100 + f * 24 + i)) l.push(can(i)); t.setMarks(l); },
-    to: (p, x, y, z) => { let top = y; for (const q of solids(p)) if (q.r) top = Math.max(top, y + (q.top + MH / 2 + .06 - y) * T.ss(1.2, .82, Math.hypot(q.x - x, q.z - z))); H.follow(t, p, x, top, z, p.home.q); }, drop: (k, to, p) => { p.goal = null; A.sel = null; A.play(100 + idx(k) * 24 + idx(to)); return true; }, back: (k, p) => { p.goal = null; A.sel = null; A.redraw(); if (!p.segs.length && p.home) lay(p); } } : null;
-  T.board(t, A, html, (e) => { if (e.i == null) return; const i = +e.i; if (legal.has(1000 + i)) return A.play(1000 + i); if (legal.has(i)) return A.play(i); if (sel >= 0 && legal.has(100 + sel * 24 + i)) { A.sel = null; return A.play(100 + sel * 24 + i); } A.sel = b.board[i] === who + 1 && mv.has(i) && sel !== i ? i : null; A.redraw(); }, { drag });
+    to: (p, x, y, z) => { let top = y; for (const q of solids(p)) if (q.r) top = Math.max(top, y + (q.top + MH / 2 + .06 - y) * T.ss(1.2, .82, Math.hypot(q.x - x, q.z - z))); H.follow(t, p, x, top, z, p.home.q); }, drop: (k, to, p) => { p.goal = null; A.sel = null; return H.play(A, 100 + idx(k) * 24 + idx(to)); }, back: (k, p) => { p.goal = null; A.sel = null; A.redraw(); if (!p.segs.length && p.home) lay(p); } } : null;
+  T.board(t, A, html + line, (e) => { if (e.i == null) return; const i = +e.i; if (legal.has(1000 + i)) return A.play(1000 + i); if (legal.has(i)) return A.play(i); if (sel >= 0 && legal.has(100 + sel * 24 + i)) { A.sel = null; if (!H.play(A, 100 + sel * 24 + i)) A.redraw(); return; } A.sel = b.board[i] === who + 1 && mv.has(i) && sel !== i ? i : null; A.redraw(); }, { drag });
   // ---- 始まり: 両者が 9 枚の山を持ち、画面の手前から奥へ送りながら、下の 1 枚ずつを並べて置いて行く(相手の山も手前から。奥から始めると、山が画面の上で切れる)
   if (!was && !moves && !quick && b.inHand[0] === 9 && b.inHand[1] === 9) {
     const L = [], spot = (s, k) => row(own(s), s === me || t.port ? k : 8 - k); for (const s of [me, 1 - me]) for (let k = 0; k < 9; k++) { const p = [...t.pieces.values()].find((q) => q.slot === `h${s}-${s === me || t.port ? k : 8 - k}`), a = spot(s, 0); if (!p) return true; const to = p.home; t.put(p, { p: V(a.x, a.y + k * MH, a.z), q: to.q, floor: MT + k * MH }); L.push([p, to, s, k]); }

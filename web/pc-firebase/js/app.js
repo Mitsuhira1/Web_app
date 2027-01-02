@@ -33,8 +33,13 @@ const whenIdle = (fn, ms) => setTimeout(() => (window.requestIdleCallback ? requ
 // ルールの文(330KB)は、開いた時に読む(手が空いた時に先に読んでおく)
 let ruleStepsLoad = null;
 const loadRuleSteps = () => ruleStepsLoad || (ruleStepsLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rules-steps.js'; s.onload = () => ok(); s.onerror = () => { ruleStepsLoad = null; s.remove(); ok(); }; document.head.appendChild(s); }));
-// ライブ描画ルール説明(試作: リバーシ・ハーツ)。該当ゲームのルールを開いた時だけ読む
-const RULE_DEMO_GAMES = new Set(['reversi', 'hearts']);
+// ライブ描画ルール説明。該当ゲームのルールを開いた時だけ読む
+const RULE_DEMO_GAMES = new Set([
+  'reversi', 'hearts', 'dots', 'connect4', 'hare', 'geister', 'ludo', 'pegsolitaire',
+  'chinchiro', 'blokus', 'goita', 'rummikub', 'skull', 'coyote', 'roulette', 'mahjong',
+  'gomoku', 'go', 'hex', 'mancala', 'morris', 'checkers', 'chess', 'shogi', 'gogo',
+  'chinese', 'quarto', 'quoridor', 'hitblow', 'battleship', 'backgammon', 'yacht', 'liarsdice', 'life',
+]);
 let ruleDemoHostLoad = null;
 const loadRuleDemoHost = () => ruleDemoHostLoad || (ruleDemoHostLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rule-demo-host.js'; s.onload = () => ok(true); s.onerror = () => { ruleDemoHostLoad = null; s.remove(); ok(false); }; document.head.appendChild(s); }));
 let online = false;
@@ -53,6 +58,8 @@ const APP_NAME = `あそび箱${ORDER.length}`;
 const ART_ID = { gogo: 'minishogi' };
 const BREAK = { morris: 'ナインメンズ<wbr>モリス', chinese: 'チャイニーズ<wbr>チェッカー', dots: 'ドット＆<wbr>ボックス', holdem: 'テキサス<wbr>ポーカー', yacht: 'ヨット', blackjack: 'ブラック<wbr>ジャック', backgammon: 'バック<wbr>ギャモン', hitblow: 'ヒット＆<wbr>ブロー', life: '人生<wbr>すごろく' };
 let CAT = [];
+/** 盤の色に合わせた手番の名前。規則の側(core の Catalog.kt)は「青(後手)」のまま */
+const catFix = (l) => { const g = l.find((g) => g.id === 'connect4'); if (g) g.seatNames = ['赤(先手)', '黄(後手)']; return l; };
 const gInfo = (id) => CAT.find((g) => g.id === id);
 const artOf = (id) => art(ART_ID[id] || id) || '';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,7 +81,10 @@ const meName = () => S.set.name || 'あなた';
 // 規則の側に渡す名前。半角の , | : ; = は名前の区切り・対局の記録の区切りに使われているので、同じ形の全角にする
 // (QA PC-NAME-01: 「赤,青」の「青」が 2 人目の名前になった / PC-NAME-02: 「赤|青」が続きから開くと「赤青」になった)
 const engName = (t) => String(t).replace(/[,|:;=]/g, (c) => ({ ',': '，', '|': '｜', ':': '：', ';': '；', '=': '＝' }[c])).replace(/[\r\n\t]/g, ' ');
-const isMob = () => window.innerWidth <= 680 || (window.innerWidth <= 960 && window.innerHeight <= 540);
+// 窓の大きさ。スマホの innerWidth は、読むたびに画面全体の並べ直しを待つので、ひと続きの処理の間だけ覚えておく(盤を描く途中で何度も読むと、1 手ごとに止まる)
+let winNow = null;
+const winSize = () => { if (!winNow) { winNow = { w: window.innerWidth, h: window.innerHeight }; queueMicrotask(() => { winNow = null; }); } return winNow; };
+const isMob = () => { const { w, h } = winSize(); return w <= 680 || (w <= 960 && h <= 540); };
 const isTouchDevice = () => {
   if (typeof window === 'undefined') return false;
   if (typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches) return true;
@@ -106,6 +116,7 @@ function fits(p) {
   const [lo, hi] = range(p);
   return S.filter === '1人' ? lo === 1 : S.filter === '2人' ? lo <= 2 && hi >= 2 : hi >= 3;
 }
+const PLAY_SCREENS = /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/;
 function go(screen) {
   // 対局の画面から「部屋に戻る」時は、ロビー(部屋の画面)ではなく、部屋の中のゲームを選ぶ画面へ(2026-12-03 ユーザーの指示)
   if (screen === 'room' && typeof roomActive === 'function' && roomActive() && /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen)) screen = 'menu';
@@ -380,6 +391,8 @@ const QUARTO_CPU_PACE = { place: { 短い: 250, ふつう: 500, 長い: 900 }, p
 const quartoCpuDelay = (choice, phase) => (QUARTO_CPU_PACE[phase === 'pick' ? 'pick' : 'place'][cpuPaceSetting(choice)]) ?? 500;
 const usesExtraCpuPace = id => id === 'roulette' || window.TWELVE_HAS(id);
 const rouletteSolo = (id, c) => id === 'roulette' && c?.opts.players === '1';
+/** CPU がいない対局か(神経衰弱・ヨットなどの 1 人) */
+const noCpu = () => !!view && Array.isArray(view.seats) && view.seats.length === 1;
 const cpuPaceChoice = () => cpuPaceSetting(!online || isSoloIdleMatch() ? pcfg?.cpuLen : null);
 const SPEED = () => ({ ゆっくり: 1.5, ふつう: 1, 速い: 0.6 }[S.set.speed] || 1) * (S.set.reduce ? 0.01 : 1);
 const PASS_MOVES = { reversi: 64, ludo: 99, backgammon: 999 };
@@ -391,6 +404,7 @@ const SOLID_BOARDS = new Set(['go', 'gomoku', 'morris']);
 const turnedBoard = () => mode === 'pass' && !!(pcfg && pcfg.rotate) && ROTATE_GAMES.has(cur.id) && mySeat % 2 === 1;
 // again: 「もう一度」。終えた対局と同じ条件で始める(新しい対局の設定で選んだだけの物は使わない。QA PC-SAVE-03)
 async function startMatch(forceSeat, again = false) {
+  if (S.screen !== 'play') LD.start();
   passResume = false;
   const prevCfg = again && pcfg && cur && cur.id === S.setup.id ? JSON.parse(JSON.stringify(pcfg)) : null;
   pendingClock = null; if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-clock'); } catch (e) {}
@@ -412,6 +426,7 @@ async function startMatch(forceSeat, again = false) {
 }
 async function resume(s) {
   cur = gInfo(s.id); if (!cur) return;
+  if (S.screen !== 'play') LD.start();
   pendingClock = s.clock || null;
   if (!window.__DEMO__) try { const c = JSON.parse(sessionStorage.getItem('asobi-clock') || 'null'); if (c && c.id === s.id && c.moves >= s.moves) pendingClock = c; } catch (e) {}
   S.setup = { id: s.id, online: false }; pcfg = Object.assign(cfg(s.id), s.cfg || {});
@@ -421,7 +436,7 @@ async function resume(s) {
   h = await callW('restoreMatch', s.rec);
   if (h < 0) { // 規則を作り直したゲーム(人生すごろくなど)の前の記録は、もう続けられない。一覧に残すと何度押しても開けないので、外す
     store.set('saved', store.get('saved', []).filter((x) => x.id !== s.id)); if (S.screen === 'menu') render();
-    return toast({ w: 'お知らせ', t: 'ゲームの規則が新しくなったので、前の続きは開けません' });
+    LD.end(); return toast({ w: 'お知らせ', t: 'ゲームの規則が新しくなったので、前の続きは開けません' });
   }
   const v0 = JSON.parse(await call('viewJson', h, 0));
   mySeat = lastSeat = v0.mine >= 0 ? v0.mine : 0;
@@ -441,7 +456,19 @@ async function enterPlay(resumed = false) {
   dealPending = SHUFFLE_GAMES.has(cur.id) && fresh && (!online || isSoloIdleMatch()) ? 1 : 0;
   if (SHUFFLE_GAMES.has(cur.id) && fresh && !(dealPending && !S.set.reduce)) transientAudio.later(sfxShuffle, 250); // 配る動きが出る時は、切る動きに合わせて鳴らす(DESK.deal)
   const myTok = token;
-  if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }), 150);
+  // 「対局開始」は、読み込み画面が消えて盤が見えてから、一拍おいて出す。ひとりで遊ぶ時(席が 1 つ)は対局ではないので出さない
+  if (fresh) LD.after(() => {
+    if (myTok !== token || (view && view.seats.length < 2)) return;
+    const c = { text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }, t0 = performance.now();
+    cutQ.push(c); cutBusy = Math.max(cutBusy, t0 + 400); // 待つ間も列に入れておく(CPU が先に打たないように)
+    const show = () => {
+      if (!cutQ.includes(c)) return;
+      if (!view && myTok === token && performance.now() - t0 < 8000) return setTimeout(show, 50); // 「もう一度」で、盤がまだ届いていない
+      if (myTok !== token || !view || view.seats.length < 2) return cutQ.splice(cutQ.indexOf(c), 1);
+      cut(c);
+    };
+    setTimeout(show, 400);
+  });
   refresh();
 }
 function leavePlay() {
@@ -451,7 +478,7 @@ function leavePlay() {
   clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
   const cl = $('#cutlayer'); if (cl) cl.innerHTML = '';
   sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
-const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
+const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : pcfg?.opts?.players === '1' || pcfg?.opts?.mode === 'solo' || noCpu() || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
     <div class="chatpop" id="chatpop" role="dialog" aria-label="チャット">
@@ -507,7 +534,7 @@ const mineTopButtons = (rule, on) => `<span class="mine-topbtns"><button class="
 const mineTops=(on) => `<button type="button" class="btn mp-ib" data-rule="mine" aria-label="ルール">${ic('book')}</button>${on?`<button type="button" class="btn mp-ib" data-chatfab aria-label="チャット">${ic('chat')}</button>`:''}`;
 const playGear = () => `<button class="btn play-settings" data-playsettings aria-label="設定">${ic('set')}</button>`;
 const playMembers = () => `<button class="btn" data-oomembers>メンバー (${ost?.members?.length || 0})</button>`;
-const playMode = on => on ? 'みんなで遊ぶ' : 'ひとりで遊ぶ';
+const playMode = (on, cpu = false) => on ? 'みんなで遊ぶ' : cpu ? 'CPU と対戦' : 'ひとりで遊ぶ';
 const playSide = ({seats = '', status, actions, on = false, content = '', extraClass = 'extra-side',
     onlineActions = '', showChat = on}) => `<aside class="side ${extraClass}">
   ${seats}${status}<div class="ops">${actions}</div>
@@ -794,6 +821,8 @@ function statusText() {
   const b = view.board;
   if (b?.kind === 'roulette' && $('.rq-layout.is-spinning')) return 'スピン中…';
   if (view.outcome) return '終了';
+  // 局の結果の窓が出ている間(次の局へ進むまで)は、後ろで「CPU が考えています」と出さない
+  if (b?.tbl?.phase === 3 && b.tbl.result && cur?.id === 'hanafuda') return `${b.tbl.round + 1}局目の結果`;
   // ルーレットはみんなで同時に賭けるので「〇〇の番」は出さない
   if (b?.kind === 'roulette') { const me = b.me; if (me < 0) return '観戦中'; if (b.confirmed[me]) return 'ほかの人の確定を待っています'; return b.canRebuy ? 'チップを補充できます' : 'チップを選んで、賭け枠に置いてください'; }
   // バトルシップの配置は 2 人同時なので「〇〇の番」は出さない(待っている時はドックの上に出す)
@@ -811,7 +840,7 @@ function statusText() {
     case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : b.captured ? b.captured+'個横取り。'+turnText() : turnText();
     case 'morris': return b.removing ? '取る相手のコマを選んでください' : b.inHand[b.turn] > 0 ? `コマを置いてください(あと${b.inHand[b.turn]}個)` : '動かすコマを選び、行き先を選んでください';
     case 'hex': return b.turn === 0 ? '赤の番: 上と下をつなぎます' : '青の番: 左と右をつなぎます';
-    case 'backgammon': return b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
+    case 'backgammon': return b.dice.length && b.bar && b.bar[b.turn ?? view.toMove] > 0 ? 'バー(真ん中)の駒を、先に盤へ戻してください' : b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
     case 'ludo': return b.die ? `${b.die}が出ました。動かす駒を選んでください` : 'サイコロを振ってください';
     case 'shogi': return b.check ? '王手です' : turnText();
     case 'chess': return b.check ? 'チェックされています' : turnText();
@@ -1012,6 +1041,7 @@ function resultSheet(show, html, init) {
 }
 function drawPlay(force) {
   if (S.screen !== 'play' || !view) return;
+  winSize(); // 画面を書き換える前に測っておく
   if (!$('#boardwrap')) render();
   if (typeof kickCursorLoop === 'function') kickCursorLoop();
   const keep = !force && drawnView === view && $('#boardwrap').firstChild;
@@ -1328,6 +1358,7 @@ function seatCursorHide(seat, ms) {
 }
 
 async function runConcurrent(my) {
+  if (window.__DEMO__) return;
   if (cur.id === 'roulette') return runRouletteCpus(my);
   if (concTimer || h < 0) return;
   const seats = JSON.parse(await call('cpuSeats', h)); if (!seats.length || my !== token) return;
@@ -1518,7 +1549,7 @@ function showResult() {
     setTimeout(winCut, winCutDelay);
   }
   // 結果の文の「2番」などは、その席の名前にする(ハーツ・ハゲタカなどで「2番が…」と出ていた 2026-12-02 レビュー)
-  const reasonNames = (t) => String(t).replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
+  const reasonNames = (t) => String(t).replace(/手札(\d+)枚で最少勝利/, '手札が$1枚でいちばん少なく、勝ち').replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
   // 3 人以上で勝者が決まらない時は、同点 1 位の人を出す(前は自分が 3 位でも「引き分け」と出ていた 2026-12-02 レビュー・大富豪)
   const tieTop = (() => {
     if (o.winner >= 0 || solo || !view.scores || view.seats.length < 3) return null;
@@ -1679,6 +1710,7 @@ const FONT_OF = (id) => (['shogi', 'gogo', 'go', 'gomoku', 'hanafuda'].includes(
 let cutBusy = 0; const cutQ = [];
 function cut(c) {
   if (c._tok == null) c._tok = token; // 出す前に別の対局に移ったら出さない
+  if (LD.on) { LD.after(() => setTimeout(() => cut(c), 420)); return; } // 読み込み画面の裏では出さない(「対局開始」の次に出す)
   if (c.onShow && !c._soundGuarded) { c.onShow = transientAudio.guard(c.onShow); c._soundGuarded = true; }
   // 出さない時は、待ちの列からも外す(QA FX-01: 待っている間にカットインを切ると列に残り、結果の欄がずっと出なかった)
   const drop = () => { const i = cutQ.indexOf(c); if (i >= 0) cutQ.splice(i, 1); };
@@ -2078,6 +2110,7 @@ function render() {
   window.RULE_DEMO_HOST?.destroy?.();
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
+  if (PLAY_SCREENS.test(S.screen) && lastScreen && !PLAY_SCREENS.test(lastScreen)) LD.start(); // 始める時は、盤が描けるまで読み込み画面を出す
   if (S.screen !== 'play') window.T3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play') {
     if (cur?.id === 'roulette') window.RENDER.roulette?.leave?.();
@@ -2189,7 +2222,7 @@ function focusPrimary() { setTimeout(() => { const cancel = $('#sheet .btns [dat
 // 使える高さ(文字と部品の大きさで割った分)が少ない時は、盤の下の操作の説明などをたたむ(QA 2026-12-04: 1024×620・150% でマインスイーパーの盤がとても小さくなった)
 function uiTight() { const z = parseFloat(document.body.style.zoom) || 1; document.documentElement.classList.toggle('uitight', !isMob() && innerHeight / z < 520); }
 addEventListener('resize', () => uiTight());
-function modalPause() { return !online && (!!S.modal || !!$('#sheetwrap')); }
+function modalPause() { return !online && (LD.on || !!S.modal || !!$('#sheetwrap')); }
 
 // ---------------------------------------------------------------- 操作
 // 部屋の参加者だけで遊ぶゲーム(ひとりで遊ぶ・CPU なし)
@@ -2868,10 +2901,10 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     }
     // 一覧は、前もって書き出した js/catalog.js でメニューをすぐ出す。規則の側が読めたら比べて、違えばそちらに差し替える
     const real = callW('catalogJson'), quick = window.__CATALOG;
-    if (quick) real.then((r) => { if (r === quick) return; const now = JSON.parse(r), ids = new Set(JSON.parse(quick).map((g) => g.id)); CAT = now.concat(CAT.filter((g) => !ids.has(g.id))); if (/^(menu|records)$/.test(S.screen) && !S.modal && !$('#sheetwrap')) render(); },
-      (e) => { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; });
+    if (quick) real.then((r) => { if (r === quick) return; const now = JSON.parse(r), ids = new Set(JSON.parse(quick).map((g) => g.id)); CAT = catFix(now).concat(CAT.filter((g) => !ids.has(g.id))); if (/^(menu|records)$/.test(S.screen) && !S.modal && !$('#sheetwrap')) render(); },
+      (e) => { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; LD.end(); });
     const [catalog] = await Promise.all([quick || real, window.rouletteReady]);
-    CAT = JSON.parse(catalog);
+    CAT = catFix(JSON.parse(catalog));
     document.title = APP_NAME;
     CAT.push({id:'slide',name:'スライドパズル',intro:'1枚の絵をそろえよう。',players:'1〜6人',category:'BOARD',options:[]});
     CAT.push({id:'bunyo',name:'ぶにょぶにょ',intro:'同じ色を4個つなげて消そう。',players:'1〜4人',category:'BOARD',options:[]});
@@ -2896,8 +2929,9 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
       let room = null, playId = null;
       try { room = sessionStorage.getItem('asobi-fb-room'); playId = sessionStorage.getItem('asobi-play'); } catch (e) {}
       if (room && typeof tryRejoinRoom === 'function') tryRejoinRoom();
-      else if (playId) { const s = store.get('saved', []).find((x) => x.id === playId); if (s) resume(s); }
+      else if (playId) { const s = store.get('saved', []).find((x) => x.id === playId); if (s) await resume(s).catch(() => {}); }
     }
+    LD.booted();
     whenIdle(warmFonts, 100); whenIdle(loadRuleSteps, 2500);
     sfx.init();
     // 起動してすぐ BGM を流す(exe はクリックを待たずに鳴る。ブラウザでは最初のクリックで鳴り始める)
@@ -2905,7 +2939,7 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     // exe: ウィンドウ・タスクバーの × では、確認を出してから終わる(受け取ったことを先に知らせる。知らせが無ければ exe 側で閉じる)
     if (window.__TAURI__ && window.__TAURI__.event) window.__TAURI__.event.listen('asobi-close', () => { window.__TAURI__.core.invoke('close_ack').catch(() => {}); sfx.play('TAP'); askQuitApp(); });
     if (S.set.win === '全画面') setFullscreen(true);
-  } catch (e) { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; }
+  } catch (e) { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; LD.end(); }
 })();
 
 // ---- スマホの下から出る詳細(ゲーム説明)シート: 中を動かしても後ろのメニューを動かさない／横棒を下へ引くと閉じる

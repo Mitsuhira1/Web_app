@@ -619,7 +619,7 @@ function renderLiarsdice(b, A) {
 
   /** 始め: 前の回のサイコロを集めて、コップをかぶせ、伏せたまま振る。自分はコップを開けて、列に並べる */
   function roll() {
-    F.kind = 'roll'; let old = F0 && F0.rows; const cutin = first && !A.view.moves && S.set.cutin, a0 = R0 ? 130 : cutin ? 1500 : old ? 0 : 200, a9 = R0 ? (cutin ? 1340 : 0) : 0; let end = 0;
+    F.kind = 'roll'; let old = F0 && F0.rows; const cutin = first && !A.view.moves && S.set.cutin, lead = cutin && window.T3D ? T3D.lead() / A.speed : 0, a0 = R0 ? 130 : cutin ? 1500 + lead : old ? 0 : 200, a9 = R0 ? (cutin ? 1340 + lead : 0) : 0; let end = 0;
     if (R0) { old = new Map(R0.rows || (R0.mine || []).length ? R0.rows || [[me, R0.mine.map((v, k) => { const [x, y] = mySpot(R0.mine.length, k); return { v, x, y, r: ROT0[k % 5] }; })]] : []); }
     const gone = (s) => !!(R0 && R0.rows && !(R0.rows.get(s) || []).length), lack = (s, o) => (R0 && o && o.length ? Math.max(0, b.diceCounts[s] - o.length) : 0);
     /** もう一度: 失ったぶんのサイコロを、持ち主の方から 1 個ずつもどす */
@@ -2064,7 +2064,7 @@ function renderChinchiro(b, A, t3) {
   if (!A.reduce && A.handle === ccLast) { if (gone) ccFade(gone); if (oya) oya(A); } ccLast = A.handle;
   if (!t3) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, A, () => {
     if (document.querySelector('.k-chinchiro')) A.redraw();
-  }, lrJust ? 4800 : 700, S.set.cutin && !S.set.reduce ? 1180 : 260);
+  }, lrJust ? 4800 : 700, (S.set.cutin && !S.set.reduce ? 1180 : 260) + (window.T3D ? T3D.lead() / (A.speed || 1) : 0));
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   // 文言は「振る」で固定(前は「サイコロを振る」⇄「もう一度振る」で幅が伸び縮みしていた 2026-12-02 レビュー)
   A.acts([{ label: '振る', move: 0, cls: 'gold', enabled: canRoll }]);

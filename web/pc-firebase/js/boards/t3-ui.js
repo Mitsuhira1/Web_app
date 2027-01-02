@@ -11,5 +11,5 @@
   };
   for (const k of Object.keys(SCENES)) if (window.RENDER[k]) window.RENDER[k] = wrap(k, window.RENDER[k]);
   // wrap = 後から読まれる 2D の描き方(mancala.mjs)を包む時に使う
-  window.T3D = { wrap, leave: () => { away++; if (core) core.leave(); }, away: () => away /* 対局の画面を離れた回数。同じ間の次の対局は「もう一度」(平らな盤が、前の対局の駒を片づける所から始めるのに使う) */, warm: (kind) => { if (!bad && SCENES[kind]) load(kind); }, on: (kind) => !!mods[kind] && !bad, aim: (kind, mv) => (mods[kind] && !bad && mods[kind].aim ? mods[kind].aim(mv) : null), get core() { return core; } };
+  window.T3D = { wrap, leave: () => { away++; if (core) core.leave(); }, away: () => away /* 対局の画面を離れた回数。同じ間の次の対局は「もう一度」(平らな盤が、前の対局の駒を片づける所から始めるのに使う) */, lead: () => (typeof S !== 'undefined' && S.set.cutin && !S.set.reduce ? 400 : 0) + (typeof LD !== 'undefined' && LD.on && typeof online !== 'undefined' && online ? 780 : 0) /* 「対局開始」の帯が出るまでの間(app.js の enterPlay。盤が見えてから 400ms)。始めの動きは、これに帯の長さを足して始める。通信対戦は、読み込み画面が出ている間も時計が進むので、その分も待つ */, warm: (kind) => { if (!bad && SCENES[kind]) load(kind); }, on: (kind) => !!mods[kind] && !bad, aim: (kind, mv) => (mods[kind] && !bad && mods[kind].aim ? mods[kind].aim(mv) : null), get core() { return core; } };
 })();

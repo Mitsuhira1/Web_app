@@ -24,9 +24,9 @@
   const PAGES = /^(slidePlay|minePlay|bunyoPlay|pakurisPlay|wolfPlay|extraPlay)$/;
   const onPage = () => PAGES.test(S.screen) && isMob();
   const sheetOn = () => on() || onPage();
-  const land = () => innerWidth > innerHeight * 1.1;
+  const land = () => { const { w, h } = winSize(); return w > h * 1.1; };
   /* 小さい画面(iPhone SE など)は、対局の画面全体を少し縮めて、札どうしが重ならない広さを取る。基準は 横向き=高さ 372・縦=360×640 */
-  const fit = () => { if (!sheetOn()) return 1; const f = land() ? innerHeight / 372 : Math.min(innerWidth / 360, innerHeight / 640); return f >= 1 ? 1 : Math.max(.84, Math.round(f * 50) / 50); };
+  const fit = () => { if (!sheetOn()) return 1; const { w, h } = winSize(), f = land() ? h / 372 : Math.min(w / 360, h / 640); return f >= 1 ? 1 : Math.max(.84, Math.round(f * 50) / 50); };
   // 縦持ち。横長の盤(ヘックス・バックギャモン)は、この時だけ縦長に組み直す
   const upright = () => sheetOn() && !land();
   // 描き直しが要るか(縦・横・PC の幅が変わったか)を見る印

@@ -10,7 +10,7 @@ const cellXZ = (j) => [((j % 6) - 2.5) * S, (Math.floor(j / 6) - 2.5) * S];
 
 /** 磁器調の立体オバケ胴体(裾が 7 波に広がる滑らかな形状) */
 function buildGhostGeo() {
-  const N = 48, H = 20, pos = [], ix = [];
+  const N = T.sm(48, 42), H = T.sm(20, 12), pos = [], ix = [];
   for (let j = 0; j <= H; j++) {
     const v = j / H;
     for (let i = 0; i < N; i++) {
@@ -87,7 +87,7 @@ function seqOf(key, handle, cap) {
 }
 
 const def = {
-  name: 'geister', ink: ['#fff6e4', '#ecdcc2'], bg: '#54406b',
+  name: 'geister', phone: 1536, ink: ['#fff6e4', '#ecdcc2'], bg: '#54406b',
   light: { at: [-5.6, 11.5, 4.8], key: 2.35, color: '#fff5e6', fill: .6, sky: '#fffaf2', ground: '#b99a6a', env: .48, span: 9, soft: 2.5 },
   need() { for (const k of ['walnut', 'maple', 'rosewood', 'felt']) T.tex(k); T.tex('felt-n', { color: false }); },
   build(sc) {
@@ -129,9 +129,9 @@ const def = {
     // オバケ駒ジオメトリ & 材質(Table インスタンス紐づけで安全破棄)
     sc.gG = {
       body: buildGhostGeo(),
-      eye: new THREE.SphereGeometry(.046, 18, 12),
-      gem: new THREE.SphereGeometry(.088, 22, 14),
-      bezel: new THREE.TorusGeometry(.086, .016, 10, 24),
+      eye: new THREE.SphereGeometry(.046, T.sm(18, 10), T.sm(12, 7)),
+      gem: new THREE.SphereGeometry(.088, T.sm(22, 14), T.sm(14, 9)),
+      bezel: new THREE.TorusGeometry(.086, .016, T.sm(10, 6), T.sm(24, 18)),
     };
     sc.gM = {
       body: T.phy({ color: '#f6f0e3', roughness: .38, clearcoat: .32, clearcoatRoughness: .26, side: THREE.DoubleSide }),

@@ -1,0 +1,50 @@
+/* 並んだボタンをそろえる(2027-01-02)。窓の下・画面の下に並ぶボタンは、どこでも同じ幅・高さ・間にする。
+ * 文字の長さで幅を変えない。数が半端な時も、1 つだけ違う幅にしない。最後に読み込む。 */
+.rbtns,.mbox.sheet .btns:not(.promo),.frops,.askops,.cropops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);justify-content:stretch;gap:10px;width:100%}
+.rbtns>.btn,.mbox.sheet .btns:not(.promo)>.btn,.frops>.btn,.frops>.primary,.askops>.btn,.cropops>.btn{width:auto;min-width:0;max-width:none;height:48px;margin:0;padding:0 10px;flex:none;font-size:15px;font-weight:700;letter-spacing:0;line-height:1.25;white-space:normal;text-wrap:balance;border-radius:12px}
+.rbtns>.btn.primary{font-weight:900;letter-spacing:0}
+:is(.rbtns,.mbox.sheet .btns:not(.promo)):has(>.btn:nth-child(4):last-child){grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.mbox.sheet .btns:not(.promo)>.btn:only-child{justify-self:end;width:160px}
+/* 対局の設定: 絵だけのボタンは高さと同じ正方形、文字のボタンは同じ幅 */
+.setupfoot .btn,.detail .foot .btn{height:48px;border-radius:12px}
+.mhd [data-photo],.mhd [data-photo]~[data-mclose]{width:116px!important;padding:0}
+
+@media (min-width:681px) and (min-height:541px){
+  .rbox:has(>.rbtns>.btn:nth-child(3)){min-width:min(520px,90%)}
+  .rbox:has(>.rbtns>.btn:nth-child(5)){min-width:min(760px,92%)}
+  .setupfoot .btn[data-rule],.setupfoot .primary{flex:none;width:220px;padding:0 12px}
+  .setupfoot .btn:not([data-rule]):not(.primary){width:48px;padding:0}
+  .play-screen .stage>.acts>.btn{flex:1 1 0;min-width:130px;max-width:190px;width:auto}
+  .play-screen .stage>#acts>.btn.step{flex:1 1 0;width:auto;min-width:130px;max-width:190px}
+  .stage>.acts>.btn:is(.gold,.primary){border:1px solid transparent;background-origin:border-box}
+  #acts .rq-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(560px,100%)}
+  #acts .rq-actions .btn{width:auto;padding:0 4px}
+}
+/* スマホの縦: 2 個は横に 2 つ、4 個は 2 つずつ、3 個と 5 個は縦に積む */
+@media (max-width:680px){
+  :is(.rbtns,.mbox.sheet .btns:not(.promo)):has(>.btn:nth-child(3)){grid-auto-flow:row;grid-template-columns:1fr}
+  :is(.rbtns,.mbox.sheet .btns:not(.promo)):has(>.btn:nth-child(4):last-child){grid-template-columns:1fr 1fr}
+  .mbox.sheet .btns:not(.promo)>.btn:only-child{justify-self:stretch;width:auto}
+  .rbtns,.mbox.sheet .btns:not(.promo){gap:8px}
+  .setupfoot [data-rule],.detail .foot [data-rule]{width:48px}
+}
+/* スマホの横: 結果の窓は 1 列に並べる */
+@media (max-width:960px) and (max-height:540px) and (min-width:681px){
+  .rbox:has(>.rbtns>.btn:nth-child(3)){width:min(600px,92vw)}
+  .rbox:has(>.rbtns>.btn:nth-child(5)){width:min(760px,94vw)}
+  .rbtns>.btn{height:44px;font-size:14px;padding:0 6px}
+  .setupfoot [data-rule]{width:48px}
+  /* 札の卓: 下のボタンを同じ幅に。4 個までは 1 段、それより多い時は 3 つずつ */
+  .play-screen.mp-h.mpt-table .mp-dock #acts:has(>.btn:nth-child(2)),.play-screen.mp-h.mpt-table.mpt-felt .mp-dock #acts:has(>.btn:nth-child(2)){display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr;justify-content:end}
+  .play-screen.mp-h.mpt-table.mpt-felt .mp-dock #acts:has(>.btn:nth-child(5)){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+  .play-screen.mp-h.mpt-table .mp-dock #acts>.btn{width:auto;min-width:0}
+  .play-screen.mp-h.mpg-roulette #acts .rq-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+  .play-screen.mp-h.mpg-roulette #acts .rq-actions .btn{width:auto;min-width:0;padding:0 4px}
+}
+/* 対局中の下の段(スマホ): 絵だけのボタンはどのゲームでも 50 の正方形、ほかは残りを同じ幅で分ける */
+.mp-v .mp-dock:not([data-acts="0"])>.btn:not(#mpAuto){flex:0 0 50px;padding:0}
+.play-screen.mp-v .mp-dock:not([data-acts="many"]) #acts .btn{flex:1 1 0}
+.play-screen.mp-v:not(.mpg-mahjong) .mp-dock[data-n="4"] #acts .btn{flex:1 1 0;min-width:0}
+/* 6 個以上(選ぶ物が多い窓)は 3 つずつ、スマホの縦は 2 つずつ */
+.mbox.sheet .btns:not(.promo):has(>.btn:nth-child(6)){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:680px){.mbox.sheet .btns:not(.promo):has(>.btn:nth-child(6)){grid-template-columns:1fr 1fr}}

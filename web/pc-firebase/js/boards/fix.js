@@ -234,7 +234,7 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     const btn = MOBUI.on() ? '' : `<button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>${rolled ? '振り直す' : '振る'}</button>`;
     const tap = (d) => {
       if (d.roll != null) return roll();
-      if (d.die != null && mine && rolled && b.rollsLeft > 0) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
+      if (d.die != null && mine && rolled) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
       if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
     };
     if (MOBUI.on()) A.acts([{ label: rolled ? '振り直す' : '振る', fn: roll, enabled: canRoll }]);
@@ -254,7 +254,7 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
   window.YACHT = { prep: yachtPrep, peel: peelShow };
   function yacht(b, A) {
     flatDice(); const was = prev.ya && prev.ya.h === A.handle ? { dice: prev.ya.dice, left: prev.ya.left, mask: prev.yaMask || 0 } : null; let plan = null;
-    const Y = yachtPrep(b, A, { ms: ({ mask, old }) => { const fresh = old.turn !== b.turn || old.left === 3, l = [0, 1, 2, 3, 4].filter((i) => fresh || !((mask >> i) & 1)); if (A.reduce || !window.FLATDICE) return 0; plan = { l, ms: FLATDICE.plan('yacht', { vals: l.map((i) => b.dice[i]), from: !A.view.human && b.turn !== A.mySeat ? -Math.PI / 2 : Math.PI / 2, seed: A.view.moves * 7 + 3, clip: '.ytray-in' }) }; return plan.ms; } }), { mask, mine, rolled } = Y;
+    const Y = yachtPrep(b, A, { ms: ({ mask, old }) => { const fresh = old.turn !== b.turn || old.left === 3, l = [0, 1, 2, 3, 4].filter((i) => fresh || !((mask >> i) & 1)); if (A.reduce || !window.FLATDICE) return 0; plan = { l, ms: FLATDICE.plan('yacht', { vals: l.map((i) => b.dice[i]), from: Math.PI / 2, seed: A.view.moves * 7 + 3, clip: '.ytray-in' }) }; return plan.ms; } }), { mask, mine, rolled } = Y;
     const dice = b.dice.map((v, i) => { const held = (mask >> i) & 1; return `<button class="yd${held ? ' held' : ''}" data-die="${i}" data-v="${v}" ${mine && rolled ? '' : 'disabled'} aria-pressed="${held ? 'true' : 'false'}" aria-label="サイコロ ${v > 0 ? v : '未振り'}"><span class="d2 ${v > 0 ? '' : 'zero'}">${dface(v > 0 ? v : 1)}</span></button>`; }).join('');
     A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in"><div class="ydice">${dice}</div>${Y.info}${Y.btn}</div></div>${Y.sheet}</div>`, Y.tap); peelShow(A); prev.yaMask = rolled ? mask : 0;
     const el = [...document.querySelectorAll('#boardwrap .yd')];

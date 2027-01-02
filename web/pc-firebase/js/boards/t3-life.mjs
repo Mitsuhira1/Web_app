@@ -265,7 +265,7 @@ const shapeIs = () => { const w = document.querySelector('#boardwrap'); return !
 // ------------------------------------------------------------ 場面
 const VIEW = { land: { turn: 0, face: 0 }, port: { turn: Math.PI / 2, face: -Math.PI / 2 } };
 const make = (k) => ({
-  name: 'life-' + k, ink: ['#2b2118', '#463721'], bg: '#f0e4c6', zoom: 3.6,
+  name: 'life-' + k, phone: 2048, ink: ['#2b2118', '#463721'], bg: '#f0e4c6', zoom: 3.6,
   light: { at: k === 'port' ? [-6, 13, -6] : [-6, 13, 6], key: 2.35, color: '#fff3df', fill: .72, sky: '#fffaf0', ground: '#b79a72', env: .42, span: 13, soft: 2.4 },
   need() { T.tex('walnut'); T.wait(document.fonts.load('900 40px "Zen Maru Gothic"', M.LABELS).catch(() => {})); },
   build(sc) {

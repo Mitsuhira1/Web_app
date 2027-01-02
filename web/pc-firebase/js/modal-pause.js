@@ -16,7 +16,7 @@
   window.requestAnimationFrame = (cb) => rawRAF((t) => cb((paused ? pausedAt : t) - offset));
 
   const PLAY = /^(play|slidePlay|bunyoPlay|pakurisPlay|minePlay|wolfPlay|extraPlay)$/;
-  const OVERLAY = '#sheetwrap, .modal, #toast, .toast, .padcfg, #padcursor';
+  const OVERLAY = '#ld, #ldghost, #sheetwrap, .modal, #toast, .toast, .padcfg, #padcursor';
   const held = new Set();
   const want = () => {
     if (window.__DEMO__) return !!window.__demoPaused;

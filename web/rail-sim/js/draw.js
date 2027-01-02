@@ -34,6 +34,22 @@
     for (k in g.edges) { var e = g.edges[k]; if (!e.tc) continue; var c = il.tc[e.tc], st = e.gap === undefined ? +k.slice(0, 2) - 1 : -1; o[k] = st >= 0 && w.ctc[st] === false ? 'g' : c.lock ? (on[k] ? (c.down ? 'r' : 'y') : leg[k] ? 'x' : 'n') : leg[k] ? 'x' : c.down ? 'r' : 'n'; }
     return o;
   };
+  /* 表示盤の拡大。view の中の svg(等倍で w × h)を max 倍まで広げ、引いて送る。wide: 等倍でも横に長い盤(ホイールは横送り、Ctrl とホイールで拡大)。moved: 送った・拡大した後に呼ぶ */
+  D.zoom = function (view, svg, w, h, max, act, wide, moved) {
+    var Z = { z: 1, max: max }, dg = null, far = false;
+    /* (cx, cy): 動かさない点。view の左上から */
+    Z.to = function (n, cx, cy) { n = Math.max(1, Math.min(max, n)); if (Math.abs(n - 1) < .02) n = 1; if (n === Z.z) return; if (cx === undefined) { cx = view.clientWidth / 2; cy = view.clientHeight / 2; } var x = (view.scrollLeft + cx) / Z.z, y = (view.scrollTop + cy) / Z.z; Z.z = n; svg.setAttribute('width', w * n); svg.setAttribute('height', h * n); view.scrollLeft = x * n - cx; view.scrollTop = y * n - cy; view.classList.toggle('pan', wide || n > 1); moved(); if (Z.on) Z.on(); };
+    view.classList.toggle('pan', !!wide); view.onscroll = moved;
+    view.addEventListener('wheel', function (e) {
+      e.preventDefault(); var d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 40 : 1), r = view.getBoundingClientRect(), k = act.scale();
+      if (e.shiftKey || (wide && !e.ctrlKey)) view.scrollLeft += d / k; else Z.to(Z.z * Math.exp(-Math.max(-120, Math.min(120, d)) * (e.ctrlKey && Math.abs(d) < 50 ? .01 : .002)), (e.clientX - r.left) / k, (e.clientY - r.top) / k);
+    }, { passive: false });
+    // 引いて送る。引いた後は、離した所の列車を押したことにしない
+    view.addEventListener('pointerdown', function (e) { far = false; if (e.button === 0 && (wide || Z.z > 1)) dg = [e.clientX, e.clientY, view.scrollLeft, view.scrollTop]; });
+    view.addEventListener('pointermove', function (e) { if (!dg) return; if (!(e.buttons & 1)) { dg = null; return; } var x = e.clientX - dg[0], y = e.clientY - dg[1], k = act.scale(); if (!far && (Math.abs(x) > 5 || Z.z > 1 && Math.abs(y) > 5)) { far = true; view.setPointerCapture(e.pointerId); view.classList.add('drag'); } if (far) { view.scrollLeft = dg[2] - x / k; view.scrollTop = dg[3] - y / k; } });
+    ['pointerup', 'pointercancel'].forEach(function (n) { view.addEventListener(n, function () { dg = null; view.classList.remove('drag'); }); }); view.addEventListener('click', function (e) { if (far) { e.stopPropagation(); far = false; } }, true);
+    return Z;
+  };
   /* 字の置き場所。ぶつからない所を選ぶ */
   D.Placer = function () {
     var R = []; this.add = function (x, y, w, h) { R.push([x, y, w, h]); };

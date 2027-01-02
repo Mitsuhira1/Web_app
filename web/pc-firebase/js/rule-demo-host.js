@@ -47,8 +47,9 @@
       <div class="rs-live-bar">
         <button type="button" class="rs-ctl" data-dplay aria-label="一時停止">${IC_PAUSE}</button>
         <button type="button" class="rs-ctl" data-dreplay aria-label="最初から">${IC_REPLAY}</button>
-        <div class="rs-prog"><i class="rs-prog-fill"></i></div>
-        <span class="rs-badge">ライブ描画</span>
+        <div class="rs-prog" role="slider" tabindex="0" aria-label="再生位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="rs-prog-track"><i class="rs-prog-fill"></i><i class="rs-prog-thumb"></i></div>
+        </div>
       </div>
     </div><div class="rs-live-cap" aria-live="polite"></div>`;
 
@@ -56,7 +57,9 @@
     const frame = stageEl.querySelector('.rs-live-frame');
     const playBtn = stageEl.querySelector('[data-dplay]');
     const replayBtn = stageEl.querySelector('[data-dreplay]');
+    const progBar = stageEl.querySelector('.rs-prog');
     const progFill = stageEl.querySelector('.rs-prog-fill');
+    const progThumb = stageEl.querySelector('.rs-prog-thumb');
     const extCap = stageEl.querySelector('.rs-live-cap');
 
     const st = {
@@ -67,6 +70,8 @@
       step: 0,
       paused: false,
       ended: false,
+      progress: 0,
+      scrubbing: false,
       capMode: initW < 520 ? 'external' : 'side',
       pending: null,
       onMsg: null,
@@ -76,6 +81,15 @@
     const post = (msg) => {
       if (active !== st || !frame.contentWindow) return;
       try { frame.contentWindow.postMessage(msg, location.origin); } catch (e) {}
+    };
+
+    const setBar = (p) => {
+      const clamped = Math.min(1, Math.max(0, Number(p) || 0));
+      st.progress = clamped;
+      const pct = `${Math.round(clamped * 1000) / 10}%`;
+      progFill.style.width = pct;
+      progThumb.style.left = pct;
+      progBar.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
     };
 
     const syncButtons = () => {
@@ -104,21 +118,81 @@
       st.ro.observe(wrap);
     }
 
-    const playStep = (i, auto = true) => {
+    const playStep = (i, auto = true, seekP = 0) => {
       if (active !== st) return;
       st.step = i;
       st.ended = false;
-      st.paused = !auto || !!reduce;
+      st.seeking = false;
+      st.paused = !auto || (seekP === 0 && !!reduce);
       btns.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i)));
-      progFill.style.width = '0%';
-      extCap.innerHTML = '';
-      extCap.classList.remove('on');
-      wrap.classList.add('is-loading');
+      setBar(seekP);
+      wrap.classList.remove('is-seeking');
+      if (seekP === 0) {
+        extCap.innerHTML = '';
+        extCap.classList.remove('on');
+        wrap.classList.add('is-loading');
+      }
       syncButtons();
-      const cmd = { type: 'demo-play', gameId, stepIndex: i, startPaused: st.paused, capMode: st.capMode };
+      const cmd = { type: 'demo-play', gameId, stepIndex: i, startPaused: st.paused, capMode: st.capMode, seekP };
       if (st.booted) post(cmd);
       else st.pending = cmd;
     };
+
+    const seekTo = (p) => {
+      if (active !== st || !st.booted) return;
+      const clamped = Math.min(0.98, Math.max(0, Number(p) || 0));
+      const keepPaused = st.paused && !st.ended;
+      st.ended = false;
+      st.seeking = true;
+      st.paused = keepPaused;
+      wrap.classList.add('is-seeking');
+      setBar(clamped);
+      syncButtons();
+      post({ type: 'demo-seek', gameId, stepIndex: st.step, p: clamped, keepPaused, capMode: st.capMode });
+    };
+
+    const fracFromClientX = (clientX) => {
+      const r = progBar.getBoundingClientRect();
+      if (!r.width) return 0;
+      return Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    };
+
+    progBar.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (!st.booted) return;
+      st.scrubbing = true;
+      progBar.classList.add('is-scrub');
+      try { progBar.setPointerCapture(e.pointerId); } catch (er) {}
+      setBar(fracFromClientX(e.clientX));
+    });
+    progBar.addEventListener('pointermove', (e) => {
+      if (!st.scrubbing) return;
+      e.stopPropagation();
+      setBar(fracFromClientX(e.clientX));
+    });
+    const endScrub = (e) => {
+      if (!st.scrubbing) return;
+      e.stopPropagation();
+      st.scrubbing = false;
+      progBar.classList.remove('is-scrub');
+      try { progBar.releasePointerCapture(e.pointerId); } catch (er) {}
+      seekTo(fracFromClientX(e.clientX));
+    };
+    progBar.addEventListener('pointerup', endScrub);
+    progBar.addEventListener('pointercancel', endScrub);
+    progBar.addEventListener('click', (e) => e.stopPropagation());
+    progBar.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        e.stopPropagation();
+        const delta = e.key === 'ArrowRight' ? 0.1 : -0.1;
+        seekTo(st.progress + delta);
+      } else if (e.key === 'Home') {
+        e.preventDefault(); e.stopPropagation(); seekTo(0);
+      } else if (e.key === 'End') {
+        e.preventDefault(); e.stopPropagation(); seekTo(0.95);
+      }
+    });
 
     const togglePause = () => {
       if (active !== st || !st.booted) return;
@@ -132,7 +206,12 @@
     replayBtn.onclick = (e) => { e.stopPropagation(); playStep(st.step, true); };
     wrap.onclick = (e) => { if (e.target.closest('.rs-live-bar')) return; togglePause(); };
     wrap.onkeydown = (e) => {
+      if (e.target === progBar) return;
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePause(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        seekTo(st.progress + (e.key === 'ArrowRight' ? 0.1 : -0.1));
+      }
     };
     btns.forEach((x, i) => { x.onclick = () => playStep(i, true); });
 
@@ -154,12 +233,12 @@
         syncScale();
         if (st.pending) { const c = st.pending; st.pending = null; c.capMode = st.capMode; post(c); }
       } else if (m.type === 'demo-ready') {
-        if (m.stepIndex === st.step) wrap.classList.remove('is-loading');
+        if (m.stepIndex === st.step) { st.seeking = false; wrap.classList.remove('is-loading', 'is-seeking'); }
       } else if (m.type === 'demo-paused') {
         st.paused = !!m.paused;
         syncButtons();
       } else if (m.type === 'demo-progress') {
-        progFill.style.width = `${Math.round(Math.min(1, Math.max(0, m.p)) * 1000) / 10}%`;
+        if (!st.scrubbing && !st.seeking) setBar(m.p);
       } else if (m.type === 'demo-cap') {
         if (m.html) { extCap.innerHTML = m.html; extCap.classList.add('on'); }
         else { extCap.classList.remove('on'); }
@@ -171,6 +250,7 @@
         } else {
           st.ended = true;
           st.paused = false;
+          setBar(1);
           syncButtons();
         }
       } else if (m.type === 'demo-error') {

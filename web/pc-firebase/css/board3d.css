@@ -85,7 +85,7 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .c4 .c4board{background:url("../assets/board/c4-back.webp") center/100% 100% no-repeat,linear-gradient(rgba(96,72,46,.24),rgba(96,72,46,.24)) 50% 24%/80% 88% no-repeat}
 .c4 .c4wood{background:url("../assets/board/c4-front.webp") center/100% 100% no-repeat}
 .c4 .c4d.r{background:url("../assets/board/c4-red.webp") center/100% 100% no-repeat}
-.c4 .c4d.u{background:url("../assets/board/c4-blue.webp") center/100% 100% no-repeat}
+.c4 .c4d.u{background:radial-gradient(circle,#F0B81C 0 52%,#CC9608 53% 61%,#F0B81C 62%)}
 .c4 .c4discs .c4d{width:calc(95% / 7);height:calc(95% / 6);margin:calc(2.5% / 7)}
 
 /* ==== 小さくて見にくかった所(2026-12-21) ==== */
@@ -235,6 +235,15 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .cc4.mob .cc3-seat{zoom:.72}
 .cc4.mob.many .cc3-seat{zoom:.62}
 .cc4.mob .cc-settle{zoom:.72}
+/* そろった列の金の線と、流れる光(五目ならべ・モリスの立体の盤。js/boards/t3-stones.mjs の streak)。光は transform だけで動かす(盤は描き直さない) */
+.t3wl{position:absolute;transform-origin:0 50%;pointer-events:none}
+.t3wl span{position:absolute;inset:0;overflow:hidden;border-radius:99px;background:linear-gradient(#ffe39a,#f5b83d 45%,#c98a1c);box-shadow:0 0 0 1px rgba(74,42,0,.5),0 2px 3px rgba(0,0,0,.4);animation:t3wl var(--g) cubic-bezier(.4,0,.5,1) var(--t) both}
+.t3wl i{position:absolute;inset:0 auto 0 0;width:28%;background:linear-gradient(90deg,rgba(255,252,236,0),#fffcec 50%,rgba(255,252,236,0));transform:translateX(-110%);animation:t3wl-i 1.15s linear calc(var(--t) + var(--g)) infinite}
+.t3wl.out{animation:t3wl-o .22s ease-in var(--o) both}
+@keyframes t3wl{from{clip-path:inset(-5px 102% -5px 0)}to{clip-path:inset(-5px)}}
+@keyframes t3wl-i{from{transform:translateX(-110%)}to{transform:translateX(380%)}}
+@keyframes t3wl-o{from{opacity:1}to{opacity:0}}
+html.reduce .t3wl span,html.reduce .t3wl i{animation:none}
 /* マンカラの石の数(盤の外の札) */
 .mc-n{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:4px;background:#fbf3df;color:#2b2118;font:700 16px/24px var(--font,inherit);font-variant-numeric:tabular-nums;text-align:center;box-shadow:0 1px 3px rgba(20,10,0,.45);pointer-events:none}
 .mc-n[hidden]{display:none}.mc-n.s0,.mc-n.s1{min-width:36px;height:30px;font-size:20px;line-height:30px;color:#fff8ea}.mc-n.s0{background:#2b4f8c}.mc-n.s1{background:#b23a2e}

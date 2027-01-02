@@ -24,7 +24,7 @@ const STOP = Symbol('stop');
 export function life(b, A, stage) {
   if (!st || st.h !== A.handle || st.n !== b.n) {
     if (st && st.run) { st.run.dead = true; st.run = null; }
-    A.animClear(); const o = st, re = o && o.P && o.n === b.n && o.stage === stage && o.gone === gone() && o.root && !A.view.moves && !A.reduce && !document.hidden && !A.view.outcome && dealt !== A.handle ? { P: o.P, sheet: o.ov && o.ov.querySelector('.lf-final') } : null; // もう一度: 前の対局の車と家を、手で片づける所から始める
+    A.animClear(); const o = st, re = o && o.P && o.n === b.n && o.stage === stage && o.gone === gone() && o.root && !A.view.moves && !A.reduce && !document.hidden && !window.__DEMO__ && !A.view.outcome && dealt !== A.handle ? { P: o.P, sheet: o.ov && o.ov.querySelector('.lf-final') } : null; // もう一度: 前の対局の車と家を、手で片づける所から始める
     st = { re, gone: gone(), h: A.handle, n: b.n, moves: -1, P: null, money: [], ov: null, run: null, pinfo: null, pending: false };
   }
   const first = !st.P, fresh = !first && A.view.moves === st.moves + 1 && b.ev && b.ev.length > 0, same = !first && A.view.moves === st.moves;
@@ -51,7 +51,7 @@ export function life(b, A, stage) {
   }
   if (!running) stage.sync(st.re ? st.re.P : st.P, fresh ? 0 : b.lastSpin); strip(); side();
   if (running) return; clearOv(fresh); if (fresh) { start(b, tell); return; }
-  if (first && !A.view.moves && !A.reduce && !document.hidden && !A.view.outcome && dealt !== A.handle) { dealt = A.handle; if (!st.re) stage.hide(); else if (st.re.sheet) st.ov.append(st.re.sheet); start(b, opening); return; } settle();
+  if (first && !A.view.moves && !A.reduce && !document.hidden && !window.__DEMO__ && !A.view.outcome && dealt !== A.handle) { dealt = A.handle; if (!st.re) stage.hide(); else if (st.re.sheet) st.ov.append(st.re.sheet); start(b, opening); return; } settle();
 }
 export function leaveLife() {
   if (st && st.run) { st.run.dead = true; st.run = null; }
@@ -95,7 +95,7 @@ function count(i, to, ms) { // 所持金を数え上げる
 async function opening(b, D) {
   const my = st; await my.stage.ready(); if (D.dead) throw STOP; const re = my.re, t0 = performance.now(); my.re = null;
   if (re) { if (re.sheet) { shut(re.sheet); await sleep(150 * my.k, D); } await act(my.stage.clear(K()), D); my.stage.sync(my.P, 0); my.stage.hide(); }
-  await sleep((typeof S !== 'undefined' && S.set.cutin ? 1180 : re ? 0 : 200) * my.k - (performance.now() - t0), D); await act(my.stage.begin(K(), (i) => my.A.sfx('WOOD', 0, { volume: .5, rate: .94 + i * .03 })) + 120 * K(), D);
+  await sleep((typeof S !== 'undefined' && S.set.cutin ? 1180 : re ? 0 : 200) * my.k + (window.T3D ? T3D.lead() : 0) - (performance.now() - t0), D); await act(my.stage.begin(K(), (i) => my.A.sfx('WOOD', 0, { volume: .5, rate: .94 + i * .03 })) + 120 * K(), D);
 }
 function start(b, show) {
   const D = st.run = { dead: false, hold: null }, my = st, A = st.A; A.anim(200000 / Math.max(.001, A.speed)); st.pending = true; side();

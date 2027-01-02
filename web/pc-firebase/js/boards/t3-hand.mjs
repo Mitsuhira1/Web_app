@@ -86,6 +86,8 @@ export const from = (p) => (p.segs.length && !p.adj ? p.home : { p: p.g.position
 export const dist = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
 /** 丸い底の物が先に触れる縁と、起こす軸。運ぶ向き (dx, dz) の後ろの縁から触れる(止まる時に足もとが先へ出るので、上は後ろへ傾く)。r = 底の半径。front = 前の縁から */
 export function rim(dx, dz, r, front = false) { const d = Math.hypot(dx, dz), x = d > .05 ? dx / d : 0, z = d > .05 ? dz / d : -1, s = front ? -1 : 1; return { axis: V(-z * s, 0, x * s), arm: V(-x * r * s, 0, -z * r * s) }; }
+/** 手を指す。返り値 = 受け付けられたか。前の人の駒がまだ動いている間・カットインの間の手は app.js が捨てるので、持っていた駒を元の所へ戻す(戻さないと、離した所に浮いたまま残った) */
+export function play(A, m) { if (typeof humanMoving === 'undefined') { A.play(m); return true; } const was = humanMoving; A.play(m); return !was && humanMoving; }
 /** その場で持ち上げる・下ろす・少しずらす(選んだ時、やめた時、駒台の並べ直し)。次の手が来たら、途中から続けられる */
 export function shift(t, p, to, dur, o = {}) {
   const was = p.adj || !p.segs.length, at = free(p, performance.now()), e = at + dur;
@@ -97,7 +99,9 @@ export function shift(t, p, to, dur, o = {}) {
 
 const same = (a, b) => a && b && a.p.distanceToSquared(b.p) < 1e-8 && Math.abs((a.q || T.Q0).dot(b.q || T.Q0)) > .99999 && Math.abs((a.s ?? 1) - (b.s ?? 1)) < 1e-4;
 /** もう一度(同じ画面のまま、次の対局が始まる)か */
-export const again = (t, A) => { const st = t.state; return !!st && st.h !== A.handle && t.pieces.size > 0 && st.port === t.port && !A.view.moves && !A.reduce; };
+export const again = (t, A) => { const st = t.state; return !!st && st.h !== A.handle && t.pieces.size > 0 && st.port === t.port && !A.view.moves && !A.reduce && !window.__DEMO__; };
+/** ルール説明のデモ(rule-demo-runner.js)の場面の始まり。「準備しています」の幕の裏なので、並べる動きを省いて待たせない */
+export const still = (t, A) => !!window.__DEMO__ && !A.view.moves && !(t.state && t.state.h === A.handle);
 /** もう一度: 前の対局の駒を、両者が自分に近い物から持ち上げて、手元へ引き上げる。sync の前に呼ぶと、今の駒を置き場から外す。返り値を sync の後に呼ぶと動き出し、次の駒を並べ始めてよい時刻(t.clearTo)を決める */
 export function clear(t, sp, up = .5) {
   for (const p of [...t.pieces.values()]) if (!p.g.visible) t.drop(p); // まだ並べていない駒

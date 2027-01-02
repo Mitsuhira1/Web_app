@@ -22,7 +22,7 @@ const rowAt = (i, n, port, m = 1) => { const t = trayAt(port); return V((i - (n 
 const lay = (v, yaw) => new THREE.Quaternion().setFromAxisAngle(T.Y, yaw).multiply(K.upQ(v));
 
 const def = {
-  name: 'liars', noTap: true, ink: ['#fff6e4', '#ecdcc2'], bg: '#54362a', light: { at: [-7, 15, -5.2], key: 2.35, color: '#fff2dd', fill: .62, sky: '#fff8ec', ground: '#8a6a50', env: .5, span: 14, soft: 2.6 },
+  name: 'liars', phone: 2048, noTap: true, ink: ['#fff6e4', '#ecdcc2'], bg: '#54362a', light: { at: [-7, 15, -5.2], key: 2.35, color: '#fff2dd', fill: .62, sky: '#fff8ec', ground: '#8a6a50', env: .5, span: 14, soft: 2.6 },
   need() { for (const n of ['walnut', 'felt', 'leather']) T.tex(n); for (const n of ['felt-n', 'leather-n']) T.tex(n, { color: false }); },
   build(sc) {
     P.ground(sc, 0, 'hide', '#54362a'); sc.sk = K.skin(); sc.dim = K.skin('#857b6b', '#7a3029', '#2a2524', { roughness: .5, clearcoat: .1 }); sc.sets = LEA.map(() => null);
@@ -35,12 +35,12 @@ const def = {
 };
 /** 席のコップと敷物(色は席ごと) */
 function setOf(t, seat) {
-  const i = seat % LEA.length; if (t.sets[i]) return t.sets[i]; const [c, trim] = LEA[i], g = new THREE.Group(), k = K.cup(CR, CH, { color: c, trim }); k.rotation.x = Math.PI; k.position.y = CH; g.add(k); const rb = CR * .84; T.mesh(T.lathe([[rb - .5, -.012], [rb - .46, -.03], [rb - .42, -.012]], 48), t.lea(1, 1, trim), { parent: k, cast: false });
+  const i = seat % LEA.length; if (t.sets[i]) return t.sets[i]; const [c, trim] = LEA[i], g = new THREE.Group(), k = K.cup(CR, CH, { color: c, trim }); k.rotation.x = Math.PI; k.position.y = CH; g.add(k); const rb = CR * .84; T.mesh(T.lathe([[rb - .5, -.012], [rb - .46, -.03], [rb - .42, -.012]], T.sm(48, 36)), t.lea(1, 1, trim), { parent: k, cast: false });
   const p = t.piece(g, 'cup', { foot: 4.3, blobOp: .55 }), pad = new THREE.Group(); T.mesh(T.lathe([[2.42, 0], [2.42, .03], [2.38, .05], [0, .05]], 64), t.lea(1.4, 1.4, trim), { parent: pad, cast: false }); const st = T.drawn(5, 5, 70, (q) => { q.strokeStyle = '#dcc08c'; q.lineWidth = .045; q.lineCap = 'round'; q.setLineDash([.16, .13]); q.beginPath(); q.arc(0, 0, 2.2, 0, 7); q.stroke(); }); st.position.y = .054; pad.add(st); t.add(pad); t.applyEnv(pad);
   return (t.sets[i] = { cup: p, pad, dice: [] });
 }
 /** 席のサイコロ n 個(見えている物から使う)。keep = 余りを、まだ隠さない */
-function diceOf(t, s, n, m = 1, keep = false) { s.dice.sort((a, b) => b.g.visible - a.g.visible); while (s.dice.length < n) { const p = t.piece(K.die(t.sk), 'die', { foot: 1.22, blobOp: .5 }); s.dice.push(p); } s.dice.forEach((p, i) => { if (i >= n && !keep) { p.g.visible = p.seen = false; t.ground(p); } }); return s.dice.slice(0, n).map((p) => { p.rest = H * m; p.g.scale.setScalar(m); return p; }); }
+function diceOf(t, s, n, m = 1, keep = false) { s.dice.sort((a, b) => b.g.visible - a.g.visible); while (s.dice.length < n) { const p = t.piece(K.die(t.sk), 'die', { foot: 1.22, blobOp: .5 }); show(t, p, false); s.dice.push(p); } s.dice.forEach((p, i) => { if (i >= n && !keep) { p.g.visible = p.seen = false; t.ground(p); } }); return s.dice.slice(0, n).map((p) => { p.rest = H * m; p.g.scale.setScalar(m); return p; }); }
 const cutOn3 = () => typeof S !== 'undefined' && S.set.cutin && !S.set.reduce; // 「対局開始」の帯が消えてから振る
 const show = (t, p, v) => { p.g.visible = v; p.seen = false; t.ground(p); };
 /** 計算した姿 k(置き場の真ん中から見た、サイコロ 1 個分の長さ)を、場面の c に写す。m = 大きさ、y = 床の高さ */
@@ -91,7 +91,7 @@ function shape(t, b) { if (!t.port) return 0; const w = document.querySelector('
 let fit = null; const fitKey = (b, A) => [innerWidth, innerHeight, b.n, A.isOnline ? 1 : 0].join();
 export function render(b, A) {
   const t = T.show(def, A); if (!t) return false; const L = window.LIARS, lr = b.lastRound, now = performance.now(), fk = fitKey(b, A), known = !!fit && fit.k === fk, port = t.lay = known && t.port ? fit.port : shape(t, b), st9 = t.st, sh9 = t.shook, sp = A.speed, me = Math.max(0, b.me), gate = !!document.getElementById('passgate'), bids = (b.bidHistory || []).length;
-  const st = t.st && t.st.h === A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n ? t.st : null, re = !!t.st && t.st.h !== A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n && !A.view.moves && !A.reduce && !document.hidden /* もう一度: 前の対局のコップとサイコロを、持ち主がもどす所から */, hold = !!(st && now < st.until && st.mv === A.view.moves), going = hold && st.rev, news = !hold && st && lr && lr.roundNo !== st.lr;
+  const st = t.st && t.st.h === A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n ? t.st : null, re = !!t.st && t.st.h !== A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n && !A.view.moves && !A.reduce && !document.hidden && !window.__DEMO__ /* もう一度: 前の対局のコップとサイコロを、持ち主がもどす所から */, hold = !!(st && now < st.until && st.mv === A.view.moves), going = hold && st.rev, news = !hold && st && lr && lr.roundNo !== st.lr;
   const revealing = going || news, ui = L.ui(b, A, revealing), who = (s) => A.name(s);
   // ---- 席
   const opps = []; for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n); t.seats = opps.map((s, i) => seatAt(i, opps.length, port)); const at = new Map(opps.map((s, i) => [s, t.seats[i]])), tray = trayAt(port); at.set(me, tray); t.mat.position.copy(tray);
@@ -111,7 +111,7 @@ export function render(b, A) {
     const key = A.handle + ':' + b.roundNo, begin = !revealing && !b.done && !gate && !bids && t.shook !== key, unveil = !begin && !revealing && st && st.shut && !shut;
     let total = 0;
     if (news) total = open();
-    else if (begin && !A.reduce) { if (t.stop) t.stop(); if (!re && (!st || st.shut)) still(true); total = shake(); }
+    else if (begin && !A.reduce && (A.view.moves || !window.__DEMO__)) { /* ルール説明のデモの始まりは幕の裏なので、振って待たせない */ if (t.stop) t.stop(); if (!re && (!st || st.shut)) still(true); total = shake(); }
     else if (unveil && !A.reduce) { if (t.stop) t.stop(); still(true); uncover(120); }
     else if (!st || (!t.fx && !(b.done && !A.reduce))) { if (t.stop) t.stop(); still(shut); }
     if (begin || bids) t.shook = key;
@@ -137,7 +137,7 @@ export function render(b, A) {
   }
   /** ラウンドの初め */
   function shake() {
-    t.count = null; const inn = seats.filter(live), a0 = re ? (cutOn3() ? 1340 : 0) : !A.view.moves && cutOn3() && !st ? 1500 : st && !st.shut ? 0 : 260; let end = 0;
+    t.count = null; const inn = seats.filter(live), lead = A.view.moves ? 0 : T3D.lead() / A.speed, a0 = re ? (cutOn3() ? 1340 + lead : 0) : !A.view.moves && cutOn3() && !st ? 1500 + lead : st && !st.shut ? 0 : 260; let end = 0;
     inn.forEach((s, j) => {
       const x = S.get(s), c = at.get(s), g = geo.get(s), m = ms(s), y = base(s), own = s === me, r = SIM.rng(sdOf(s)), out = seen(s), off = x.cup.g.visible && Math.hypot(x.cup.g.position.x - c.x, x.cup.g.position.z - c.z) > .4, gone = re && !x.cup.g.visible, lack = re && off && out.length ? b.diceCounts[s] - out.length : 0; let a = (re ? 130 : a0) + (own ? 0 : 20 + r() * 110);
       if (lack > 0) a = bring(s, x, out, lack, a);
