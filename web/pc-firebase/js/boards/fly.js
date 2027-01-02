@@ -16,7 +16,7 @@
  *
  * 返り値は、札が机(手)に触れる時刻(ms)。A.land(返り値) とすると、音が触れた瞬間に鳴る。待ち(A.anim)は中で入れる。
  * 着くまで el は隠れ、写しが盤の上の層(.fly-air)を飛ぶ。途中で盤を描き直しても飛び続け、新しい盤の同じ札(data-cc・data-cid・data-pos・data-fan で探す)へ着く。「動きを減らす」の時は何もせず 0 を返す。
- * o に共通: delay(始めるまでの ms)・ms(長さ)・lift(持ち上げる高さ。札の高さの何倍か)・paper(札の種類か、変える値)・done(着いた後に呼ぶ)
+ * o に共通: delay(始めるまでの ms)・ms(長さ)・lift(持ち上げる高さ。札の高さの何倍か)・paper(札の種類か、変える値)・done(着いた後に呼ぶ)・wait(delay の間は見せない。山から出る札)
  * ゲームごとの違い: FLY.paper('ゲームの id', { base: 'big', pace: 1.1, lift: .3, … })。変える値だけ書く。値の意味は下の KIND
  * 特別な動きは FLY.act(el, 着く所, A, { q, T, front, back, … }) に、時刻ごとの位置・高さ・傾き・紙の曲がりを渡して作る(説明は act の所)
  * ----------------------------------------------------------------
@@ -148,7 +148,7 @@ window.FLY = (() => {
   }
   const natOf = (el, p) => { const w = el instanceof Element && el.offsetWidth, h = el instanceof Element && el.offsetHeight; return w && h ? { w, h } : { w: p.w, h: p.h }; };
   // 描き直した後の盤で、同じ札を探すための目印
-  const handZone = (e) => !!e.closest('.hand2,.mp-hand,.srow,.piece-row');
+  const handZone = (e) => !!e.closest('.hand2,.mp-hand,.srow:not(.mid),.piece-row');
   function keyOf(el) {
     if (!el || !el.closest) return null; const d = el.dataset, n = ['cc', 'cid', 'pos', 'cap', 'piece'].find((k) => d[k] != null);
     if (n) return { sel: `[data-${n}="${CSS.escape(d[n])}"]`, hand: handZone(el), cc: d.cc };
@@ -249,7 +249,7 @@ window.FLY = (() => {
           an *= lead; if (roll) an += roll * 180 * (1 - ease((t - .12 - .12 * B * u) / .5)); return an;
         } };
     };
-    act(el, to, A, { q, T, born: f.born, delay: o.delay || 0, front: look(el), back: o.back ? look(o.back) : null, axis, cut: o.cut || strips(P, axis === 'x' ? h : to.w), nat: natOf(el, to), done: o.done });
+    act(el, to, A, { q, T, born: f.born, delay: o.delay || 0, front: look(el), back: o.back ? look(o.back) : null, axis, cut: o.cut || strips(P, axis === 'x' ? h : to.w), nat: natOf(el, to), wait: o.wait, done: o.done });
     return (o.delay || 0) + T * .86;
   }
   // ---------------------------------------------------------------- 配る: 山から指ではじき、低く飛んで机に触れ、こすれて止まる。着く前に回りも止まる
@@ -277,7 +277,7 @@ window.FLY = (() => {
     if (!o.back) return play(el, deck, A, { lift: .3, ...o });
     const P = paperOf(A, o), to = DESK.pose(el), f = start(el, deck, to), { dx, dy, L, px, py } = way(f, to), h = to.h, B = P.bend, T = o.ms || (240 + Math.sqrt(L / h) * 90) * P.pace, H = (o.lift ?? P.lift * 1.15) * h, arc = L * .05, r0 = near(f.rot - to.rot, P.same);
     const q = (t) => { const p = .05 * ease(t / .2) + .95 * hand(Math.pow(clamp((t - .06) / .92, 0, 1), .92)), b = Math.sin(Math.PI * p) * arc; return { x: dx * (1 - p) + px * b, y: dy * (1 - p) + py * b, z: H * ease((t - .06) / .34) * (1 - ease((t - .52) / .46)), s: mix(f.s, 1, p), k: mix(f.k, 1, p), r: to.rot + r0 * (1 - ease(t / .7)), a: (v) => -180 + 180 * ease((t - .04 - .14 * B * v) / .58) + 10 * B * hump(t, .5, .72, 1) * (1 - 2 * v) }; };
-    act(el, to, A, { q, T, born: f.born, delay: o.delay || 0, front: look(el), back: look(o.back), axis: 'x', cut: o.cut || strips(P, h), nat: natOf(el, to), N: 14, done: o.done });
+    act(el, to, A, { q, T, born: f.born, delay: o.delay || 0, front: look(el), back: look(o.back), axis: 'x', cut: o.cut || strips(P, h), nat: natOf(el, to), N: 14, wait: o.wait, done: o.done });
     return (o.delay || 0) + T * .92;
   }
   // ---------------------------------------------------------------- 集める: 持ち主の手が、遠い札から順にすくいながら寄って来て、束のまま持って行く

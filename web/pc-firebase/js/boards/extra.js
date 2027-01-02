@@ -7,20 +7,53 @@
   const backHtml = (attrs = '', cls = '') => `<span class="pcard back ${cls}" ${attrs}></span>`;
 
   // ---------------------------------------------------------------- スピード
-  let prevTops = { h: -1, t: [], html: [] };
+  // 実物と同じに、手札の 4 つの場所は動かさない: 出した札は台札へ低く運んでぺたんと置き、空いた所へ、自分の山の上の札を返しながら置く。
+  // 台札は重なっていく(下の札が少しずつずれて見える)。台札を替える時は、2 人が自分の山から同時にめくる
+  const sp = { h: -1, moves: -1, slot: [[], []], pile: [[], []], wait: new Map() };
+  function spKeep(b, A) {
+    if (sp.h !== A.handle) Object.assign(sp, { h: A.handle, moves: -1, slot: [[null, null, null, null], [null, null, null, null]], pile: [[], []], wait: new Map() });
+    const old = { fresh: sp.moves < 0 || A.view.moves < sp.moves, slot: sp.slot, top: sp.pile.map((p) => (p.length ? p[p.length - 1].c : null)) };
+    sp.slot = b.hands.map((hand, s) => { const a = old.slot[s].map((c) => (hand.some((x) => x.c === c) ? c : null)); hand.forEach((x) => { if (a.includes(x.c)) return; const i = a.indexOf(null); if (i < 0) a.push(x.c); else a[i] = x.c; }); return a; });
+    sp.pile = b.tops.map((c, i) => { const p = sp.pile[i], k = p.findIndex((x) => x.c === c.c); return k >= 0 ? p.slice(0, k + 1) : [...p, c].slice(-3); });
+    sp.moves = A.view.moves; return old;
+  }
+  function spSetup() {
+    if (DESK.HOW.speed) return;
+    FLY.paper('speed', { pace: .8, lift: .27, drop: 1.9 });
+    // 始まり: 切って、半分を相手へ渡す → 2 人が自分の山から 4 枚ずつ並べる → 同時に 1 枚ずつ、真ん中へめくる
+    DESK.HOW.speed = { skip: '.srow .pcard.f', cuts: 4 };
+    DESK.after.speed = (w, A, t, { later }) => {
+      const me = A.view.board.me, dim = [...w.querySelectorAll('.srow.my .dim')]; dim.forEach((e) => e.classList.remove('dim')); let end = 0;
+      [me, 1 - me].forEach((s, k) => {
+        const st = w.querySelector(`.srow[data-s="${s}"] .stack`);
+        w.querySelectorAll(`.srow[data-s="${s}"] .pcard.f`).forEach((e, i) => { const at = t + k * 42 + i * (96 + k * 7), ms = 300; end = Math.max(end, at + ms); later(at, () => { const a = FLY.play(e, st, A, { back: 'pcard', ms, lift: .3 }); A.sfx('CARD', a, { volume: k ? .22 : .34 }); }); });
+      });
+      const go = end + 170, ms = 430; later(go, () => { let a = 0; [0, 1].forEach((i) => { a = FLY.play(w.querySelector(`.sptop[data-tgt="${i}"] .pcard:last-child`), w.querySelector(`.srow[data-s="${i}"] .stack`), A, { back: 'pcard', ms, lift: .42 }); }); A.sfx('CARD', a, { volume: .8 }); });
+      later(go + ms - 10, () => dim.forEach((e) => e.classList.add('dim')));
+      return go + ms;
+    };
+  }
   function speed(b, A) {
-    const me = b.me, op = 1 - me, SEAT = 1000000, PLAY = 100;
+    spSetup();
+    const me = b.me, op = 1 - me, SEAT = 1000000, PLAY = 100, old = spKeep(b, A);
     const mine = new Map();
     for (const m of A.view.legal) { const code = m % SEAT; if (code >= PLAY) { const card = (code - PLAY) >> 1, tgt = (code - PLAY) & 1; (mine.get(card) || mine.set(card, []).get(card)).push([tgt, m]); } }
     const reset = A.view.legal.find((m) => m % SEAT === 0);
     const sel = A.sel && A.sel.speed != null ? A.sel.speed : null;
     A.strip(['あなた', A.name(op)].map((n, k) => { const s = k ? op : me; return `<div class="pl ${b.lastMover === s ? 'turn' : ''}"><span class="dot" style="background:${k ? '#3F78C4' : '#C8463C'}"></span><span class="who"><span class="nm">${E(k ? n : A.name(me))}</span><span class="nt">山札 ${b.reserves[s]}枚</span></span><span class="num">${b.hands[s].length + b.reserves[s]}</span></div>`; }).join(''));
-    const opRow = b.hands[op].map((c) => cardHtml(c, `data-cc="${c.c}"`, 'sm')).join('');
-    const tops = b.tops.map((c, i) => { const can = sel != null && (mine.get(sel) || []).some(([t]) => t === i); return cardHtml(c, `data-tgt="${i}" data-cc="${c.c}"`, `big ${can ? 'can' : ''}`); }).join('');
-    const myRow = b.hands[me].map((c) => cardHtml(c, `data-card="${c.c}" data-cc="${c.c}"`, `${mine.has(c.c) ? 'tap' : 'dim'} ${sel === c.c ? 'on' : ''}`)).join('');
-    // 出した札は、出した人の手札のあった所から台札へ飛ぶ(前は決まった向きから出ていて、自分の札が相手の側から飛んで来た)
-    const was = new Map([...document.querySelectorAll('#boardwrap .felt-table.speed [data-cc]')].map((e) => [+e.dataset.cc, e.getBoundingClientRect()]));
-    A.board(`<div class="felt-table speed"><div class="srow op"><span class="sres" style="--th:${Math.min(9, b.reserves[op] * .45)}px">${b.reserves[op] ? backHtml('', 'sm stack') : backHtml('', 'sm stack gone')}<span class="cnt">${b.reserves[op]}</span></span>${opRow}</div><div class="srow mid">${tops}</div><div class="srow my"><span class="sres" style="--th:${Math.min(9, b.reserves[me] * .45)}px">${b.reserves[me] ? backHtml('', 'stack') : backHtml('', 'stack gone')}<span class="cnt">${b.reserves[me]}</span></span>${myRow}</div></div>`, (d) => {
+    // 手札は決まった 4 つの場所に置く。空いた所は、空いたまま残す
+    const row = (s, one) => sp.slot[s].map((c) => { const x = c != null && b.hands[s].find((q) => q.c === c); return x ? one(x) : cardHtml(null, 'aria-hidden="true"', s === me ? 'spgap' : 'sm spgap'); }).join('');
+    const opRow = row(op, (c) => cardHtml(c, `data-cc="${c.c}"`, 'sm'));
+    // 手で置いた札は、1 枚ごとに少しずつずれて傾く
+    const lay = (c) => `style="transform:translate(${(DESK.jit(c.c, 2) * 2.6).toFixed(2)}%,${(DESK.jit(c.c, 3) * 1.9).toFixed(2)}%) rotate(${(DESK.jit(c.c, 1) * 4.2).toFixed(2)}deg)"`;
+    const tops = b.tops.map((c, i) => { const can = sel != null && (mine.get(sel) || []).some(([t]) => t === i), p = sp.pile[i]; return `<span class="sptop" data-tgt="${i}">${p.map((x, k) => cardHtml(x, `data-cc="${x.c}" ${lay(x)}`, `big ${can && k === p.length - 1 ? 'can' : ''}`)).join('')}</span>`; }).join('');
+    // 出せる札の明るさは、台札へ着いてから替える(着く前に、次に出せる札が分からないように)。引いた札は、置いてから
+    const lit = new Map([...document.querySelectorAll('#boardwrap .srow.my [data-card]')].map((e) => [+e.dataset.card, e.classList.contains('dim')])), t0 = performance.now(), turned = [0, 1].filter((i) => old.top[i] !== b.tops[i].c).length;
+    if (turned && !old.fresh && !A.reduce) for (const c of b.hands[me]) sp.wait.set(c.c, t0 + (lit.has(c.c) ? (turned > 1 ? 345 : 235) : 350) * A.speed);
+    const shade = (c) => (sp.wait.get(c) > t0 ? lit.get(c) ?? false : !mine.has(c));
+    const myRow = row(me, (c) => cardHtml(c, `data-card="${c.c}" data-cc="${c.c}"`, `${mine.has(c.c) ? 'tap' : ''} ${shade(c.c) ? 'dim' : ''} ${sel === c.c ? 'on' : ''}`));
+    const stock = (s, cls) => `<span class="sres" style="--th:${Math.min(9, b.reserves[s] * .45)}px">${backHtml('', `${cls} stack ${b.reserves[s] ? '' : 'gone'}`)}<span class="cnt">${b.reserves[s]}</span></span>`;
+    A.board(`<div class="felt-table speed"><div class="srow op" data-s="${op}">${stock(op, 'sm')}${opRow}</div><div class="srow mid">${tops}</div><div class="srow my" data-s="${me}">${stock(me, '')}${myRow}</div></div>`, (d) => {
       if (d.card != null) {
         const opts = mine.get(+d.card) || []; if (!opts.length) return;
         if (opts.length === 1) { A.sel = null; return A.play(opts[0][1]); }
@@ -29,24 +62,24 @@
       if (d.tgt != null && sel != null) { const o = (mine.get(sel) || []).find(([t]) => t === +d.tgt); A.sel = null; if (o) return A.play(o[1]); return A.redraw(); }
     });
     A.drag({ src: '[data-card]', dst: '[data-tgt]', drop: (sEl, dEl) => { const o = (mine.get(+sEl.dataset.card) || []).find(([t]) => t === +dEl.dataset.tgt); if (o) { A.sel = null; A.play(o[1]); } } });
-    if (was.size && !A.reduce) {
-      const wr = document.getElementById('boardwrap'), wrR = wr.getBoundingClientRect(), wrBox = { s: wrR, z: wrR.width / (wr.offsetWidth || wrR.width) || 1 };
-      const stacks = [...wr.querySelectorAll('.stack')].map((e) => e.getBoundingClientRect()), tops0 = prevTops.h === A.handle ? prevTops.t : [];
-      const topJobs = [], handJobs = [];
-      b.tops.forEach((c, i) => {
-        const el = wr.querySelector(`[data-tgt="${i}"]`), from = was.get(c.c); if (!el || tops0[i] === c.c || tops0[i] == null) return;
-        const to = el.getBoundingClientRect(), z = to.width / (el.offsetWidth || el.clientWidth || to.width) || 1;
-        topJobs.push({ i, el, from: from || stacks[i ? 0 : 1], u: was.get(tops0[i]), to, z });
-      });
-      [op, me].forEach((s, k) => { const st = stacks[k]; b.hands[s].forEach((c) => { const el = wr.querySelector(`[data-cc="${c.c}"]:not([data-tgt])`), w = was.get(c.c); if (!el) return; const to = el.getBoundingClientRect(), z = to.width / (el.offsetWidth || el.clientWidth || to.width) || 1; handJobs.push({ el, from: w || st, w, to, z }); }); });
-      for (const j of topJobs) {
-        if (j.u) { const d = FLY.copy(wr, prevTops.html[j.i], j.u, wrBox); d.style.zIndex = 0; d.firstElementChild.style.cssText = `margin:0;width:100%;--w:${j.u.width}px`; setTimeout(() => d.remove(), 300 * A.speed); }
-        const at = FLY.arc(j.el, j.from, A, { ms: 300, h: 14, grow: .05, bounce: 0, to: j.to, z: j.z }); A.land(at - 20);
-      }
-      for (const j of handJobs) FLY.arc(j.el, j.from, A, { ms: 240, h: j.w ? 0 : 8, grow: 0, bounce: 0, delay: j.w ? 0 : 120, to: j.to, z: j.z });
-    }
-    prevTops = { h: A.handle, t: b.tops.map((c) => c.c), html: b.tops.map((c) => cardHtml(c, '', 'big')) };
+    document.querySelectorAll('#boardwrap .srow.my [data-card]').forEach((e) => { const c = +e.dataset.card, t = sp.wait.get(c) - t0; if (t > 0 && e.classList.contains('dim') === mine.has(c)) A.later(t / A.speed, () => { if (e.isConnected) e.classList.toggle('dim', !mine.has(c)); }); });
+    if (!old.fresh) speedMove(b, A, old);
     A.acts([{ label: '台札を替える', move: reset ?? -1, enabled: reset != null }]);
+  }
+  function speedMove(b, A, old) {
+    const wr = document.getElementById('boardwrap'), was = DESK.was, put = [0, 1].filter((i) => old.top[i] !== b.tops[i].c); if (!put.length) return;
+    const turn = put.length > 1, drop = A.takeDrop(), stack = (s) => wr.querySelector(`.srow[data-s="${s}"] .stack`); let at = 0;
+    for (const i of put) {
+      const c = b.tops[i].c, el = wr.querySelector(`.sptop[data-tgt="${i}"] .pcard:last-child`), w = was && was.hand.get(String(c)), from = old.slot[0].includes(c) ? 0 : old.slot[1].includes(c) ? 1 : turn ? i : Math.max(0, b.lastMover);
+      const d = w && drop && drop.items.find((x) => x.el && +x.el.dataset.cc === c), r = d && d.rect, p = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, rot: drop.rot, z: 1 } : w || stack(from);
+      at = Math.max(at, FLY.play(el, p, A, { cut: 3, held: !!d, back: w ? null : 'pcard', ...(turn ? { ms: 400, lift: .4 } : {}) }));
+    }
+    A.sfx('CARD', at, { volume: turn ? .9 : b.lastMover === b.me ? .85 : .6 });
+    // 空いた所へ、山の上の札を返して置く(もう一方の手で、出すのと続けて)
+    b.hands.forEach((hand, s) => hand.forEach((c) => {
+      if (old.slot[s].includes(c.c)) return; const el = wr.querySelector(`.srow[data-s="${s}"] [data-cc="${c.c}"]`), more = b.reserves[s] > 0;
+      const t = FLY.play(el, stack(s), A, { cut: 3, back: 'pcard', ms: 270, lift: .3, delay: more ? 80 : 0, wait: more }); A.sfx('CARD', t, { volume: s === b.me ? .3 : .18 });
+    }));
   }
 
   // ---------------------------------------------------------------- ソリティア(クロンダイク・スパイダー)

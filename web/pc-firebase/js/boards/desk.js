@@ -86,7 +86,7 @@ window.DESK = (() => {
     if (old === h && wrap.firstElementChild) {
       const ctx = poseCtx(wrap);
       was = { hand: new Map(), field: new Map(), fans: new Map() };
-      wrap.querySelectorAll('[data-cc]').forEach((e) => { (e.closest('.hand2,.srow,.piece-row,.mp-hand') ? was.hand : was.field).set(e.dataset.cc, Object.assign(pose(e, ctx), { html: e.outerHTML })); });
+      wrap.querySelectorAll('[data-cc]').forEach((e) => { (e.closest('.hand2,.srow:not(.mid),.piece-row,.mp-hand') ? was.hand : was.field).set(e.dataset.cc, Object.assign(pose(e, ctx), { html: e.outerHTML })); });
       wrap.querySelectorAll('[data-fan]').forEach((f) => was.fans.set(f.dataset.fan, [...f.children].map((e) => pose(e, ctx))));
     }
     old = h;

@@ -541,12 +541,12 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mp .boardwrap.k-speed .srow .cnt{display:none}
 .play-screen.mp .boardwrap.k-speed .felt-table.speed{width:100%;height:100%;aspect-ratio:auto;max-width:none}
 .play-screen.mp-v .boardwrap.k-speed .srow{gap:1.6cqw}.play-screen.mp-v .boardwrap.k-speed .srow.mid{gap:7cqw}
-.play-screen.mp-v .boardwrap.k-speed .pcard{--w:min(16.6cqw,15cqh)}.play-screen.mp-v .boardwrap.k-speed .pcard.sm{--w:min(12.5cqw,11cqh)}.play-screen.mp-v .boardwrap.k-speed .pcard.big{--w:min(25cqw,20cqh)}
+.play-screen.mp-v .boardwrap.k-speed .pcard{--w:min(16.6cqw,17cqh)}
 .play-screen.mp .boardwrap.k-speed .srow>.pback:first-child{margin-right:1.6cqw}
 .play-screen.mp-h.mpg-speed .felt-table.speed{position:absolute;inset:0;border:0;border-radius:0;background:none;box-shadow:none;padding:10px 180px 10px}
 .play-screen.mp-h.mpg-speed .felt-table.speed::before{display:none}
 .play-screen.mp-h .boardwrap.k-speed .srow{gap:10px}.play-screen.mp-h .boardwrap.k-speed .srow.mid{gap:34px;padding:0}
-.play-screen.mp-h .boardwrap.k-speed .pcard{--w:min(19cqh,8.6cqw)}.play-screen.mp-h .boardwrap.k-speed .pcard.sm{--w:min(13.5cqh,6.4cqw)}.play-screen.mp-h .boardwrap.k-speed .pcard.big{--w:min(20.5cqh,9.6cqw)}
+.play-screen.mp-h .boardwrap.k-speed .pcard{--w:min(19.6cqh,9cqw)}
 .mp-h.mpg-speed .mp-pl.t{left:10px;top:60px;translate:none}
 /* ソリティアの横向き: 上の列は、戻る・••• のボタンをよける */
 .play-screen.mp-h.mpg-solitaire .felt-table.sol{position:absolute;inset:0;width:auto;height:auto;max-width:none;border:0;border-radius:0;background:none;box-shadow:none;padding:8px 64px 4px;gap:8px}

@@ -162,13 +162,15 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .stage.desk .hgrp small,.stage.desk .hstock small{color:#ffe9cd;text-shadow:0 1px 2px rgba(40,4,0,.6)}
 .stage.desk .hopp{color:#fff6e4}.stage.desk .hopp .face{border-radius:6px}
 /* ---- スピード: 卓いっぱいに大きく置く */
-.play-screen:not(.mp) .stage.desk .felt-table.speed{width:min(100cqw,137cqh);height:98cqh;max-height:98cqh;gap:0;justify-content:space-between;padding:3.4cqh 0 3.8cqh}
-.play-screen:not(.mp) .stage.desk .speed .pcard{--w:13.4cqh}.play-screen:not(.mp) .stage.desk .speed .pcard.sm{--w:9.6cqh}.play-screen:not(.mp) .stage.desk .speed .pcard.big{--w:16.4cqh}
+.play-screen:not(.mp) .stage.desk .felt-table.speed{width:min(100cqw,137cqh);height:98cqh;max-height:98cqh;gap:0;justify-content:space-between;padding:4.6cqh 0 5.6cqh}
+.play-screen:not(.mp) .stage.desk .speed .pcard{--w:15.6cqh} /* 手札も台札も同じ大きさ(運ぶ途中で札の大きさが変わらないように) */
 .play-screen:not(.mp) .stage.desk .speed .srow{gap:1.6cqh}.play-screen:not(.mp) .stage.desk .speed .srow.mid{gap:7cqh;padding:0}
 .play-screen:not(.mp) .stage.desk .sres{position:relative;display:grid;justify-items:center;margin-right:3cqh;isolation:isolate}
 .stage.desk .sres .cnt{position:absolute;left:50%;bottom:-.6cqh;transform:translate(-50%,50%);margin:0;min-width:0;background:#fbf3df;color:#2b2118;border-radius:5px;padding:0 1.1cqh;font-size:2.3cqh;box-shadow:0 1px 2px rgba(24,10,2,.4)}
 .stage.desk .sres::before{content:"";position:absolute;left:0;right:0;top:calc(100% - 8px);height:calc(8px + var(--th));border-radius:0 0 5px 5px;background:var(--side);box-shadow:0 1px 1px rgba(24,10,2,.6),0 5px 8px rgba(24,10,2,.4);z-index:-1}
 .stage.desk .sres:has(.gone){visibility:hidden}
+.sptop{position:relative;display:block;flex:none}.sptop>.pcard:not(:last-child){position:absolute;left:0;top:0}
+.speed .spgap{visibility:hidden}
 .stage.desk .pcard.dim{filter:brightness(.8) saturate(.8);opacity:1}
 /* 札の角の番号の札(たこやき)・合わせた組の印(ジンラミー) */
 .stage.desk .slot-num{background:#fbf3df;color:#7d1d18;border:0;border-radius:5px;box-shadow:0 1px 2px rgba(24,10,2,.4)}
