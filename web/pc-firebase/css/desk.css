@@ -112,6 +112,7 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .deal-card.sd>:is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .6px 0 #b9ad93,0 2px 3px rgba(24,10,2,.3)!important}
 /* 動きの間は、次に押せる所の印・出せない札の暗さをまだ出さない(着いてから出す) */
 .boardwrap.moving .pc.no{filter:none!important}
+.boardwrap.moving .pc.selectable{outline-color:transparent!important}
 .stage.desk .boardwrap.moving .pc.slot.can{border:1.5px solid rgba(255,246,228,.42);background:rgba(0,0,0,.09);color:rgba(255,246,228,.5)}
 .boardwrap.opening :is(.hand2,.mp-hand,.piece-row) :is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .8px 0 #c9bfa6!important}
 /* 出せない札は、暗くしすぎない */
@@ -124,10 +125,11 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .stage.desk .piece-row.lap>*+*{margin-left:var(--lap)}
 .stage.desk .piece-row.lap>*:hover{z-index:1}
 .stage.desk .card-stack{border-radius:5px;margin-top:calc(var(--th,6px)*-1);box-shadow:none}
-.stage.desk :is(.card-stack,.sres,.ustock){--side:repeating-linear-gradient(0deg,#c9bfa6 0 .7px,#fffaf0 .7px 1.6px)}
+.stage.desk :is(.card-stack,.heap,.sres,.ustock){--side:repeating-linear-gradient(0deg,#c9bfa6 0 .7px,#fffaf0 .7px 1.6px)}
 /* 山札の厚み: 下に、紙が重なった側面を見せる */
-.stage.desk .card-stack{position:relative;isolation:isolate}
-.stage.desk .card-stack::before{content:"";position:absolute;left:0;right:0;top:calc(100% - 8px);height:calc(8px + var(--th,6px));border-radius:0 0 5px 5px;background:var(--side);box-shadow:0 1px 1px rgba(24,10,2,.6),0 5px 8px rgba(24,10,2,.45);z-index:-1}
+.stage.desk :is(.card-stack,.heap){position:relative;isolation:isolate}
+.heap>.under.under{position:absolute;left:0;top:0;margin:0}.stage.desk .heap.thk{margin-top:calc(var(--th,2px)*-1)}
+.stage.desk :is(.card-stack,.heap.thk)::before{content:"";position:absolute;left:0;right:0;top:calc(100% - 8px);height:calc(8px + var(--th,6px));border-radius:0 0 5px 5px;background:var(--side);box-shadow:0 1px 1px rgba(24,10,2,.6),0 5px 8px rgba(24,10,2,.45);z-index:-1}
 html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .8px 0 #d9d0bb}
 /* ---- チップ: 縁に白い印のある、積んだチップ */
 .play-screen:not(.mp) .stage.desk .chips{background:none;color:#fff6e4;padding:0;gap:.9cqh;text-shadow:0 1px 2px rgba(20,8,0,.7);--ch:#b2322a;--ch2:#7d1d18}

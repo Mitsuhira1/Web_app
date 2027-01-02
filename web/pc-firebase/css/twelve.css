@@ -607,3 +607,4 @@ html.reduce .cy-reveal{animation:none!important;opacity:1}
 /* ---- 戦争: 出した札の重なり */
 .war-pile{position:relative;display:block;width:max-content}
 .war-c{position:absolute;left:0;top:0;transform:translate(calc(var(--cw)*var(--k)),calc(var(--cw)*var(--k)*.62))}
+.askew{display:block}

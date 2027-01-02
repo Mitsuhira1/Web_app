@@ -581,13 +581,13 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .mp-warb{--tw:min(92px,calc((100cqh - 164px)/2.8));padding:44px 0 6px;justify-content:center;gap:6px}
 .mp-h .mp-war{grid-template-columns:repeat(3,150px)}
 /* たこやき */
-.mp-takob{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;--hw:min(62px,calc((100cqw - 44px)/5),14.4cqh);--sw2:min(60px,13.5cqh);--ow:min(48px,calc((100cqw - 44px)/5),10.4cqh)}
+.mp-takob{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;--hw:min(62px,calc((100cqw - 44px)/5),12cqh);--sw2:var(--hw);--ow:var(--hw)}
 .mp-takob.n3{--ow:min(34px,calc((50cqw - 28px)/5))}.mp-takob.n4{--ow:calc((33.3cqw - 18px)/5)}
 .mp-takos{display:flex;gap:10px;justify-content:center;width:100%}
 .mp-tako{display:grid;grid-template-columns:repeat(5,var(--cw));gap:5px}.mp-takoo .mp-tako{gap:4px 3px}.mp-takob.n4 .mp-takoo .mp-tako{gap:3px 2px}
 .mp-tako>*{position:relative}.mp-tako .slot-num{left:50%;top:50%;translate:-50% -50%;pointer-events:none}
 .mp-takom{display:flex;gap:26px}.mp-takom>div{display:grid;justify-items:center;gap:11px}
-.mp-h .mp-takob{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;align-content:space-between;justify-items:center;padding:56px 10px 8px;--ow:min(30px,8.4cqh);--hw:min(50px,14.6cqh);--sw2:min(50px,14.4cqh)}
+.mp-h .mp-takob{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;align-content:space-between;justify-items:center;padding:56px 10px 8px;--ow:min(30px,8.4cqh);--hw:min(50px,14.6cqh);--sw2:var(--hw)}
 .mp-h .mp-takos{grid-column:1/-1;gap:0;position:relative;height:calc(var(--ow)*2.8 + 4px)}
 .mp-h .mp-takoo{position:absolute;left:50%;translate:-50% 0}.mp-h .n3 .mp-takoo:first-child{left:33%}.mp-h .n3 .mp-takoo:last-child{left:67%}.mp-h .n4 .mp-takoo:first-child{left:25%}.mp-h .n4 .mp-takoo:last-child{left:75%}
 .mp-h .mp-takob>.mp-tako{grid-column:2;grid-row:2}

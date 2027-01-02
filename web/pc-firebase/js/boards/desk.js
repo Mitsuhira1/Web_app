@@ -136,6 +136,11 @@ window.DESK = (() => {
   let hush = null;
   // 動きの間だけの見せ方(css/desk.css の .moving: 押せる所の印・出せない札の暗さを、着いてから出す)
   function moving(A, ms) { const w = document.getElementById('boardwrap'), at = performance.now() + ms * A.speed; if (!w || A.reduce) return; if (hush && hush.w === w && hush.n === w.firstElementChild && hush.at >= at) return; hush = { w, at, n: w.firstElementChild }; const me = hush; w.classList.add('moving'); A.later(ms, () => { if (hush === me) { hush = null; w.classList.remove('moving'); } }); }
+  // 前の回の盤に残っている札を覚える(次の回の盤を描く前に呼び、deal の quick に渡す)
+  function gather(wrap) {
+    const all = [...wrap.querySelectorAll('.pc')].filter((e) => !e.closest('.pinfo,.card-turn,.under') && !e.matches('.slot,.empty,.under') && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden'), st = all.filter((e) => e.closest('.card-stack')), top = st[st.length - 1];
+    return { cards: all.filter((e) => !st.includes(e)).map((e) => ({ r: pose(e), html: FLY.look(e) })), stock: top ? pose(top) : null, n: 30 };
+  }
   function deal(wrap, A, id, sound = (n, v) => A.sfx(n, 0, { volume: v }), quick = false) {
     id = id || A.game; const P = FLY.paper(id), how = HOW[id] || {}, sp = A.speed; if (!quick && how.ready) how.ready(wrap, A);
     const all = [...wrap.querySelectorAll('.pc,.pcard')].filter((e) => !e.closest('.pinfo,.card-turn') && !e.matches('.slot,.empty') && e.offsetWidth), stock = all.filter((e) => e.matches(STOCK) || e.closest('.ustock,.card-stack')); if (!all.length) return 0;
@@ -174,7 +179,7 @@ window.DESK = (() => {
     if (how.order) list = how.order({ who, ring, field, A }); else { for (let more = 1; more;) { more = 0; for (const x of ring) for (let j = 0; j < by && left.get(x) > 0; j++) { list.push({ x, i: x.n - left.get(x), j }); left.set(x, left.get(x) - 1); more = 1; } } if (!how.lay || hand.length) field.forEach((e) => list.push({ e })); }
     const N = list.length || field.length, step = how.step || Math.max(14, Math.min(70, (quick ? 900 : 1120) / Math.max(1, N))), tossT = (p) => (175 + Math.sqrt(Math.hypot(p.x - home.x, p.y - home.y) / home.h) * 58) * P.pace;
     // 時刻: 切り始め S0 → 切り終わり S1 → 束を持って配り始め t0 → 最後の札が止まる T1 → そろえて手に取り、返す T2 → 開いて持つ T3
-    const cuts = how.cuts ?? (quick ? (P.cut === 'riffle' ? 1 : 2) : P.cut === 'riffle' ? 2 : 6), S0 = quick ? 40 : 190, S1 = S0 + (cuts ? (P.cut === 'riffle' ? cuts * 720 + 40 : cuts * (P.bend ? 190 : 165) + 150) : 0), t0 = S1 + 150 + (half.length ? 200 : 0), lay = how.lay && field.length && !hand.length; let T1 = t0;
+    const cuts = how.cuts ?? (quick ? (P.cut === 'riffle' ? 1 : 2) : P.cut === 'riffle' ? 2 : 6), sw = quick && quick.cards ? quick : null, swT = sw ? 520 : 0, S0 = quick ? 40 + swT : 190, S1 = S0 + (cuts ? (P.cut === 'riffle' ? cuts * 720 + 40 : cuts * (P.bend ? 190 : 165) + 150) : 0), t0 = S1 + 150 + (half.length ? 200 : 0), lay = how.lay && field.length && !hand.length; let T1 = t0;
     const plan = list.map((q, k) => { const j = q.j || 0, at = t0 + (by > 1 && q.x ? (k - j) * step + j * 12 : k * step) + jit(k, 9) * step * .18, p = q.x ? q.x.at : poses.get(q.e), ms = tossT(p); T1 = Math.max(T1, at + ms + (q.e && !isBack(q.e) ? 330 * P.pace : 0)); return { ...q, at, ms }; });
     const tP = t0 + N * step + 60, sq = hand.length > 1 ? 90 : 0, turnT = hand.length && !isBack(hand[0]) ? 270 * P.pace : 0, T2 = T1 + 40 + sq, T3 = T2 + turnT, openT = who.length && !share ? 260 : 0;
     const laid = lay ? layPlan(field, poses, t0) : null, end = Math.max(lay ? laid.end : T3 + openT, T1, st ? tP + 200 : 0) + 20;
@@ -193,12 +198,16 @@ window.DESK = (() => {
       const mk = (l, b, p, html, cls = '') => { const d = document.createElement('div'), w = p.w / b.z, h = p.h / b.z; d.className = 'deal-card ' + cls; d.style.cssText = `left:${((p.x - b.x) / b.z - w / 2).toFixed(2)}px;top:${((p.y - b.y) / b.z - h / 2).toFixed(2)}px;width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;--cw:${w.toFixed(2)}px;--w:${w.toFixed(2)}px;--sb:${(w * .13).toFixed(1)}px`; d.innerHTML = html; l.append(d); return d; };
       const snapOf = (p, b) => ({ to: { ...p, rot: 0, z: b.z }, own: 0, M: [1, 0, 0, 1, 0, 0] }), all52 = Math.max(lay ? field.length : N, stock.length ? 30 : 0);
       // 切る
-      if (cuts) FLY.shuffle(cutAt, A, { back, delay: S0, count: all52, host: top, paper: id, times: cuts, sound: P.cut === 'riffle' ? null : sound }); if (cuts && P.cut === 'riffle' && typeof sfxShuffle === 'function') for (let k = 0; k < cuts; k++) later(S0 + k * 720 + 120, sfxShuffle);
+      // sw = gather() で覚えた、前の回の盤の札。卓の札をすくい集め、余っていた山をその上に載せてから切る
+      const cut1 = (delay) => FLY.shuffle(cutAt, A, { back, delay, count: all52, host: top, paper: id, times: cuts, sound: P.cut === 'riffle' ? null : sound });
+      if (sw) { const c = { ...cutAt, rot: 0 }, H = FLY.thickOf(P, all52, c.w), th = Math.min(H, FLY.thickOf(P, sw.n || 1, c.w)), r = sw.stock; FLY.collect(sw.cards, c, A, { ms: swT / .96, lift: .1, spread: .004, plain: true }); sound('CARD', .5); later(swT * .8, () => sound('CARD', .6));
+        if (r) FLY.act(null, { ...c, x: r.x, y: r.y, rot: 0 }, A, { T: swT, gone: true, thick: th, front: back, N: 16, q: (t) => { const u = FLY.hand(Math.max(0, (t - .12) / .8)); return { x: (c.x - r.x) * Math.min(1, u), y: (c.y - r.y - (H - th)) * Math.min(1, u), z: c.h * .16 * Math.sin(Math.PI * Math.min(1, u)), s: 1 + (r.w / c.w - 1) * (1 - Math.min(1, u)) }; } }); }
+      if (cuts && sw) later(S0 - 50, () => cut1(0)); else if (cuts) cut1(S0); if (cuts && P.cut === 'riffle' && typeof sfxShuffle === 'function') for (let k = 0; k < cuts; k++) later(S0 + k * 720 + 120, sfxShuffle);
       if (lay) return layRun(laid, { mk, top, B1, O, later, sound, poses, snaps, hide, back, P, cutAt, S1, sp, done: finish, fin });
       // 束: 手に持ち上げて、配るにつれて薄くなる。余った札は山の所に置く
       const Hd = FLY.thickOf(P, all52, home.w), cutH = Hd / (half.length + 1), tH = S1 + 150, hold = home.h * .3, to = st ? poses.get(st) : home, pk = mk(top, B1, home, '', 'pack'), sh = mk(top, B1, home, '', 'fly-shadow'); top.prepend(sh); pk.innerHTML = FLY.pack(back, home.w / B1.z, home.h / B1.z, Hd / B1.z);
       const tf = (x, y, s, up = 0) => `translate3d(${((x - home.x) / B1.z).toFixed(1)}px,${((y - home.y - up * FLY.CAM) / B1.z).toFixed(1)}px,0) scale(${s.toFixed(3)})`, D = tP + 180 - S1, E = 'cubic-bezier(.4,0,.3,1)', s0 = cutAt.w / home.w, s1 = to.w / home.w, last = st ? 1 : .0001, qk = (t) => Math.min(1, (t - S1) / D);
-      if (!cuts) pk.animate([{ opacity: 0 }, { opacity: 1 }], O(120, S0)); else pk.animate([{ opacity: 0 }, { opacity: 1 }], O(1, S1 - 20));
+      if (!cuts) pk.animate([{ opacity: 0 }, { opacity: 1 }], O(120, S0)); else pk.animate([{ opacity: 0 }, { opacity: 1 }], O(1, S1 - (sw ? 90 : 20)));
       pk.animate([{ transform: tf(cutAt.x, cutAt.y, s0), offset: 0, easing: E }, { transform: tf(home.x, home.y, 1.05, hold), offset: qk(tH) }, { transform: tf(home.x, home.y, 1.05, hold), offset: qk(tP), easing: E }, { transform: tf(to.x, to.y, s1), offset: 1 }], O(D, S1));
       sh.animate([{ transform: tf(cutAt.x, cutAt.y, s0), opacity: 0, offset: 0, easing: E }, { transform: tf(home.x + hold * .1, home.y + hold * .26, 1), opacity: .9, offset: qk(tH) }, { transform: tf(home.x + hold * .1, home.y + hold * .26, 1), opacity: .9 * last, offset: qk(tP), easing: E }, { transform: tf(to.x, to.y, s1), opacity: 0, offset: 1 }], O(D, S1));
       { const f = (st ? Math.max(.35, 1 - N / 60) : .02) * cutH / Hd, f0 = cutH / Hd, pt = pk.querySelector('.packtop'), y = -Hd / B1.z, dur = tP - tH, k0 = half.length ? (t0 - tH) / dur : 0, fr = (g) => [{ transform: g(1), offset: 0 }, ...(half.length ? [{ transform: g(1), offset: .0001 }, { transform: g(f0), offset: .0002 }, { transform: g(f0), offset: k0 }] : []), { transform: g(f), offset: 1 }]; pt.animate(fr((q) => `translateY(${(y * q).toFixed(2)}px)`), O(dur, tH)); pk.firstElementChild.animate(fr((q) => `scaleY(${q.toFixed(3)})`), O(dur, tH)); }
@@ -261,5 +270,5 @@ window.DESK = (() => {
       if (k % 3 === 0) later(t + 93, () => sound('DEAL', .34)); return () => { hide(e, 0); e.animate([{ ...f[0], opacity: 0, offset: 0 }, { ...f[0], opacity: 1, offset: .0001 }, ...f.slice(1)], { duration: 150 * sp, delay: t * sp, fill: 'backwards' }); };
     }); jobs.forEach((f) => f()); later(fin, done);
   }
-  return { mount, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, moving, deal, after, HOW, get was() { return was; } };
+  return { mount, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, moving, deal, gather, after, HOW, get was() { return was; } };
 })();
