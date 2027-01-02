@@ -1,45 +1,58 @@
 /* リバーシと将棋(見本 docs/ui-sample-pc.html の盤・駒・動きをそのまま使う) */
 (() => {
   // ---------------------------------------------------------------- リバーシ
-  let prevRev = null;
+  // 動きは立体の盤(js/boards/t3-stones.mjs)と同じ手順・同じ長さ。手つきは js/boards/hand2d.js
+  let prevRev = null, revImg = null, revShade = null;
+  const REV = { c: .459, r: .308, ms: 340, hit: .84, h: .46 }; // 石の絵(rev-b・rev-w)の中の、石の中心と半径(幅に対する割合)。hit = 石が盤に当たる時、h = 厚み(半径に対する割合)
+  /** 真上から見た石を裏返す。向こうの縁を支えに立って倒れる石の、上の面・側面・下の面を 1 コマずつ描く。(dx, dy) = 倒れて行く向き、at = 始まるまで */
+  function revTurn(A, e, a, b, dx, dy, at) {
+    const w = e.offsetWidth, k = Math.min(3, (window.devicePixelRatio || 1) * (e.getBoundingClientRect().width / w || 1)), cv = document.createElement('canvas'), g = cv.getContext('2d'), end = at + REV.ms; if (end <= 0) return;
+    cv.width = cv.height = Math.round(w * k); cv.style.cssText = `position:absolute;left:${e.offsetLeft}px;top:${e.offsetTop}px;width:${w}px;height:${w}px;pointer-events:none`; e.before(cv); window.HAND2D.hide(A, e, end);
+    const W = cv.width, R = REV.r * W, C = REV.c * W, phi = Math.atan2(dy, dx), H = REV.h * R, T = 2.05, E1 = REV.hit, run = cv.animate([{ opacity: 1 }, { opacity: 1 }], { duration: end * A.speed });
+    if (!revShade) { const s = revShade = document.createElement('canvas'); s.width = s.height = 64; const q = s.getContext('2d'), m = q.createRadialGradient(32, 32, 20, 32, 32, 32); m.addColorStop(0, 'rgba(5,28,14,.5)'); m.addColorStop(1, 'rgba(5,28,14,0)'); q.fillStyle = m; q.fillRect(0, 0, 64, 64); }
+    const face = (v, c, off) => { if (c < .004) return; g.save(); g.translate(off, 0); g.scale(c, 1); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.rotate(-phi); g.drawImage(revImg[v], -C, -C, W, W); g.restore(); };
+    const draw = (x) => {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); if (x <= 0) return void g.drawImage(revImg[a], 0, 0, W, W);
+      let r; if (x < .6) { const u = x / .6; r = T * (.45 * u * u * (3 - 2 * u) + .55 * u * u); } else if (x < E1) { const u = (x - .6) / (E1 - .6); r = T + (Math.PI - T) * (.55 * u + .45 * u * u); } else { const u = (x - E1) / (1 - E1); r = Math.PI - .4 * u * (1 - u) * (1 - u); }
+      const s = Math.sin(r), c = Math.cos(r), n = Math.abs(c), y = R * s * .3, f = .27 * R * s * s, t = H / 2 * s;
+      g.save(); g.translate(C + Math.cos(phi) * f + W * .012 + y, C + Math.sin(phi) * f + W * .022 + y * 1.3); g.rotate(phi); g.scale(Math.max(n, .3 * s), 1); g.drawImage(revShade, -R * 1.22, -R * 1.22, R * 2.44, R * 2.44); g.restore();
+      g.translate(C + Math.cos(phi) * f, C + Math.sin(phi) * f); g.rotate(phi); const back = c > 0 ? b : a, col = (v) => (v === 1 ? '#1e1e1e' : '#cfc6b0'), q = c > 0 ? -t : t; // 下の面 → 側面 → 上の面
+      g.fillStyle = col(back); g.beginPath(); g.ellipse(q, 0, R * n + .01, R, 0, 0, 7); g.fill(); g.fillStyle = col(b); g.fillRect(-t, -R, t, R * 2); g.fillStyle = col(a); g.fillRect(0, -R, t, R * 2); face(c > 0 ? a : b, n, -q);
+    };
+    const step = () => { if (!cv.isConnected || run.playState === 'idle') return cv.remove(); const x = (run.currentTime / A.speed - at) / REV.ms; if (run.playState === 'finished' || x >= 1) return cv.remove(); draw(x); requestAnimationFrame(step); }; draw(-at / REV.ms); requestAnimationFrame(step);
+  }
   function reversi(b, A) {
-    const { pair } = window.BOARDKIT;
-    const tags = (cnt) => pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', cnt);
-    // 石の数は、裏返しが終わってから新しい数にする(QA 2026-12-04: 反転の途中で数だけ先に変わっていた)
-    const old0 = prevRev && prevRev.h === A.handle ? prevRev.cells : null;
-    const flipping = old0 && old0.some((v, i) => v !== b.cells[i]) && !A.reduce;
-    if (flipping) {
-      tags([old0.filter((v) => v === 1).length, old0.filter((v) => v === 2).length]);
-      const mv = A.view.moves, hd = A.handle;
-      const upd = () => { if (typeof view !== 'undefined' && view && view.moves === mv && typeof h !== 'undefined' && h === hd) tags([b.black, b.white]); };
-      // 決まった時間ではなく、画面の裏返しが本当に終わった時に数を変える(QA REV-01: 「速い」や設定で止めた時に数だけ先に変わった)
-      setTimeout(() => {
-        const st = [...document.querySelectorAll('#boardwrap .stone.flip, #boardwrap .stone.drop')];
-        const an = st.flatMap((e) => (e.getAnimations ? e.getAnimations() : []));
-        if (!an.length) return void setTimeout(upd, 650 * (A.speed || 1));
-        Promise.all(an.map((a) => a.finished.catch(() => {}))).then(upd);
-      }, 0);
-    } else tags([b.black, b.white]);
-    const hints = new Set(A.view.human && A.hints ? A.view.legal : []);
-    const can = new Set(A.view.human ? A.view.legal : []);
-    const old = prevRev && prevRev.h === A.handle ? prevRev.cells : null;
-    let order = 0;
-    const lr = b.last >= 0 ? [b.last % 8, b.last >> 3] : null;
-    const cells = b.cells.map((v, i) => {
-      let cls = '';
-      if (old && v && old[i] === 0 && i === b.last) cls = 'drop';
-      else if (old && v && old[i] && old[i] !== v) {
-        const d = lr ? Math.max(Math.abs(i % 8 - lr[0]), Math.abs((i >> 3) - lr[1])) : order++;
-        cls = `flip" style="--d:${((0.1 + (d - 1) * 0.05) * A.speed).toFixed(2)}s`;
-      }
-      const stone = v ? `<span class="stone ${v === 1 ? 'b' : 'w'} ${cls}"></span>` : '';
-      return `<button class="cell ${hints.has(i) ? 'can' : ''} ${i === b.last ? 'last' : ''}" data-i="${i}" ${can.has(i) ? '' : 'disabled'} aria-label="${'abcdefgh'[i % 8]}${(i >> 3) + 1}">${stone}</button>`;
-    }).join('');
-    if (old && old.some((v, i) => v !== b.cells[i])) { A.anim(700); A.land(170); }
-    prevRev = { h: A.handle, cells: b.cells.slice() };
+    const { pair } = window.BOARDKIT, HD = window.HAND2D, old = prevRev && prevRev.h === A.handle ? prevRev : null, me = A.mySeat, moves = A.view.moves, changed = !!old && old.cells.some((v, i) => v !== b.cells[i]), one = changed && b.last >= 0 && !old.cells[b.last] && b.cells[b.last] > 0 && old.cells.filter(Boolean).length + 1 === b.cells.filter(Boolean).length;
+    const tags = (cnt) => pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', cnt), num = (c) => [c.filter((v) => v === 1).length, c.filter((v) => v === 2).length];
+    const hints = new Set(A.view.human && A.hints ? A.view.legal : []), can = new Set(A.view.human ? A.view.legal : []), hs = HD.begin(A);
+    if (!revImg) revImg = { 1: new Image(), 2: new Image() }, revImg[1].src = 'assets/board/rev-b.webp', revImg[2].src = 'assets/board/rev-w.webp';
+    const cells = b.cells.map((v, i) => `<button class="cell ${hints.has(i) ? 'can' : ''} ${i === b.last ? 'last' : ''}" data-i="${i}" ${can.has(i) ? '' : 'disabled'} aria-label="${'abcdefgh'[i % 8]}${(i >> 3) + 1}">${v ? `<span class="stone ${v === 1 ? 'b' : 'w'}" data-h2="c${i}"></span>` : ''}</button>`).join('');
     A.board(`<div class="board" style="--ghost:${A.view.toMove === 0 ? '#111' : '#f3efe3'}"><div class="cells">${cells}</div></div>`, (d) => {
       if (d.i != null && can.has(+d.i)) A.play(+d.i);
     });
+    // ---- 動き: 手元から 1 枚持って来て、縁から当てて寝かせる。はさんだ石は、置いた所から外へ順に
+    const grid = document.querySelector('#boardwrap .cells'), box = grid.getBoundingClientRect(), cell = box.width / 8, rot = !!grid.closest('.rot180'), pass = typeof mode !== 'undefined' && mode === 'pass', own = (s) => (s === (pass ? 0 : me) ? 1 : -1) * (rot ? -1 : 1) * (pass && rot ? -1 : 1), idx = (sl) => +sl.slice(1), rc = (i) => [i % 8, i >> 3];
+    const spot = (i) => { const [x, y] = rc(rot ? 63 - i : i), s = cell * 1.34, k = (rot ? -1 : 1) * (.5 - REV.c) * s; return { x: box.left + (x + .5) * cell + k, y: box.top + (y + .5) * cell + k, w: s, h: s }; }, offAt = (s, P) => HD.outside(own(s), box.left + box.width / 2 + (P.x - box.left - box.width / 2) * .3, P);
+    const img = (v) => `<img src="assets/board/rev-${+v === 1 ? 'b' : 'w'}.webp" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%${rot ? ';transform:rotate(180deg)' : ''}">`, far = (P, Q) => Math.hypot(P.x - Q.x, P.y - Q.y) / cell, trip = (P, Q) => { const d = far(P, Q); return { ms: 185 + 104 * Math.sqrt(d) + 14 * Math.max(0, d - 5), h: cell * .14, lift: 40, lag: 0, hit: .68, grow: .1, tip: Q.y < P.y ? 'bottom' : 'top' }; };
+    const put = one ? trip(offAt(b.cells[b.last] - 1, spot(b.last)), spot(b.last)) : null, [lx, ly] = rc(Math.max(0, b.last)), turned = [], rows = []; let nf = 0, nm = 0;
+    if (one) { b.cells.forEach((v, i) => { if (v && old.cells[i] && old.cells[i] !== v) { const [x, y] = rc(i); turned.push([i, Math.max(Math.abs(x - lx), Math.abs(y - ly)), Math.atan2(y - ly, x - lx).toFixed(2)]); } }); turned.sort((p, q) => p[1] - q[1] || p[2] - q[2]); for (const t of turned) if (!rows.includes(t[2])) rows.push(t[2]); }
+    const gaps = b.cells.map((v, i) => (!v !== !(old && old.cells[i]) ? i : -1)).filter((i) => i >= 0), flips = changed && !one ? b.cells.filter((v, i) => v && old.cells[i] && old.cells[i] !== v).length : 0;
+    const style = (m) => {
+      const i = idx(m.to || m.from);
+      if (m.from && m.to) { // 裏返る
+        const t = one ? turned.find((q) => q[0] === i) : null, k = nf++, at = t ? put.ms + 34 + (t[1] - 1) * 82 + rows.indexOf(t[2]) * 15 : k * 46, [x, y] = rc(i); let dx = x - lx, dy = y - ly; if (!t) { const [gx, gy] = rc(gaps.slice().sort((p, q) => Math.hypot(rc(p)[0] - x, rc(p)[1] - y) - Math.hypot(rc(q)[0] - x, rc(q)[1] - y))[0] ?? 0); dx = gx - x; dy = gy - y; }
+        const first = t ? turned.find((q) => q[1] === t[1]) === t : !k; A.sfx('STONE', at + REV.ms * REV.hit, { volume: first ? .36 : .2, rate: 1.1 + (i % 5) * .012 }); return { ms: REV.ms, now: at, run: (e, t0) => revTurn(A, e, +m.a, +m.b, Math.sign(dx), Math.sign(dy), t0) };
+      }
+      if (m.to) { const q = one ? put : trip(offAt(+m.b - 1, spot(i)), spot(i)); return { ...q, now: one ? 0 : flips * 46 + nm++ * 70, html: img(m.b), wait: false, sound: ['STONE', 1] }; }
+      return { ...trip(spot(i), offAt(+m.a - 1, spot(i))), now: (flips ? 120 : 0) + nm++ * 70, lag: .5, lift: 110, tip: null, html: img(m.a) }; // 待った: 置いた石を手元へ
+    };
+    const want = new Map(); b.cells.forEach((v, i) => { if (v) want.set('c' + i, '' + v); }); const order = [27, 28, 36, 35], start = (sl, k, P) => { const n = order.indexOf(idx(sl)), from = offAt(n % 2, P); return n < 0 ? null : { from, ...trip(from, P), at: 90 + n * 130, html: img(k), wait: false, sound: ['STONE', .7] }; };
+    const res = hs.end(want, { cost: (s0, a, s1) => (s0 === s1 ? 0 : 1e9), style, start: !old && !moves ? start : null, from: (m) => offAt(+m.b - 1, spot(idx(m.to))), to: (m) => offAt(+m.a - 1, spot(idx(m.from))) });
+    if (res.ms) A.anim(res.ms + 30); if (changed && !A.reduce) A.land(-1);
+    // 最後の手の枠・置ける所の点と、石の数は、動きが終わってから(QA 2026-12-04: 反転の途中で数だけ先に変わっていた)
+    const wait = HD.busy() / A.speed, hold = (e, f) => e && e.animate([f, f], { duration: wait * A.speed }), cnt = A.reduce || wait < 8 ? null : changed ? num(old.cells) : old ? old.cnt : null; if (wait > 8 && !A.reduce) { hold(grid.querySelector('.cell.last'), { boxShadow: 'none' }); grid.querySelectorAll('.cell.can').forEach((e) => hold(e, { opacity: 0 })); }
+    if (cnt) { tags(cnt); const hd = A.handle; A.later(wait, () => { if (typeof view !== 'undefined' && view && view.moves === moves && typeof h !== 'undefined' && h === hd) tags([b.black, b.white]); }); } else tags([b.black, b.white]);
+    prevRev = { h: A.handle, cells: b.cells.slice(), cnt };
   }
 
   // ---------------------------------------------------------------- 将棋・5五将棋

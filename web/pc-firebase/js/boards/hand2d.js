@@ -54,7 +54,8 @@ window.HAND2D = (() => {
   /** m.to(着いた所の要素 e)へ、P0 から P1 へ運ぶ */
   function go(A, m, e, P0, P1, o) {
     const t0 = now(), f = { key: m.b, t0, end: t0 + (o.at + o.ms + (m.to && o.html ? o.stay || 0 : 0)) * A.speed, g: null, and: null, again: null };
-    if (o.html) { f.g = ghost(A, P0, P1, o); f.again = (q) => { const ms = (f.end - now()) / A.speed; if (o.hold) o.hold(q, ms); else hide(A, q, ms); }; }
+    if (o.run) f.again = (q) => o.run(q, o.at - (now() - t0) / A.speed); // その場で動く物(裏返る石)は、自分で描く。2 つ目 = 始まるまでの時間(負なら、もう始まっている)
+    else if (o.html) { f.g = ghost(A, P0, P1, o); f.again = (q) => { const ms = (f.end - now()) / A.speed; if (o.hold) o.hold(q, ms); else hide(A, q, ms); }; }
     else if (e) { const z = unit(e), fr = path(P0, P1, z, { shade: !e.ownerSVGElement, ...o }); f.again = (q) => { if (q.ownerSVGElement) { q.style.transformBox = 'fill-box'; q.style.transformOrigin = 'center'; } const at1 = o.at - (now() - t0) / A.speed; play(A, q, fr, o.ms, at1); front(A, q, at1 + o.ms); if (o.wait === false) hide(A, q, at1); }; }
     if (o.and) f.and = ghost(A, o.and.P0, o.and.P1, o.and); if (m.to) live.set(m.to, f); if (e && f.again) f.again(e); until = Math.max(until, f.end); const say = (q, t) => { if (q && q.sound) A.sfx(q.sound[0], t, { volume: q.sound[1], rate: q.sound[2] ?? 1 }); }; say(o, o.at + o.ms); if (o.and) say(o.and, o.and.at + o.and.ms); let t = o.at; for (const q of o.hops || []) say(q, t += q.ms);
   }

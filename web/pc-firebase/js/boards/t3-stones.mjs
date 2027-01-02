@@ -1,6 +1,7 @@
 /* 石を置くゲームの場面: リバーシ・碁・五目ならべ・ナインメンズモリス。盤の上の面が y = 0。 */
 import * as T from './table3d.mjs';
 import * as P from './t3-parts.mjs';
+import * as H from './t3-hand.mjs';
 const { THREE, V } = T;
 const { pair } = window.BOARDKIT;
 const QX = (a) => new THREE.Quaternion().setFromAxisAngle(T.X, a);
@@ -30,29 +31,67 @@ const revDef = {
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, .05); if (!p) return null; const c = Math.floor(p.x + 4), r = Math.floor(p.z + 4); return c < 0 || c > 7 || r < 0 || r > 7 ? null : 'i' + (t.flip ? (7 - r) * 8 + 7 - c : r * 8 + c); },
   hover(k, t) { const [x, z] = t.xz(+k.slice(1)), g = new THREE.Group(); g.add(T.mark('hover', V(x, .008, z))); const s = new THREE.Mesh(revG, revM.map((m, i) => { const c = m.clone(); c.transparent = true; c.opacity = .42; c.depthWrite = false; return c; })); s.position.set(x, SH / 2, z); s.quaternion.copy(t.turn === 1 ? BLACK : WHITE); s.renderOrder = 5; g.add(s); return g; },
 };
+/** 手前に座っている人。手番ごとに交代で、盤を回さない時は、いつも 1 人目が手前(石の入れ物・碁笥・取った物が、手番ごとに左右で入れ替わらない) */
+const seatOf = (A) => (!A.turned && typeof mode !== 'undefined' && mode === 'pass' ? 0 : A.mySeat);
+/** 裏返す: 置いた石に近い縁を指で起こし、向こうの縁を支えに立てて、頂点を越えたら手を離れてパタッと寝る。中心の高さは、縁が盤に触れたままの高さ。ax = 起こす軸、dx・dz = 倒れて行く向き */
+function flipOver(t, p, w, at, { ax, dx, dz, dur, land }) {
+  const e = at + dur, x = w.pose.p.x, z = w.pose.p.z, y0 = w.pose.p.y - SH / 2, TURN = 2.05, A1 = .6, A2 = .84, q = new THREE.Quaternion(); let base = null;
+  t.go(p, w.pose, { at, dur, land: land ? () => land(Math.abs(performance.now() - e) < 250) : null, ease: (k, o, a, b) => {
+    if (!base) base = a.q.clone(); if (k >= 1) { o.g.position.copy(b.p); o.g.quaternion.copy(b.q); return; }
+    let r; if (k < A1) { const u = k / A1; r = TURN * (.45 * u * u * (3 - 2 * u) + .55 * u * u); } else if (k < A2) { const u = (k - A1) / (A2 - A1); r = TURN + (Math.PI - TURN) * (.55 * u + .45 * u * u); } else { const u = (k - A2) / (1 - A2); r = Math.PI - .1 * 4 * u * (1 - u) * (1 - u); } // 起こす → 手を離れて倒れる → 当たって少しだけ浮いて寝る
+    const s = Math.sin(r), c = Math.abs(Math.cos(r)); o.g.position.set(x + dx * .11 * s * s, y0 + SR * s + SH / 2 * c + .014 * s, z + dz * .11 * s * s); o.g.quaternion.copy(q.setFromAxisAngle(ax, r)).multiply(base);
+  } }); return at + dur * A2;
+}
 function reversi(b, A) {
-  const t = T.show(revDef, A); if (!t) return false; t.flip = A.turned; t.turn = A.view.toMove + 1; const me = A.mySeat, xz = t.xz = turnXZ(t, 8);
+  const t = T.show(revDef, A); if (!t) return false; t.flip = A.turned; t.turn = A.view.toMove + 1; const me = seatOf(A), xz = t.xz = turnXZ(t, 8), now = performance.now(), sp = A.speed, quick = A.reduce, count = (c, v) => c.filter((q) => q === v).length;
   const tags = (n) => pair(A, '黒', 'radial-gradient(circle at 34% 26%,#7d7d7d,#262626 36%,#060606 78%)', '白', 'radial-gradient(circle at 34% 26%,#fff,#f3efe3 48%,#bdb5a0)', n);
-  const st = t.state, fresh = st && st.h === A.handle && t.pieces.size > 0, moved = fresh && b.last >= 0 && !st.cells[b.last] && b.cells[b.last] && b.cells.filter(Boolean).length === st.cells.filter(Boolean).length + 1, now = performance.now(), sp = A.speed;
-  const total = b.cells.filter(Boolean).length, rem = 64 - total; let rack; if (moved) { rack = st.rack.slice(); const who = b.cells[b.last] - 1; rack[rack[who] > 0 ? who : 1 - who]--; } else if (fresh && st.rack[0] + st.rack[1] === rem) rack = st.rack.slice(); else { const f = A.view.toMove; rack = [0, 0]; rack[f] = Math.ceil(rem / 2); rack[1 - f] = rem - rack[f]; }
-  const mk = () => t.piece(revStone(), '', { foot: SR * 2.4, blobOp: .55 }), pose = (v, i) => { const [x, z] = xz(i); return { p: V(x, SH / 2 + .002, z), q: (v === 1 ? BLACK : WHITE).clone(), floor: 0 }; };
-  const wants = (cells, rk) => { const w = new Map(); cells.forEach((v, i) => { if (v) w.set('c' + i, { key: 's' + v, pose: pose(v, i), cell: null, make: mk, alt: () => true }); }); if (t.racks) for (const s of [0, 1]) for (let k = 0; k < rk[s]; k++) w.set(`r${s}-${k}`, { key: 'r', pose: rackPose(t, s === me, k), cell: null, make: mk, alt: () => true }); return w; };
-  if (moved && (st.me !== me || st.flip !== t.flip)) T.sync(t, wants(st.cells, st.rack), { fresh: true, reduce: true });
-  let landAt = 0, end = 0; const was = [st ? st.cells.filter((v) => v === 1).length : 0, st ? st.cells.filter((v) => v === 2).length : 0];
-  T.sync(t, wants(b.cells, rack), { fresh, speed: sp, reduce: A.reduce, plan: !moved ? null : (c) => {
-    const v = b.cells[b.last], w = c.need('c' + b.last), s = rack[v - 1] < st.rack[v - 1] ? v - 1 : 2 - v; let p = c.take(`r${s}-${rack[s]}`);
-    if (p) { c.adopt(p, 'c' + b.last, w); landAt = t.go(p, w.pose, { at: now, dur: 430 * sp, hop: 1.15 }); } else { p = c.make('c' + b.last, w); p.g.position.y += 1.7; t.ground(p); landAt = t.go(p, w.pose, { at: now, dur: 300 * sp, hop: 0, ease: (k, q, a, z) => { const h = 1 - k * k; q.g.position.y = z.p.y + (a.p.y - z.p.y) * h; } }); }
-    // はさんだ石: 置いた所から近い順に、跳ねながら裏返る。回る軸は、置いた石から見て外へ倒れる向き
-    const [x0, z0] = xz(b.last), dirs = new Map(); for (const q of [...c.left]) { const i = +q.slot.slice(1); if (q.slot[0] !== 'c') continue; const w2 = c.need(q.slot); if (!w2) continue; c.left.delete(q); const [x, z] = xz(i), d = Math.max(Math.abs(x - x0), Math.abs(z - z0)), ax = V(Math.sign(z - z0), 0, -Math.sign(x - x0)).normalize(); q.key = w2.key; q.home = w2.pose; q.cell = null;
-      const at = landAt + (30 + (d - 1) * 75) * sp, base = q.g.quaternion.clone(), y0 = w2.pose.p.y; dirs.set(d, 1);
-      end = Math.max(end, t.go(q, w2.pose, { at, dur: 420 * sp, hop: 0, ease: (k, o, a, zz) => { const u = k < .84 ? k / .84 : 1, e = u * u * (3 - 2 * u) * .55 + u * .45, up = Math.sin(Math.PI * u) * .82 + (k > .84 ? Math.sin((k - .84) / .16 * Math.PI) * .035 : 0); o.g.position.set(x, y0 + up, z); o.g.quaternion.setFromAxisAngle(ax, Math.PI * e).multiply(base); if (k >= 1) o.g.quaternion.copy(zz.q); } })); }
-    for (const d of dirs.keys()) A.sfx('STONE', (landAt - now) / sp + 30 + (d - 1) * 75 + 350, { volume: .32, rate: 1.12 });
-  } });
-  if (moved && !A.reduce) { end = Math.max(end, landAt); A.anim((end - now) / sp + 40); A.land((landAt - now) / sp - 20); tags(was); const mv = A.view.moves, hd = A.handle; A.later((end - now) / sp, () => { if (view && view.moves === mv && hd === h) tags([b.black, b.white]); }); } else if (!(fresh && t.busyTo > now)) tags([b.black, b.white]); else tags([b.black, b.white]);
-  t.state = { h: A.handle, cells: b.cells.slice(), rack, me, flip: t.flip };
-  const legal = A.view.human ? A.view.legal.filter((i) => i < 64) : [], M = [], at = (i, y = .006) => { const [x, z] = xz(i); return V(x, y, z); }; if (b.last >= 0) M.push(T.mark('last', at(b.last))); if (A.hints) for (const i of legal) M.push(T.mark('can', at(i), { shape: 'spot', r: .15, color: '#c9f7d6', op: .75 })); t.setMarks(M, end);
+  const st = t.state, was = st && st.h === A.handle && t.pieces.size > 0 && st.port === t.port, total = 64 - count(b.cells, 0), rem = 64 - total, d0 = was ? total - (64 - count(st.cells, 0)) : 0, moved = was && d0 === 1 && b.last >= 0 && !st.cells[b.last] && b.cells[b.last] > 0, fresh = was && (moved || (st.me === me && st.flip === t.flip)), changed = fresh && b.cells.some((v, i) => v !== st.cells[i]);
+  // 手元の石: 置いた人の入れ物から 1 枚減り(空なら相手の物を使う)、待ったでは少ない方へ返す
+  const f = A.view.toMove; let rack = was ? st.rack.slice() : [0, 0]; if (!was) { rack[f] = Math.ceil(rem / 2); rack[1 - f] = rem - rack[f]; } else if (moved) { const who = b.cells[b.last] - 1; rack[rack[who] > 0 ? who : 1 - who]--; } else for (let n = d0; n; n += n < 0 ? 1 : -1) { const k = rack[f] === rack[1 - f] ? (n < 0 ? f : 1 - f) : (rack[f] < rack[1 - f]) === n < 0 ? f : 1 - f; rack[k] += n < 0 ? 1 : -1; }
+  const own = (s) => (s === me ? 1 : -1), up = (v) => (v === 1 ? BLACK : WHITE), mk = () => t.piece(revStone(), '', { foot: SR * 2.4, blobOp: .55 }), pose = (v, i) => { const [x, z] = xz(i); return { p: V(x, SH / 2 + .002, z), q: up(v).clone(), floor: 0 }; };
+  const wants = (cells, rk) => { const w = new Map(); cells.forEach((v, i) => { if (v) w.set('c' + i, { key: 's' + v, pose: pose(v, i), cell: null, make: mk }); }); if (t.racks) for (const s of [0, 1]) for (let k = 0; k < rk[s]; k++) w.set(`r${s}-${k}`, { key: 'r', pose: rackPose(t, s === me, k), cell: null, make: mk }); return w; };
+  // ---- 動き: 手元の入れ物から 1 枚抜き、運びながら向きをそろえ、後ろの縁から当ててパチッと寝かせる
+  let landAt = 0, end = 0; const snd = (ok, v, rate = 1) => { if (ok) A.sfx('STONE', 0, { volume: v, rate: rate * (1 + (T.rnd(total + Math.round(rate * 90)) - .5) * .05) }); }, hand = (s, v, x = .1) => ({ p: H.outside(own(s), x, .6), q: up(v).clone(), floor: RT });
+  const trip = (a, to, { low = .42, flat = false } = {}) => { const dx = to.p.x - a.p.x, dz = to.p.z - a.p.z, d = Math.hypot(dx, dz), o = { sp, dur: (185 + 104 * Math.sqrt(d) + 14 * Math.max(0, d - 5)) * sp, lag: a.p.y < -.05 ? .62 : .3, put: flat ? 0 : 46 * sp, tilt: .2, hit: .68, brake: .03, ...H.rim(dx, dz, SR - .02) }; o.top = Math.max(a.p.y, to.p.y) + low; return o; };
+  const place = (p, w, at) => { const a = H.from(p); landAt = Math.max(landAt, H.carry(t, p, w.pose, { ...trip(a, w.pose), at, land: (z, ok) => snd(ok, 1) })); end = Math.max(end, landAt); };
+  const turn = (q, w, at, x0, z0, v, late = 0) => { // 置いた石 (x0, z0) から見て、向こうへ倒す
+    const dx = Math.sign(Math.round(w.pose.p.x - x0)), dz = Math.sign(Math.round(w.pose.p.z - z0)), l = Math.hypot(dx, dz) || 1; end = Math.max(end, H.free(q, at) + 340 * sp); return flipOver(t, q, w, H.free(q, at), { ax: V(dz / l, 0, -dx / l), dx: dx / l, dz: dz / l, dur: 340 * sp, land: null }) + late;
+  };
+  if (moved && (st.me !== me || st.flip !== t.flip)) H.sync(t, wants(st.cells, st.rack), { fresh: false });
+  const plan = !moved ? null : (c) => {
+    const v = b.cells[b.last], w = c.need('c' + b.last), s = rack[v - 1] < st.rack[v - 1] ? v - 1 : 2 - v; let p = c.take(`r${s}-${rack[s]}`); if (p) c.adopt(p, 'c' + b.last, w); else p = c.make('c' + b.last, w, hand(v - 1, v)); place(p, w, H.free(p, now));
+    // はさんだ石: 置いた所から外へ、列ごとに少しずつずれて順に
+    const [x0, z0] = xz(b.last), L = []; for (const q of [...c.left]) { if (q.slot[0] !== 'c') continue; const w2 = c.need(q.slot); if (!w2) continue; c.left.delete(q); c.adopt(q, q.slot, w2); const dx = w2.pose.p.x - x0, dz = w2.pose.p.z - z0; L.push({ q, w2, d: Math.round(Math.max(Math.abs(dx), Math.abs(dz))), a: Math.atan2(dz, dx) }); }
+    const ang = [...new Set(L.map((o) => o.a.toFixed(2)))], n = {}; L.sort((p, q) => p.d - q.d || p.a - q.a); for (const o of L) { const k = n[o.d] = (n[o.d] || 0) + 1, at = landAt + (34 + (o.d - 1) * 82 + ang.indexOf(o.a.toFixed(2)) * 15) * sp, hit = turn(o.q, o.w2, at, x0, z0); A.sfx('STONE', (hit - now) / sp, { volume: k > 1 ? .2 : .36, rate: 1.1 + .05 * T.rnd(o.d * 7 + k) }); }
+  };
+  // 待った・2 手以上進んだ時: 石を裏返して戻し、置いた石は入れ物へ返す
+  const gap = b.cells.map((v, i) => (!v !== !(st && st.cells[i]) ? i : -1)).filter((i) => i >= 0), near = (w) => { let r = null, bd = 99; for (const i of gap) { const [x, z] = xz(i), d = Math.hypot(w.pose.p.x - x, w.pose.p.z - z); if (d < bd) { bd = d; r = [x, z]; } } return r ? [r[0], r[1], bd] : [w.pose.p.x - 1, w.pose.p.z, 1]; };
+  const match = (q, slot, w) => { const a = q.slot && q.slot[0], s = slot[0]; return q.slot === slot ? 0 : a === 'c' && s === 'c' ? 1e9 : (a === 'r' && s === 'r' ? 50 : 2) + q.g.position.distanceTo(w.pose.p) * .01; }; let nf = 0, back = now;
+  const move = (p, slot, w, i, at) => {
+    if (!p) { p = w.make(); p.slot = slot; p.key = w.key; t.put(p, slot[0] === 'c' ? hand(b.cells[+slot.slice(1)] - 1, b.cells[+slot.slice(1)]) : w.pose); if (slot[0] === 'r') return at; }
+    else if (slot[0] === 'c' && Math.hypot(p.g.position.x - w.pose.p.x, p.g.position.z - w.pose.p.z) < .5) { const [x, z] = near(w), hit = turn(p, w, now + nf++ * 46 * sp, 2 * w.pose.p.x - x, 2 * w.pose.p.z - z); A.sfx('STONE', (hit - now) / sp, { volume: nf > 1 ? .2 : .34, rate: 1.1 }); back = Math.max(back, now + 120 * sp); return at; }
+    if (slot[0] === 'c') { place(p, w, Math.max(at, H.free(p, now)) + i * 60 * sp); return at; }
+    const a = H.from(p), e = H.carry(t, p, w.pose, { ...trip(a, w.pose, { low: .5, flat: true }), lag: .5, at: Math.max(H.free(p, at), back) + i * 70 * sp, land: (z, ok) => snd(ok, .34, .92) }); landAt = Math.max(landAt, e); end = Math.max(end, e); return e;
+  };
+  const gone = (p) => { const i = +p.slot.slice(1), s = st.cells[i] - 1, to = hand(s, s + 1), at = Math.max(H.free(p, now), now + 120 * sp); p.slot = p.cell = null; const e = H.carry(t, p, to, { ...trip(H.from(p), to, { low: .6, flat: true }), lag: .5, at, land: (z) => t.drop(z) }); end = Math.max(end, e); return e; };
+  H.sync(t, wants(b.cells, rack), { fresh, reduce: quick, plan, pair: match, move, gone, adjust: (p, w) => { if (p.segs.length) p.home = w.pose; else H.shift(t, p, w.pose, 200 * sp, { soft: true }); } });
+  // 石の数は、動きが終わってから新しい数にする
+  const live = fresh && !quick, before = changed ? [count(st.cells, 1), count(st.cells, 2)] : fresh && now < st.cntAt ? st.cnt : null, cntAt = changed ? end : fresh ? st.cntAt || 0 : 0;
+  if (live && before && cntAt > now) { tags(before); const mv = A.view.moves, hd = A.handle; A.later((cntAt - now) / sp, () => { if (view && view.moves === mv && hd === h) tags([b.black, b.white]); }); } else tags([b.black, b.white]);
+  if (live && changed) { A.land(-1); A.anim(Math.max(0, end - now) / sp + 40); }
+  t.state = { h: A.handle, cells: b.cells.slice(), rack, me, flip: t.flip, port: t.port, cnt: before, cntAt };
+  const legal = A.view.human ? A.view.legal.filter((i) => i < 64) : [], M = [], at = (i, y = .006) => { const [x, z] = xz(i); return V(x, y, z); }, late = /^(last|can)$/; if (b.last >= 0) M.push(T.mark('last', at(b.last))); if (A.hints) for (const i of legal) M.push(T.mark('can', at(i), { shape: 'spot', r: .15, color: '#c9f7d6', op: .75 }));
   const can = new Set(legal); let html = ''; for (let i = 0; i < 64; i++) { const [x, z] = xz(i); html += T.hit(`data-i="${i}"`, [x, 0, z, 1, 1], can.has(i), 'abcdefgh'[i % 8] + ((i >> 3) + 1)); }
-  T.board(t, A, html, (d) => { if (d.i != null && can.has(+d.i)) A.play(+d.i); }); return true;
+  T.board(t, A, html, (d) => { if (d.i != null && can.has(+d.i)) A.play(+d.i); }); H.marks(t, M, fresh ? cntAt : 0, late);
+  // ---- 始まり: 両者が、入れ物から 2 枚ずつ、真ん中へ互い違いに置く
+  if (!was && total === 4 && !A.view.moves && !quick) {
+    const S0 = [...t.pieces.values()].filter((p) => p.slot[0] === 'c').sort((p, q) => q.home.p.z - p.home.p.z || p.home.p.x - q.home.p.x), L = [S0[0], S0[3], S0[1], S0[2]]; for (const p of L) p.g.visible = false; for (const m of t.marks.children) m.visible = false;
+    H.ready(t, () => {
+      const t0 = performance.now() + 90; let e1 = 0; L.forEach((p, n) => { if (!p || p.gone || p.segs.length) return; const s = n % 2 ? 1 - me : me, to = p.home, a = t.racks ? rackPose(t, s === me, rack[s] + 1 - (n >> 1)) : hand(s, +p.key.slice(1), .05), show = () => { p.g.visible = true; }; t.pose(p, a); if (t.racks) show(); t.ground(p); e1 = Math.max(e1, H.carry(t, p, to, { ...trip(a, to), at: t0 + n * 130 * sp, start: show, land: (z, ok) => { show(); snd(ok, .7); } })); });
+      H.marks(t, M, e1, late); if (S.screen === 'play') A.anim((e1 - performance.now()) / sp);
+    });
+  }
+  return true;
 }
 
 // ============================================================ 碁・五目ならべ
