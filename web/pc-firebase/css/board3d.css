@@ -195,8 +195,8 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .ld4-seat.out{opacity:.45}.ld4-seat.turn .ld3-nm{color:#ffd566}
 .ld4-pick.ld3-pick{position:relative;transform:none;flex:none;margin:4px 0 6px}
 .ld3-bubble.ld4-bub{transform:translate(-50%,0);pointer-events:none}.ld3-bubble.ld4-bub.b{transform:translate(-50%,-100%)}
-.ld4-bub.in{animation:ld4in .34s cubic-bezier(.2,1.5,.4,1) backwards}
-@keyframes ld4in{0%{opacity:0;scale:.6}100%{opacity:1;scale:1}}
+.ld4-bub.in{animation:ld4in .16s ease-out backwards}
+@keyframes ld4in{0%{opacity:0;scale:.9}100%{opacity:1;scale:1}}
 .ld4-count{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;pointer-events:none;color:#fff6e0;font-weight:700;text-shadow:0 2px 6px #0009}
 .ld4-count .x{font-size:28px;color:#e8d7b6}.ld4-count .ld4-n{display:inline-block;font-size:52px;line-height:1;min-width:1.1ch;text-align:center;font-variant-numeric:tabular-nums}
 .ld4-count .small{font-size:16px;color:#e8d7b6;margin-left:6px}

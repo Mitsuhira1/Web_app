@@ -27,10 +27,12 @@ const mat = (q0, q1, q2, q3, M, a) => { const xx = q0 * q0, yy = q1 * q1, zz = q
 /** 1 回計算する。
  *  o.dice = [{ p, q, v, w, t0(動き始める秒), sleep(当たるまで置いてある) }]、o.g = 重力、o.walls = [[法線 x, z, 距離]…] か o.box = { x: 半幅, z: 半奥行き }、o.round = 丸い盆の半径、o.wallH = 壁の高さ、o.posts = [{ x, z, r, h }](置いてある丸い物。駒の山など)
  *  o.cup = 動くコップ { at(t) → { p, q }(底の真ん中と向き), r0・r1 = 内側の半径(底・口), y0 = 内側の底の高さ, h = 口の高さ, lid = ふたを開ける秒 | shut = ふたを閉める秒(外から入れる時) }。中のサイコロは、口から出るまでコップの内側だけに当たる。out[i] = 口から出た秒、入った秒
- *  o.drive(i, t, x, y, z) → [vx, vy, vz, 浮かせるか] か null: 手で押している間の、進ませたい速さ(床をすべらせる・つまんで運ぶ) */
+ *  o.cup.over = 伏せたコップ(口が下)。中のサイコロは床とコップの内側に当たり、o.cup.free 秒(ふちがサイコロの上へ出た時)からはコップに当たらない
+ *  o.drive(i, t, x, y, z) → [vx, vy, vz, 浮かせるか] か null: 手で押している間の、進ませたい速さ(床をすべらせる・つまんで運ぶ)
+ *  o.flat = 床の上をすべるだけ(押されても転がらない。上の目は変わらない)、o.least = この秒までは、全部止まっていても計算を続ける */
 function run(o) {
   const n = o.dice.length, g0 = o.g ?? 190, P = new Float64Array(n * 3), V = new Float64Array(n * 3), W = new Float64Array(n * 3), Q = new Float64Array(n * 4), M = new Float64Array(n * 9), X = new Float64Array(n * NP * 3), T0 = new Float64Array(n), still = new Int32Array(n), off = new Uint8Array(n), inn = new Uint8Array(n), last = new Float64Array(n).fill(-1), fresh = new Uint8Array(n).fill(1);
-  const c = o.cup, scoop = !!(c && c.shut != null), walls = o.walls || (o.box ? [[1, 0, -o.box.x], [-1, 0, -o.box.x], [0, 1, -o.box.z], [0, -1, -o.box.z]] : []), posts = o.posts || [], e = o.bounce ?? .34, mu = o.grip ?? .42, F = [], hits = [], out = Array.from({ length: n }, () => (c ? 1e9 : 0)), w = o.bowl, wallH = o.wallH || 9;
+  const c = o.cup, over = !!(c && c.over), scoop = !!(c && c.shut != null), walls = o.walls || (o.box ? [[1, 0, -o.box.x], [-1, 0, -o.box.x], [0, 1, -o.box.z], [0, -1, -o.box.z]] : []), posts = o.posts || [], e = o.bounce ?? .34, mu = o.grip ?? .42, F = [], hits = [], out = Array.from({ length: n }, () => (c ? 1e9 : 0)), w = o.bowl, wallH = o.wallH || 9;
   o.dice.forEach((d, i) => { const q = qn(d.q.slice()); for (let k = 0; k < 3; k++) { P[i * 3 + k] = d.p[k]; V[i * 3 + k] = d.v ? d.v[k] : 0; W[i * 3 + k] = d.w ? d.w[k] : 0; } for (let k = 0; k < 4; k++) Q[i * 4 + k] = q[k]; T0[i] = d.t0 || 0; off[i] = d.sleep ? 1 : 0; inn[i] = c && !scoop ? 1 : 0; });
   const hear = (i, t, k, kind) => { if (k > 1.1 && t - last[i] > .045) { last[i] = t; hits.push({ t, k: Math.min(1, k / 11), kind, i, x: P[i * 3] }); } };
   // 点 r での当たり: 跳ね返り+こすれ。n = 面の向き、pen = めり込み、u = 面の速さ。返り値 = 当たりの強さ
@@ -86,7 +88,7 @@ function run(o) {
   const snap = () => { const f = new Float64Array(n * 7); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) f[i * 7 + k] = P[i * 3 + k]; for (let k = 0; k < 4; k++) f[i * 7 + 3 + k] = Q[i * 4 + k]; } F.push(f); }; snap();
   const max = o.max || 3.4, N = Math.round(max / DT); let end = 0;
   for (let s = 1; s <= N; s++) {
-    const t = s * DT; let live = false, held = false; if (c) cupAt(t); const shut = c ? (scoop ? t >= c.shut : t < c.lid) : false;
+    const t = s * DT; let live = false, held = false; if (c) cupAt(t); const shut = c && !over ? (scoop ? t >= c.shut : t < c.lid) : false;
     for (let i = 0; i < n; i++) { const a = i * 3, b = i * 4; if (t < T0[i]) { live = true; continue; }
       if (o.drive && !inn[i]) { const d = o.drive(i, t, P[a], P[a + 1], P[a + 2]); if (d) { off[i] = 0; still[i] = 0; const A = (o.force ?? 420) * DT; for (let k = 0; k < 3; k++) { W[a + k] *= .94; if (k === 1 && !d[3]) continue; const q = d[k] - V[a + k]; V[a + k] += Math.max(-A, Math.min(A, q)); } if (d[3]) V[a + 1] += g0 * DT; } }
       if (off[i]) { live = live || scoop; continue; } V[a + 1] -= g0 * DT; const d = 1 - .35 * DT; V[a] *= d; V[a + 2] *= d; W[a] *= d; W[a + 1] *= d; W[a + 2] *= d; P[a] += V[a] * DT; P[a + 1] += V[a + 1] * DT; P[a + 2] += V[a + 2] * DT;
@@ -94,26 +96,28 @@ function run(o) {
     for (let i = 0; i < n; i++) if (fresh[i]) { fresh[i] = 0; const b = i * 4, a = i * 9, k = i * NP * 3; mat(Q[b], Q[b + 1], Q[b + 2], Q[b + 3], M, a); for (let m = 0; m < NP * 3; m += 3) { const x = LP[m], y = LP[m + 1], z = LP[m + 2]; X[k + m] = M[a] * x + M[a + 1] * y + M[a + 2] * z; X[k + m + 1] = M[a + 3] * x + M[a + 4] * y + M[a + 5] * z; X[k + m + 2] = M[a + 6] * x + M[a + 7] * y + M[a + 8] * z; } }
     for (let i = 0; i < n; i++) if (inn[i]) held = true;
     for (let it = 0, L = held ? 4 : 2; it < L; it++) {
-      for (let i = 0; i < n; i++) { if (t < T0[i] || off[i]) continue; if (inn[i]) { inCup(i, t, shut); if (!scoop && !shut && it === 0) { const m = local(i); if (m[0] > c.h + .1) { inn[i] = 0; out[i] = t; } } continue; }
+      for (let i = 0; i < n; i++) { if (t < T0[i] || off[i]) continue; if (inn[i]) { inCup(i, t, shut); if (over) { const k = i * NP * 3; for (let m = 0; m < 24; m += 3) floorHit(i, t, X[k + m], X[k + m + 1], X[k + m + 2]); if (t >= c.free) { inn[i] = 0; out[i] = t; } } else if (!scoop && !shut && it === 0) { const m = local(i); if (m[0] > c.h + .1) { inn[i] = 0; out[i] = t; } } continue; }
         if (scoop && it === 0) { const m = local(i); if (m[0] < c.h - .05 && m[0] > 0 && m[1] < c.r1) { inn[i] = 1; out[i] = t; inCup(i, t, shut); continue; } }
         if (w) inBowl(i, t); open(i, t); }
       for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { if (i === k || t < T0[i] || t < T0[k] || (off[i] && off[k])) continue; pair(i, k, t, k < i ? NP : 8); }
     }
+    if (o.flat) for (let i = 0; i < n; i++) { const a = i * 3; V[a + 1] = W[a] = W[a + 2] = 0; P[a + 1] = H; }
     for (let i = 0; i < n; i++) { if (t < T0[i] || off[i]) continue; const a = i * 3, b = i * 9, sp = Math.sqrt(V[a] * V[a] + V[a + 1] * V[a + 1] + V[a + 2] * V[a + 2]) + Math.sqrt(W[a] * W[a] + W[a + 1] * W[a + 1] + W[a + 2] * W[a + 2]) * .5, u = Math.max(Math.abs(M[b + 3]), Math.abs(M[b + 4]), Math.abs(M[b + 5])), gy = w && Math.hypot(P[a], P[a + 2]) < w.R ? w.y0 : 0, low = P[a + 1] < gy + H + (gy ? .16 : .03);
-      if (low && u > (gy ? .955 : .985) && sp < 3) { V[a] *= .93; V[a + 2] *= .93; W[a] *= .86; W[a + 1] *= .9; W[a + 2] *= .86; } still[i] = sp < .9 && low && u > (gy ? .965 : .995) ? still[i] + 1 : 0; if (still[i] > 8 && !scoop) { off[i] = 1; for (let k = 0; k < 3; k++) V[a + k] = W[a + k] = 0; end = Math.max(end, t); } live = true; }
-    if (s % HZ === 0) snap(); if (!live || (!scoop && off.every((x) => x))) break; if (o.until && o.until(t, inn, out)) break;
+      if (low && u > (gy ? .955 : .985) && sp < 3) { V[a] *= .93; V[a + 2] *= .93; W[a] *= .86; W[a + 1] *= .9; W[a + 2] *= .86; } still[i] = sp < .9 && low && u > (gy ? .965 : .995) ? still[i] + 1 : 0; if (still[i] > 8 && !scoop && !inn[i]) { off[i] = 1; for (let k = 0; k < 3; k++) V[a + k] = W[a + k] = 0; end = Math.max(end, t); } live = true; }
+    if (s % HZ === 0) snap(); if ((!live || (!scoop && off.every((x) => x))) && t >= (o.least || 0)) break; if (o.until && o.until(t, inn, out)) break;
   }
   const B = o.dice.map((_, i) => ({ p: [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q: [Q[i * 4], Q[i * 4 + 1], Q[i * 4 + 2], Q[i * 4 + 3]], v: [V[i * 3], V[i * 3 + 1], V[i * 3 + 2]], w: [W[i * 3], W[i * 3 + 1], W[i * 3 + 2]], off: !!off[i], in: !!inn[i] }));
   return { F, hits, end, B, out, ok: B.every((b) => b.off && !b.in) };
 }
-/** 目 vals で止まる動き。o.start(rnd, i) → { p, q, v, w, t0 }。返り値 { f: コマの列, dur: 秒, hits: 音の時刻, rest: 止まった姿 } */
+/** 目 vals で止まる動き。o.start(rnd, i) → { p, q, v, w, t0 }。返り値 { f: コマの列, dur: 秒, hits: 音の時刻, rest: 止まった姿 }
+ *  o.deal(止まった姿) → 目の並び: どのサイコロにどの目を付けるかを、止まった場所を見て決める時 */
 export function throwDice(vals, o) {
   let r = null; for (let k = 0; k < (o.tries || 14); k++) { const rnd = rng((o.seed || 1) * 31 + k * 977), x = Object.assign({}, o, o.make ? o.make(rnd, k) : null), c = run(Object.assign(x, { dice: vals.map((_, i) => o.start(rnd, i)) })); c.x = x; if (c.ok && (!o.fit || o.fit(c.B, c.end, c))) { r = c; r.good = true; break; } const s = c.B.filter((b) => b.off).length; if (!r || s > r.s) { r = c; r.s = s; } }
-  if (o.keep) o.keep(r.x);
+  if (o.keep) o.keep(r.x); if (o.deal) vals = o.deal(r.B);
   // 止まった時に上の面へ、出る目が来るように付ける。最後の数コマで、まっすぐ(面が床に付く)に合わせる
   const fix = r.B.map((b, i) => { const t = top(b.q).v; return qm(inv(up(t)), up(vals[i])); }), n = r.F.length; const rest = r.B.map((b, i) => { if (o.bowl) return { p: b.p.slice(), q: qn(qm(b.q, fix[i])), yaw: 0 }; const t = top(b.q), q = qm(b.q, inv(up(t.v))), y = 2 * Math.atan2(q[1], q[3]), Q = qm(axis(0, 1, 0, y), up(vals[i])); return { p: [b.p[0], H, b.p[2]], q: Q, yaw: y }; });
   const f = r.F.map((s, k) => vals.map((_, i) => { const d = s.subarray(i * 7, i * 7 + 7); let q = qm([d[3], d[4], d[5], d[6]], fix[i]); const g = Math.max(0, 1 - (n - 1 - k) * STEP / .084); let p = [d[0], d[1], d[2]]; if (g > 0) { const Q = rest[i].q, s0 = q[0] * Q[0] + q[1] * Q[1] + q[2] * Q[2] + q[3] * Q[3] < 0 ? -1 : 1; q = qn(q.map((v, j) => v * s0 * (1 - g) + Q[j] * g)); p = p.map((v, j) => v * (1 - g) + rest[i].p[j] * g); } return { p, q }; }));
-  return { f, fix, out: r.out, dur: (n - 1) * STEP, hits: r.hits, rest, ok: r.ok, good: !!r.good };
+  return { f, fix, out: r.out, dur: (n - 1) * STEP, hits: r.hits, rest, vals, ok: r.ok, good: !!r.good };
 }
 const plain = (r, n) => r.F.map((s) => Array.from({ length: n }, (_, i) => ({ p: [s[i * 7], s[i * 7 + 1], s[i * 7 + 2]], q: [s[i * 7 + 3], s[i * 7 + 4], s[i * 7 + 5], s[i * 7 + 6]] })));
 /** コップの中で落ち着くまで。start = 初めの姿、max = 計算する秒。返り値 = 途中の姿 f(向きは付け替えない)と、終わりの姿 */

@@ -273,7 +273,6 @@ html.reduce :is(.cy3-calc,.cy3-verdict,.cy3-rcell>span:last-child){animation:non
 #acts .btn.step{width:56px;flex:none;padding:0;font-size:20px;font-weight:900;background:var(--surface2);color:var(--ink)}
 #acts .btn.step:disabled{opacity:.5}
 @keyframes ldShake{0%,100%{transform:rotate(-8deg)}25%{transform:rotate(6deg) translateY(-7px)}55%{transform:rotate(-14deg) translateY(-3px)}80%{transform:rotate(-2deg) translateY(-6px)}}
-@keyframes ldRoll{0%{transform:translateY(-16px) rotate(-38deg);opacity:.4}55%{transform:translateY(3px) rotate(10deg);opacity:1}100%{transform:none}}
 /* インカの黄金 */
 @keyframes igFlip{0%{transform:rotateY(-88deg) scale(.92)}100%{transform:none}}
 /* タイルがめくれてから知らせる */
@@ -511,7 +510,9 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .nine-scene .ld2-seat{position:absolute;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:6px}
 .ld2-seat.out{opacity:.4}
 .ld3-cup{line-height:0}
-.ld3-shown{display:flex;align-items:flex-end;gap:5px}
+.ld3-shown{display:flex;align-items:center;gap:5px;line-height:0}.ld2-myseat{line-height:0}
+.ld2-fly{position:absolute;inset:0;overflow:hidden;border-radius:18px;pointer-events:none;z-index:2;line-height:0}.ld2-fly>div{position:absolute;left:0;top:0;will-change:transform}
+.ld2-busy :is(.ld3-cup,.ld3-shown,.ld2-myseat,.ld3-mycup){visibility:hidden!important}
 .ld3-slots{display:flex;gap:4px}
 .ld3-slots i{display:block;width:13px;height:13px;border-radius:3px;background:linear-gradient(#f6eedd,#d9ccb2);box-shadow:0 1px 1px #0007}
 .ld3-slots i.lost{background:none;box-shadow:inset 0 0 0 1.5px #f3e6cf40}
@@ -528,13 +529,8 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 .ld3-bubble.b::before{left:40px;bottom:-6px}
 .ld3-tray{position:absolute;height:112px;border-radius:20px;background:radial-gradient(80% 90% at 50% 30%,#6a4630 0%,#533421 70%,#452a1a 100%);box-shadow:inset 0 0 0 2px #2a170c,inset 0 5px 14px #0008,0 2px 0 #ffffff12}
 .ld3-tray::after{content:"";position:absolute;inset:7px;border-radius:15px;border:1.5px dashed #e7c98d55}
-.ld3-mycup{position:absolute;transform:rotate(-80deg);line-height:0}
+.ld3-mycup{position:absolute;transform:translate(-50%,-50%) rotate(-80deg);line-height:0}
 .nine-scene .ld2-myseat{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px}
-.ld2-myseat.roll .ld3-die{animation:ldRoll .55s cubic-bezier(.2,.8,.3,1) backwards}
-.ld2-myseat.roll .ld3-die:nth-child(2){animation-delay:.05s}
-.ld2-myseat.roll .ld3-die:nth-child(3){animation-delay:.1s}
-.ld2-myseat.roll .ld3-die:nth-child(4){animation-delay:.15s}
-.ld2-myseat.roll .ld3-die:nth-child(5){animation-delay:.2s}
 .ld3-pick{position:absolute;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;background:#24160cd9;box-shadow:inset 0 0 0 1px #f3e6cf24;display:flex;align-items:center;gap:20px;white-space:nowrap}
 .ld3-pick.mob{flex-wrap:wrap;justify-content:center;width:470px;row-gap:10px}
 .ld3-pick.mob .sep{display:none}

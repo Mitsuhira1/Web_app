@@ -461,7 +461,6 @@ const ldCup = (w, tone) => `<svg width="${w}" height="${(w * 1.05).toFixed(1)}" 
   <path d="M22.5 22 L77.5 22" stroke="#e7c98d" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="3 3"/>
   <ellipse cx="50" cy="9" rx="20" ry="3" fill="#fff" opacity=".12"/></svg>`;
 const ldSlots = (n, cls = 'ld3-slots') => `<span class="${cls}">${Array.from({ length: 5 }, (_, k) => `<i class="${k < n ? '' : 'lost'}"></i>`).join('')}</span>`;
-let ldRevealTimer = 0;
 // 名札・側板・次の宣言の欄・ボタン(平面の盤と、立体の盤 t3-liars.mjs で共通)。revealing = 直前のラウンドを見せている間
 function ldUi(b, A, revealing) {
   prep(A);
@@ -532,10 +531,31 @@ function ldUi(b, A, revealing) {
   return { mob, me, canPick, inner, tap, acts };
 }
 window.LIARS = { ui: ldUi, cups: LD_CUPS, slots: ldSlots, die: ldDie };
+// ---- 平らな盤(立体が使えない時)の動き(2027-01-02)。コップとサイコロを、盤の形に切り取った 1 枚の層に置き、1 本の時計で動かす(途中で描き直しても、その時刻から続く)
+// F = { h, mob, me, n, lr, bids, shook, kind, t0, sp, end, items, keep }。items = [{ html, z, k: [[時刻, x, y, 傾き, 見える, 速さの形], …] }](時刻はふつうの速さのミリ秒、場所は盤の座標)
+let ldF = null;
+const ldClack = (kind, k, r = 1) => { try { sfx.chinchiroImpact({ kind, strength: k, rate: r * (.97 + Math.random() * .06) }); } catch { /* 音なしでも進む */ } };
+const ldOver = (F) => performance.now() - F.t0 >= F.end * F.sp;
+function ldFly(F) {
+  const sc = document.querySelector('#boardwrap .nine-scene'); if (!sc || !F.items || (ldOver(F) && !F.keep)) return;
+  const L = document.createElement('div'), at = F.t0 - performance.now(); L.className = 'ld2-fly'; sc.classList.add('ld2-busy');
+  for (const it of F.items) {
+    const d = document.createElement('div'), K = it.k, f = (q, t) => ({ offset: Math.max(0, Math.min(1, t / F.end)), transform: `translate(${q[1].toFixed(1)}px,${q[2].toFixed(1)}px) translate(-50%,-50%) rotate(${q[3]}deg)`, opacity: q[4], easing: q[5] || 'linear' }), k = [];
+    d.innerHTML = it.html; d.style.zIndex = it.z || 0; L.append(d);
+    K.forEach((q, n) => { if (!n && q[0] > 0) k.push(f(q, 0)); if (n && K[n - 1][4] !== q[4]) k.push({ ...f(q, q[0]), opacity: K[n - 1][4] }); k.push(f(q, q[0])); }); const z = K[K.length - 1]; if (z[0] < F.end) k.push(f(z, F.end));
+    d.animate(k, { duration: F.end * F.sp, delay: at, fill: 'both' });
+  }
+  sc.append(L);
+}
+/** 伏せたまま振る: 1 秒に約 4 回。k に足して、終わりの時刻を返す */
+function ldShake(k, t, x, y, amp, ms, hz) { for (let u = 30; u < ms; u += 30) { const e = Math.min(1, u / 90) * Math.min(1, (ms - u) / 120), f = Math.PI * 2 * hz * u / 1000; k.push([t + u, x + Math.sin(f) * amp * e, y - Math.abs(Math.cos(f)) * amp * .05 * e, +(Math.cos(f) * 3.2 * e).toFixed(2), 1]); } k.push([t + ms, x, y, 0, 1, 'ease-out'], [t + ms + 60, x, y - amp * .16, 0, 1, 'ease-in'], [t + ms + 120, x, y, 0, 1]); return t + ms + 120; }
+/** コップの中に集まったサイコロの場所(1 辺 = 1) */
+const ldHeap = (n, i, r) => { const a = r * 6.3 + i / n * Math.PI * 2, R = n < 2 ? 0 : n < 4 ? .46 : .6; return [Math.cos(a) * R, Math.sin(a) * R * .62, Math.round(((r * 7919 + i * 137) % 70) - 35)]; };
+
 function renderLiarsdice(b, A) {
-  // 直前のラウンドの公開(ダウト/ジャストの直後だけ、約 4 秒)
-  const lr = b.lastRound;
-  const revealing = !!(lr && ninePrev && ninePrev.handle === A.handle && ninePrev.lr !== lr.roundNo);
+  // 直前のラウンドの公開(ダウト/ジャストの直後だけ)
+  const lr = b.lastRound, now = performance.now(), sp = A.speed || 1, calm = A.reduce, mob0 = mobV(), me0 = Math.max(0, b.me), bids = (b.bidHistory || []).length, gate = !!document.getElementById('passgate');
+  const F0 = ldF && ldF.h === A.handle && ldF.mob === mob0 && ldF.me === me0 && ldF.n === b.n ? ldF : null, going = !!(F0 && F0.kind === 'open' && F0.mv === A.view.moves && (now < F0.until || F0.keep)), news = !going && !!(F0 && lr && lr.roundNo !== F0.lr), revealing = going || news;
   const { mob, me, canPick, inner, tap, acts } = ldUi(b, A, revealing);
   const opps = [];
   for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
@@ -546,18 +566,17 @@ function renderLiarsdice(b, A) {
     const top = Math.ceil(k / 2), row = i < top ? 0 : 1, j = row ? i - top : i, n2 = row ? k - top : top;
     return [280 + (j - (n2 - 1) / 2) * 170, row ? 204 : 12];
   };
-  const match = (v, bid) => bid && (v === bid.face || (b.wildOnes && v === 1 && bid.face !== 1));
+  const match = (v, bid) => bid && (v === bid.face || (b.wildOnes && v === 1 && bid.face !== 1)), ROT = [-6, 4, -3, 7, -2], ROT0 = [-5, 3, -2, 4, -3];
   let html = `<div class="ld3-wood${mob ? ' mob' : ''}"></div>`;
-  const cupW = mob ? (opps.length >= 4 ? 64 : 96) : 92;
+  const cupW = mob ? (opps.length >= 4 ? 64 : 96) : 92, cupH = cupW * 1.05, ds = mob ? (opps.length >= 3 ? 27 : 32) : 34, dg = mob ? 3 : 5;
+  const lost = (s) => revealing && (lr.losers || []).includes(s), SH = (ds1, own) => own ? -ds1 * .26 : ds1 * .4; // 数えた目を、前へ引き出す長さ
   opps.forEach((seat, i) => {
     const [x, y] = pos(i, opps.length);
     let body;
-    if (revealing && lr.allDice[seat] && lr.allDice[seat].length) {
-      const ds = mob ? (opps.length >= 3 ? 27 : 32) : 34;
-      body = `<div class="ld3-shown" style="height:${(cupW * 1.05).toFixed(0)}px${mob ? ';gap:3px' : ''}">${lr.allDice[seat].map((v, j) => ldDie(v, ds, { rot: [-6, 4, -3, 7, -2][j % 5], ring: match(v, lr.bid), dim: !match(v, lr.bid) })).join('')}</div>`;
-    } else body = `<div class="ld3-cup">${ldCup(cupW, LD_CUPS[seat % LD_CUPS.length])}</div>`;
+    if (revealing && lr.allDice[seat] && lr.allDice[seat].length) body = `<div class="ld3-shown" style="height:${cupH.toFixed(0)}px;gap:${dg}px">${lr.allDice[seat].map((v, j) => `<span${match(v, lr.bid) ? ` style="translate:0 ${SH(ds).toFixed(1)}px"` : ''}>${ldDie(v, ds, { rot: ROT[j % 5] })}</span>`).join('')}</div>`;
+    else body = `<div class="ld3-cup"${b.alive[seat] ? '' : ' style="visibility:hidden"'}>${ldCup(cupW, LD_CUPS[seat % LD_CUPS.length])}</div>`;
     const turn = !revealing && seat === b.turn && !b.done;
-    html += `<div class="ld2-seat${b.alive[seat] ? '' : ' out'}${turn ? ' turn' : ''}" style="left:${x.toFixed(0)}px;top:${y}px" data-public-seat="${seat}">${body}${ldSlots(b.diceCounts[seat])}<div class="ld3-nm">${esc(A.name(seat))}</div></div>`;
+    html += `<div class="ld2-seat${b.alive[seat] || revealing ? '' : ' out'}${turn ? ' turn' : ''}" style="left:${x.toFixed(0)}px;top:${y}px" data-public-seat="${seat}">${body}${ldSlots(revealing && !calm ? (lr.allDice[seat] || []).length : b.diceCounts[seat])}<div class="ld3-nm">${esc(A.name(seat))}</div></div>`;
     // 今の宣言は、言った人のカップの横に吹き出しで
     if (!revealing && b.currentBid && b.lastBidder === seat) {
       const right = x > (mob ? 380 : 640);
@@ -565,34 +584,75 @@ function renderLiarsdice(b, A) {
       html += `<div class="ld3-bubble ${right ? 'r' : 'l'}" style="${right ? `right:${((mob ? 560 : 900) - x + cupW / 2 + 12).toFixed(0)}px` : `left:${(x + cupW / 2 + 12).toFixed(0)}px`};top:${y + cupW * .28}px">${ldDie(b.currentBid.face, mob ? 30 : 34, { shadow: false })}<span class="x">×</span><span class="q">${b.currentBid.qty}</span><span class="u">個</span></div>`;
     }
   });
-  // 自分: 革の受け皿に 5 個。開けたカップは左に倒しておく
+  // 自分: 革の受け皿に 5 個。開けたカップは左に倒しておく(スマホは場所が無いので、盤の左の外)
   const wrapEl = document.getElementById('boardwrap'), room = mob && wrapEl && wrapEl.clientWidth > 40 ? clamp(560 * (wrapEl.clientHeight - 10) / (wrapEl.clientWidth - 10) - (opps.length >= 4 ? 660 : 620), 0, 260) : 0;
   const T = mob ? { x: 280, y: Math.round((opps.length >= 4 ? 370 : 330) + room * .5), w: 480, d: 70 } : { x: 450, y: 322, w: 440, d: 62 };
   const myDice = revealing ? (lr.allDice[me] || []) : (b.myDice || []);
-  const bidNow = revealing ? lr.bid : b.currentBid;
+  const bidNow = revealing ? lr.bid : b.currentBid, MC = { w: mob ? 176 : 146, x: mob ? -110 : T.x - T.w / 2 - 82, y: T.y + 2 }, myCup = ldCup(MC.w, LD_CUPS[me % LD_CUPS.length]);
   html += `<div class="ld3-tray" style="left:${T.x - T.w / 2}px;top:${T.y - 56}px;width:${T.w}px"></div>`;
-  if (!mob) html += `<div class="ld3-mycup" style="left:${T.x - T.w / 2 - 96}px;top:${T.y - 36}px">${ldCup(66, LD_CUPS[me % LD_CUPS.length])}</div>`;
-  const newRound = !revealing && ninePrev && ninePrev.handle === A.handle && ninePrev.round !== b.roundNo && !A.reduce;
-  html += `<div class="ld2-myseat${newRound ? ' roll' : ''}" style="left:${T.x}px;top:${T.y}px">${myDice.map((v, k) => ldDie(v, T.d, { rot: [-5, 3, -2, 4, -3][k % 5], ring: !revealing && match(v, bidNow), dim: revealing && !match(v, bidNow) })).join('')}</div>`;
+  if (!mob && myDice.length) html += `<div class="ld3-mycup" style="left:${MC.x}px;top:${MC.y}px">${myCup}</div>`;
+  html += `<div class="ld2-myseat" style="left:${T.x}px;top:${T.y}px">${myDice.map((v, k) => `<span${revealing && match(v, bidNow) ? ` style="translate:0 ${SH(T.d, 1).toFixed(1)}px"` : ''}>${ldDie(v, T.d, { rot: ROT0[k % 5], ring: !revealing && match(v, bidNow) })}</span>`).join('')}</div>`;
   if (!revealing && b.currentBid && b.lastBidder === me) html += `<div class="ld3-bubble b" style="left:${T.x - T.w / 2 + 10}px;top:${T.y - (mob ? 126 : 128)}px">${ldDie(b.currentBid.face, mob ? 30 : 34, { shadow: false })}<span class="x">×</span><span class="q">${b.currentBid.qty}</span><span class="u">個</span></div>`;
-  if (newRound) A.sfx('DICE', 30);
   if (revealing) {
     const who = esc(A.name(lr.caller)), act = lr.action === 'exact' ? 'ジャスト' : 'ダウト';
-    html += `<div class="ld3-count${mob ? ' mob' : ''}" style="left:${T.x}px;top:${mob ? T.y - 100 : 212}px"><span class="ld3-verdict">${who} の${act}</span><div class="big">${ldDie(lr.bid.face, 40, { shadow: false })}<span class="x">×</span>${lr.actualCount}</div><span class="small">宣言は ${lr.bid.qty} 個</span></div>`;
-    A.cut({ who: { name: A.name(lr.caller) }, text: `${act}!`, tone: 'red', font: 'mo', ms: 1700 });
-    A.anim(4200);
-    A.sfx('CARD_FLIP', 60);
-    const mv = A.view.moves, hd = A.handle;
-    clearTimeout(ldRevealTimer);
-    ldRevealTimer = setTimeout(() => { if (A.view && A.view.moves === mv && A.handle === hd && document.querySelector('.ld3-count')) A.redraw(); }, 4300 * (A.speed || 1));
+    html += `<div class="ld3-count${mob ? ' mob' : ''}" style="left:${T.x}px;top:${mob ? T.y - 100 : 212}px"><span class="ld3-verdict">${who} の${act}</span><div class="big">${ldDie(lr.bid.face, 40, { shadow: false })}<span class="x">×</span><b class="ld2-n">${calm ? lr.actualCount : going ? F0.count : 0}</b></div><span class="small">宣言は ${lr.bid.qty} 個</span></div>`;
+    if (news) { A.land(-1); A.cut({ who: { name: A.name(lr.caller) }, text: `${act}!`, tone: 'red', font: 'mo', ms: 1250 }); }
   }
   const P = mob ? { x: 280, y: Math.round(T.y + 196 + room * .34) } : { x: 450, y: 470 };
   html += `<div class="ld3-pick${mob ? ' mob' : ''}${canPick ? '' : ' off'}" style="left:${P.x}px;top:${P.y}px">${inner}</div>`;
   if (mob) nineSizeOverride = { w: 560, h: P.y + 94 + Math.round(room * .16) };
   stage(A, b, html, tap);
-  nineSizeOverride = null;
-  if (ninePrev) { ninePrev.lr = lr ? lr.roundNo : ninePrev.lr; ninePrev.round = b.roundNo; }
-  acts();
+  nineSizeOverride = null; acts();
+
+  // ---- 動き
+  const key = A.handle + ':' + b.roundNo, begin = !revealing && !b.done && !gate && !bids && (!F0 || F0.shook !== key), first = !F0, W = mob ? 560 : 900;
+  const mySpot = (n, k, d = T.d) => [T.x + (k - (n - 1) / 2) * (d + 14), T.y], spot = (i, n, k) => { const [x, y] = pos(i, opps.length); return [x + (k - (n - 1) / 2) * (ds + dg), y + cupH / 2]; };
+  const away = (i) => { const [x, y] = pos(i, opps.length); return y < 100 ? [x + 8, -cupH * .6, -14] : x < W / 2 ? [-cupW * .7, y + cupH / 2 - 40, -20] : [W + cupW * .7, y + cupH / 2 - 40, 20]; }, rnd = (k) => { const q = Math.sin((b.roundNo * 31 + k * 7 + 3) * 12.9898) * 43758.5453; return q - Math.floor(q); };
+  const die = (v, s, rot, o) => ldDie(v, s, { rot, ...o }), F = { h: A.handle, mob, me, n: b.n, mv: A.view.moves, lr: lr ? lr.roundNo : 0, bids, shook: begin || bids ? key : F0 ? F0.shook : '', t0: now, sp, end: 0, until: 0, count: 0, items: null }, snd = (ms, kind, k, r) => A.later(ms, () => { if (ldF === F) ldClack(kind, k, r); });
+  if (going) { ldFly(F0); return; }
+  if (!news && !begin) { if (F0 && F0.items && !ldOver(F0) && F0.kind === 'roll' && F0.mv === A.view.moves) { ldFly(F0); return; } const was = F0 && F0.bids; F.rows = F0 && F0.rows; ldF = F; if (F0 && bids > was && !calm) say(); return; }
+  ldF = F; if (calm) { if (news) { F.kind = 'open'; F.count = lr.actualCount; F.until = now + 2600; A.anim(2600 / sp); if (!b.done) A.later(2640 / sp, () => { if (ldF === F) { F.until = 0; A.redraw(); } }); else F.keep = true; } return; }
+  F.items = []; const C = F.items, cupAt = (i) => { const [x, y] = pos(i, opps.length); return [x, y + cupH / 2]; }, cover = [T.x, T.y + T.d / 2 + 6 - MC.w * 1.05 * .43];
+  if (news) open(); else roll();
+  ldFly(F); A.anim(F.end);
+
+  /** 始め: 前の回のサイコロを集めて、コップをかぶせ、伏せたまま振る。自分はコップを開けて、列に並べる */
+  function roll() {
+    F.kind = 'roll'; const old = F0 && F0.rows, a0 = first && !A.view.moves && S.set.cutin ? 1500 : old ? 0 : 200; let end = 0;
+    opps.forEach((s, i) => { if (!b.alive[s]) return; const k = [], [x, y] = cupAt(i), o = old && old.get(s), a = a0 + 20 + rnd(s) * 110; let t = a;
+      if (o) { const [ax, ay, ar] = away(i); o.forEach((d, j) => { const h = ldHeap(o.length, j, rnd(s + 9)); C.push({ html: die(d.v, ds, 0), z: 1, k: [[a, d.x, d.y, d.r, 1, 'ease-in-out'], [a + 240, x + h[0] * ds, y + cupH * .22 + h[1] * ds, h[2], 1], [a + 400, x + h[0] * ds, y + cupH * .22 + h[1] * ds, h[2], 0]] }); });
+        k.push([a + 60, ax, ay, ar, 1, 'ease-out'], [a + 310, x, y - 13, -7, 1, 'ease-in'], [a + 400, x, y, 0, 1]); t = a + 420; if (i < 3) snd(a + 400, 'wood', .24, .9); } else k.push([0, x, y, 0, 1]);
+      t = ldShake(k, t, x, y, cupW * .17, 1130 + rnd(s + 2) * 150, 3.9 + rnd(s + 4) * .5); if (i < 3) snd(t, 'wood', .24, .87);
+      t += 230 + rnd(s + 5) * 190; k.push([t, x, y, 0, 1, 'ease-out'], [t + 150, x, y - 4, -5, 1], [t + 290, x, y, -5, 1, 'ease-in'], [t + 400, x, y, 0, 1]); C.push({ html: ldCup(cupW, LD_CUPS[s % LD_CUPS.length]), z: 3, k }); end = Math.max(end, t - 60); });
+    if (myDice.length) {
+      const k = [], o = old && old.get(me), [cx, cy] = cover, n = myDice.length, hy = T.y + 4, a = a0; if (o) o.forEach((d, j) => { const h = ldHeap(o.length, j, rnd(me + 9)); C.push({ html: die(d.v, T.d, 0), z: 4, k: [[a, d.x, d.y, d.r, 1, 'ease-in-out'], [a + 260, T.x + h[0] * T.d, hy + h[1] * T.d, h[2], 1], [a + 430, T.x + h[0] * T.d, hy + h[1] * T.d, h[2], 0]] }); });
+      if (o) { k.push([a + 30, MC.x, MC.y, -80, 1, 'ease-in-out'], [a + 330, cx - 14, cy - 34, -16, 1, 'ease-in'], [a + 430, cx, cy, 0, 1]); snd(a + 430, 'wood', .46, .9); } else k.push([0, cx, cy, 0, 1]); const t2 = a + (o ? 450 : 60); let t = ldShake(k, t2, cx, cy, T.d * .8, 1250, 4); snd(t, 'wood', .55, .87); for (let q = t2 + 90, j = 0; q < t2 + 1210; q += 62 + rnd(j) * 50, j++) snd(q, j % 3 ? 'dice' : 'wood', .2 + rnd(j + 20) * .34);
+      t += 190; k.push([t, cx, cy, 0, 1, 'ease-in'], [t + 170, cx - 20, cy - 30, -18, 1, 'ease-in-out'], [t + 480, MC.x, MC.y, -80, 1]); snd(t + 480, 'wood', .3, .95); C.push({ html: myCup, z: 6, k });
+      const ord = myDice.map((_, j) => j).sort((p, q) => ldHeap(n, p, rnd(me))[0] - ldHeap(n, q, rnd(me))[0]); ord.forEach((j, q) => { const h = ldHeap(n, j, rnd(me)), [x, y] = mySpot(n, q), e = Math.min(q, n - 1 - q) * 45, r = ROT0[q % 5], r1 = r + (h[2] > 0 ? 24 : -24); C.push({ html: die(myDice[q], T.d, 0), z: 5, k: [[t, T.x + h[0] * T.d, hy + h[1] * T.d, r1, 0], [t + 60, T.x + h[0] * T.d, hy + h[1] * T.d, r1, 1], [t + 230 + e, T.x + h[0] * T.d, hy + h[1] * T.d, r1, 1, 'cubic-bezier(.2,.7,.3,1)'], [t + 430 + e, x, y, r, 1]] }); }); end = Math.max(end, t + 480 + Math.min(2, n >> 1) * 45);
+    }
+    F.end = end; F.until = now + end * sp; A.later(end + 30, () => { if (ldF === F) { F.items = null; document.querySelectorAll('#boardwrap .ld2-fly').forEach((e) => e.remove()); document.querySelectorAll('#boardwrap .ld2-busy').forEach((e) => e.classList.remove('ld2-busy')); } });
+  }
+  /** ダウト・ジャスト: 全員のコップを開け、合う目を 1 個ずつ前へ引き出して数える。失う 1 個は卓の外へ */
+  function open() {
+    F.kind = 'open'; F.rows = new Map(); const inn = [me, ...opps].filter((s) => (lr.allDice[s] || []).length), k0 = inn.indexOf(lr.bidder); inn.push(...inn.splice(0, Math.max(0, k0))); const T0 = S.set.cutin ? 1120 : 220, good = lr.actualCount, step = Math.max(125, Math.min(235, 2300 / Math.max(1, good))); let late = 0, no = 0; const A1 = new Map(); inn.forEach((s) => { if (s !== me) A1.set(s, T0 + late++ * 115); });
+    let x0 = late ? T0 + (late - 1) * 115 + 560 : T0 + 200; const when = new Map(); for (const s of inn) { const w = lr.allDice[s].map((v) => (match(v, lr.bid) ? 0 : null)); let any = 0; w.forEach((v, k) => { if (v !== null) { w[k] = x0; x0 += step; any = 1; } }); if (any) x0 += 95; when.set(s, w); }
+    const Te = x0 + 420, tick = (t) => { const c = ++no; A.later(t, () => { if (ldF !== F) return; F.count = c; ldClack('dice', .34); const e = document.querySelector('#boardwrap .ld2-n'); if (e) e.textContent = c; }); }; let tail = 0;
+    for (const s of inn) {
+      const own = s === me, i = opps.indexOf(s), v = lr.allDice[s], n = v.length, w = when.get(s), sz = own ? T.d : ds, a = A1.get(s), rows = [], drop = (lr.losers || []).includes(s) ? v.map((_, k) => k).sort((p, q) => (w[p] === null ? 0 : 1) - (w[q] === null ? 0 : 1) || q - p)[0] : -1, tl = Te + (lr.losers || []).indexOf(s) * 90;
+      if (!own) { const [x, y] = cupAt(i), [ax, ay, ar] = away(i); C.push({ html: ldCup(cupW, LD_CUPS[s % LD_CUPS.length]), z: 3, k: [[a, x, y, 0, 1, 'ease-in'], [a + 150, x, y - 13, -8, 1, 'ease-in'], [a + 460, ax, ay, ar, 1]] }); snd(a + 20, 'wood', .2, .95); }
+      v.forEach((f, k) => { const [x, y] = own ? mySpot(n, k) : spot(i, n, k), r = (own ? ROT0 : ROT)[k % 5], K = [], h = ldHeap(n, k, rnd(s)), hx = own ? 0 : cupAt(i)[0], hy = own ? 0 : cupAt(i)[1] + cupH * .22; let yy = y;
+        if (own) K.push([0, x, y, r, 1]); else K.push([a, hx + h[0] * ds, hy + h[1] * ds, h[2], 0], [a + 40, hx + h[0] * ds, hy + h[1] * ds, h[2], 1], [a + 200, hx + h[0] * ds, hy + h[1] * ds, h[2], 1, 'cubic-bezier(.3,.6,.3,1)'], [a + 450, x, y, r, 1]);
+        if (w[k] !== null) { yy = y + SH(sz, own); K.push([w[k], x, y, r, 1, 'cubic-bezier(.2,.7,.3,1)'], [w[k] + 200, x, yy, r, 1]); tick(w[k]); }
+        if (k === drop) { const rt = own ? 700 : 430; K.push([tl, x, yy, r, 1, 'ease-out'], [tl + 130, x + (own ? 14 : 0), yy - sz * .5, r + 14, 1, 'cubic-bezier(.25,.5,.6,1)'], ...(own ? [[tl + rt, W + sz, T.y + 18, r + 640, 1]] : [[tl + rt, away(i)[0] + (x - cupAt(i)[0]) * .5, away(i)[1], r - 420, 1]])); tail = Math.max(tail, tl - Te + rt); if (own) [.3, .52, .72].forEach((u, q) => snd(tl + rt * u, 'felt', .4 - q * .1)); } else rows.push({ v: f, x, y: yy, r });
+        C.push({ html: die(f, sz, 0), z: k === drop ? 7 : own ? 4 : 2, k: K }); });
+      F.rows.set(s, rows); if (drop >= 0) A.later(tl, () => { if (ldF === F) { const e = document.querySelectorAll(`#boardwrap .ld2-seat[data-public-seat="${s}"] .ld3-slots i`); if (e[n - 1]) e[n - 1].classList.add('lost'); } });
+      if (own && !mob) C.push({ html: myCup, z: 1, k: drop >= 0 && n === 1 ? [[tl + 380, MC.x, MC.y, -80, 1, 'ease-in'], [tl + 800, -120, MC.y + 30, -96, 1]] : [[0, MC.x, MC.y, -80, 1]] });
+    }
+    if (lr.gained >= 0 && lr.allDice[lr.gained]) { const s = lr.gained, own = s === me, i = opps.indexOf(s), n = lr.allDice[s].length, [x, y] = own ? [mySpot(n, n - 1)[0] + T.d + 14, T.y] : [spot(i, n, n - 1)[0] + ds + dg, spot(i, n, 0)[1]], sz = own ? T.d : ds; C.push({ html: die(4, sz, 0), z: 7, k: [[Te, own ? W + sz : x + 30, own ? T.y + 60 : -sz, 50, 1, 'cubic-bezier(.3,.5,.4,1)'], [Te + 420, x, y, 5, 1]] }); F.rows.get(s).push({ v: 4, x, y, r: 5 }); snd(Te + 420, 'felt', .34); tail = Math.max(tail, 440); }
+    F.end = Te + tail + (b.done ? 640 : 170); F.until = now + F.end * sp; F.keep = b.done; A.info(Te + 60); if (!b.done) A.later(F.end, () => { if (ldF === F) { F.until = 0; A.redraw(); } });
+  }
+  /** 宣言: 言った人はコップを卓に軽く打ち付ける。次の人は、ふちを上げてのぞく */
+  function say() { const cup = (s) => document.querySelector(`#boardwrap .ld2-seat[data-public-seat="${s}"] .ld3-cup`), q = cup(b.lastBidder), nx = b.turn === me ? null : cup(b.turn); if (q) { q.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -9px', easing: 'ease-in' }, { translate: '0 0' }], { duration: 130 * sp }); A.land(125); } if (nx) nx.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-4px) rotate(-5deg)', offset: .36 }, { transform: 'translateY(-4px) rotate(-5deg)', offset: .68, easing: 'ease-in' }, { transform: 'none' }], { duration: 380 * sp, delay: 140 * sp }); }
 }
 window.RENDER.liarsdice = renderLiarsdice;
 

@@ -45,7 +45,7 @@ export function cup(r = 1.3, h = 2.7, { color = '#8a4b2a', trim = '#5d2f1a', fel
 }
 
 /** 1 回当たった音。強さ k は 0〜1 */
-export const clack = (kind, k, rate = 1) => { try { sfx.chinchiroImpact({ kind: kind === 'floor' ? 'felt' : kind === 'wall' ? 'wood' : 'dice', strength: k, rate }); } catch (e) { } };
+export const clack = (kind, k, rate = 1, pan = 0) => { try { sfx.chinchiroImpact({ kind: kind === 'floor' ? 'felt' : kind === 'wall' ? 'wood' : 'dice', strength: k, rate, pan }); } catch (e) { } };
 
 /** コップの口から出る時の、最初の置き方。m = 口の真ん中、d = 出る向き(長さ 1)、r = コップの内側の半径、v = 速さ */
 export function pour(m, d, { r = .42, v = 15, spread = 3.4, spin = 26, gap = .74 } = {}) {
