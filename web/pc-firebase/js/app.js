@@ -74,7 +74,10 @@ const meName = () => S.set.name || 'あなた';
 // 規則の側に渡す名前。半角の , | : ; = は名前の区切り・対局の記録の区切りに使われているので、同じ形の全角にする
 // (QA PC-NAME-01: 「赤,青」の「青」が 2 人目の名前になった / PC-NAME-02: 「赤|青」が続きから開くと「赤青」になった)
 const engName = (t) => String(t).replace(/[,|:;=]/g, (c) => ({ ',': '，', '|': '｜', ':': '：', ';': '；', '=': '＝' }[c])).replace(/[\r\n\t]/g, ' ');
-const isMob = () => window.innerWidth <= 680 || (window.innerWidth <= 960 && window.innerHeight <= 540);
+// 画面の大きさ。innerWidth は読むたびに配置を計算し直すことがある(スマホ)ので、1 つの処理の間は覚えておく
+let viewBox = null;
+const viewSize = () => { if (!viewBox) { viewBox = { w: window.innerWidth, h: window.innerHeight }; queueMicrotask(() => { viewBox = null; }); } return viewBox; };
+const isMob = () => { const { w, h } = viewSize(); return w <= 680 || (w <= 960 && h <= 540); };
 const isTouchDevice = () => {
   if (typeof window === 'undefined') return false;
   if (typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches) return true;
@@ -1045,12 +1048,13 @@ function drawPlay(force) {
   if (keep && (manualReady == null || manualReady === String(view.human && !view.outcome && !busy && !autoMe))) { updateStatus(); drawClock(); if (!infoHold) MOBUI.dock(); return; }
   drawnView = view;
   // 同じ手の描き直しなら待たせたまま、新しい手なら前の手の分を出してから覚える
-  let old = null;
-  if (infoMoves.t === token && infoMoves.m === view.moves) { if (infoHold) { old = infoHold.old; infoRelease(false); } }
+  let old = null; const plates = SOFT.plates(); // 今 画面に見えている札の色。待たせた分を出す前に読む(後で読むと、色が一度跳んで戻る)
+  let again = false; // 同じ手の描き直しで、ボタンも前の姿のまま待たせる時は、ボタンの見比べをしない(待たせた分が一瞬見える)
+  if (infoMoves.t === token && infoMoves.m === view.moves) { if (infoHold) { old = infoHold.old; again = animUntil - performance.now() > 200; infoRelease(false); } }
   else { infoRelease(false); if (infoMoves.t === token && infoMoves.s === mySeat && view.moves > infoMoves.m && !OWN_INFO.has(cur.id) && !concurrent && !dealPending) old = infoSnap(); infoMoves = { t: token, m: view.moves, s: mySeat }; infoAt = 0; }
   // 描き直す間に、ボタンの欄が一度つぶれて盤の大きさが変わらないように、高さを保つ(札の動きの出る所がずれた)
-  const actBox = $('#acts'), lockBox = $('#mpDock') || actBox, plates = SOFT.plates(), dockSoft = $('#mpDock') && SOFT.spots([...$('#mpDock').querySelectorAll(':scope>button:not(.sgone)')], $('#mpDock')); lockBox.style.minHeight = lockBox.offsetHeight + 'px'; // スマホはボタンの欄が下の列(#mpDock)の中で溶けているので、列の方の高さを保つ
-  const softActs = SOFT.before(actBox); actBox.dataset.g = cur.id; actBox.innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
+  const actBox = $('#acts'), lockBox = $('#mpDock') || actBox, dockSoft = $('#mpDock') && SOFT.spots([...$('#mpDock').querySelectorAll(':scope>button:not(.sgone)')], $('#mpDock')); const lockH = lockBox.offsetHeight + 'px';// スマホはボタンの欄が下の列(#mpDock)の中で溶けているので、列の方の高さを保つ
+  const softActs = again ? null : SOFT.before(actBox); lockBox.style.minHeight = lockH; actBox.dataset.g = cur.id; actBox.innerHTML = ''; { const st = $('#strip'); if (st) st.innerHTML = ''; }
   landMs = 0; boardKey = null; sideCustom = false; { const n = $('#sidenote'); if (n) { n.classList.remove('custom'); n.onclick = null; } }
   if (selRestore && typeof lastRecord === 'string' && lastRecord) { if (selRestore.r === lastRecord && selRestore.seat === mySeat && view.human && sel == null) sel = selRestore.sel; selRestore = null; }
   if (b) {
@@ -1063,10 +1067,11 @@ function drawPlay(force) {
   if (pendSnd != null) { const m = pendSnd; pendSnd = null; if (landMs >= 0) { if (landMs > 0) transientAudio.later(() => playMoveSound(m), landMs * SPEED()); else playMoveSound(m); } }
   if (dealPending) { dealPending = 0; dealIntro(); }
   drawClock();
-  MOBUI.dock(); if (plates) plates(); SOFT.after(softActs); if (dockSoft) dockSoft(); SOFT.ready();
+  MOBUI.dock(); SOFT.after(softActs); if (dockSoft) dockSoft(); if (!$('#boardwrap .t3view.wait')) SOFT.ready(); /* 立体の盤の用意ができるまでは、前の画面を見せておく(空の画面から 1 コマで盤が出た) */
   const n = $('#sidenote'); if (n && !sideCustom) n.innerHTML = MOBUI.on() ? '' : `<div class="kv"><span>手数</span><b class="num">${view.moves - (view.outcome && /降参しました$|の時間切れ$/.test(view.outcome.reason || '') && view.moves > 0 ? 1 : 0)}</b></div>`; // 本体は降参・時間切れも 1 手に数えるので、表示だけ引く
   if (!infoWait(old)) updateStatus();
   else if (cur.id === 'chinchiro') setStatus(''); // 振っている間は空に(1 回目の「目なし…」が残ると、2 回目の結果が先に出たように見える)
+  if (plates) plates(); // 待たせる物を前の姿に戻した後で。今 見えている色から、この後に見える色へ
 }
 
 // 札をドラッグで出す(設定「駒の動かし方」がクリックの時は使わない)

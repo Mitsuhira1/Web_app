@@ -57,7 +57,7 @@ function readBoxes(wrap) {
   return m;
 }
 // スマホの縦向きだけ、縦長の場面(560×880)で描く。横向きは PC と同じ横長の場面(縦長の場面では盤が小さすぎる)
-const mobV = () => isMob() && innerWidth <= innerHeight * 1.1;
+const mobV = () => isMob() && viewSize().w <= viewSize().h * 1.1;
 function animateFrom(node, from, to, A, flip = false) {
   if (!to || !to.w || !to.h) return;
   const dx = from.x - to.x, dy = from.y - to.y;
@@ -1816,7 +1816,7 @@ function renderBattleship(b, A) {
     else html += `<div class="bs-how${mob ? ' mob' : ''}"><div>${isMob() ? '' : bsMouse('L')}<b>ドラッグ</b>動かす</div><div>${isMob() ? '' : bsMouse('L')}<b>${isMob() ? 'タップ' : 'クリック'}</b>回す</div></div>`;
     html += `<div class="bs-fx"></div>`;
     stage(A, b, html, () => {});
-    const scene = document.querySelector('#boardwrap .nine-scene');
+    const scene = document.querySelector('#boardwrap .nine-scene'); if (!scene) return; // 交代の幕が出ている間は、盤が無い
     scene.querySelectorAll('[data-bsbtn]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); btns[+el.dataset.bsbtn].fn(); el.blur(); }; });
     if (!draft.ok) { bsPlaceEvents(scene); A.key(bsPlaceKey); if (bsHold && bsHold.on) bsFollow(); }
     // 「決定」を押した艦は、自分の番が来たら 1 隻ずつ送る(送った結果で描き直され、次の艦を送る)
@@ -1870,6 +1870,7 @@ function renderBattleship(b, A) {
       if (d.bscell == null || !myTurn || bsPtr === 'touch') return;   // 指は bsAimEvents で狙ってから撃つ
       fire(Number(d.bscell));
     });
+    if (!document.querySelector('#boardwrap .nine-scene')) return; // 交代の幕が出ている間は、盤が無い
     bsTransit(A, b, { ...G.place, px: mob ? 30 : 44, py: mob ? 23 : 35 }, oGeo);
     bsAimEvents(document.querySelector('#boardwrap .nine-scene'), { geo: eGeo, can: open, myTurn, fire, set: aimAt });
     bsAimPaint(eGeo, bsAim.cell);

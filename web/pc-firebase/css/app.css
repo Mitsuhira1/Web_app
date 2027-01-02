@@ -3673,7 +3673,7 @@ body.passhold #boardwrap:not(.sgone),body.passhold #acts{display:none !important
 .sgone{pointer-events:none!important}
 .sgone *,.sgone *::before,.sgone *::after{animation-duration:.001s!important;animation-delay:-1s!important;animation-iteration-count:1!important;transition:none!important} /* 動きは「終わった形」で止める(none にすると、動きで出していた物が消える) */
 .sgone.spage{position:fixed;left:0;right:0;top:0;bottom:0;z-index:2500;overflow:hidden;background:var(--bg)}
-.sgone.sboard{z-index:12}
+.sgone.sgboard{z-index:12}
 .sgone.passgate,.sgone.modal,.sgone.resultlayer{animation:none}
 .modal.pop.swap .mback{animation:none} /* 窓から窓へ替わる時は、後ろの暗さを出し直さない */
 .sgone.modal .mback{transition:none}
