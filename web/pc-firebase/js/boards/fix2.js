@@ -383,22 +383,10 @@
     return path;
   }
 
-  // ---------------------------------------------------------------- サイコロ(SVG。振ると「ふるふる」)
+  // ---------------------------------------------------------------- サイコロ(SVG。転がす動きは flat-dice.mjs)
   const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
   const pips = (v, s, gray) => (PIP[v] || PIP[5]).map(([a, c]) => `<circle cx="${a * s * .27}" cy="${c * s * .27}" r="${s * (v === 1 ? .13 : .085)}" fill="${gray ? '#C9C2B0' : v === 1 ? '#C8362E' : '#15151A'}"/>`).join('');
   const dieSvg = (x, y, s, v, o = {}) => `<g class="sdie ${o.cls || ''}" data-dv="${v}" data-ds="${s}" transform="translate(${x},${y})" ${o.attr || ''} opacity="${o.dim ? .45 : 1}"><rect x="${-s / 2 + s * .04}" y="${-s / 2 + s * .1}" width="${s}" height="${s}" rx="${s * .2}" fill="#000" opacity=".3"/><rect class="fc" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${s * .2}" fill="#FFFDF5" stroke="#B9AC8C" stroke-width="${s * .03}"/><g class="pp">${pips(v || 5, s, !v)}</g></g>`;
-  function shakeDice(A, sel) {
-    document.querySelectorAll(sel).forEach((g, i) => {
-      const s = +g.dataset.ds, v = +g.dataset.dv, pp = g.querySelector('.pp'), inner = g;
-      const wrap = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.parentNode.insertBefore(wrap, g); wrap.appendChild(g); wrap.setAttribute('transform', g.getAttribute('transform')); g.removeAttribute('transform');
-      g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center';
-      g.animate([{ transform: 'rotate(-16deg)' }, { transform: 'rotate(16deg)' }, { transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' }, { transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 700 * A.speed, delay: i * 70 * A.speed });
-      const iv = setInterval(() => (pp.innerHTML = pips(1 + Math.floor(Math.random() * 6), s)), 70);
-      setTimeout(() => { clearInterval(iv); pp.innerHTML = pips(v, s); }, (520 + i * 70) * A.speed); void inner;
-    });
-    A.anim(900);
-  }
-
   // ---------------------------------------------------------------- バックギャモン(実物に近い盤。文字は使わない)
   function backgammon(b, A) {
     const me = A.mySeat;
@@ -414,42 +402,43 @@
     const X = (i) => { const col = i >= 12 ? i - 12 : 11 - i; return (col < 6 ? left0 + col * TW : right0 + (col - 6) * TW) + TW / 2; };
     const top = (i) => i >= 12, SY = (i, k, n) => { const step = n > 5 ? Math.min(2 * R, (H / 2 - F - R - 6) / (n - 1)) : 2 * R; return top(i) ? F + R + k * step : H - F - R - k * step; };
     const BX = F + 6 * TW + BAR / 2, OX = field + OFFW / 2 + 2;
-    // 動いた駒を見つける(前のポイントの数と比べる)
-    const key = 'bg', o = prev[key] && prev[key].h === A.handle ? prev[key] : null;
-    const cnt = (pts, bar, off) => [...pts.map((v) => v), bar[0], -bar[1], off[0], -off[1]];
-    const now = cnt(b.points, b.bar, b.off);
-    prev[key] = { h: A.handle, c: now, dice: b.dice.join(','), shown: b.shown.join(',') };
     B3.preload([MOBUI.upright() ? 'backgammon-v' : 'backgammon', 'disc-w', 'disc-b']);
-    let s = `<svg class="b3d" viewBox="${MOBUI.upright() ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`}" role="img" aria-label="バックギャモンの盤"><defs><radialGradient id="bgGlowB"><stop offset=".5" stop-color="#2E86FF" stop-opacity="0"/><stop offset=".74" stop-color="#5b93cf" stop-opacity=".95"/><stop offset="1" stop-color="#5b93cf" stop-opacity="0"/></radialGradient><radialGradient id="bgGlowR"><stop offset=".5" stop-color="#d9573f" stop-opacity="0"/><stop offset=".74" stop-color="#d9573f" stop-opacity=".95"/><stop offset="1" stop-color="#d9573f" stop-opacity="0"/></radialGradient></defs>${MOBUI.upright() ? `${B3.flat('backgammon-v', H, W, 14)}<g transform="translate(${H} 0) rotate(90)">` : `${B3.flat('backgammon', W, H, 14)}<g>`}`;
+    let s = `<svg class="b3d" viewBox="${MOBUI.upright() ? `0 0 ${H} ${W}` : `0 0 ${W} ${H}`}" role="img" aria-label="バックギャモンの盤">${MOBUI.upright() ? `${B3.flat('backgammon-v', H, W, 14)}<g transform="translate(${H} 0) rotate(90)">` : `${B3.flat('backgammon', W, H, 14)}<g>`}`;
     const pt = (x, t, len, attr) => `<polygon points="${x - TW / 2 + .5},${t ? F : H - F} ${x + TW / 2 - .5},${t ? F : H - F} ${x},${t ? F + len : H - F - len}" ${attr}/>`;
     for (let i = 0; i < 24; i++) if (tg.has(i)) s += pt(X(i), top(i), 52, 'fill="#e3b85c" opacity=".5"');
-    let st = '';
     // 縦持ちのスマホは、盤を時計回りに 90 度回して縦長に置く(マスが 1.4 倍)。駒とサイコロは、光の向きが変わらないよう元の向きに戻す
-    const up = MOBUI.upright(), keep = (x, y, t) => (up ? `<g transform="rotate(-90 ${x} ${y})">${t}</g>` : t);
-    const chk = (x, y, side, attr = '') => `<g ${attr}>${keep(x, y, B3.top(side === 0 ? 'disc-w' : 'disc-b', x, y, R))}</g>`;
-    for (let i = 0; i < 24; i++) {
-      const n = Math.abs(b.points[i]), side = b.points[i] > 0 ? 0 : 1, x = X(i);
-      for (let k = 0; k < n; k++) st += chk(x, SY(i, k, n), side, k === n - 1 ? `data-top="${i}"` : '');
-      if (sel === i && n) { const t = top(i); st = pt(x, t, 58, 'fill="#d9573f" opacity=".25"') + st; st += `<circle cx="${x}" cy="${SY(i, n - 1, n)}" r="${R + 4.2}" fill="url(#bgGlowR)" class="bgpulse"/>`; }
-      else if (sel == null && A.view.human && fromSet.has(i) && n && A.hints) st += `<circle cx="${x}" cy="${SY(i, n - 1, n)}" r="${R + 4}" fill="url(#bgGlowB)" class="bgpulse"/>`;
-    }
-    for (const side of [0, 1]) for (let k = 0; k < b.bar[side]; k++) st += chk(BX, side === 0 ? H / 2 + 14 + k * 2 * R * .8 : H / 2 - 14 - k * 2 * R * .8, side, k === b.bar[side] - 1 ? `data-top="bar${side}"` : '');
-    if (sel === 24) st += `<rect x="${F + 6 * TW}" y="${F}" width="${BAR}" height="${H - 2 * F}" fill="none" stroke="#FFC65C" stroke-width="1.2"/>`;
-    // 上がった駒(横から見た薄い板)
-    for (const side of [0, 1]) for (let k = 0; k < b.off[side]; k++) { const y = side === 0 ? H - F - 3 - k * 3.6 : F + 3 + k * 3.6; st += `<rect x="${field + 3.5}" y="${y - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${side === 0 ? '#e6d8b8' : '#4a3a31'}" stroke="${side === 0 ? '#a8946a' : '#1f1712'}" stroke-width=".4"/>`; }
-    // サイコロ(自分の側の盤の真ん中)
-    const dv = b.dice.length ? b.dice : b.shown, rolledNow = o && b.dice.length && (o.dice !== b.dice.join(',') || o.shown !== b.shown.join(',')) && b.dice.length >= 2 && (o.dice === '' || b.dice.length >= (o.dice.split(',').length));
-    const canRoll = legal.includes(0);
-    const dxc = (turnSeat === me ? right0 + 3 * TW : left0 + 3 * TW), dyc = H / 2;
-    let dice = '';
-    if (canRoll) dice = `<g data-roll="1" class="bgroll">${keep(dxc - 9, dyc, dieSvg(dxc - 9, dyc, 14, 0))}${keep(dxc + 9, dyc, dieSvg(dxc + 9, dyc, 14, 0))}<rect x="${dxc - 22}" y="${dyc - 12}" width="44" height="24" fill="transparent"/></g>`;
-    else if (dv.length) dice = dv.slice(0, 4).map((v, k, l) => keep(dxc + (k - (l.length - 1) / 2) * 17, dyc, dieSvg(dxc + (k - (l.length - 1) / 2) * 17, dyc, 14, v, { cls: 'bgd', dim: !b.dice.length }))).join('');
-    const mySide = white ? 0 : 1;
+    const up = MOBUI.upright(), key = 'bg', moves0 = A.view.moves, ready = prev.noBg ? false : bgMove(A), FB = window.FLATBG, rot = up ? ' rotate(-90)' : '', mid = H / 2, cxOf = (k) => (k ? left0 : right0) + 3 * TW, mySide = white ? 0 : 1;
+    const disc = (side) => `<g class="sh"><circle cx=".7" cy="1" r="${R * .94}" fill="#000" opacity=".3"/></g><g class="bd">${B3.top(side === 0 ? 'disc-w' : 'disc-b', 0, 0, R)}</g>`, chk = (x, y, side) => `<g transform="translate(${x} ${y})${rot}">${disc(side)}</g>`, plate = (side) => `<rect x="${-R}" y="-1.5" width="${R * 2}" height="3" rx="1.2" fill="${side === 0 ? '#e6d8b8' : '#4a3a31'}" stroke="${side === 0 ? '#a8946a' : '#1f1712'}" stroke-width=".4"/>`, offY = (side, k) => (side === 0 ? H - F - 3 - k * 3.6 : F + 3 + k * 3.6), offX = field + 10;
+    // 駒の場所(名前 → 場所と側)
+    const now = new Map(); for (let i = 0; i < 24; i++) { const n = Math.abs(b.points[i]); for (let k = 0; k < n; k++) now.set(`p${i}-${k}`, [X(i), SY(i, k, n), b.points[i] > 0 ? 0 : 1]); }
+    for (const e of [0, 1]) { for (let k = 0; k < b.bar[e]; k++) now.set(`b${e}-${k}`, [BX, e === 0 ? mid + 14 + k * 2 * R * .8 : mid - 14 - k * 2 * R * .8, e]); for (let k = 0; k < b.off[e]; k++) now.set(`o${e}-${k}`, [offX, offY(e, k), e]); }
+    // 前の局面
+    const o = prev[key] && prev[key].h === A.handle ? prev[key] : null, calm = ready && !A.reduce && !document.hidden, start = !moves0 && !A.reduce && !prev.noBg && (!o || o.wait), live = o && !o.wait && calm, changed = live && moves0 !== o.mv, moved = changed && ([...now].some(([id, v]) => { const w = o.now.get(id); return !w || w[2] !== v[2]; })), rolled = changed && moves0 === o.mv + 1 && b.last === 0;
+    let end = o && !o.wait ? o.end : 0, late = 0; const ms = (t) => Math.max(0, t - performance.now()) / A.speed, wood = (v, r, t) => A.sfx('WOOD', Math.max(0, t - 10), { volume: v, rate: r }), tail = (l) => { for (const e of l) if (e.id[0] !== 'o') e.tail = up ? ' rotate(-90deg)' : ''; return l; }; let ghost = o && ms(o.end) > 1 ? o.ghost : null;
+    if (moved) { const r = FB.move({ old: o.now, now, mid, bar: BX, undo: moves0 < o.mv, last: b.off.includes(15), tilt: up ? 'x' : 'y', wood }); ghost = r.list.some((e) => e.id === 'gh') ? o.seat : null; FLATMOVE.play(key, tail(r.list), r.end); A.anim(r.end + 30); A.land(-1); end = performance.now() + r.end * A.speed; late = r.land; }
+    // サイコロ: 白の組は右、黒の組は左。自分の番が終わっても、そのまま置いておく。使った目は暗くする
+    const canRoll = legal.includes(0), seat = turnSeat === 1 ? 1 : 0, vals = o ? o.vals.map((v) => v.slice()) : [[3, 4], [5, 2]], who = b.dice.length ? b.turn : b.shown.length ? (rolled ? o.seat : 1 - b.turn) : -1; if (who >= 0) vals[who] = [b.shown[0], b.shown[1] ?? b.shown[0]];
+    let rest = [0, 1].map((k) => (!ready ? [] : o && o.rest[k] && o.rest[k].length && !(k === who && !rolled && String(o.vals[k]) !== String(vals[k])) ? o.rest[k].slice() : FB.still(vals[k], k ? 47 : 11)));
+    const men = (k) => [...now].filter(([id, v]) => id[0] === 'p' && (v[0] > BX) === (k === 0)).map(([, v]) => v), toss = (k, from, seed, pick, after) => { const r = FB.roll(vals[k], { from, seat: k, seed, men: men(k), cx: cxOf(k), mid, turn: up ? -Math.PI / 2 : 0, pick }); rest[k] = r.rest; return FLATDICE.plan('bg' + k, { vals: vals[k], sim: r.sim, look: 'svg', box: faceOf, floor: 'felt', size: (e) => { const m = e.ownerSVGElement.getScreenCTM(); return Math.hypot(m.a, m.b) * FB.DS; }, after }); };
+    if (rolled) { const t = toss(who, rest[who].slice(0, 2), (moves0 * 13 + 5) % 9973, .26, 0); A.anim(t + 100); A.land(-1); late = t; end = Math.max(end, performance.now() + t * A.speed); }
+    const dims = [[], []]; if (ready) for (const k of [0, 1]) { const four = k === b.turn && b.dice.length > 0 && vals[k][0] === vals[k][1], set = k === seat && !b.dice.length && !A.view.outcome && !(rolled && k === who), rem = k === b.turn ? b.dice.slice() : []; if (!four) rest[k].length = 2; else if (rest[k].length < 4) rest[k] = rest[k].slice(0, 2).concat(FB.twins(rest[k], vals[k][0], moves0)); rest[k].forEach((_, j) => { const i = rem.indexOf(vals[k][Math.min(j, 1)]); if (i >= 0) rem.splice(i, 1); dims[k].push(!(i >= 0) && !set); }); }
+    const at = (k, j) => { const d = rest[k][j]; return [cxOf(k) + d.p[0] * FB.DS, mid + d.p[2] * FB.DS]; }; if (rolled && rest[who].length === 4) { const l = [2, 3].map((j) => { const z = at(who, j), t0 = late + 40 + (j - 2) * 120; wood(.3, 1.5, t0 + 380); return { id: `d${who}-${j}`, t0, t1: t0 + 380, hide: 1, at: FLATMOVE.carry(t0, 380, [z[0], who ? -24 : H + 24], z, 9) }; }); FLATMOVE.play(key, tail(l), late + 540); end = performance.now() + (late + 540) * A.speed; A.anim(late + 560); }
+    if (start && calm) { // 始まり: 二人が自分の駒を並べ、それからサイコロを放る
+      const r = FB.deal({ now, mid, t0: cutMs(), wood }); FLATMOVE.play(key, tail(r.list), r.end); let t = 0; for (const k of [0, 1]) t = Math.max(t, toss(k, FB.hand(vals[k], k), 23 + k * 8, .34, r.end - 120 + k * 170)); end = performance.now() + t * A.speed; }
+    const wait = start && !calm && !prev.noBg; prev[key] = { h: A.handle, mv: moves0, now, vals, rest, dims, seat, end, ghost, wait };
+    // 描く: 印 → サイコロ → 駒 → 押す所
+    let marks = '', pcs = '', dice = ''; const ring = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="1.3"/>`, topOf = (i) => now.get(i === 24 ? `b${mySide}-${b.bar[mySide] - 1}` : `p${i}-${Math.abs(b.points[i]) - 1}`);
+    if (sel != null && sel < 24) marks += pt(X(sel), top(sel), 58, 'fill="#d9573f" opacity=".25"');
+    if (A.view.human) for (const i of sel != null ? [sel] : A.hints === false ? [] : fromSet) { const c = topOf(i); if (c) marks += ring(c[0], c[1], R + 1, sel != null ? '#e0563c' : '#35c3e0'); }
+    for (const [id, [x, y, e]] of now) pcs += id[0] === 'o' ? `<g data-mv="${id}" transform="translate(${x} ${y})">${plate(e)}</g>` : `<g data-mv="${id}" transform="translate(${x} ${y})${rot}">${disc(e)}</g>`; if (ghost != null) pcs += `<g data-mv="gh" opacity="0">${disc(ghost)}</g>`;
+    const ds = FB ? FB.DS : 11, hd = ds / 2; for (const k of [0, 1]) rest[k].forEach((d, j) => { const [x, y] = at(k, j), v = vals[k][Math.min(j, 1)], deg = -d.yaw * 180 / Math.PI + (up ? 90 : 0), dk = dims[k][j]; if (canRoll && k === seat) marks += ring(x, y, ds * .8, '#4fdcf3');
+      dice += `<g data-mv="d${k}-${j}" class="bgd" transform="translate(${x} ${y})${rot}"><g class="sh"><rect x="${-hd}" y="${-hd}" width="${ds}" height="${ds}" rx="${ds * .2}" fill="#000" opacity=".3" transform="translate(.5 1) rotate(${deg.toFixed(1)})"/></g><g class="bd"><g transform="rotate(${deg.toFixed(1)})"><rect class="fc" x="${-hd}" y="${-hd}" width="${ds}" height="${ds}" rx="${ds * .2}" fill="#FFFDF5" stroke="#B9AC8C" stroke-width=".3"/>${pips(v, ds)}<rect class="dm" x="${-hd - .15}" y="${-hd - .15}" width="${ds + .3}" height="${ds + .3}" rx="${ds * .2}" fill="#5a4f3c" opacity="${dk ? .5 : 0}"/></g></g></g>`; });
     const ghostAt = (i) => { const n = b.points[i] === 0 || (b.points[i] > 0) === (mySide === 0) ? Math.abs(b.points[i]) : 0; return chk(X(i), SY(i, n, n + 1), mySide); };
     const taps = Array.from({ length: 24 }, (_, i) => { const r = `<rect x="${X(i) - TW / 2}" y="${top(i) ? F : H / 2}" width="${TW}" height="${H / 2 - F}" fill="transparent" data-p="${i}"/>`; return tg.has(i) ? `<g class="tapg"><g class="gh">${ghostAt(i)}</g>${r}</g>` : r; }).join('')
       + `<rect x="${F + 6 * TW}" y="${F}" width="${BAR}" height="${H - 2 * F}" fill="transparent" data-p="24"/>`
-      + (tg.has(-1) ? `<g class="tapg"><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="rgba(255,217,79,.25)"/><g class="gh"><rect x="${field + 3.5}" y="${mySide === 0 ? H - F - 3 - b.off[0] * 3.6 - 1.5 : F + 3 + b.off[1] * 3.6 - 1.5}" width="${OFFW - 3}" height="3" rx="1.2" fill="${mySide === 0 ? '#e6d8b8' : '#4a3a31'}"/></g><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/></g>` : `<rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/>`);
-    A.board(s + st + taps + dice + '</g></svg>', (e) => {
+      + (tg.has(-1) ? `<g class="tapg"><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="rgba(255,217,79,.25)"/><g class="gh"><g transform="translate(${offX} ${offY(mySide, b.off[mySide])})">${plate(mySide)}</g></g><rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/></g>` : `<rect x="${field + 2}" y="${F}" width="${OFFW}" height="${H - 2 * F}" fill="transparent" data-off="1"/>`)
+      + (canRoll ? `<rect class="bgroll" x="${cxOf(seat) - 3 * TW}" y="${mid - 9}" width="${6 * TW}" height="18" fill="transparent" data-roll="1"/>` : '');
+    A.board(`${s}<g class="mks">${wait ? '' : marks}</g><g${wait ? ' opacity="0"' : ''}><g class="men">${dice}</g><g class="men">${pcs}</g></g>${taps}</g></svg>`, (e) => {
       if (!A.view.human) return;
       if (e.roll != null && canRoll) return A.play(0);
       let to = null; if (e.off != null) to = -1; else if (e.p != null) to = +e.p;
@@ -457,19 +446,10 @@
       if (e.p != null) { const i = +e.p; A.sel = moves.some((x) => x.from === i) && sel !== i ? i : null; A.redraw(); }
     });
     A.acts([{ label: 'サイコロを振る', move: 0, enabled: canRoll }]);
-    if (rolledNow) { shakeDice(A, '#boardwrap .sdie.bgd'); A.land(0); }
-    // 動いた駒: 減ったポイントから増えたポイントへ滑らせる
-    if (o) {
-      const pos = (idx, side) => idx < 24 ? [X(idx), SY(idx, Math.max(0, Math.abs(b.points[idx]) - 1), Math.abs(b.points[idx]))] : idx < 26 ? [BX, H / 2] : [OX, side === 0 ? H - F - 6 : F + 6];
-      const from = [], to = [];
-      for (const side of [0, 1]) {
-        const sg = side === 0 ? 1 : -1, cnt2 = (arr, k) => k < 24 ? Math.max(0, sg * arr[k]) : k === 24 + side ? Math.abs(arr[k]) : k === 26 + side ? Math.abs(arr[k]) : 0;
-        for (let k = 0; k < 28; k++) { const dd = cnt2(now, k) - cnt2(o.c, k); if (dd < 0) from.push([k, side]); if (dd > 0) to.push([k, side]); }
-      }
-      to.forEach(([k, side]) => { const f = from.find(([fk, fs]) => fs === side); if (!f) return; from.splice(from.indexOf(f), 1);
-        const el = k < 24 ? q(`[data-top="${k}"]`) : k < 26 ? q(`[data-top="bar${side}"]`) : null; if (!el) return;
-        animSlide(el, [pos(f[0], side), pos(k, side)], 380 * A.speed, .1); A.land(360); A.anim(420); });
-    }
+    if (!ready) return; FLATMOVE.attach(key); const el = (k, j) => q(`[data-mv="d${k}-${j}"]`); for (const k of [0, 1]) if (FLATDICE.rolling('bg' + k)) FLATDICE.attach('bg' + k, [el(k, 0), el(k, 1)]);
+    // 使った目は、駒が着いてから暗くする。振れる印も、動きが終わってから
+    if (late && !rolled && o) for (const k of [0, 1]) dims[k].forEach((d, j) => { const w = o.dims[k] && o.dims[k][j], e = el(k, j); if (w != null && w !== d && e) { const v = w ? .5 : 0; e.querySelector('.dm').animate([{ opacity: v }, { opacity: v }], late * A.speed); } });
+    if (ms(end) > 1) { const m = q('.mks'); if (m && m.firstChild) m.animate([{ opacity: 0 }, { opacity: 0 }], ms(end) * A.speed); }
   }
 
   // ---------------------------------------------------------------- ルドー(実物に近い盤。駒は人形の形)
@@ -499,6 +479,7 @@
   window.LUDO = { RING, YARD, BASEP, HOMEC, SAFE, LC, xyOf, strip: ludoStrip, die: ludoDie };   // 立体の盤(t3-ludo.mjs)も使う
   // 平らな盤の駒の動き(flat-move.mjs)とサイコロ(flat-dice.mjs)。読み込めたら描き直す
   let fmLoad = null; const flatMove = (A) => { if (window.FLATMOVE && window.FLATDICE) return true; const h = A.handle; fmLoad = fmLoad || Promise.all([import('./flat-move.mjs'), window.flatDice()]).then(() => window.FLATMOVE && window.FLATDICE || (prev.noMove = 1), () => (prev.noMove = 1)); fmLoad.then(() => { if (view && A.handle === h) A.redraw(); }); return false; };
+  let bgLoad = null; const bgMove = (A) => { if (window.FLATBG && window.FLATMOVE && window.FLATDICE) return true; const h = A.handle; bgLoad = bgLoad || Promise.all([import('./flat-bg.mjs'), window.flatDice()]).then(() => window.FLATBG && window.FLATDICE || (prev.noBg = 1), () => (prev.noBg = 1)); bgLoad.then(() => { if (view && A.handle === h) A.redraw(); }); return false; };
   const cutMs = () => (typeof S !== 'undefined' && S.set.cutin && !S.set.reduce ? 1180 : 200), faceOf = (e) => e.querySelector('.fc') || e;
   function ludo(b, A) {
     const U = 10, Wd = 15 * U, cm = 7.5 * U, key = 'ludo', mv = A.view.moves, turn = A.view.toMove;
@@ -549,5 +530,4 @@
 
   window.CHINESE = { path: ccJumpPath };
   Object.assign(window.RENDER, { gomoku, go, morris, checkers, chess, chinese, backgammon, ludo });
-  window.SVGDIE = { dieSvg, shakeDice };
 })();

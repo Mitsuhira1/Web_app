@@ -3,7 +3,7 @@
  * play(key, list, end) で始め、盤を描くたびに attach(key) で重ねる(盤を作り直しても途中から続く)。時間はミリ秒(速さ 1 の時)。 */
 import * as M from './ludo-move.mjs';
 const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, runs = new Map(), fix = (v) => Math.round(v * 100) / 100;
-/** list = [{ id, t0, t1, at(t) → [x, y, h, s], hide: 始まるまで見せない, tail: 後ろに付ける transform }](絵の単位) */
+/** list = [{ id, t0, t1, at(t) → [x, y, h, s, 横の縮み, 縦の縮み(立てる時)], hide: 始まるまで見せない, show: 動いている間だけ見せる, tail: 後ろに付ける transform }](絵の単位) */
 export function play(key, list, end) { runs.set(key, { t0: performance.now(), sp: SPEED() || 1, list, end }); return end; }
 export const busy = (key) => { const r = runs.get(key); return !!r && performance.now() < r.t0 + r.end * r.sp; };
 export const stop = (key) => runs.delete(key);
@@ -11,8 +11,9 @@ export function attach(key) {
   const r = runs.get(key), box = document.querySelector('#boardwrap'); if (!r || !box) return; const now = performance.now() - r.t0; if (now >= r.end * r.sp) { runs.delete(key); return; }
   for (const o of r.list) {
     if (now >= o.t1 * r.sp) continue; const el = box.querySelector(`[data-mv="${o.id}"]`); if (!el) continue; const sh = el.querySelector('.sh'), bd = el.querySelector('.bd'), n = Math.max(1, Math.ceil((o.t1 - o.t0) / 16)), A = [], B = [], C = []; let up = 0;
-    for (let k = 0; k <= n; k++) { const [x, y, h = 0, s = 1] = o.at(o.t0 + (o.t1 - o.t0) * k / n); up = Math.max(up, h); A.push({ transform: `translate(${fix(x)}px,${fix(y)}px)${o.tail || ''} scale(${fix(s)})` }); B.push({ transform: `translate(0,${fix(-h * .55)}px)` }); C.push({ transform: `translate(${fix(h * .2)}px,${fix(h * .28)}px)`, opacity: fix(1 / (1 + h * .035)) }); }
+    for (let k = 0; k <= n; k++) { const [x, y, h = 0, s = 1, sx = 1, sy = 1] = o.at(o.t0 + (o.t1 - o.t0) * k / n); up = Math.max(up, h); A.push({ transform: `translate(${fix(x)}px,${fix(y)}px)${o.tail || ''} scale(${fix(s * sx)},${fix(s * sy)})` }); B.push({ transform: `translate(0,${fix(-h * .55)}px)` }); C.push({ transform: `translate(${fix(h * .2)}px,${fix(h * .28)}px)`, opacity: fix(1 / (1 + h * .035)) }); }
     const t = { duration: (o.t1 - o.t0) * r.sp, delay: o.t0 * r.sp, fill: 'backwards' }, go = (e, f) => { if (e) e.animate(f, t).currentTime = now; }; go(el, A); if (up > .01) { go(bd, B); go(sh, C); }
+    if (o.show) el.animate([{ opacity: 1 }, { opacity: 1 }], { duration: o.t1 * r.sp }).currentTime = now;
     if (o.hide && o.t0 > 0) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: o.t0 * r.sp }).currentTime = now;
     if (el.parentNode.lastChild !== el) el.parentNode.appendChild(el); // 持ち上げた駒を上に
   }

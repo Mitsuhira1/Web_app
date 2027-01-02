@@ -1,8 +1,11 @@
 /* バックギャモンの場面: 革のケースの中に、フェルトの盤・厚い駒・本物の形のサイコロ。1 ポイントの幅 = 1、フェルトの面が y = 0。
- * 駒は 1 段に 5 枚まで。6 枚目からは、実物と同じように上へ積む(枠や隣の駒に重ならない)。 */
+ * 駒は 1 段に 5 枚まで。6 枚目からは、実物と同じように上へ積む(枠や隣の駒に重ならない)。
+ * 動き(2027-01-02 作り直し。計算は bg-move.mjs): 駒はつまんで運び、列の手前に下ろして指で寄せる。近くて空いていれば、フェルトの上をすべらせる。当てる時は、着いた駒が触れてから相手の駒が拾われてバーへ行く。サイコロは手の中で振って、真ん中の帯に沿って投げる。 */
 import * as T from './table3d.mjs';
 import * as P from './t3-parts.mjs';
-const { THREE, V } = T;
+import * as K from './t3-dice.mjs';
+import * as B from './bg-move.mjs';
+const { THREE, V, ss } = T;
 const { pair } = window.BOARDKIT;
 const BW = 1.16, ZH = 5.2, XF = 6 + BW / 2, DV = .36, TW = 1.34, WH = .44, R = .445, H = .22, LEN = 4.55, TY = -.7, XT = XF + DV + TW / 2, XC = (DV + TW) / 2; // XC = ケースの真ん中
 const X = (i) => { const c = i >= 12 ? i - 12 : 11 - i; return c < 6 ? -XF + c + .5 : BW / 2 + (c - 6) + .5; }, top = (i) => i >= 12;
@@ -20,7 +23,7 @@ const faceQ = (v) => new THREE.Quaternion().setFromAxisAngle(FACE[v][0], FACE[v]
 function dieGeo() { const n = 14, g = new THREE.BoxGeometry(DS, DS, DS, n, n, n), p = g.attributes.position, nn = g.attributes.normal, r = .13, a = V(0, 0, 0), b = V(0, 0, 0); for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); b.copy(a).clampScalar(-(HF - r), HF - r); a.sub(b).normalize(); b.addScaledVector(a, r); p.setXYZ(i, b.x, b.y, b.z); nn.setXYZ(i, a.x, a.y, a.z); } return g; }
 function pipGeo() { const red = [], ink = []; for (const v of [1, 2, 3, 4, 5, 6]) { const q = faceQ(v).invert(); for (const [x, z] of PIP[v]) { const c = new THREE.CircleGeometry(v === 1 ? .125 : .072, 22); c.rotateX(-Math.PI / 2); c.translate(x * .19, HF + .002, z * .19); c.applyQuaternion(q); (v === 1 ? red : ink).push(c); } } return [T.merge(red), T.merge(ink)]; }
 function die() { const g = new THREE.Group(); T.mesh(DG, DM.body, { parent: g }); T.mesh(PG[0], DM.red, { parent: g, cast: false }); T.mesh(PG[1], DM.ink, { parent: g, cast: false }); return g; }
-const dim = (p, on) => { const m = p.g.children, w = on ? DM.off : DM; m[0].material = w.body; m[1].material = w.red; m[2].material = w.ink; };
+const dim = (p, on) => { p.dim = on; const m = p.g.children, w = on ? DM.off : DM; m[0].material = w.body; m[1].material = w.red; m[2].material = w.ink; };
 const support = (q) => { const m = new THREE.Matrix4().makeRotationFromQuaternion(q).elements; return (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9])) * (HF - .13) + .13; };
 const triShape = (k = .47, len = LEN) => { const s = new THREE.Shape(); s.moveTo(-k, 0); s.lineTo(k, 0); s.lineTo(.035, len); s.lineTo(-.035, len); s.closePath(); return s; };
 let TG = null; const tri = (i, color, op) => { if (!TG) { TG = new THREE.ShapeGeometry(triShape()); TG.rotateX(-Math.PI / 2); TG.userData.keep = 1; } const m = new THREE.Mesh(TG, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.position.set(X(i), .012, top(i) ? -ZH : ZH); if (top(i)) m.rotation.y = Math.PI; m.renderOrder = 4; const g = new THREE.Group(); g.add(m); return g; };
@@ -47,21 +50,16 @@ const def = {
     DG = dieGeo(); PG = pipGeo(); const dm = (b, r, k) => ({ body: T.phy({ color: b, roughness: .22, clearcoat: .6, clearcoatRoughness: .12 }), red: T.std({ color: r, roughness: .4 }), ink: T.std({ color: k, roughness: .4 }) }); DM = dm('#fbf7ec', '#cf2a1e', '#1c1a1a'); DM.off = dm('#a59c87', '#8d4a40', '#6a6355');
   },
   view({ port }) { const w = (XF * 2 + DV + TW) / 2 + .78, d = ZH + .78, p = []; for (const x of [XC - w, XC + w]) for (const z of [-d, d]) p.push([x, WH, z], [x, TY, z]); if (port) return { pitch: 1.24, yaw: Math.PI / 2, fov: 19, pts: p, pad: [.004, .01, .004, .01], key: 'v' }; return { pitch: 1.12, fov: 17, pts: p, pad: [.0, .008, .008, .008], key: 'h' }; },
-  cell(ray, t, on, cx, cy) { let p = on(cx, cy, HF); if (p && t.ready && t.ready.length && Math.abs(p.z) < .85 && Math.abs(p.x - (t.side ? -1 : 1) * (BW / 2 + 3)) < 1.35) return 'roll1'; p = on(cx, cy, WH); if (p && Math.abs(p.z) < ZH + .1 && Math.abs(p.x) < BW / 2) return 'p24'; p = on(cx, cy, .08); if (!p || Math.abs(p.z) > ZH + .2) return null; if (p.x > XF + DV - .1 && p.x < XT + TW / 2 + .2) return 'off1'; const ax = Math.abs(p.x) - BW / 2; if (ax < 0 || ax > 6) return null; const c = p.x < 0 ? 5 - Math.floor(ax) : 6 + Math.floor(ax); return 'p' + (p.z > 0 ? 11 - Math.min(11, c) : 12 + Math.min(11, c)); },
+  cell(ray, t, on, cx, cy) { let p = on(cx, cy, HF); if (p && t.ready && t.ready.length && Math.abs(p.z) < .8 && Math.abs(p.x - cxOf(t.side)) < 2.9) return 'roll1'; p = on(cx, cy, WH); if (p && Math.abs(p.z) < ZH + .1 && Math.abs(p.x) < BW / 2) return 'p24'; p = on(cx, cy, .08); if (!p || Math.abs(p.z) > ZH + .2) return null; if (p.x > XF + DV - .1 && p.x < XT + TW / 2 + .2) return 'off1'; const ax = Math.abs(p.x) - BW / 2; if (ax < 0 || ax > 6) return null; const c = p.x < 0 ? 5 - Math.floor(ax) : 6 + Math.floor(ax); return 'p' + (p.z > 0 ? 11 - Math.min(11, c) : 12 + Math.min(11, c)); },
   hover(k, t) { if (k === 'roll1') { const g = new THREE.Group(); for (const p of t.ready || []) g.add(T.mark('hover', V(p.g.position.x, .014, p.g.position.z), { w: .98, d: .98 })); return g; } if (k === 'off1') return T.mark('hover', V(XT, .03, t.off * (ZH - 2.45)), { w: TW, d: 4.7 }); const i = +k.slice(1), b = t.b; if (i === 24) { const n = b.bar[t.side]; return n ? T.mark('hover', barAt(t.side, n - 1).add(V(0, .01, 0)), { w: 1, d: 1 }) : null; } const n = Math.abs(b.points[i]), own = b.points[i] * (t.side ? -1 : 1) > 0, to = t.tg.has(i); return T.mark('hover', pileAt(i, to ? (own ? n : 0) : Math.max(0, n - 1)).add(V(0, .012, 0)), { w: 1.0, d: 1.0 }); },
   cancel(t) { t.A.sel = null; t.A.redraw(); },
 };
-const restOf = (seat, k, n, seed) => { const cx = (seat ? -1 : 1) * (BW / 2 + 3); return { p: V(cx + (k - (n - 1) / 2) * 1.12 + (T.rnd(seed + k) - .5) * .14, HF, (T.rnd(seed + k + 7) - .5) * .26), yaw: (T.rnd(seed + k + 3) - .5) * .9 }; };
-const diePose = (seat, k, n, v, seed) => { const r = restOf(seat, k, n, seed); return { p: r.p, q: T.yaw(r.yaw).multiply(faceQ(v)), floor: 0 }; };
-/** 投げる: 手前(相手は奥)から入り、弾みながら転がって、出た目で止まる */
-function throwDie(t, p, seat, k, n, v, seed, at, sp) {
-  const s = seat ? -1 : 1, end = diePose(seat, k, n, v, seed), a = V(end.p.x + (T.rnd(seed + k + 21) - .5) * 1.4 - s * .8, 2.3, s * (ZH + 2.2)), ax = V(-s, (T.rnd(seed + k + 5) - .5) * .5, (T.rnd(seed + k + 11) - .5) * .9).normalize(), turns = (2.1 + T.rnd(seed + k + 2) * .7) * Math.PI * 2, q = new THREE.Quaternion(), seg = [[0, .34, 2.0, 1], [.34, .62, .95, 0], [.62, .8, .3, 0], [.8, .9, .07, 0]];
-  t.go(p, { p: a, q: p.g.quaternion.clone(), floor: 0 }, { at, dur: 150 * sp, hop: .4, ease: 'plain' });
-  return t.go(p, end, { dur: (900 + k * 70) * sp, hop: 0, ease: (u, o, f, z) => {
-    const h = 1 - Math.pow(1 - Math.min(1, u / .97), 2.1), w = Math.pow(1 - Math.min(1, u / .93), 1.75); q.setFromAxisAngle(ax, turns * w); o.g.quaternion.copy(q).multiply(z.q); o.g.position.lerpVectors(f.p, z.p, h);
-    let y = 0; for (const [u0, u1, hh, first] of seg) if (u >= u0 && u < u1) { const e = (u - u0) / (u1 - u0); y = first ? hh * (1 - e * e) : hh * 4 * e * (1 - e); } const zz = Math.abs(o.g.position.z); o.g.position.y = support(o.g.quaternion) + y + .5 * T.ss(.75, 1.5, zz); if (u >= 1) { o.g.position.copy(z.p); o.g.quaternion.copy(z.q); }
-  } });
-}
+// ---- 動き
+const SIM = K.sim, cxOf = (s) => (s ? -1 : 1) * (BW / 2 + 3), toW = (d, s) => V(d.p[0] * DS + cxOf(s), d.p[1] * DS, d.p[2] * DS), poseOf = (d, s) => ({ p: toW(d, s), q: K.Q(d.q), floor: 0 }), frame = () => new Promise(requestAnimationFrame), cutOn = () => typeof S !== 'undefined' && S.set.cutin && !S.set.reduce;
+/** まだ振っていない時・続きからの時の、サイコロの置き方 */
+const still = (v, seed) => v.map((x, k) => { const yaw = (T.rnd(seed + k + 3) - .5) * .9; return { p: [(k ? 1 : -1) * .78 + (T.rnd(seed + k) - .5) * .2, .5, (T.rnd(seed + k + 7) - .5) * .3], q: SIM.mul(SIM.axis(0, 1, 0, yaw), SIM.up(x)), yaw }; });
+/** bg-move.mjs の道(t → [x, y, z, 傾き])で動かす */
+const along = (f) => { const ax = V(0, 0, 0), q = new THREE.Quaternion(); return (u, p, a, b) => { const g = p.g, r = f(u, a.p.toArray(), b.p.toArray()); g.visible = true; g.position.set(r[0], r[1], r[2]); g.quaternion.slerpQuaternions(a.q, b.q || T.Q0, ss(.08, .72, u)); if (r[3]) { ax.set(b.p.z - a.p.z, 0, a.p.x - b.p.x); if (ax.lengthSq() > 1e-4) g.quaternion.premultiply(q.setFromAxisAngle(ax.normalize(), r[3])); } if (u > .5 && b.floor != null) p.floor = b.floor; }; };
 
 export function render(b, A) {
   const t = T.show(def, A); if (!t) return false; const me = A.mySeat; pair(A, '白(先手)', '#F6F2E8;border:1px solid #B9AC8C', '黒(後手)', '#15151A', [b.off[0], b.off[1]]);
@@ -74,37 +72,51 @@ export function render(b, A) {
     for (const s of [0, 1]) { for (let k = 0; k < S.bar[s]; k++) { const p = barAt(s, k); if (sel === 24 && s === side && k === S.bar[s] - 1) p.y += .4; w.set(`b${s}-${k}`, { key: '' + s, pose: { p, q: T.yaw(k), floor: WH + layer(k, [4, 3, 2, 1, 5])[0] * H }, cell: k === S.bar[s] - 1 ? 'p24' : null, make: make(s) }); } for (let k = 0; k < S.off[s]; k++) { const p = offAt(s, k, s !== side && !t.port); w.set(`o${s}-${k}`, { key: '' + s, pose: { p: p.clone().add(V(0, 0, -H / 2)), q: QE, floor: 0 }, cell: null, make: make(s) }); } }
     return w;
   };
-  const st = t.state, fresh = st && st.h === A.handle && t.pieces.size > 0, stepd = fresh && A.view.moves === st.mv + 1, moved = stepd && b.last >= 1000, rolled = stepd && b.last === 0, now = performance.now(), sp = A.speed; let landAt = 0, end = 0;
+  if (t.stop) t.stop(); const st = t.state, fresh = st && st.h === A.handle && t.pieces.size > 0, st0 = fresh, stepd = fresh && A.view.moves === st.mv + 1, moved = stepd && b.last >= 1000, rolled = stepd && b.last === 0, now = performance.now(), sp = A.speed; let landAt = 0, end = 0;
   T.sync(t, wants(b, sel), { fresh, speed: sp, reduce: A.reduce, plan: !moved ? null : (c) => {
-    // 1 手: 当てられた駒を先にバーへ、それから動く駒
-    const s = st.side, m = [...c.left].find((p) => +p.key === s), hit = [...c.left].find((p) => +p.key !== s); let start = now;
-    if (hit) { const slot = c.miss.find(([q]) => q.startsWith('b' + (1 - s))); if (slot) { c.left.delete(hit); const w = c.need(slot[0]); c.adopt(hit, slot[0], w); end = t.go(hit, w.pose, { at: now, dur: 600 * sp, hop: 1.35, ease: 'fly' }); start = now + 200 * sp; A.sfx('WOOD', 560, { volume: .55, rate: .92 }); } }
-    const mi = c.miss.find(([, w]) => +w.key === s); if (!m || !mi) return; c.left.delete(m); const w = c.need(mi[0]), far = Math.hypot(m.g.position.x - w.pose.p.x, m.g.position.z - w.pose.p.z), drag = st.dragged; c.adopt(m, mi[0], w);
-    landAt = t.go(m, w.pose, { at: start, dur: (drag ? 160 : 330 + far * 26) * sp, hop: drag ? .06 : mi[0][0] === 'o' ? 1.1 : .75 }); end = Math.max(end, landAt);
+    const s = st.side, m = [...c.left].find((p) => +p.key === s), hit = [...c.left].find((p) => +p.key !== s), mi = c.miss.find(([, w]) => +w.key === s); if (!m || !mi) return; c.left.delete(m); const w = c.need(mi[0]), drag = st.dragged, slot = mi[0], n = +slot.split('-')[1], point = slot[0] === 'p', i = point ? +slot.slice(1).split('-')[0] : -1, sg = point ? (top(i) ? 1 : -1) : slot[0] === 'o' ? (s ? 1 : -1) : 0, out = slot[0] === 'o', last = out && b.off[s] === 15; c.adopt(m, slot, w);
+    const A0 = m.g.position, near = [...t.pieces.values()].filter((p) => p !== m && p !== hit && p.cell !== 'roll1' && p.key !== 'die' && p.g.position.y < .1).map((p) => [p.g.position.x, p.g.position.z]);
+    const run = (to, at, gap) => { const a = A0.toArray(), e = to.p.toArray(), far = Math.hypot(a[0] - e[0], a[2] - e[2]), push = !drag && point && a[1] < .02 && e[1] < .02 && a[0] * e[0] > 0 && far < 2.9 && B.clear(a, e, near); const dur = (drag ? 190 : push ? 190 + far * 62 : (390 + far * 25) * (last ? 1.5 : 1)), g = [0, sg * gap];
+      if (!push) A.sfx('WOOD', (at - now) / sp + dur * (gap ? B.SLIDE : .95), { volume: gap ? .3 : .7, rate: .9 }); return t.go(m, to, { at, dur: dur * sp, ease: along(push ? B.slide : (u, x, y) => B.carry(u, x, y, { lift: drag ? .06 : out ? 1.35 : .9, gap: g })) }); };
+    const slot1 = hit && c.miss.find(([q]) => q.startsWith('b' + (1 - s)));
+    if (slot1) { // 当てる: 手前へ来た駒が相手の駒に触れ、相手の駒は拾われてバーへ。空いた所へ駒を寄せる
+      c.left.delete(hit); const h = c.need(slot1[0]); c.adopt(hit, slot1[0], h); const at = run({ p: pileAt(i, 1), q: w.pose.q, floor: 0 }, now, .34), ms = (x) => (x - now) / sp, far = Math.hypot(hit.g.position.x - h.pose.p.x, hit.g.position.z - h.pose.p.z); A.sfx('WOOD', ms(at), { volume: .9, rate: 1 });
+      end = t.go(hit, h.pose, { at: at + 40 * sp, dur: (430 + far * 24) * sp, ease: K.pinch({ lift: .85, lean: .12 }) }); A.sfx('WOOD', ms(end) - 20, { volume: .6, rate: .9 }); landAt = t.go(m, w.pose, { at: at + 210 * sp, dur: 170 * sp, ease: along(B.slide) }); A.sfx('WOOD', ms(landAt) - 10, { volume: .4, rate: 1.1 });
+    } else { const low = out || (point && layer(n)[0] === 0); landAt = run(w.pose, now, low ? (n ? .3 : .16) : 0); if (low) A.sfx('WOOD', (landAt - now) / sp - 12, { volume: last ? 1 : n ? .8 : .45, rate: last ? .9 : 1.05 }); }
+    end = Math.max(end, landAt);
   } });
-  // ---- サイコロ: 白の組は右、黒の組は左に置いたまま
-  const vals = fresh ? st.vals.map((v) => v.slice()) : [[3, 4], [5, 2]], who = b.dice.length ? b.turn : b.shown.length ? (rolled ? st.side : 1 - b.turn) : -1, four = b.shown.length === 2 && b.shown[0] === b.shown[1]; if (who >= 0) vals[who] = four ? [b.shown[0], b.shown[0], b.shown[0], b.shown[0]] : b.shown.slice();
-  const seeds = fresh ? st.seeds.slice() : [11, 47]; if (rolled) seeds[who] = (A.view.moves * 13 + 5) % 997; if (!fresh || !t.dice) { if (t.dice) for (const l of t.dice) for (const p of l) if (!p.gone) t.drop(p); t.dice = [[], []]; }
-  t.ready = [];
-  for (const s of [0, 1]) {
-    const rem = s === b.turn ? b.dice.slice() : [], ready = s === turn && !b.dice.length && !A.view.outcome && !(rolled && s === who); let v = vals[s]; if (ready && v.length === 4) v = vals[s] = v.slice(0, 2); const L = t.dice[s];
-    while (L.length > v.length) t.drop(L.pop()); while (L.length < v.length) { const p = t.piece(die(), 'die', { foot: 1.0, blobOp: .5 }); p.rest = HF; L.push(p); t.put(p, diePose(s, L.length - 1, v.length, v[L.length - 1], seeds[s])); }
-    L.forEach((p, k) => {
-      const pose = diePose(s, k, v.length, v[k], seeds[s]); p.home = pose; const j = rem.indexOf(v[k]), live = j >= 0; if (live) rem.splice(j, 1);
-      if (rolled && s === who && !A.reduce) { dim(p, false); landAt = Math.max(landAt, throwDie(t, p, s, k, v.length, v[k], seeds[s], now + k * 45 * sp, sp)); } else { if (!p.segs.length) t.put(p, pose); dim(p, !live && !ready); }
-      p.cell = ready && canRoll ? 'roll1' : null; if (ready && canRoll) t.ready.push(p);
-    });
+  // ---- サイコロ: 白の組は右、黒の組は左。自分の番が終わっても、そのまま置いておく
+  const vals = fresh ? st.vals.map((v) => v.slice()) : [[3, 4], [5, 2]], who = b.dice.length ? b.turn : b.shown.length ? (rolled ? st.side : 1 - b.turn) : -1; if (who >= 0) vals[who] = [b.shown[0], b.shown[1] ?? b.shown[0]]; const rest = [0, 1].map((s) => (fresh && st.rest[s] && !(s === who && !rolled && String(st.vals[s]) !== String(vals[s])) ? st.rest[s] : still(vals[s], s ? 47 : 11)));
+  if (t.leaving) for (const p of t.leaving) if (!p.gone) t.drop(p); t.leaving = []; if (!fresh || !t.dice) { if (t.dice) for (const l of t.dice) for (const p of l) if (!p.gone) t.drop(p); t.dice = [[], []]; }
+  const addDie = (L, pose) => { const p = t.piece(die(), 'die', { foot: 1.0, blobOp: .5 }); p.rest = HF; L.push(p); t.put(p, pose); return p; }, mv = A.view.moves, hd = A.handle, same = () => t.state && t.state.h === hd && t.state.mv === mv && T.current() === t, shade = (p, on, ms) => { if (ms > 0) A.later(ms, () => { if (!p.gone && same()) { dim(p, on); T.dirty(); } }); else dim(p, on); };
+  // 投げる時に当たってはいけない、駒の山
+  const blocks = (s) => { const l = []; for (let i = 0; i < 24; i++) { const n = Math.abs(b.points[i]), x = X(i); if ((x > 0) !== (s === 0)) continue; for (let k = 0; k < Math.min(5, n); k++) { const q = pileAt(i, k); l.push({ x: (q.x - cxOf(s)) / DS, z: q.z / DS, top: H * (layer(n - 1)[0] + 1) / DS }); } } return l; };
+  const toss = (s, from, seed, pick, a) => { const R = B.roll(vals[s], { from, seat: s, seed, blocks: blocks(s), pick }), ms = R.dur * 1000, ring = K.ringer(R.hits, (h, i) => K.clack(h.kind, h.k * .9, .95 + T.rnd(i) * .15)); rest[s] = R.rest; const L = t.dice[s]; K.play(t, [{ a, b: a + ms * sp, f: (u) => { const x = u * R.dur; for (let k = 0; k < 2; k++) { const r = SIM.pose(R, k, x), p = L[k]; p.g.visible = true; p.g.position.copy(toW(r, s)); p.g.quaternion.set(...r.q); p.floor = 0; t.ground(p); } ring(x); } }]); return ms; };
+  t.ready = []; for (const s of [0, 1]) {
+    const L = t.dice[s], mine = s === b.turn, four = mine && b.dice.length > 0 && vals[s][0] === vals[s][1], ready = s === turn && !b.dice.length && !A.view.outcome && !(rolled && s === who), go = rolled && s === who && !A.reduce; while (L.length < 2) addDie(L, poseOf(rest[s][L.length], s));
+    // そえた 2 個は、自分の番が終わったら手元へ下げる
+    if (L.length > 2 && (!four || go)) { const away = L.splice(2); for (const p of away) { if (A.reduce || go) { t.drop(p); continue; } t.leaving.push(p); t.go(p, { p: V(p.g.position.x, 2.4, (s ? -1 : 1) * (ZH + 4.2)), q: p.g.quaternion.clone(), floor: 0 }, { at: Math.max(now, end), dur: 430 * sp, ease: along((u, x, y) => { const e = u * u * (3 - 2 * u); return [x[0], x[1] + (y[1] - x[1]) * (1 - (1 - u) ** 2.4), x[2] + (y[2] - x[2]) * e * e, 0]; }), land: (q) => { if (!q.gone) t.drop(q); } }); } }
+    if (go) { const from = L.map((p) => ({ p: [(p.g.position.x - cxOf(s)) / DS, p.g.position.y / DS, p.g.position.z / DS], q: p.g.quaternion.toArray() })); L.forEach((p) => dim(p, false)); const ms = toss(s, from, (mv * 13 + 5) % 9973, .26, 0); end = Math.max(end, now + ms * sp); } else for (let k = 0; k < 2; k++) if (!L[k].segs.length) t.put(L[k], poseOf(rest[s][k], s));
+    if (four && L.length < 4) { const e = B.twins(rest[s], mv); e.forEach((d, k) => { const q = { p: d.p, q: SIM.mul(SIM.axis(0, 1, 0, d.yaw), SIM.up(vals[s][0])) }, P0 = poseOf(q, s); rest[s][2 + k] = q; const p = addDie(L, P0); if (!go) return; t.put(p, { p: V(P0.p.x, 2.2, (s ? -1 : 1) * (ZH + 4)), q: P0.q, floor: 0 }); p.g.visible = false; t.ground(p); const a1 = end + (60 + k * 120) * sp, e1 = t.go(p, P0, { at: a1, dur: 380 * sp, ease: along((u, x, y) => { const h = 1 - (1 - u) ** 2, v = ss(.45, 1, u); return [x[0], x[1] + (y[1] - x[1]) * v, x[2] + (y[2] - x[2]) * h, 0]; }) }); A.sfx('WOOD', (e1 - now) / sp - 15, { volume: .3, rate: 1.5 }); if (k) end = e1; }); }
+    const rem = mine ? b.dice.slice() : [], late = go ? 0 : moved && !A.reduce ? (landAt - now) / sp : 0; L.forEach((p, k) => { const j = rem.indexOf(vals[s][Math.min(k, 1)]), live = j >= 0; if (live) rem.splice(j, 1); p.home = poseOf(rest[s][k], s); if (!go) shade(p, !live && !ready, late); p.cell = ready && canRoll ? 'roll1' : null; if (ready && canRoll) t.ready.push(p); });
   }
-  if (moved && !A.reduce) { A.anim((end - now) / sp + 40); A.land(Math.max(0, (landAt - now) / sp - 20)); } if (rolled) { A.land(0); if (!A.reduce) { end = landAt; A.anim((end - now) / sp + 120); if (!b.dice.length) A.later((end - now) / sp, () => { for (const p of t.dice[who]) if (!p.gone) dim(p, true); T.dirty(); }); } }
-  t.state = { h: A.handle, mv: A.view.moves, side, vals, seeds, dragged: false };
+  if (moved && !A.reduce) { A.anim((end - now) / sp + 30); A.land(-1); } if (rolled) { A.land(-1); if (!A.reduce) { A.anim((end - now) / sp + 100); if (!b.dice.length) for (const p of t.dice[who]) shade(p, true, (end - now) / sp); } }
+  t.state = { h: A.handle, mv, side, vals, rest, dragged: false };
+  // ---- 始まり: 二人が自分の駒を重ねて持って来て、縁から 1 枚ずつ並べる。そのあとサイコロを放る
+  const start = !st0 && !mv && !A.reduce && !document.hidden && t.dealt !== A.handle; if (start) {
+    t.dealt = A.handle; const men = [...t.pieces.values()].filter((p) => p.slot && p.slot[0] === 'p'), dice = t.dice.flat(); for (const p of [...men, ...dice]) p.g.visible = false; for (const p of t.pieces.values()) t.ground(p); const a0 = (cutOn() ? 1180 : 200) * sp;
+    (t.ok ? Promise.resolve() : t.priming).then(frame).then(frame).then(() => { if (!same()) { for (const p of [...men, ...dice]) if (!p.gone) p.g.visible = true; if (t.mkLater) t.mkLater(); T.dirty(); return; } const t0 = performance.now() + a0, ord = [0, 0]; let e = t0;
+      for (let i = 0; i < 24; i++) { const n = Math.abs(b.points[i]); if (!n) continue; const s = b.points[i] > 0 ? 0 : 1, at = t0 + ord[s]++ * 150 * sp + s * 40 * sp, dur = B.setLen(n) * sp, z = (top(i) ? -1 : 1) * (ZH - R - .03), sg = top(i) ? 1 : -1; A.sfx('WOOD', (at - performance.now()) / sp + B.LAND - 10, { volume: .5, rate: .95 }); for (let k = 1; k < n; k++) A.sfx('WOOD', (at - performance.now()) / sp + B.LAND + k * B.STEP - 6, { volume: .3, rate: 1.1 + T.rnd(i + k) * .1 });
+        for (let j = 0; j < n; j++) { const p = men.find((q) => q.slot === `p${i}-${j}`); if (p && !p.gone) { const q0 = p.home; t.put(p, q0); p.g.visible = false; t.ground(p); e = Math.max(e, t.go(p, q0, { at, dur, ease: (u, q) => { const r = B.lay(u * B.setLen(n), j, X(i), z, sg); q.g.visible = true; q.g.position.set(r[0], r[1], r[2]); q.floor = Math.max(0, r[1] - .01); } })); } } }
+      const from = (s) => [0, 1].map((k) => ({ p: [(k ? 1 : -1) * .5 * (s ? -1 : 1), 3.4, (s ? -1 : 1) * 12], q: SIM.up(vals[s][k]) })); for (const s of [0, 1]) { const a = Math.max(0, (e - performance.now()) + (-120 + s * 170) * sp), was = t.dice[s].map((p) => p.dim); t.dice[s].forEach((p) => dim(p, false)); const ms = toss(s, from(s), 23 + s * 8, .34, a); t.dice[s].forEach((p, k) => was[k] && shade(p, true, a / sp + ms)); } for (const s of [0, 1]) t.dice[s].forEach((p, k) => { p.home = poseOf(rest[s][k], s); }); t.state.rest = rest; if (t.mkLater) A.later((e - performance.now()) / sp + 1400, () => t.mkLater && t.mkLater()); T.dirty(); });
+  }
   // ---- 印
   const marksFor = (f) => { const M = [], m = f != null ? tgOf(f) : new Map(); for (const i of m.keys()) { if (i < 0) { const k = T.mark('can', V(XT, .02, t.off * (ZH - 2.45)), { w: TW, d: 4.7, op: .5 }); M.push(k); } else { const g = tri(i, '#35d2ef', .62); g.userData.mark = 'can'; M.push(g); } } if (f != null) { const n = f === 24 ? b.bar[side] : Math.abs(b.points[f]); M.push(T.mark('sel', (f === 24 ? barAt(side, n - 1) : pileAt(f, n - 1)).add(V(0, .012, 0)), { shape: 'spot', r: .56 })); } return M; };
-  const M = marksFor(sel); if (sel == null && human && A.hints) for (const f of froms) { const n = f === 24 ? b.bar[side] : Math.abs(b.points[f]); if (n) M.push(T.mark('able', (f === 24 ? barAt(side, n - 1) : pileAt(f, n - 1)).add(V(0, .012, 0)), { shape: 'spot', r: .535, color: '#4fdcf3', op: .95 })); }
-  for (const p of t.ready) M.push(T.mark('able', V(p.home.p.x, .012, p.home.p.z), { shape: 'spot', r: .62, color: '#4fdcf3', op: .5 }));
-  t.setMarks(M, (moved || rolled) && !A.reduce ? end : 0);
+  const M = () => { const M = marksFor(sel); if (sel == null && human && A.hints) for (const f of froms) { const n = f === 24 ? b.bar[side] : Math.abs(b.points[f]); if (n) M.push(T.mark('able', (f === 24 ? barAt(side, n - 1) : pileAt(f, n - 1)).add(V(0, .012, 0)), { shape: 'spot', r: .535, color: '#4fdcf3', op: .95 })); } for (const p of t.ready) M.push(T.mark('able', V(p.home.p.x, .012, p.home.p.z), { shape: 'spot', r: .62, color: '#4fdcf3', op: .5 })); return M; };
+  t.mkLater = null; if (start) { t.setMarks([], 0); t.mkLater = () => { t.mkLater = null; if (same()) t.setMarks(M(), 0); }; } else t.setMarks(M(), (moved || rolled) && !A.reduce ? end : 0);
   // ---- 押す所
   let html = ''; for (let i = 0; i < 24; i++) html += T.hit(`data-p="${i}"`, [X(i), 0, (top(i) ? -1 : 1) * (ZH - LEN / 2), 1, LEN], human && (froms.has(i) || tg.has(i)), 'ポイント' + (i + 1));
-  html += T.hit('data-p="24"', [0, WH, 0, BW, ZH * 2], human && froms.has(24), 'バー') + T.hit('data-off="1"', [XT, .2, t.off * (ZH - 2.45), TW, 4.8], human && tg.has(-1), '上がり') + T.hit('data-roll="1"', [(side ? -1 : 1) * (BW / 2 + 3), 0, 0, 2.4, 1.2, .6], canRoll, 'サイコロを振る');
+  html += T.hit('data-p="24"', [0, WH, 0, BW, ZH * 2], human && froms.has(24), 'バー') + T.hit('data-off="1"', [XT, .2, t.off * (ZH - 2.45), TW, 4.8], human && tg.has(-1), '上がり') + T.hit('data-roll="1"', [cxOf(side), 0, 0, 5.6, 1.3, .6], canRoll, 'サイコロを振る');
   const tap = (to) => { if (to != null && sel != null && tg.has(to)) { A.sel = null; A.play(tg.get(to)); return true; } return false; }, code = (k) => (k === 'off1' ? -1 : +k.slice(1));
   const drag = human && moves.length ? { lift: .5, can: (k) => k[0] === 'p' && froms.has(code(k)), ok: (k, to) => to !== 'roll1' && tgOf(code(k)).has(code(to)), start: (k) => { A.sel = code(k); t.setMarks(marksFor(code(k))); t.tg = tgOf(code(k)); }, cellAt: (p) => def.cell(null, t, () => V(p.x, 0, p.z)), drop: (k, to) => { const m = tgOf(code(k)).get(code(to)); if (m == null) return false; t.state.dragged = true; A.sel = null; A.play(m); return true; }, cancel: () => { A.sel = null; A.redraw(); } } : null;
   T.board(t, A, html, (e) => { if (!human) return; if (e.roll != null) { if (canRoll) A.play(0); return; } if (tap(e.off != null ? -1 : e.p != null ? +e.p : null)) return; if (e.p != null) { const i = +e.p; A.sel = froms.has(i) && sel !== i ? i : null; A.redraw(); } }, { drag });

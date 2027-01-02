@@ -1374,8 +1374,6 @@ html.reduce .screen.col{animation:none}
 .sol .spile.can,.sol .spile.dropover{outline:none!important;background:rgba(255,217,79,.12)}
 .sol .slot.dropover{outline:none!important}
 .sol .slot.dropover .pcard,.sol .spile.dropover .pcard:last-child{box-shadow:0 0 0 3px #FFD94F,0 0 14px rgba(255,217,79,.7)}
-.bgpulse{animation:bgpulse 1.1s ease-in-out infinite}
-@keyframes bgpulse{0%,100%{opacity:.45}50%{opacity:1}}
 .sol .waste{display:flex;flex:none;justify-content:flex-start;align-items:flex-start;isolation:isolate}
 .sol .waste > .pcard{flex:none}
 /* ドラッグできる札(捨て札・組札・列)は、指で動かした時にブラウザのスクロールにしない(付けないとスマホでドラッグが取り消される) */
