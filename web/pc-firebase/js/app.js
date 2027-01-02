@@ -981,6 +981,7 @@ function infoWait(old) {
     const o = old.plates.get(e.dataset.mpseat); if (!o || o.isEqualNode(e)) return;
     const c = o.cloneNode(true); e.replaceWith(c); g.back.push(() => { if (c.isConnected) c.replaceWith(e); });
   });
+  if (g.at && performance.now() >= g.at) infoShow(g); // もう出した後の描き直し: 前の中身を 1 コマも見せない
   const tick = () => {
     if (infoHold !== g) return;
     const t = performance.now(), w = animUntil - t;

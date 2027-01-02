@@ -610,5 +610,12 @@ html.reduce .cy-reveal{animation:none!important;opacity:1}
 .askew{display:block}
 /* 輪の札は 52 枚が重なるので、影のぼかしを付けない(描き直しが重い) */
 html.pcimg .stage.desk .pc.back[data-piece^="ring-"]:not(.svgc):not(.turning-card){box-shadow:0 .8px 0 #d9d0bb,0 1.8px 0 rgba(60,36,14,.5)}
-/* ババ抜き: 席の扇・捨てた山・差し出した扇は、傾いた札が何十枚もあるので、ぼかしの無い影にして軽くする */
-html.pcimg .stage.desk :is(.fan[data-fan],.maid-pile,.maid-fan-card) .pc.back:not(.svgc):not(.turning-card){box-shadow:inset 0 0 0 .5px rgba(70,52,30,.4),0 .8px 0 #cfc5ae,0 1.6px 0 rgba(40,22,8,.42)}
+/* 席の扇・捨てた山・差し出した扇は、傾いた札が何十枚もあるので、ぼかしの無い影にして軽くする */
+html.pcimg .stage.desk :is(.twelve-scene .fan[data-fan],.mp-mf>.fan,.maid-pile,.maid-fan-card) .pc.back:not(.svgc):not(.turning-card){box-shadow:inset 0 0 0 .5px rgba(70,52,30,.4),0 .8px 0 #cfc5ae,0 1.6px 0 rgba(40,22,8,.42)}
+html.pcimg .stage.desk .fan[data-step].fan[data-fan] .pc.back:not(.svgc):not(.turning-card){box-shadow:0 1px 0 rgba(50,32,16,.6)}
+/* 扇を左右 2 つのまとまりに分けて動かす時の、まとまり(twelve.js の fanGap) */
+.fan>.fg{position:absolute;left:0;top:0;width:0;height:0}
+.fan>.fg>.pc{position:absolute;left:calc(var(--cw)*-.5);top:calc(var(--cw)*-.7);pointer-events:none;transform:translate(var(--fx,0),var(--fy,0)) rotate(var(--d)) translateY(calc(var(--cw)*2.3)) rotate(var(--a)) translateY(calc(var(--cw)*-2.3))}
+/* ハーツ: 渡した 3 枚・取った札の山 */
+.hpack{position:relative;display:block;width:0;height:0}.hpack>.pc{position:absolute;left:calc(var(--cw)*-.5);top:calc(var(--cw)*-.7)}
+.hwon>.slot.none{visibility:hidden}

@@ -614,6 +614,12 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .m5 .mp-mf.p-t{left:calc(50% + 97px)}.mp-h .m5 .mp-mf.p-l,.mp-h .m5 .mp-mf.p-r{top:166px}
 .mp-h .mp-mpile{top:112px}.mp-h .mp-mrm{left:calc(50% - 110px);top:116px}.mp-h .m5 .mp-mrm{left:calc(50% - 178px)}
 .mp-h .mp-offer{top:calc(100% - var(--mw)*.95);padding-inline:210px}.mp-h .mp-offer .board-label{display:none}.mp-h .mp-offer .mp-fan>*+*{margin-left:min(calc(var(--tw)*-.22),calc((100cqw - 440px - var(--n)*var(--tw))/max(1,var(--n) - 1)))}
+/* ハーツ: 上の 3 つの扇・その下(横向きは脇)に取った札・下寄りに出した札 */
+.mp-hearts{--tw:var(--mw)!important;--kx:1.16;--ky:.76}
+.mp-v .mp-hearts>.mp-tk{top:calc(50% + var(--mw)*1.5 + 12px)}
+.mp-v .mp-hearts>.mp-pass{inset:auto 0 auto 0;top:calc(50% + var(--mw)*1.5 + 12px);translate:0 -50%}
+.mp-hw{position:absolute;translate:-50% -50%;left:calc((var(--k) + .5)*100%/3);top:calc(var(--mw)*2.3 + 24px)}.mp-hw.p-me{left:calc(var(--mw)*.5 + 14px);top:calc(100% - var(--mw)*.7 - 14px)}
+.mp-h .mp-hw.p-l{left:250px;top:88px}.mp-h .mp-hw.p-r{left:calc(100% - 250px);top:127px}.mp-h .mp-hw.p-t{left:calc(50% - 110px);top:32px}.mp-h .mp-hearts{--kx:1.08}.mp-h .mp-hearts>.mp-tk{top:calc(50% + 12px)}.mp-h .mp-hearts>.mp-mf.p-t{left:calc(50% + 142px);top:42px}.mp-h .mp-hearts>.mp-pass{padding-right:20px}.mp-h .mp-hw.p-me{left:250px;top:calc(100% - var(--mw)*.9)}
 /* ジンラミー */
 .mp-gin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:min(44px,10cqw);--tw:min(112px,29cqw,calc((100cqh - 60px)/1.5))}
 .mp-gin>div{display:grid;justify-items:center;gap:16px}

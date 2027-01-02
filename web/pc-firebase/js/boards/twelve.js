@@ -188,7 +188,30 @@ boards.oldmaid = (b,A) => {
   return table(html+seats,'rect');
 };
 
-const heartsAt=[[450,292],[350,232],[450,172],[550,232]], heartsTurn=[0,-4,3,5]; // 出した札の場所(自分・左・向かい・右)と、少しの傾き
+const heartsAt=[[450,310],[366,256],[450,202],[534,256]], heartsTurn=[0,-4,3,5]; // 出した札の場所(自分・左・向かい・右)と、少しの傾き
+const heartsWonAt=[[196,306],[194,126],[612,102],[706,302]]; // 取った札の山(交換の時は、渡された 3 枚)
+// 取ったトリックの数(人ごと)。盤の情報には無いので、見た分だけ数える。途中から開いた時は、点のある人に 1 つずつ、残りは最後に取った人に付ける
+const HTS={h:-1,moves:-1,round:0,n:[0,0,0,0]};
+function heartsWon(b,A) {
+  const H=HTS, mv=A.view.moves, total=b.phase!=='play'?0:b.turn<0?13:b.trickNo-1, sum=H.n.reduce((a,v)=>a+v,0), w=b.lastTrick?.winner??-1;
+  if(H.h===A.handle&&H.round===b.roundNo&&sum===total) { H.moves=mv; return H.n; }
+  if(H.h===A.handle&&H.round===b.roundNo&&sum===total-1&&w>=0) H.n=H.n.map((v,i)=>v+(i===w));
+  else { H.n=b.roundPts.map(v=>v?1:0); let left=total-H.n.reduce((a,v)=>a+v,0); while(left<0) { const i=H.n.lastIndexOf(1); H.n[i]=0; left++; } if(left>0) H.n[w>=0?w:0]+=left; }
+  H.h=A.handle; H.moves=mv; H.round=b.roundNo; return H.n;
+}
+const heartsSent=(b,s)=>b.phase==='pass'&&(b.turn<0||s<b.turn); // この人は、もう 3 枚渡した
+const heartsHeld=(b,s)=>b.handCounts[s]-(heartsSent(b,s)?3:0);
+// 席で持っている扇。1 枚ごとの角度は、枚数が減っても変えない(出した所のすき間だけが閉じる)
+const heartsFan=(b,seat,d,w,step)=>{ const c=heartsHeld(b,seat), g=d==='t'?-step:step; return `<span class="fan ${d}" data-fan="${seat}" data-step="${g}" style="--cw:${typeof w==='number'?w+'px':w}">${Array.from({length:c},(_,i)=>card(null,w,'','hf-'+seat+'-'+i).replace('style="',`style="--a:${((i-(c-1)/2)*g).toFixed(2)}deg;`)).join('')}</span>`; };
+const packTurn=[[-.19,.015,-6],[0,0,0],[.19,.015,6]]; // 渡す 3 枚の、少しずつずれた重なり(札の幅・高さに対する割合と、傾き)
+const heartsPack=(s,w)=>`<span class="hpack" style="--cw:${typeof w==='number'?w+'px':w}">${packTurn.map(([x,y,r],k)=>card(null,w,'','hp-'+s+'-'+k).replace('style="',`style="transform:translate(${x*100}%,${y*100}%) rotate(${r}deg);`)).join('')}</span>`;
+// r 番目の席の前に置く物: 交換の時は渡された 3 枚、あとは取った札の山
+function heartsSpot(b,A,seat,w) {
+  const from=b.passDir>0?(seat-b.passDir+4)%4:-1, n=heartsWon(b,A)[seat]*4, sw=typeof w==='number'?w+'px':w;
+  if(from>=0&&heartsSent(b,from)) return heartsPack(from,w);
+  return `<div class="hwon heap ${n>4?'thk':''}" data-hwon="${seat}" style="--th:${Math.min(8,n*.24).toFixed(1)}px">${n?card(null,w,'','hw-'+seat):`<span class="pc slot none" style="--cw:${sw}"></span>`}</div>`;
+}
+const heartsCard=id=>({id,t:'♠♥♦♣'[Math.floor(id/13)]+['A','2','3','4','5','6','7','8','9','10','J','Q','K'][id%13]});
 let heartsPrev=null;
 function heartsMoon(b,A) {
   // シュート・ザ・ムーンの精算は「今回」の点(取った点)からは分からないので、局が終わった時にカットインで知らせる(QA PC-HEARTS-02)
@@ -197,41 +220,41 @@ function heartsMoon(b,A) {
     const d=b.totalScores.map((v,i)=>v-hp.total[i]),sum=d.reduce((a,v)=>a+v,0);
     if(sum!==26&&sum!==16){
       const mi=d.indexOf(Math.min(...d));
-      A.cut({who:{name:A.name(mi)},text:'シュート・ザ・ムーン',sub:sum>26?'ほかの3人に +26点':'自分の点から −26点',tone:'dark',ms:2400,afterAnim:true});
+      const c={who:{name:A.name(mi)},text:'シュート・ザ・ムーン',sub:sum>26?'ほかの3人に +26点':'自分の点から −26点',tone:'dark',ms:2400};
+      if(b.mid) b.cut=c; else A.cut({...c,afterAnim:true,late:true}); // 次の回を配る前に出す(renderTwelve)。late = 最後の札が取られるのを待つ
     }
   }
   heartsPrev={h:A.handle,moves:A.view.moves,total:b.totalScores.slice()};
 }
 boards.hearts = (b,A) => {
-  const coords=heartsAt;
+  const W=74;
   heartsMoon(b,A);
-  let html='';
-  [[146,209,70,209,'l'],[450,92,450,58,'t'],[754,209,830,209,'r']].forEach(([x,y,fx,fy,d],i)=>{
+  let html='', seats='', plates=''; // 扇と名札は最後に描く(扇を動かす時に、ほかの所まで描き直さないように)
+  [[170,209,70,209,'l'],[450,127,450,66,'t'],[730,209,830,209,'r']].forEach(([x,y,fx,fy,d],i)=>{
     const s=relSeat(b,A,i+1);
-    html+=fanAt(fx,fy,b.handCounts[s],s,d)+seatAt(A,x,y,s,b.handCounts[s]);
+    seats+=at(fx,fy,heartsFan(b,s,d,W,3.9)); plates+=seatAt(A,x,y,s,heartsHeld(b,s));
   });
   for (let i=0;i<4;i++) {
     const seat=relSeat(b,A,i), trick=b.trick.find(t=>t.seat===seat);
-    if (b.phase==='play') html+=at(...coords[i],trick?`<div style="transform:rotate(${heartsTurn[i]}deg)">${card(trick.card,80,'','hearts-trick-'+seat)}</div>`:'');
+    html+=at(...heartsWonAt[i],heartsSpot(b,A,seat,W));
+    if (b.phase==='play') html+=at(...heartsAt[i],trick?`<div style="transform:rotate(${heartsTurn[i]}deg)">${card(trick.card,W,'','hearts-trick-'+seat)}</div>`:'');
   }
-  const passing=b.phase==='pass';
-  if (passing && b.me>=0) {
-    const partner=b.passDir>0?b.passDir:null;
-    const label=partner==null?'手札交換':A.name(relSeat(b,A,partner))+' に渡す札';
-    html+=at(450,166,lab(esc(label)))+at(450,252,row(Array.from({length:3},(_,i)=>{
-      const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,72):slot(72);
-    })));
+  const passing=b.phase==='pass', sent=passing&&b.me>=0&&heartsSent(b,b.me), full=passing&&b.myPassPicks.length>=3;
+  // 選んだ札は、手札から抜いて真ん中へ。押すと手札へ戻る
+  if (passing && b.me>=0 && !sent) {
+    const label=b.passDir>0?A.name(relSeat(b,A,b.passDir))+' に渡す札':'手札交換';
+    html+=at(450,170,lab(esc(label)))+at(450,246,row(Array.from({length:3},(_,i)=>{
+      const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?move(A,c.id,card(c,W,'','hearts-hand-'+c.id),c.t+'を外す'):slot(W);
+    }),10));
   }
   html+=at(450,417,deskLab(passing?'手札交換':'第'+b.trickNo+'トリック'));
-  const w=handWidth(78,Math.min(9,b.myHand.length),5), lap=b.myHand.length>1?Math.min(6,(850-w*b.myHand.length)/(b.myHand.length-1)):0;
-  // 交換の札を 3 枚選んだ後は、ほかの札は押せない(押しても何も変わらないのに手数と時計だけ進んだ。QA PC-HEARTS-01)。選んだ札を押すと外せる
-  const full=passing&&b.myPassPicks.length>=3;
-  html+=at(450,489,row(b.myHand.map(c=>{
-    const picked=b.myPassPicks.includes(c.id),off=full&&!picked;
-    const face=card(c,w,picked?'hi':(A.canPlay&&!A.legal.has(c.id))||off?'muted':'','hearts-hand-'+c.id);
-    return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'));
+  const l=b.myHand.filter(c=>!passing||!b.myPassPicks.includes(c.id)), w=handWidth(W,Math.min(9,l.length),5), lap=l.length>1?Math.min(6,(850-w*l.length)/(l.length-1)):0;
+  // 交換の札を 3 枚選んだ後は、ほかの札は押せない(押しても何も変わらないのに手数と時計だけ進んだ。QA PC-HEARTS-01)
+  html+=at(450,489,row(l.map(c=>{
+    const face=card(c,w,(A.canPlay&&!A.legal.has(c.id))||(full&&!sent)?'muted':'','hearts-hand-'+c.id);
+    return full?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?'を選ぶ':'を出す'));
   }),lap));
-  return table(html,'handtable');
+  return table(html+seats+plates,'handtable');
 };
 
 // スマホの新しい形(js/mob-play.js)で描く盤。札の大きさ・置き場所は css/mob-play.css
@@ -251,23 +274,24 @@ const heartsSide = ['s','w','n','e']; // 自分・左・向かい・右
 mobBoards.hearts = (b,A) => {
   heartsMoon(b,A);
   // 合計の点。今回取った点は、その横に赤で足して見せる
-  const pl=seat=>({seat,sub:`${b.totalScores[seat]}点${b.roundPts[seat]?`<i class="mp-plus">+${b.roundPts[seat]}</i>`:''}`});
-  const passing=b.phase==='pass', full=passing&&b.myPassPicks.length>=3;
-  let mid='';
-  if (b.phase==='play') for (let i=0;i<4;i++) {
-    const seat=relSeat(b,A,i), t=b.trick.find(t=>t.seat===seat);
-    mid+=`<div class="mp-tk ${heartsSide[i]}">${t?card(t.card,'var(--tw)','','hearts-trick-'+seat):slot('var(--tw)')}</div>`;
+  const pl=seat=>({seat,sub:`${b.totalScores[seat]}点${b.roundPts[seat]&&!b.mid?`<i class="mp-plus">+${b.roundPts[seat]}</i>`:''}`});
+  const passing=b.phase==='pass', sent=passing&&b.me>=0&&heartsSent(b,b.me), full=passing&&b.myPassPicks.length>=3, land=A.mob.land, w='var(--mw)';
+  let mid='', fans='';
+  for (let i=0;i<4;i++) {
+    const seat=relSeat(b,A,i), t=b.trick.find(t=>t.seat===seat), d=['me','l','t','r'][i];
+    if(i) fans+=`<div class="mp-mf p-${d}" style="--k:${i-1};--m:3">${heartsFan(b,seat,land?d:'t',w,land&&i!==2?3.4:2.4)}</div>`;
+    mid+=`<div class="mp-hw p-${d}" style="--k:${i-1}">${heartsSpot(b,A,seat,w)}</div>`;
+    if (b.phase==='play') mid+=`<div class="mp-tk ${heartsSide[i]}" style="transform:rotate(${heartsTurn[i]}deg)">${t?card(t.card,w,'','hearts-trick-'+seat):''}</div>`;
   }
-  if (passing && b.me>=0) {
+  if (passing && b.me>=0 && !sent) {
     const label=b.passDir>0?A.name(relSeat(b,A,b.passDir))+' に渡す札':'手札交換';
-    mid+=`<div class="mp-pass"><span class="board-label">${esc(label)}</span><div>${Array.from({length:3},(_,i)=>{ const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?card(c,'var(--tw)'):slot('var(--tw)'); }).join('')}</div></div>`;
+    mid+=`<div class="mp-pass"><span class="board-label">${esc(label)}</span><div>${Array.from({length:3},(_,i)=>{ const c=b.myHand.find(c=>c.id===b.myPassPicks[i]); return c?move(A,c.id,card(c,w,'','hearts-hand-'+c.id),c.t+'を外す'):slot(w); }).join('')}</div></div>`;
   }
-  const cards=b.myHand.map(c=>{
-    const picked=b.myPassPicks.includes(c.id),off=full&&!picked;
-    const face=card(c,'var(--hw)',picked?'hi':(A.canPlay&&!A.legal.has(c.id))||off?'muted':'','hearts-hand-'+c.id);
-    return off?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?(picked?'を外す':'を選ぶ'):'を出す'),picked?'up':'');
+  const cards=b.myHand.filter(c=>!passing||!b.myPassPicks.includes(c.id)).map(c=>{
+    const face=card(c,w,(A.canPlay&&!A.legal.has(c.id))||(full&&!sent)?'muted':'','hearts-hand-'+c.id);
+    return full?control(face,'',c.t,false):move(A,c.id,face,c.t+(passing?'を選ぶ':'を出す'));
   });
-  return A.mob.layout({opps:[1,2,3].map(i=>pl(relSeat(b,A,i))),me:pl(ownSeat(b)),board:`<div class="mp-trick">${mid}</div>`,hand:mpHand(A,cards),cls:'mp-scene',attr:`data-ready="${A.canPlay}"`});
+  return mpScene(A,{opps:[1,2,3].map(i=>pl(relSeat(b,A,i))),me:pl(ownSeat(b)),board:`<div class="mp-trick mp-hearts">${mid}${fans}</div>`,hand:mpHand(A,cards),cls:'maidsc'});
 };
 
 // ---- 戦争: 上が相手、下が自分。山札・出した札・取った札を横に並べる
@@ -877,20 +901,21 @@ function animateFrom(node,from,A,flip=false) {
   A.anim(380);
 }
 // ---- ゲームごとの動き(カード)。札の動かし方の部品は js/boards/fly.js
-const motions = {}, interlude = {}; let inter=null; // interlude[id](前の盤, 今の盤, 手) = 次の回へ進む時、その前に見せる盤(最後の 1 手を打った所)。無ければ null
+const motions = {}, interlude = {}; let inter=null; let same={}; // same = 最後に描いた盤 // interlude[id](前の盤, 今の盤, 手) = 次の回へ進む時、その前に見せる盤(最後の 1 手を打った所)。無ければ null
 const boxPose=r=>r&&(r.rot!=null?r:{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height,rot:0,z:1});
 const pcPose=(wrap,sel)=>{ const e=wrap.querySelector(sel); return e?DESK.pose(e):null; };
-// 場の 2 人分の札を取る: 負けた札を自分の札の上へ引き寄せ、そろえた束を返しながら、取った札の山へ置く。l = [{ p, html, mine }]
-function warTake(wrap,A,w,l,delay,first) {
-  const won=wrap.querySelector(`[data-warwon="${w}"]`), D=pcPose(won,'.pc'), mine=l.filter(q=>q.mine), base=mine[mine.length-1].p, T1=230, T2=330, all=[...mine,...l.filter(q=>!q.mine)], st=first&&won.querySelector('.card-stack');
-  all.forEach((q,k)=>{ const dx=base.x-q.p.x+(k-all.length/2)*1.2, dy=base.y-q.p.y, H=q.mine?0:q.p.h*.13; FLY.act(null,q.p,A,{T:T1,delay,plain:true,gone:true,front:q.html,N:10,q:t=>{ const u=FLY.hand(Math.pow(t,.9)); return {x:dx*u,y:dy*u,z:H*Math.sin(Math.PI*Math.min(1,t*1.06))}; }}); });
+// 場の札を取る: mine の札(取った人が出した札)の上へほかの札を引き寄せ、そろえた束を返しながら、山 D へ置く。l = [{ p, html, mine }]。st = 着くまで隠しておく物
+function takeTo(A,l,D,delay,{st=null,done=null,slow=1}={}) {
+  const mine=l.filter(q=>q.mine), base=mine[mine.length-1].p, T1=230*slow, T2=330, all=[...mine,...l.filter(q=>!q.mine)];
+  all.forEach((q,k)=>{ const dx=base.x-q.p.x+(k-all.length/2)*1.2, dy=base.y-q.p.y, H=q.mine?0:q.p.h*.13; FLY.act(null,q.p,A,{T:T1,delay,plain:true,gone:true,front:q.html,N:10,q:t=>{ const u=FLY.hand(Math.pow(t,.9)); return {x:dx*u,y:dy*u,z:H*Math.sin(Math.PI*Math.min(1,t*1.06)),r:(q.p.rot||0)}; }}); });
   if(st) st.style.visibility='hidden';
-  const dx=base.x-D.x, dy=base.y-D.y, sg=dx>0?1:-1;
-  FLY.act(null,D,A,{T:T2,delay:delay+T1,wait:true,gone:true,thick:Math.max(1.5,D.w*.012*all.length),axis:'y',front:FLY.look('pc'),back:all[all.length-1].html,N:16,done:()=>{ if(st) st.style.visibility=''; },
-    q:t=>{ const u=FLY.hand(t); return {x:dx*(1-u),y:dy*(1-u),z:D.w*.16*Math.sin(Math.PI*Math.min(1,t*1.03)),s:base.w/D.w*(1-u)+u,a:()=>sg*(180-180*FLY.hand(Math.max(0,Math.min(1,(t-.06)/.82))))}; }});
+  const dx=base.x-D.x, dy=base.y-D.y, sg=dx>0?1:-1, r0=(base.rot||0)-(D.rot||0);
+  FLY.act(null,D,A,{T:T2,delay:delay+T1,wait:true,gone:true,thick:Math.max(1.5,D.w*.012*all.length),axis:'y',front:FLY.look('pc'),back:all[all.length-1].html,N:16,done:()=>{ if(st) st.style.visibility=''; done?.(); },
+    q:t=>{ const u=FLY.hand(t); return {x:dx*(1-u),y:dy*(1-u),z:D.w*.16*Math.sin(Math.PI*Math.min(1,t*1.03)),r:(D.rot||0)+r0*(1-u),s:base.w/D.w*(1-u)+u,a:()=>sg*(180-180*FLY.hand(Math.max(0,Math.min(1,(t-.06)/.82))))}; }});
   A.sfx('CARD',delay+T1*.8,{volume:.35}); A.sfx('CARD',delay+T1+T2*.9,{volume:.5});
   return delay+T1+T2;
 }
+function warTake(wrap,A,w,l,delay,first) { const won=wrap.querySelector(`[data-warwon="${w}"]`); return takeTo(A,l,pcPose(won,'.pc'),delay,{st:first&&won.querySelector('.card-stack')}); }
 motions.war = ({wrap,b,A,old,boxes}) => {
   const i=old.turn, l=WAR.l, q=l[i][l[i].length-1], cardEl=(s,c)=>wrap.querySelector(`[data-piece="war-c-${s}-${c.n}"]`), el=cardEl(i,q); if(!el) return;
   let t=0, from=boxPose(boxes.get('war-deck-'+i));
@@ -1009,6 +1034,12 @@ function maidMix(jobs,C,A,{delay=0,T=340,times=1}={}) {
   });
   A.anim(delay+T); return delay+T;
 }
+// 札 1 枚だけを、置かれ方 a から c へ運ぶ(着いた後 keep だけ、そこに見せておく。html = 動く間の見た目)。着く時刻を返す
+function carryPc(A,a,c,{keep=0,back=null,html=FLY.look('pc'),under=false,delay=0,wait=false,lift=.28,ms=0}={}) {
+  const T=ms||230+Math.sqrt(Math.hypot(a.x-c.x,a.y-c.y)/c.h)*72, all=Math.max(T,T*.9+keep), r1=(a.rot||0)-maidTurn((a.rot||0)-(c.rot||0)), U=k=>FLY.hand(Math.min(1,k*all/T));
+  FLY.act(null,{...c,rot:r1},A,{T:all,delay,wait,gone:true,under,front:html,back,axis:'y',cut:1,N:Math.round(14*all/T),q:k=>{ const u=U(k); return {x:(a.x-c.x)*(1-u),y:(a.y-c.y)*(1-u),z:c.h*lift*Math.sin(Math.PI*Math.min(1,u*1.02)),r:r1+((a.rot||0)-r1)*(1-u),s:a.w/c.w+(1-a.w/c.w)*u,a:back?()=>180-180*Math.min(1,u*1.15):undefined}; }});
+  return delay+T*.9;
+}
 motions.oldmaid = ({wrap,b,A,old,m,actor,boxes}) => {
   if(old.me!==b.me) return; // 同じ端末で順に遊ぶ時は、見ている人が替わるので動かさない
   const me=ownSeat(b), $=k=>wrap.querySelector(`[data-piece="${k}"]`), key=(s,i)=>s===me?'maid-own-'+i:`mf-${s}-${i}`, from=k=>boxPose(boxes.get(k)), els=s=>[...wrap.querySelectorAll(`[data-piece^="${s===me?'maid-own-':`mf-${s}-`}"]`)];
@@ -1016,8 +1047,7 @@ motions.oldmaid = ({wrap,b,A,old,m,actor,boxes}) => {
   if(m===100) { const l=els(actor), C=mid(actor); if(!C) return; maidMix(l.map((e,i)=>{ const c=b.me===actor?old.myHand.findIndex(q=>q.id===b.myHand[i].id):i; return [e,from(key(actor,c))]; }),C,A,{T:780,times:3}); [170,330,480].forEach(t=>A.sfx('CARD',t,{volume:.5})); return DESK.moving(A,780); }
   const t=old.target, P0=from(key(t,m)), pic=boxes.get(key(t,m))?.el; if(!P0||!pic) return;
   const offered=old.turn===me&&b.me>=0, pair=!!b.lastDraw?.paired, n=maidOut(b), n0=old.handCounts[actor], faceT=t===me&&b.me>=0?FLY.look(pic):null; let end=0, land=0, gap=-1;
-  // 札 1 枚だけを、置かれ方 a から c へ運ぶ(着いた後 keep だけ、そこに見せておく)
-  const carry=(a,c,{keep=0,back=null,under=false}={})=>{ const T=230+Math.sqrt(Math.hypot(a.x-c.x,a.y-c.y)/c.h)*72, all=Math.max(T,T*.9+keep), r1=(a.rot||0)-maidTurn((a.rot||0)-(c.rot||0)), U=k=>FLY.hand(Math.min(1,k*all/T)); FLY.act(null,{...c,rot:r1},A,{T:all,gone:true,under,front:FLY.look('pc'),back,axis:'y',cut:1,N:Math.round(14*all/T),q:k=>{ const u=U(k); return {x:(a.x-c.x)*(1-u),y:(a.y-c.y)*(1-u),z:c.h*.28*Math.sin(Math.PI*Math.min(1,u*1.02)),r:r1+((a.rot||0)-r1)*(1-u),s:a.w/c.w+(1-a.w/c.w)*u,a:back?()=>180-180*Math.min(1,u*1.15):undefined}; }}); return T*.9; };
+  const carry=(a,c,o)=>carryPc(A,a,c,o);
   const still=(p,T,html,up=0)=>FLY.act(null,{...p},A,{T,gone:true,plain:true,front:html,N:10,q:k=>({x:0,y:-up*p.h*FLY.hand(Math.max(0,Math.min(1,(k-.35)*2.4))),r:p.rot||0})});
   const toss=(p1,p2,delay,html)=>{ const a=$('maid-pile-'+(n-2)), c=$('maid-pile-'+(n-1)); if(!a||!c) return delay; FLY.play(a,p1,A,{delay,wait:true,lift:.24,cut:1}); const e=FLY.play(c,p2,A,{back:html||null,delay,wait:true,lift:.34,cut:html?3:1}); A.sfx('CARD',e,{volume:.6}); return e; };
   A.sfx('CARD',60,{volume:.3});
@@ -1051,6 +1081,76 @@ motions.oldmaid = ({wrap,b,A,old,m,actor,boxes}) => {
   }
   DESK.moving(A,end);
 };
+// ---- ハーツ
+// 扇のすき間を、左右のまとまりを回して開け閉めする(札を 1 枚ずつ動かすより軽い)。c = すき間の場所、k = そこにある札の数(まとまりに入れない)、steps = [[時刻, 何枚分あけておくか], …]
+function fanGap(fan,c,k,A,steps) {
+  if(!fan||A.reduce) return; const l=[...fan.querySelectorAll('.pc')], g=parseFloat(fan.dataset.step)||0, cw=l[0]?.offsetWidth; if(!l.length) return;
+  const d=(fan.matches('.t')?180:fan.matches('.l')?90:-90)*Math.PI/180, R=cw*2.3, org=`${(-Math.sin(d)*R).toFixed(1)}px ${(Math.cos(d)*R).toFixed(1)}px`, T=steps[steps.length-1][0];
+  [[l.slice(0,c),-1],[l.slice(c+k),1]].forEach(([q,sg])=>{ if(!q.length) return; const e=document.createElement('span'); e.className='fg'; q[0].before(e); e.append(...q); e.style.transformOrigin=org;
+    e.animate(steps.map(([t,v])=>({transform:`rotate(${(sg*v*g/2).toFixed(3)}deg)`,offset:T?t/T:0,easing:'cubic-bezier(.35,0,.25,1)'})),{duration:Math.max(1,T)*A.speed,fill:'backwards'}); });
+  A.anim(T);
+}
+const half=p=>p&&({...p,rot:maidTurn(p.rot||0)}); // 裏の札: 向こう側の人の 180 度は 0 度と同じ
+motions.hearts = ({wrap,b,A,old,m,actor,boxes}) => {
+  if(old.me!==b.me) return;
+  const me=b.me, $=k=>wrap.querySelector(`[data-piece="${k}"]`), from=k=>boxPose(boxes.get(k)), fan=s=>wrap.querySelector(`[data-fan="${s}"]`), mine=actor===me;
+  const hand=()=>[...wrap.querySelectorAll('[data-piece^="hearts-hand-"]')], tidy=(skip,delay,gap)=>FLY.tidy(hand().filter(e=>!skip.includes(e)).map(e=>[e,from(e.dataset.piece)]),A,{delay,gap});
+  const pick=(n,k)=>Math.round((n-k)*(.5+DESK.jit(b.trickNo*5+actor,3)*.38)); // ほかの人が、扇のどこから抜くか
+  const pile=s=>{ const q=wrap.querySelector(`[data-hwon="${s}"] .pc`); return q?DESK.pose(q):half(from('hp-'+(s-old.passDir+4)%4+'-1')); }, pack=(D,k)=>({...D,x:D.x+packTurn[k][0]*D.w,y:D.y+packTurn[k][1]*D.h,rot:packTurn[k][2]});
+  let end=0;
+  if(old.phase==='pass') {
+    if(m!==52) { if(!mine) return; const el=$('hearts-hand-'+m), p=from('hearts-hand-'+m); if(!el||!p) return; end=FLY.play(el,p,A,{lift:.24,cut:1}); A.land(end); tidy([el],50,Math.abs(p.y-DESK.pose(el).y)>p.h*.5?p.x:null); return DESK.moving(A,end); }
+    const dst=(actor+old.passDir)%4, all=b.phase!=='pass', n0=10, c0=5, give=[0,1,2].map(k=>mine?from('hearts-hand-'+old.myPassPicks[k]):half(from('hf-'+actor+'-'+(c0+k)))), face=k=>mine?FLY.look(boxes.get('hearts-hand-'+old.myPassPicks[k]).el):null; if(give.some(p=>!p)) return;
+    // 3 枚を重ねて、渡す相手の前へ伏せて置く
+    if(!all) {
+      [0,1,2].forEach(k=>{ const el=$('hp-'+actor+'-'+k); if(el) end=Math.max(end,FLY.play(el,give[k],A,{back:face(k),delay:k*38,lift:.26,cut:mine?3:1})); });
+      A.land(end); if(!mine) fanGap(fan(actor),c0,0,A,[[0,3],[60,3],[300,0]]); return DESK.moving(A,end);
+    }
+    // 4 人とも渡し終わった: 最後の人の 3 枚が着いたら、みんな自分の前の 3 枚を取って、手札に入れる
+    const D=s=>pile(s), t0=[0,1,2].reduce((a,k)=>Math.max(a,carryPc(A,give[k],pack(D(dst),k),{back:face(k),delay:k*38,keep:230-k*38})),0), t1=t0+230; A.land(t0);
+    for(let r=0;r<4;r++) {
+      const s=(r-old.passDir+4)%4, P=[0,1,2].map(k=>s===actor?pack(D(r),k):from('hp-'+s+'-'+k)||pack(D(r),k)), late=s===actor;
+      if(r===me) {
+        const add=b.myHand.filter(c=>!old.myHand.some(q=>q.id===c.id)||old.myPassPicks.includes(c.id)).map(c=>$('hearts-hand-'+c.id)).filter(Boolean);
+        add.forEach((el,k)=>{ end=Math.max(end,FLY.play(el,P[k]||P[1],A,{back:'pc',delay:t1+k*85,wait:late,lift:.3,cut:4})); A.sfx('CARD',t1+k*85+300,{volume:.5}); });
+        A.sfx('CARD_FLIP',t1+70,{volume:.35}); FLY.tidy(hand().filter(e=>!add.includes(e)).map(e=>[e,from(e.dataset.piece)]),A,{delay:t1-30});
+      } else {
+        const f=fan(r), open=r===actor?[[0,0],[40,0],[260,-3]]:[[0,-3]]; if(!f) continue;
+        const l=[...f.querySelectorAll('.pc')].slice(c0,c0+3); l.forEach((el,k)=>{ end=Math.max(end,FLY.play(el,{...P[k],rot:P[k].rot},A,{delay:t1+60+k*50,wait:late,lift:.2,cut:1})); });
+        fanGap(f,c0,3,A,[...open,[t1,-3],[t1+240,0]]);
+      }
+    }
+    A.anim(end); return DESK.moving(A,end);
+  }
+  // ---- 1 枚出す
+  const n0=old.handCounts[actor], c=pick(n0-1,0), src=mine?from('hearts-hand-'+m):half(from('hf-'+actor+'-'+c)), last=old.trick.length===3; if(!src) return;
+  let el=$('hearts-trick-'+actor), add=[]; const cards=b.lastTrick?.cards;
+  if(last&&cards) { // 4 枚目: 見比べる間だけ、4 枚をそのまま置いておく
+    const scene=wrap.querySelector(A.mob?'.mp-hearts':'.twelve-scene'); if(!scene) return;
+    for(const {seat,card:q} of cards) { const i=(seat-ownSeat(b)+4)%4; scene.insertAdjacentHTML('beforeend',A.mob?`<div class="mp-tk ${heartsSide[i]}" style="transform:rotate(${heartsTurn[i]}deg)">${card(q,'var(--mw)','','htmp-'+seat)}</div>`:at(...heartsAt[i],`<div style="transform:rotate(${heartsTurn[i]}deg)">${card(q,74,'','htmp-'+seat)}</div>`)); const e=$('htmp-'+seat); add.push({seat,el:e}); }
+    DESK.sizes(wrap);
+    el=$('htmp-'+actor);
+  }
+  if(!el) return;
+  end=FLY.play(el,src,A,{back:mine?null:'pc',lift:mine?.26:.32,cut:mine?1:4}); A.land(end); if(!mine) A.sfx('CARD_FLIP',90,{volume:.25});
+  // 扇のすき間を閉じる。スマホの扇は 1 枚分が 3px ほどなので、動かさず描く量を減らす
+  if(mine) tidy([],60,src.x); else if(!A.mob) fanGap(fan(actor),c,0,A,[[0,1],[50,1],[230,0]]);
+  if(last&&add.length) {
+    const w=b.lastTrick.winner, box=wrap.querySelector(`[data-hwon="${w}"]`), top=box?.querySelector('.pc'); if(!top) return;
+    const first=HTS.n[w]===1, th=box.style.getPropertyValue('--th'), hold=end+(b.lastTrick.pts>=13?520:360);
+    if(first) top.style.visibility='hidden'; else box.style.setProperty('--th',Math.min(8,(HTS.n[w]-1)*.96).toFixed(1)+'px'); // 着くまでは、前の山の厚み
+    const D=DESK.pose(top); A.later(hold,()=>{ if(!box.isConnected) return; const l=add.map(q=>({p:DESK.pose(q.el),html:FLY.look(q.el),mine:q.seat===w})); add.forEach(q=>q.el.parentElement.remove()); takeTo(A,l,D,0,{st:first?top:null,done:()=>box.style.setProperty('--th',th)}); });
+    end=hold+560; A.anim(end);
+  }
+  DESK.moving(A,end);
+};
+// 13 トリック目: 取った人が集めてから、次の回を配る
+interlude.hearts = (o,b,m) => {
+  if(b.roundNo===o.roundNo||o.trick.length!==3) return null;
+  const suit=c=>Math.floor(c/13), val=c=>c%13||13, all=[...o.trick.map(t=>({seat:t.seat,id:t.card.id})),{seat:o.turn,id:m}], best=all.reduce((a,q)=>suit(q.id)===suit(all[0].id)&&val(q.id)>val(a.id)?q:a,all[0]), c=o.myHand.find(q=>q.id===m);
+  const pts=all.reduce((a,q)=>a+(suit(q.id)===1?1:0)+(q.id===11?13:0)-(q.id===36&&typeof pcfg!=='undefined'&&pcfg?.opts?.jd==='minus10'?10:0),0);
+  return {...o,mid:true,trick:[],turn:-1,myHand:[],handCounts:[0,0,0,0],roundPts:o.roundPts.map((v,i)=>v+(i===best.seat?pts:0)),totalScores:b.totalScores,lastTrick:{winner:best.seat,pts,cards:[...o.trick,{seat:o.turn,card:c||heartsCard(m)}]}};
+};
 // 3 勝先取: 上がった札を置いて確かめてから、次の回を配る
 interlude.takoyaki = (o,b,m) => b.roundNo!==o.roundNo&&m>=10&&m<20 ? {...o,held:null,turn:-1,phase:'draw',wins:b.wins,boards:o.boards.map((l,p)=>p===o.turn?l.map((c,i)=>i===m-10?o.held:c):l),open:o.open.map((l,p)=>p===o.turn?l.map((c,i)=>i===m-10||c):l)} : null;
 function animateMove(wrap,b,A,last) {
@@ -1076,19 +1176,6 @@ function animateMove(wrap,b,A,last) {
   DESK.settle(wrap,A);
   if(!A.mob&&b.kind!=='butanoshippo') slideBatch(wrap.querySelectorAll('.piece-row .pc[data-piece]'),boxes,A,el=>/hand/.test(el.dataset.piece));
   switch(b.kind) {
-    case 'hearts':
-      // スマホの手札は 2 段なので、出した後に詰まる札を前の位置から滑らせる
-      if(A.mob&&!A.reduce) slideBatch(wrap.querySelectorAll('.mp-hand [data-piece]'),boxes,A);
-      if(b.phase==='play'){
-        const from=boxes.get('hearts-hand-'+m)||seatBox||point(.5,actor===b.me?.85:.27);
-        if(A.mob&&actor===b.me) A.mob.lift(420*A.speed);
-        if(b.trick.some(t=>t.seat===actor)) place('hearts-trick-'+actor,from,actor!==b.me);
-        else if(old.trick.length===3) {
-          const cards=b.lastTrick?.cards || [...old.trick,{seat:actor,card:old.myHand.find(c=>c.id===m)}];
-          flashHearts(wrap,b,A,cards,actor,from);
-        }
-      }
-      break;
     case 'ginrummy':
       if(old.phase==='draw') {   // 引いた札: 自分は手札の場所へめくりながら、相手は裏のまま相手の方へ
         const src=wrap.querySelector(`[data-m="${m}"] .pc`)||wrap.querySelectorAll('.mp-gin .pc, .card-stack .pc')[m===1?1:0], from=m===1?boxes.get('gin-discard'):src?.getBoundingClientRect(), got=b.me===actor&&b.myHand.find(c=>!old.myHand.some(q=>q.id===c.id));
@@ -1140,23 +1227,6 @@ function animateMove(wrap,b,A,last) {
       break;
     }
   }
-}
-function flashHearts(wrap,b,A,cards,actor,from) {
-  const scene=wrap.querySelector(A.mob?'.mp-trick':'.twelve-scene');
-  const coords=heartsAt, els=[];
-  for(const {seat,card:c} of cards) {
-    if(!c) continue;
-    const i=(seat-ownSeat(b)+4)%4;
-    scene.insertAdjacentHTML('beforeend',A.mob?`<div class="mp-tk ${heartsSide[i]}">${card(c,'var(--tw)','','heart-flash-'+seat)}</div>`:at(...coords[i],`<div style="transform:rotate(${heartsTurn[i]}deg)">${card(c,80,'','heart-flash-'+seat)}</div>`));
-    const el=scene.querySelector(`[data-piece="heart-flash-${seat}"]`);
-    if(seat===actor) animateFrom(el,from,A,true);
-    els.push(el);
-  }
-  const w=b.lastTrick?.winner; if(w==null) return els.forEach(el=>removeAfter(el,A,700));
-  const chip=A.mob&&wrap.querySelector(`[data-mpseat="${w}"]`)?.getBoundingClientRect(), s=scene.getBoundingClientRect(), k=(w-ownSeat(b)+4)%4;
-  const [x,y]=[[450,395],[110,209],[450,70],[790,209]][k], to=chip||{left:s.left+s.width*x/900,top:s.top+s.height*y/560,width:0,height:0};
-  const end=FLY.gather(els,to,A,{delay:760,meet:210,ms:300}); A.sfx('CARD',780,{volume:.5});
-  setTimeout(()=>els.forEach(el=>el.parentElement.remove()),(end+30)*A.speed);
 }
 function flashVulture(wrap,b,A) {
   if(!b.lastRound) return;
@@ -1231,11 +1301,14 @@ function renderTwelve(b0,base) {
   const scrollPositions=b.kind==='rummikub'
     ? ['.tile-melds','.tile-rack'].map(selector=>[selector,wrap.querySelector(selector)?.scrollTop||0])
     : [];
-  A.board(A.mob&&mobBoards[b.kind]?mobBoards[b.kind](b,A):`<div class="twelve-scene" data-game="${b.kind}" data-ready="${A.canPlay}">${boards[b.kind](b,A)}</div>`,d=>{
+  const html=A.mob&&mobBoards[b.kind]?mobBoards[b.kind](b,A):`<div class="twelve-scene" data-game="${b.kind}" data-ready="${A.canPlay}">${boards[b.kind](b,A)}</div>`;
+  // ハーツの交換で、ほかの人が札を選んでいる間は、盤の見た目が変わらない。同じ盤を描き直さない
+  if(b.kind==='hearts'&&b.phase==='pass'&&!A.canPlay&&same.wrap===wrap&&same.h===A.handle&&same.html===html&&wrap.firstElementChild===same.el) ; else A.board(html,d=>{
     if(!A.canPlay) return;
     if(d.src!=null) return select(b,A,Number(d.src));
     if(d.m!=null&&A.legal.has(Number(d.m))) A.play(Number(d.m));
   });
+  same={wrap,h:A.handle,html,el:wrap.firstElementChild};
   for(const [selector,top] of scrollPositions) {
     const area=wrap.querySelector(selector);
     if (area) area.scrollTop=top;
@@ -1254,8 +1327,9 @@ function renderTwelve(b0,base) {
     if(previous&&previous.handle===A.handle&&previous.moves+1===A.view.moves&&previous.board.me===b.me) holdLabels(wrap,A,previous.labels,b);
     previous={handle:A.handle,moves:A.view.moves,board:b,boxes,labels};
     if(mid) { // 最後の 1 手を見せてから、次の回の盤を描いて配る
-      const me=inter={h:A.handle,n:now0,wait:true}, ms=Math.max(0,(animUntil-performance.now())/(A.speed||1))+(mid.hold||350); A.anim(ms+120);
-      A.later(ms,()=>{ if(inter===me&&me.wait) { me.sweep=DESK.gather(wrap); A.redraw(); } });
+      A.info(Math.max(0,animUntil-performance.now())/(A.speed||1)); // 点は、札を取り終わった時に出す(次の回を配り終わるまで待たせない)
+      const me=inter={h:A.handle,n:now0,wait:true}, ms=Math.max(0,(animUntil-performance.now())/(A.speed||1))+(mid.hold||350), c=mid.cut&&S.set.cutin?mid.cut:null, next=()=>{ if(inter===me&&me.wait) { me.sweep=DESK.gather(wrap); A.redraw(); } }; A.anim(ms+120+(c?c.ms+500:0));
+      A.later(ms,c?()=>{ if(inter===me&&me.wait) A.cut({...c,onEnd:next}); }:next);
     }
   } else if(motions[b.kind]) {
     previous={...previous,board:b,boxes:readPositions(wrap),labels:readLabels(wrap)};
