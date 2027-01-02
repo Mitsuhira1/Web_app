@@ -879,7 +879,8 @@ function api() {
       wrap.className = 'boardwrap k-' + (view.board ? view.board.kind : '') + (turnedBoard() && !SOLID_BOARDS.has(cur.id) && !(window.T3D && view.board && T3D.on(view.board.kind)) ? ' rot180' : '');
       wrap.onpointerdown = wrap.oncontextmenu = wrap.ondblclick = null;
       if (window.DESK) DESK.before(wrap, h, DESK.CLOTH[cur.id]);
-      wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html; MARKS();
+      if (!(window.DESK && DESK.patch(wrap, html, h))) wrap.innerHTML = html.startsWith('<svg') ? `<div class="plate">${html}</div>` : html; // 卓の盤は、変わった所だけ書き替える
+      MARKS();
       if (MOBUI.on()) MOBUI.place();
       if (window.DESK) DESK.mount(wrap, cur.id);   // カードゲームの机(木の卓・敷物)と、本物の絵柄の札
       // 表になった札(.flipin)は、裏から表へ本当にめくる(前は表の札を裏返しのまま回していたので、字・マークが左右反対に見えた)
@@ -913,7 +914,7 @@ function api() {
     // after: 今の手の動きが全部終わったら呼ぶ(次の手が来ていたら呼ばない)
     after: (fn) => { const mv = view && view.moves; const t = () => { if (!view || view.moves !== mv) return; const w = animUntil - performance.now(); if (w > 4) laterClock(w, t); else fn(); }; laterClock(0, t); },
     // swap: 盤の中の物(合計・勝ち負けの札など)を、ms の間だけ前の物(html)にしておく
-    swap: (el, html, ms) => { if (!el || S.set.reduce) return; const o = document.createElement('div'); o.innerHTML = html; const n = o.firstElementChild; if (!n || n.outerHTML === el.outerHTML) return; el.replaceWith(n); laterClock(ms * SPEED(), () => { if (n.isConnected) n.replaceWith(el); }); },
+    swap: (el, html, ms) => { if (!el || S.set.reduce) return; const o = document.createElement('div'); o.innerHTML = html; const n = o.firstElementChild; if (!n || n.outerHTML === el.outerHTML) return; n._tmp = 1; el.replaceWith(n); laterClock(ms * SPEED(), () => { if (n.isConnected) n.replaceWith(el); }); },
     drag: (o) => setupDrag(o),
     takeDrop: () => { const d = dragDrop; dragDrop = null; return d && performance.now() - d.at < 1500 ? d : null; },
     get cfg() { return pcfg || {}; }, get lastMove() { return lastPlayed; }, get reduce() { return !!S.set.reduce; },
@@ -1488,9 +1489,9 @@ function showResult() {
   if (resultShown !== key) {
     resultShown = key;
     { const rp = $('#result'); if (rp) rp.classList.remove('review'); reviewKey = null; }
-    // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時はすぐ鳴らす
+    // 勝ち負けの音は、カットインが実際に出た時に鳴らす(ルーレットの回転など、盤の動きが終わるのを待ってから出るため)。カットインを出さない設定の時は、最後の札・駒が着いてから鳴らす
     const endSound = () => sfx.play(pass ? (o.winner < 0 ? 'DRAW' : 'WIN') : win ? 'WIN' : o.winner < 0 && !solo ? 'DRAW' : 'LOSE');
-    if (!S.set.cutin || S.set.reduce) endSound();
+    if (S.set.reduce) endSound(); else if (!S.set.cutin) laterClock(Math.max(0, animUntil - performance.now()), () => { if (resultShown === key) endSound(); });
     recordStat(win, !win && o.winner >= 0);
     const winnerName = o.winner >= 0 ? (solo ? meName() : cur.id === 'goita' && view.seats.length === 4 ? `${seatName(o.winner % 2)}・${seatName(o.winner % 2 + 2)}` : seatName(o.winner)) : '';
     // 降参で終わった時は、勝ち負けの前に「○○ 降参」のカットインを全員に出す(降参した本人の画面には出さない)

@@ -73,6 +73,9 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .fan>.pc{transform:translate(var(--fx,0),var(--fy,0)) rotate(var(--d)) translateY(calc(var(--cw)*2.3)) rotate(var(--a)) translateY(calc(var(--cw)*-2.3))}
 .tseat .fan.t{--fy:-4.2cqh}.tseat .fan.l{--fx:-9.4cqh}.tseat .fan.r{--fx:9.4cqh}
 .tseat.dim .fan{display:none}
+.tw>.table,.tw>.hand2{will-change:transform} /* 卓と手札を別々の層にする。名札や手札が 1 つ変わっただけで、机と布まで塗り直さないように */
+.tw .hand2 .pc{transition-property:transform,box-shadow} /* 出せない札の暗さは、じわっと変えない(札を毎コマ塗り直して重い) */
+.tw .tseat.dim.turn{opacity:1} /* 上がった人の名札は、最後の札が着くまで薄くしない */
 .stage.desk .fan>.pc{box-shadow:inset 0 0 0 .5px rgba(70,52,30,.4),0 1px 2px rgba(24,10,2,.4)}
 /* 大富豪の場: 重なっていく組 */
 .play-screen:not(.mp) .stage.desk .pile2{top:47%;width:0;height:0;--cw:13.4cqh;display:block}
@@ -110,6 +113,9 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 /* 配っている札: 重なった束の縁が黒くならないように、影は 4 枚に 1 枚だけ */
 .deal-card>:is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .6px 0 #b9ad93!important}
 .deal-card.sd>:is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .6px 0 #b9ad93,0 2px 3px rgba(24,10,2,.3)!important}
+/* ひとことの紙(「パス」など。desk.js の say)。名札と同じ紙で、名札の下からすべって出る */
+.say-clip{position:absolute;overflow:hidden;contain:layout style}
+.say-tag{position:absolute;display:grid;place-items:center;border-radius:7px;background:#fbf3df;color:#2b2118;font-weight:900;line-height:1;white-space:nowrap;letter-spacing:.06em;text-indent:.06em;box-shadow:inset 0 0 0 1px rgba(120,86,48,.4),0 1px 0 #c9b792,0 3px 5px rgba(24,10,2,.38)}
 /* 動きの間は、次に押せる所の印・出せない札の暗さをまだ出さない(着いてから出す) */
 .boardwrap.moving .pc.no{filter:none!important}
 .stage.desk .boardwrap.moving .pc.slot.can{border:1.5px solid rgba(255,246,228,.42);background:rgba(0,0,0,.09);color:rgba(255,246,228,.5)}
