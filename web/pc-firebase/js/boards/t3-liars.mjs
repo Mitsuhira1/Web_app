@@ -8,7 +8,7 @@ import * as P from './t3-parts.mjs';
 import * as K from './t3-dice.mjs';
 const SIM = K.sim, { THREE, V, ss } = T, H = .5, CR = 1.95, CH = 3.05, MAT = .09, PAD = .05;
 const RIM = CR + .045, TH = .7, IN = { r0: 1.51, r1: 1.8, y0: .19, h: CH }, FLIP = SIM.axis(1, 0, 0, Math.PI); // ふちの外の半径、開ける時の傾き、コップの内側、逆さ
-const SHAKE = 1250, GATHER = 300, COVER = 400, OPEN = 500; // ミリ秒
+const SHAKE = 1250, GATHER = 300, COVER = 400, OPEN = 500, BACK = 520; // ミリ秒
 const LEA = [['#8f5030', '#5d2f1a'], ['#4d6684', '#2c3d52'], ['#96413a', '#5b2320'], ['#5f7340', '#384624'], ['#775588', '#46304f'], ['#a0813a', '#5f4a1d']];
 /** 席の場所。k = 相手の人数、i = 左から何番目。port = 0(横長)・1(縦長)・2・3(縦長だが盤の高さが足りない。3 = 相手が 4 人以上) */
 function seatAt(i, k, port) {
@@ -87,9 +87,11 @@ function pulling(dice, when, cup) {
 
 /** 盤に使える所の形(スマホの縦で、宣言の欄を引いた残りが低い時は、席を 1 列にして前後をつめる) */
 function shape(t, b) { if (!t.port) return 0; const w = document.querySelector('#boardwrap'); if (!w) return 1; const h = w.clientHeight - 140, r = h / Math.max(1, w.clientWidth); return r < (b.n > 4 ? 1.12 : .92) ? (b.n > 4 ? 3 : 2) : 1; }
+/** 初めて描く時は、まわりの欄がまだ無くて盤が高く測れる。描き終わってから測り直し、形が違えば、画面に出る前に描き直す(2 回目の描画で席が飛ばないように)。同じ画面の間は、その形を使い続ける */
+let fit = null; const fitKey = (b, A) => [innerWidth, innerHeight, b.n, A.isOnline ? 1 : 0].join();
 export function render(b, A) {
-  const t = T.show(def, A); if (!t) return false; const L = window.LIARS, lr = b.lastRound, now = performance.now(), port = t.lay = shape(t, b), sp = A.speed, me = Math.max(0, b.me), gate = !!document.getElementById('passgate'), bids = (b.bidHistory || []).length;
-  const st = t.st && t.st.h === A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n ? t.st : null, hold = !!(st && now < st.until && st.mv === A.view.moves), going = hold && st.rev, news = !hold && st && lr && lr.roundNo !== st.lr;
+  const t = T.show(def, A); if (!t) return false; const L = window.LIARS, lr = b.lastRound, now = performance.now(), fk = fitKey(b, A), known = !!fit && fit.k === fk, port = t.lay = known && t.port ? fit.port : shape(t, b), st9 = t.st, sh9 = t.shook, sp = A.speed, me = Math.max(0, b.me), gate = !!document.getElementById('passgate'), bids = (b.bidHistory || []).length;
+  const st = t.st && t.st.h === A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n ? t.st : null, re = !!t.st && t.st.h !== A.handle && t.st.port === port && t.st.me === me && t.st.n === b.n && !A.view.moves && !A.reduce && !document.hidden /* もう一度: 前の対局のコップとサイコロを、持ち主がもどす所から */, hold = !!(st && now < st.until && st.mv === A.view.moves), going = hold && st.rev, news = !hold && st && lr && lr.roundNo !== st.lr;
   const revealing = going || news, ui = L.ui(b, A, revealing), who = (s) => A.name(s);
   // ---- 席
   const opps = []; for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n); t.seats = opps.map((s, i) => seatAt(i, opps.length, port)); const at = new Map(opps.map((s, i) => [s, t.seats[i]])), tray = trayAt(port); at.set(me, tray); t.mat.position.copy(tray);
@@ -109,7 +111,7 @@ export function render(b, A) {
     const key = A.handle + ':' + b.roundNo, begin = !revealing && !b.done && !gate && !bids && t.shook !== key, unveil = !begin && !revealing && st && st.shut && !shut;
     let total = 0;
     if (news) total = open();
-    else if (begin && !A.reduce) { if (t.stop) t.stop(); if (!st || st.shut) still(true); total = shake(); }
+    else if (begin && !A.reduce) { if (t.stop) t.stop(); if (!re && (!st || st.shut)) still(true); total = shake(); }
     else if (unveil && !A.reduce) { if (t.stop) t.stop(); still(true); uncover(120); }
     else if (!st || (!t.fx && !(b.done && !A.reduce))) { if (t.stop) t.stop(); still(shut); }
     if (begin || bids) t.shook = key;
@@ -135,16 +137,27 @@ export function render(b, A) {
   }
   /** ラウンドの初め */
   function shake() {
-    t.count = null; const inn = seats.filter(live), a0 = !A.view.moves && cutOn3() && !st ? 1500 : st && !st.shut ? 0 : 260; let end = 0;
+    t.count = null; const inn = seats.filter(live), a0 = re ? (cutOn3() ? 1340 : 0) : !A.view.moves && cutOn3() && !st ? 1500 : st && !st.shut ? 0 : 260; let end = 0;
     inn.forEach((s, j) => {
-      const x = S.get(s), c = at.get(s), g = geo.get(s), m = ms(s), y = base(s), own = s === me, r = SIM.rng(sdOf(s)), out = seen(s), off = x.cup.g.visible && Math.hypot(x.cup.g.position.x - c.x, x.cup.g.position.z - c.z) > .4, a = a0 + (own ? 0 : 20 + r() * 110);
-      if (out.length) { const G = gathering(out.map((d) => rel(s, d))), ring = own && K.ringer(G.hits, (h) => knock(s, h.kind, h.k * .5)); out.forEach((d) => { d.segs = []; d.floor = y; }); add(a, GATHER, (u) => { out.forEach((d, i) => put(t, d, c, SIM.pose(G, i, u * G.dur), m, y)); if (ring) ring(u * G.dur); }); }
-      if (off) { const go = covering(g.d, g.l); add(a + 30, COVER, (u) => cup(s, go(u)), (cut) => { out.forEach((d) => show(t, d, false)); if (!cut) knock(s, 'wall', own ? .46 : .24, .9); }); } else { cup(s, REST); out.forEach((d) => show(t, d, false)); }
-      const t0 = a + (off ? 30 + COVER + 20 : 60), K0 = shaking(own, sdOf(s)), ring = j < 2 && K.ringer(rattle(b.diceCounts[s], K0, sdOf(s)), (h) => knock(s, h.kind === 'cup' ? 'wall' : h.kind, h.k * (j ? .34 : .72), h.kind === 'dice' ? 1.04 : .96)), t1 = t0 + K0.sec * 1000;
+      const x = S.get(s), c = at.get(s), g = geo.get(s), m = ms(s), y = base(s), own = s === me, r = SIM.rng(sdOf(s)), out = seen(s), off = x.cup.g.visible && Math.hypot(x.cup.g.position.x - c.x, x.cup.g.position.z - c.z) > .4, gone = re && !x.cup.g.visible, lack = re && off && out.length ? b.diceCounts[s] - out.length : 0; let a = (re ? 130 : a0) + (own ? 0 : 20 + r() * 110);
+      if (lack > 0) a = bring(s, x, out, lack, a);
+      if (out.length) { const G = gathering(out.map((d) => { const k = d.at0; d.at0 = null; return k || rel(s, d); })), ring = own && K.ringer(G.hits, (h) => knock(s, h.kind, h.k * .5)); out.forEach((d) => { d.segs = []; d.floor = y; }); add(a, GATHER, (u) => { out.forEach((d, i) => put(t, d, c, SIM.pose(G, i, u * G.dur), m, y)); if (ring) ring(u * G.dur); }); }
+      if (off) { const go = covering(g.d, g.l); add(a + 30, COVER, (u) => cup(s, go(u)), (cut) => { out.forEach((d) => show(t, d, false)); if (!cut) knock(s, 'wall', own ? .46 : .24, .9); }); } else if (gone) { const go = covering(g.d, g.l + (own ? 9 / m : 8)); add(a, BACK, (u) => cup(s, go(u)), (cut) => { if (!cut) knock(s, 'wall', own ? .46 : .24, .9); }); } else { cup(s, REST); out.forEach((d) => show(t, d, false)); }
+      const t0 = Math.max(a0, a + (off ? 30 + COVER + 20 : gone ? BACK + 20 : 60)), K0 = shaking(own, sdOf(s)), ring = j < 2 && K.ringer(rattle(b.diceCounts[s], K0, sdOf(s)), (h) => knock(s, h.kind === 'cup' ? 'wall' : h.kind, h.k * (j ? .34 : .72), h.kind === 'dice' ? 1.04 : .96)), t1 = t0 + K0.sec * 1000;
       add(t0, K0.sec * 1000, (u) => { cup(s, K0.at(u * K0.sec)); if (ring) ring(u * K0.sec); });
       add(t1, 120, (u) => cup(s, { p: [0, Math.sin(Math.PI * u) * .12, 0], q: REST.q }), (cut) => { if (!cut && j < 3) knock(s, 'wall', own ? .55 : .26, .87); });
       if (own) end = Math.max(end, mine.length ? uncover(t1 + 190, 1) : t1 + 160); else { peek(s, t1 + 190 + r() * 190, .18 + r() * .05, 330); end = Math.max(end, t1 + 400); }
     }); return end;
+  }
+  /** もう一度: 失ったぶんのサイコロを、持ち主の方から 1 個ずつ、残っている目のとなりの空いた所へもどす。返り値 = 集め始める時刻 */
+  function bring(s, x, out, lack, a) {
+    const c = at.get(s), g = geo.get(s), m = ms(s), y = base(s), own = s === me, r = SIM.rng(sdOf(s, 3)), spot = out.map((d) => rel(s, d).p), lid = [-g.d.x * g.l, -g.d.z * g.l], all = diceOf(t, x, out.length + lack, m, true);
+    for (const d of all.slice(out.length)) {
+      let p = [0, 0], best = 1e9; for (let q = 0; q < 60; q++) { const e = q * 2.4, h = .3 * Math.sqrt(q), X = Math.cos(e) * h, Z = Math.sin(e) * h * .8; if (spot.some((k) => Math.hypot(k[0] - X, k[2] - Z) < 1.24) || Math.hypot(X - lid[0], Z - lid[1]) < RIM + .75) continue; if (h < best) { best = h; p = [X, Z]; } }
+      spot.push([p[0], H, p[1]]); const to = { p: V(c.x + p[0] * m, y + H * m, c.z + p[1] * m), q: lay(1 + Math.floor(r() * 6), r() * 1.2 - .6) }, f = { p: to.p.clone().add(own ? V(2.5, 2.6, 7) : Math.abs(g.d.x) > .5 ? V(-g.d.x * 9, 8, 0) : V(c.x < 0 ? 5.5 : -5.5, 3, -5.5)), q: to.q.clone() }, mv = K.pinch({ lift: 1.4, drop: .1 }); show(t, d, false); out.push(d);
+      add(a, 360, (u) => { if (!d.g.visible) { K.paint(d.g, t.sk); d.g.visible = true; d.segs = []; d.floor = y; } mv(u, d, f, to); t.ground(d); }, (cut) => { t.put(d, to); if (!cut) knock(s, 'floor', .3); }); d.at0 = { p: [p[0], H, p[1]], q: to.q.toArray() }; a += 105;
+    }
+    return a + 275;
   }
   /** のぞく(音はコップのふちがもどった時) */
   function peek(s, a, k = .2, ms = 430) { const f = peeking(k), x = S.get(s); x.until = now + (a + ms) * sp; add(a, ms, (u) => cup(s, f(u)), (cut) => { if (!cut) knock(s, 'wall', .1, 1.02); }); }
@@ -204,6 +217,7 @@ export function render(b, A) {
   if (bid && b.lastBidder >= 0) { const p = at.get(b.lastBidder), own = b.lastBidder === me, bx = port === 1 ? 4.9 : port ? Math.max(5, Math.abs(t.seats[0].x) - .9) : 9; html += `<div class="ld3-bubble ld4-bub ${own ? 'b' : 't'}${st && (b.bidHistory || []).length > st.bids && !A.reduce ? ' in' : ''}" data-at="${(own ? [port ? -2.3 : -2.6, 0, tray.z - (port >= 2 ? 1.95 : 2.15)] : [Math.max(-bx, Math.min(bx, p.x)), 0, p.z + (port >= 2 ? -.5 : port ? 3.95 : 3.75)]).map((v) => v.toFixed(2))}">${L.die(bid.face, 30, { shadow: false })}<span class="x">×</span><span class="q">${bid.qty}</span><span class="u">個</span></div>`; }
   if (revealing) html += `<div class="ld4-count" data-at="0,0,${(port === 1 ? 1.6 : port === 3 ? 2.1 : port ? 1.5 : 1.15).toFixed(2)}">${L.die(lr.bid.face, 40, { shadow: false })}<span class="x">×</span><b class="ld4-n">${t.count ?? 0}</b><span class="small">宣言は ${lr.bid.qty} 個</span></div>`;
   T.board(t, A, html, ui.tap, { wrap: (v) => `<div class="ld4"><div class="ld4-view">${v}</div><div class="ld3-pick ld4-pick${ui.mob ? ' mob' : ''}${ui.canPick ? '' : ' off'}">${ui.inner}</div></div>` }); ui.acts();
+  if (!known && t.port) queueMicrotask(() => { if (T.current() !== t) return; fit = { k: fk, port: shape(t, b) }; if (fit.port !== port) { if (t.stop) t.stop(); t.st = st9; t.shook = sh9; A.redraw(); } });
   if (!revealing) { const M = []; if (bid && !gate) mine.forEach((v, i) => { if (v === bid.face || (b.wildOnes && v === 1 && bid.face !== 1)) { const p = rowAt(i, mine.length, port, MS), m = T.mark('win', V(p.x, MAT + .012, p.z), { w: 1.4 * MS, d: 1.4 * MS }); m.children[0].rotation.y = rowYaw(i); M.push(m); } }); t.setMarks(M, 0); }
   return true;
 }

@@ -55,6 +55,14 @@ export function lay({ vals, seed = 3, to, dir: [dx, dz] }) {
 }
 /** lay の時刻 x(秒)の姿。x < 0 は、手から放られて飛んで来る所(画面の外から) */
 export function laying(S, i, x) { if (x >= 0) return D.pose(S, i, x); const a = S.f[0][i], b = S.f[1][i], k = x / D.STEP; return { p: [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k - 95 * x * x, a.p[2] + (b.p[2] - a.p[2]) * k], q: a.q }; }
+/** もう一度: 前の対局の 3 個(茶碗の中・こぼれた物)を、指で寄せてつまみ上げ、茶碗のふちを越えて、次に放る人の手へ引き取る(画面の外まで)。S = 次に放る動き(lay)。返り値 = { dur: 秒, at(i, x) } */
+export function takeUp(from, S, [dx, dz], w = BOWL) {
+  const R = from.map((d) => Math.hypot(d.p[0], d.p[2])), far = R.some((r) => r > w.R) && R.some((r) => r < w.R), m = [0, 2].map((k) => from.reduce((a, d) => a + d.p[k], 0) / 3), an = from.map((d) => Math.atan2(d.p[2] - m[1], d.p[0] - m[0])), ord = [0, 1, 2].sort((a, b) => an[a] - an[b]), slot = []; ord.forEach((i, k) => { slot[i] = an[ord[0]] + k * TAU / 3; });
+  const e0 = [0, 1, 2].map((i) => laying(S, i, -.13).p), C = [(e0[0][0] + e0[1][0] + e0[2][0]) / 3 + dx * 2.5, w.top + 1.5, (e0[0][2] + e0[1][2] + e0[2][2]) / 3 + dz * 2.5], dur = (far ? .74 : .64) + Math.max(0, Math.max(...from.map((d) => Math.hypot(d.p[0] - C[0], d.p[2] - C[2]))) - 9) * .034;
+  const at = (i, u, L) => { const a = from[i].p, wait = far && R[i] < w.R ? .24 : 0, v = Math.max(0, (u - wait) / (1 - wait)), g = ss(0, .42, v), e = ss(.24 + .05 * L, 1.12, v) / ss(.24 + .05 * L, 1.12, 1), y = ss(0, .52 - .05 * L, v), cx = far ? a[0] : m[0], cz = far ? a[2] : m[1], hx = Math.cos(slot[i]) * .66, hz = Math.sin(slot[i]) * .66; return { p: [cx + (C[0] - cx) * e + (a[0] - cx) + (hx - a[0] + cx) * g, a[1] + (C[1] - a[1]) * y + L * .4 * Math.sin(Math.PI * ss(.2, .95, v)), cz + (C[2] - cz) * e + (a[2] - cz) + (hz - a[2] + cz) * g], q: D.slerp(from[i].q, S.f[0][i].q, ss(.1, 1, v)) }; };
+  let L = 0; const clear = () => { for (let k = 1; k < 60; k++) for (let i = 0; i < 3; i++) { const { p } = at(i, k / 60, L), r = Math.hypot(p[0], p[2]); if (Math.abs(r - w.R) < .9 && p[1] < w.top + .7) return false; } return true; }; while (L < 5 && !clear()) L++;
+  return { dur, at: (i, x) => at(i, Math.min(1, x / dur), L) };
+}
 /** チップを押して進ませる道。茶碗と精算の札をよけて、まわりを近い方から回る。a・b = [x, z]、lim = 回る輪の半幅と半奥行き、dice = こぼれたサイコロ(当たるなら反対から回る)。返り値 = 0〜1 → [x, z] */
 export function around(a, b, lim, dice = []) {
   const pol = ([x, z]) => [Math.atan2(x / lim[0], z / lim[1]), Math.hypot(x / lim[0], z / lim[1])], [ta, ra] = pol(a), [tb, rb] = pol(b); let d = tb - ta; while (d > Math.PI) d -= TAU; while (d <= -Math.PI) d += TAU;

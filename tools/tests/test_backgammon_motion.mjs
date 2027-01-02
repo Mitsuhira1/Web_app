@@ -32,4 +32,16 @@ while (n < 400) {
 }
 if (fx > 20) ng('平らな盤で 1 コマで飛ぶ', fx); if (!hits || !offs) ng('当てる・上がりを試せていない', hits, offs);
 console.log(`駒 400+${n} 手(当てる ${hits}・上がり ${offs}) 1 コマの最大 立体 ${mx.toFixed(2)}・平ら ${(fx / 11.2).toFixed(2)} 枚ぶん`);
+// ---- もう一度: 前の対局の駒を、二人が 1 枚ずつ始めの場所へ戻す
+const START = [0, 0, 0, 0, 0, 5, 0, 3, 0, 0, 0, -5, 5, 0, 0, 0, -3, 0, -5, 0, 0, 0, 0, 2]; START[0] = -2;
+const piles = (g) => { const l = []; g.p.forEach((v, i) => { const s = v > 0 ? 0 : 1, c = Math.abs(v); for (let k = 0; k < c; k++) l.push({ s, pile: i, k, p: [X(i), SY(i, k, c)] }); }); for (const s of [0, 1]) { for (let k = 0; k < g.bar[s]; k++) l.push({ s, pile: 'b' + s, k, p: [90, s ? 50 - k * 9 : 90 + k * 9] }); for (let k = 0; k < g.off[s]; k++) l.push({ s, pile: 'o' + s, k, p: [185, s ? 12 + k * 3 : 128 - k * 3] }); } return l.map((x) => ({ ...x, p: x.p.map((v) => v / 13) })); };
+let longest = 0; for (let k = 0; k < 300; k++) {
+  const p = board(), bar = [0, 0], off = [0, 0]; for (let i = 0; i < 24; i++) { const s = p[i] > 0 ? 0 : 1, c = Math.abs(p[i]), q = r() < .5 ? pick(c + 1) : 0; p[i] -= (s ? -1 : 1) * q; if (r() < .12) bar[s] += q; else off[s] += q; }
+  if (k % 3 === 0) { const s = k & 1; for (let i = 0; i < 24; i++) if (p[i] * (s ? -1 : 1) > 0) { off[s] += Math.abs(p[i]); p[i] = 0; } off[s] += bar[s]; bar[s] = 0; } // 片方が全部上がった、本当の終わりの形
+  const A0 = piles({ p, bar, off }), A1 = piles({ p: START, bar: [0, 0], off: [0, 0] }), R = B.regather(A0, A1), L = R.list; longest = Math.max(longest, R.end);
+  if (L.length !== 30 || new Set(L.map((m) => m.f)).size !== 30 || new Set(L.map((m) => m.t)).size !== 30 || L.some((m) => m.f.s !== m.t.s)) ng('もう一度: 駒の数・持ち主が合わない', k, L.length);
+  for (const m of L) for (const o of L) { if (o === m) continue; const e = m.at + m.dur, oe = o.at + o.dur;
+    if (o.f.pile === m.f.pile && o.f.k > m.f.k && o.at > m.at + .5) ng('もう一度: 上の駒より先に、下の駒を取る', k); if (o.t.pile === m.t.pile && o.t.k < m.t.k && oe > e + .5) ng('もう一度: 下の駒より先に、上へ置く', k); if (o.f.s !== m.f.s && o.f.pile === m.t.pile && o.at > e - 60) ng('もう一度: 相手の駒が残っている所へ置く', k, o.at, e); }
+}
+if (longest > 2600) ng('もう一度: 長すぎる', longest); console.log(`もう一度 300 回 いちばん長い ${longest.toFixed(0)}ms`);
 console.log(bad ? `NG ${bad}` : 'OK バックギャモンの動き'); process.exit(bad ? 1 : 0);

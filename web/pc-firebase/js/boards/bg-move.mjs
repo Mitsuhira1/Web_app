@@ -48,6 +48,8 @@ export function regather(from, to) {
     const F = from.filter((x) => x.s === s), G = to.filter((x) => x.s === s), way = (f) => to.some((x) => x.s !== s && x.pile === f.pile), shut = (g) => from.some((x) => x.s !== s && x.pile === g.pile);
     for (let j = 0; F.length && G.length; j++) { let best = null; for (const f of F) { if (F.some((x) => x.pile === f.pile && x.k > f.k)) continue; for (const g of G) { if (G.some((x) => x.pile === g.pile && x.k < g.k)) continue; const c = dist(f, g) - (way(f) ? 60 : 0) + (shut(g) ? 30 : 0); if (!best || c < best.c) best = { c, f, g }; } } F.splice(F.indexOf(best.f), 1); G.splice(G.indexOf(best.g), 1); list.push({ f: best.f, t: best.g, at: j * 72 + s * 36, dur: 400 + dist(best.f, best.g) * 20 }); }
   }
-  for (let n = 0; n < 8; n++) for (const m of list) { let a = m.at; for (const o of list) { if (o.f.s !== m.f.s && o.f.pile === m.t.pile) a = Math.max(a, o.at + o.dur * .45 - m.dur * .6); if (o !== m && o.t.pile === m.t.pile && o.t.k === m.t.k - 1) a = Math.max(a, o.at + o.dur + 45 - m.dur); } m.at = a; }
+  // 取る順と間はそのままで、着く時刻だけを合わせる(早く着く駒は、手に持ったまま待つぶん ゆっくり運ぶ): 相手の駒がどいてから・下の駒が着いてから
+  for (const m of list) m.e = m.at + m.dur; for (let n = 0; n < 8; n++) for (const m of list) for (const o of list) { if (o.f.s !== m.f.s && o.f.pile === m.t.pile) m.e = Math.max(m.e, o.at + 210); if (o.t.pile === m.t.pile && o.t.k === m.t.k - 1) m.e = Math.max(m.e, o.e + 45); }
+  for (const m of list) m.dur = m.e - m.at;
   return { list, end: Math.max(0, ...list.map((m) => m.at + m.dur)) };
 }

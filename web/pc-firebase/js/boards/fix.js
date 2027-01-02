@@ -163,7 +163,8 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     const over = !!A.view.outcome;
     const tot = (k) => b.sheets[k].reduce((a, c) => a + Math.max(c, 0), 0) + (b.sheets[k].slice(0, 6).reduce((a, c) => a + Math.max(c, 0), 0) >= 63 ? 35 : 0);
     A.strip(Array.from({ length: b.players }, (_, k) => `<div class="pl${turn === k && !over ? ' turn' : ''}">${k === me ? A.face(24) : `<span class="dot face">${esc(A.name(k)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(k))}</span><span class="nt">合計</span></span><span class="num">${tot(k)}</span></div>`).join(''));
-    const old = prev.ya && prev.ya.h === A.handle ? prev.ya : null;
+    const old = prev.ya && prev.ya.h === A.handle ? prev.ya : null, seat = window.T3D && window.T3D.away ? window.T3D.away() : 0;
+    if (!old && prev.ya && prev.ya.seat === seat && !A.view.moves && !A.reduce && !document.hidden && prev.ya.sheets.some((r) => r.some((v) => v >= 0))) peelOff(A);
     const rolled = b.rollsLeft < 3, mine = A.view.human && !over;
     // 残すサイコロは、読み込み直し・「続きから」でも同じ対局・同じ手なら戻す(QA PC-YACHT-01: 再開するとキープが消え、残したはずの目まで振り直した)
     const rec = typeof lastRecord === 'string' ? lastRecord : '';
@@ -213,7 +214,7 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
       return row + bonusRow;
     }).join('');
     const head = Array.from({ length: b.players }, (_, k) => `<th class="${turn === k && !over ? 'on' : ''}">${esc(A.name(k))}</th>`).join('');
-    prev.ya = { h: A.handle, left: b.rollsLeft, turn: b.turn, dice: b.dice.slice(), keepSent: prev.yaSent || 0, sheets: b.sheets.map((r) => r.slice()) }; prev.yaSent = 0;
+    prev.ya = { h: A.handle, seat, left: b.rollsLeft, turn: b.turn, dice: b.dice.slice(), keepSent: prev.yaSent || 0, sheets: b.sheets.map((r) => r.slice()) }; prev.yaSent = 0;
     const rollMove = rolled ? mask : 0;
     const canRoll = mine && legal.has(rollMove) && b.rollsLeft > 0 && (!rolled || mask !== 31) && !yRolling && !shaking;
     const turnName = turn >= 0 ? A.name(turn) : '';
@@ -239,12 +240,23 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     if (MOBUI.on()) A.acts([{ label: rolled ? '振り直す' : '振る', fn: roll, enabled: canRoll }]);
     return { old, mask, mine, rolled, rolledNow, shaking, canRoll, over, turn, sheet, btn, tap, info: `<div class="yturn-line">${turnText}</div><div class="yguide">${guideText}</div>` };
   }
-  window.YACHT = { prep: yachtPrep };
+  /** もう一度: 書き終わった点の紙を、下の端をつまんではがし、手前へ引き取る(下から、次の白い紙が出る)。盤を描き直しても、時計のとおりの所から続く */
+  let yPeel = null, yEl = null; // yEl = 最後に描いた点の紙(もう一度では、盤が作り直された後に呼ばれるので、覚えておく)
+  function peelOff(A) {
+    const e = yEl; if (!e) return; const g = e.cloneNode(true); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.querySelectorAll('.yrub').forEach((x) => x.remove()); g.querySelectorAll('*').forEach((x) => { for (const a of [...x.attributes]) if (a.name.startsWith('data-')) x.removeAttribute(a.name); if (x.matches('.yw,.yring path')) x.style.animation = 'none'; });
+    yPeel = { h: A.handle, g, y: e._top || 0, t0: performance.now() + 130 * A.speed, ms: 560 * A.speed }; A.anim(720); A.sfx('CARD', 290, { volume: .7 });
+  }
+  function peelShow(A) {
+    const P = yPeel, e = document.querySelector('#boardwrap .ysheet'); if (e && e !== yEl) { yEl = e; e.addEventListener('scroll', () => { e._top = e.scrollTop; }, { passive: true }); } if (!P) return; const t = performance.now() - P.t0, w = e && e.parentElement; if (!w || P.h !== A.handle || t >= P.ms) { yPeel = null; return; } const b = document.createElement('div'), m = 30;
+    w.style.position = 'relative'; b.style.cssText = `position:absolute;inset:-${m}px -${m}px ${MOBUI.on() ? -4 : Math.min(0, Math.floor(w.getBoundingClientRect().bottom - innerHeight))}px;overflow:hidden;pointer-events:none;z-index:7`; P.g.style.cssText = `position:absolute;box-sizing:border-box;margin:0;left:${e.offsetLeft + m}px;top:${e.offsetTop + m}px;width:${e.offsetWidth}px;height:${e.offsetHeight}px;transform-origin:50% 0;overflow:hidden;box-shadow:0 -1px 9px rgba(40,26,10,.3),0 16px 28px rgba(40,26,10,.34)`; b.append(P.g); w.append(b); P.g.scrollTop = P.y;
+    const a = P.g.animate([{ transform: 'perspective(1100px)', easing: 'cubic-bezier(.3,0,.4,1)' }, { transform: 'perspective(1100px) rotateX(10deg)', offset: .32, easing: 'cubic-bezier(.45,.05,.8,.7)' }, { transform: `perspective(1100px) translateY(${e.offsetHeight + (MOBUI.on() ? 50 : 110)}px) rotateX(20deg) rotateZ(-2.5deg)` }], { duration: P.ms, delay: -t, fill: 'both' }); a.onfinish = () => { b.remove(); if (yPeel === P) yPeel = null; };
+  }
+  window.YACHT = { prep: yachtPrep, peel: peelShow };
   function yacht(b, A) {
     flatDice(); const was = prev.ya && prev.ya.h === A.handle ? { dice: prev.ya.dice, left: prev.ya.left, mask: prev.yaMask || 0 } : null; let plan = null;
     const Y = yachtPrep(b, A, { ms: ({ mask, old }) => { const fresh = old.turn !== b.turn || old.left === 3, l = [0, 1, 2, 3, 4].filter((i) => fresh || !((mask >> i) & 1)); if (A.reduce || !window.FLATDICE) return 0; plan = { l, ms: FLATDICE.plan('yacht', { vals: l.map((i) => b.dice[i]), from: !A.view.human && b.turn !== A.mySeat ? -Math.PI / 2 : Math.PI / 2, seed: A.view.moves * 7 + 3, clip: '.ytray-in' }) }; return plan.ms; } }), { mask, mine, rolled } = Y;
     const dice = b.dice.map((v, i) => { const held = (mask >> i) & 1; return `<button class="yd${held ? ' held' : ''}" data-die="${i}" data-v="${v}" ${mine && rolled ? '' : 'disabled'} aria-pressed="${held ? 'true' : 'false'}" aria-label="サイコロ ${v > 0 ? v : '未振り'}"><span class="d2 ${v > 0 ? '' : 'zero'}">${dface(v > 0 ? v : 1)}</span></button>`; }).join('');
-    A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in"><div class="ydice">${dice}</div>${Y.info}${Y.btn}</div></div>${Y.sheet}</div>`, Y.tap); prev.yaMask = rolled ? mask : 0;
+    A.board(`<div class="yacht2"><div class="ytray"><div class="ytray-in"><div class="ydice">${dice}</div>${Y.info}${Y.btn}</div></div>${Y.sheet}</div>`, Y.tap); peelShow(A); prev.yaMask = rolled ? mask : 0;
     const el = [...document.querySelectorAll('#boardwrap .yd')];
     if (plan) { prev.yaRoll = plan.l; A.anim(plan.ms); A.land(-1); }
     if (window.FLATDICE && FLATDICE.rolling('yacht')) FLATDICE.attach('yacht', (prev.yaRoll || []).map((i) => el[i].querySelector('.d2')));

@@ -533,7 +533,7 @@ function ldUi(b, A, revealing) {
 window.LIARS = { ui: ldUi, cups: LD_CUPS, slots: ldSlots, die: ldDie };
 // ---- 平らな盤(立体が使えない時)の動き(2027-01-02)。コップとサイコロを、盤の形に切り取った 1 枚の層に置き、1 本の時計で動かす(途中で描き直しても、その時刻から続く)
 // F = { h, mob, me, n, lr, bids, shook, kind, t0, sp, end, items, keep }。items = [{ html, z, k: [[時刻, x, y, 傾き, 見える, 速さの形], …] }](時刻はふつうの速さのミリ秒、場所は盤の座標)
-let ldF = null;
+let ldF = null, ldFit = null; // ldFit = 盤の下の余り。初めて描く時は、まわりの欄がまだ無くて高く測れるので、描き終わってから測り直し、違えば画面に出る前に描き直す
 const ldClack = (kind, k, r = 1) => { try { sfx.chinchiroImpact({ kind, strength: k, rate: r * (.97 + Math.random() * .06) }); } catch { /* 音なしでも進む */ } };
 const ldOver = (F) => performance.now() - F.t0 >= F.end * F.sp;
 function ldFly(F) {
@@ -555,7 +555,7 @@ const ldHeap = (n, i, r) => { const a = r * 6.3 + i / n * Math.PI * 2, R = n < 2
 function renderLiarsdice(b, A) {
   // 直前のラウンドの公開(ダウト/ジャストの直後だけ)
   const lr = b.lastRound, now = performance.now(), sp = A.speed || 1, calm = A.reduce, mob0 = mobV(), me0 = Math.max(0, b.me), bids = (b.bidHistory || []).length, gate = !!document.getElementById('passgate');
-  const F0 = ldF && ldF.h === A.handle && ldF.mob === mob0 && ldF.me === me0 && ldF.n === b.n ? ldF : null, going = !!(F0 && F0.kind === 'open' && F0.mv === A.view.moves && (now < F0.until || F0.keep)), news = !going && !!(F0 && lr && lr.roundNo !== F0.lr), revealing = going || news;
+  const F0 = ldF && ldF.h === A.handle && ldF.mob === mob0 && ldF.me === me0 && ldF.n === b.n ? ldF : null, seat = window.T3D && window.T3D.away ? window.T3D.away() : 0, R0 = !F0 && ldF && ldF.h !== A.handle && ldF.seat === seat && ldF.mob === mob0 && ldF.me === me0 && ldF.n === b.n && !A.view.moves && !calm && !document.hidden ? ldF : null /* もう一度: 前の対局 */, going = !!(F0 && F0.kind === 'open' && F0.mv === A.view.moves && (now < F0.until || F0.keep)), news = !going && !!(F0 && lr && lr.roundNo !== F0.lr), revealing = going || news;
   const { mob, me, canPick, inner, tap, acts } = ldUi(b, A, revealing);
   const opps = [];
   for (let k = 1; k < b.n; k++) opps.push((me + k) % b.n);
@@ -585,7 +585,7 @@ function renderLiarsdice(b, A) {
     }
   });
   // 自分: 革の受け皿に 5 個。開けたカップは左に倒しておく(スマホは場所が無いので、盤の左の外)
-  const wrapEl = document.getElementById('boardwrap'), room = mob && wrapEl && wrapEl.clientWidth > 40 ? clamp(560 * (wrapEl.clientHeight - 10) / (wrapEl.clientWidth - 10) - (opps.length >= 4 ? 660 : 620), 0, 260) : 0;
+  const measure = () => { const w = document.getElementById('boardwrap'); return mob && w && w.clientWidth > 40 ? clamp(560 * (w.clientHeight - 10) / (w.clientWidth - 10) - (opps.length >= 4 ? 660 : 620), 0, 260) : 0; }, fk = [innerWidth, innerHeight, b.n, A.isOnline ? 1 : 0].join(), known = !!ldFit && ldFit.k === fk, room = known ? ldFit.room : measure(), F9 = ldF;
   const T = mob ? { x: 280, y: Math.round((opps.length >= 4 ? 370 : 330) + room * .5), w: 480, d: 70 } : { x: 450, y: 322, w: 440, d: 62 };
   const myDice = revealing ? (lr.allDice[me] || []) : (b.myDice || []);
   const bidNow = revealing ? lr.bid : b.currentBid, MC = { w: mob ? 176 : 146, x: mob ? -110 : T.x - T.w / 2 - 82, y: T.y + 2 }, myCup = ldCup(MC.w, LD_CUPS[me % LD_CUPS.length]);
@@ -603,12 +603,13 @@ function renderLiarsdice(b, A) {
   if (mob) nineSizeOverride = { w: 560, h: P.y + 94 + Math.round(room * .16) };
   stage(A, b, html, tap);
   nineSizeOverride = null; acts();
+  if (!known && mob) queueMicrotask(() => { if (!document.querySelector('#boardwrap .ld3-tray')) return; const r = measure(); ldFit = { k: fk, room: r }; if (Math.abs(r - room) > .5) { ldF = F9; A.redraw(); } });
 
   // ---- 動き
   const key = A.handle + ':' + b.roundNo, begin = !revealing && !b.done && !gate && !bids && (!F0 || F0.shook !== key), first = !F0, W = mob ? 560 : 900;
   const mySpot = (n, k, d = T.d) => [T.x + (k - (n - 1) / 2) * (d + 14), T.y], spot = (i, n, k) => { const [x, y] = pos(i, opps.length); return [x + (k - (n - 1) / 2) * (ds + dg), y + cupH / 2]; };
   const away = (i) => { const [x, y] = pos(i, opps.length); return y < 100 ? [x + 8, -cupH * .6, -14] : x < W / 2 ? [-cupW * .7, y + cupH / 2 - 40, -20] : [W + cupW * .7, y + cupH / 2 - 40, 20]; }, rnd = (k) => { const q = Math.sin((b.roundNo * 31 + k * 7 + 3) * 12.9898) * 43758.5453; return q - Math.floor(q); };
-  const die = (v, s, rot, o) => ldDie(v, s, { rot, ...o }), F = { h: A.handle, mob, me, n: b.n, mv: A.view.moves, lr: lr ? lr.roundNo : 0, bids, shook: begin || bids ? key : F0 ? F0.shook : '', t0: now, sp, end: 0, until: 0, count: 0, items: null }, snd = (ms, kind, k, r) => A.later(ms, () => { if (ldF === F) ldClack(kind, k, r); });
+  const die = (v, s, rot, o) => ldDie(v, s, { rot, ...o }), F = { h: A.handle, seat, mine: myDice.slice(), mob, me, n: b.n, mv: A.view.moves, lr: lr ? lr.roundNo : 0, bids, shook: begin || bids ? key : F0 ? F0.shook : '', t0: now, sp, end: 0, until: 0, count: 0, items: null }, snd = (ms, kind, k, r) => A.later(ms, () => { if (ldF === F) ldClack(kind, k, r); });
   if (going) { ldFly(F0); return; }
   if (!news && !begin) { if (F0 && F0.items && !ldOver(F0) && F0.kind === 'roll' && F0.mv === A.view.moves) { ldFly(F0); return; } const was = F0 && F0.bids; F.rows = F0 && F0.rows; ldF = F; if (F0 && bids > was && !calm) say(); return; }
   ldF = F; if (calm) { if (news) { F.kind = 'open'; F.count = lr.actualCount; F.until = now + 2600; A.anim(2600 / sp); if (!b.done) A.later(2640 / sp, () => { if (ldF === F) { F.until = 0; A.redraw(); } }); else F.keep = true; } return; }
@@ -618,15 +619,20 @@ function renderLiarsdice(b, A) {
 
   /** 始め: 前の回のサイコロを集めて、コップをかぶせ、伏せたまま振る。自分はコップを開けて、列に並べる */
   function roll() {
-    F.kind = 'roll'; const old = F0 && F0.rows, a0 = first && !A.view.moves && S.set.cutin ? 1500 : old ? 0 : 200; let end = 0;
-    opps.forEach((s, i) => { if (!b.alive[s]) return; const k = [], [x, y] = cupAt(i), o = old && old.get(s), a = a0 + 20 + rnd(s) * 110; let t = a;
-      if (o) { const [ax, ay, ar] = away(i); o.forEach((d, j) => { const h = ldHeap(o.length, j, rnd(s + 9)); C.push({ html: die(d.v, ds, 0), z: 1, k: [[a, d.x, d.y, d.r, 1, 'ease-in-out'], [a + 240, x + h[0] * ds, y + cupH * .22 + h[1] * ds, h[2], 1], [a + 400, x + h[0] * ds, y + cupH * .22 + h[1] * ds, h[2], 0]] }); });
-        k.push([a + 60, ax, ay, ar, 1, 'ease-out'], [a + 310, x, y - 13, -7, 1, 'ease-in'], [a + 400, x, y, 0, 1]); t = a + 420; if (i < 3) snd(a + 400, 'wood', .24, .9); } else k.push([0, x, y, 0, 1]);
+    F.kind = 'roll'; let old = F0 && F0.rows; const cutin = first && !A.view.moves && S.set.cutin, a0 = R0 ? 130 : cutin ? 1500 : old ? 0 : 200, a9 = R0 ? (cutin ? 1340 : 0) : 0; let end = 0;
+    if (R0) { old = new Map(R0.rows || (R0.mine || []).length ? R0.rows || [[me, R0.mine.map((v, k) => { const [x, y] = mySpot(R0.mine.length, k); return { v, x, y, r: ROT0[k % 5] }; })]] : []); }
+    const gone = (s) => !!(R0 && R0.rows && !(R0.rows.get(s) || []).length), lack = (s, o) => (R0 && o && o.length ? Math.max(0, b.diceCounts[s] - o.length) : 0);
+    /** もう一度: 失ったぶんのサイコロを、持ち主の方から 1 個ずつもどす */
+    const more = (s, o, sz, z, from, to, hx, hy, t) => { for (let j = 0, q = lack(s, o); j < q; j++) { const h = ldHeap(o.length + q, o.length + j, rnd(s + 9)); C.push({ html: die(1 + Math.floor(rnd(s * 5 + j + 40) * 6), sz, 0), z, k: [[t + j * 90, from[0] + j * 6, from[1], h[2] - 50, 1, 'cubic-bezier(.25,.5,.35,1)'], [t + j * 90 + 300, hx + h[0] * sz, hy + h[1] * sz, h[2], 1], [to, hx + h[0] * sz, hy + h[1] * sz, h[2], 0]] }); snd(t + j * 90 + 300, 'felt', .24); } };
+    opps.forEach((s, i) => { if (!b.alive[s]) return; const k = [], [x, y] = cupAt(i), o = old && old.get(s), L = lack(s, o), a1 = a0 + 20 + rnd(s) * 110, a = a1 + (L ? L * 90 + 60 : 0); let t = a;
+      if (gone(s)) { const [ax, ay, ar] = away(i); k.push([a, ax, ay, ar, 1, 'ease-out'], [a + 330, x, y - 13, -7, 1, 'ease-in'], [a + 420, x, y, 0, 1]); t = a + 440; if (i < 3) snd(a + 420, 'wood', .24, .9); }
+      else if (o && o.length) { more(s, o, ds, 1, [away(i)[0], away(i)[1] - 20], a + 400, x, y + cupH * .22, a1); const [ax, ay, ar] = away(i); o.forEach((d, j) => { const h = ldHeap(o.length, j, rnd(s + 9)); C.push({ html: die(d.v, ds, 0), z: 1, k: [[a, d.x, d.y, d.r, 1, 'ease-in-out'], [a + 240, x + h[0] * ds, y + cupH * .22 + h[1] * ds, h[2], 1], [a + 400, x + h[0] * ds, y + cupH * .22 + h[1] * ds, h[2], 0]] }); });
+        k.push([a + 60, ax, ay, ar, 1, 'ease-out'], [a + 310, x, y - 13, -7, 1, 'ease-in'], [a + 400, x, y, 0, 1]); t = a + 420; if (i < 3) snd(a + 400, 'wood', .24, .9); } else k.push([0, x, y, 0, 1]); if (t < a9) k.push([t = a9, x, y, 0, 1]);
       t = ldShake(k, t, x, y, cupW * .17, 1130 + rnd(s + 2) * 150, 3.9 + rnd(s + 4) * .5); if (i < 3) snd(t, 'wood', .24, .87);
       t += 230 + rnd(s + 5) * 190; k.push([t, x, y, 0, 1, 'ease-out'], [t + 150, x, y - 4, -5, 1], [t + 290, x, y, -5, 1, 'ease-in'], [t + 400, x, y, 0, 1]); C.push({ html: ldCup(cupW, LD_CUPS[s % LD_CUPS.length]), z: 3, k }); end = Math.max(end, t - 60); });
     if (myDice.length) {
-      const k = [], o = old && old.get(me), [cx, cy] = cover, n = myDice.length, hy = T.y + 4, a = a0; if (o) o.forEach((d, j) => { const h = ldHeap(o.length, j, rnd(me + 9)); C.push({ html: die(d.v, T.d, 0), z: 4, k: [[a, d.x, d.y, d.r, 1, 'ease-in-out'], [a + 260, T.x + h[0] * T.d, hy + h[1] * T.d, h[2], 1], [a + 430, T.x + h[0] * T.d, hy + h[1] * T.d, h[2], 0]] }); });
-      if (o) { k.push([a + 30, MC.x, MC.y, -80, 1, 'ease-in-out'], [a + 330, cx - 14, cy - 34, -16, 1, 'ease-in'], [a + 430, cx, cy, 0, 1]); snd(a + 430, 'wood', .46, .9); } else k.push([0, cx, cy, 0, 1]); const t2 = a + (o ? 450 : 60); let t = ldShake(k, t2, cx, cy, T.d * .8, 1250, 4); snd(t, 'wood', .55, .87); for (let q = t2 + 90, j = 0; q < t2 + 1210; q += 62 + rnd(j) * 50, j++) snd(q, j % 3 ? 'dice' : 'wood', .2 + rnd(j + 20) * .34);
+      const k = [], o = old && old.get(me), [cx, cy] = cover, n = myDice.length, hy = T.y + 4, L = lack(me, o), a = a0 + (L ? L * 90 + 60 : 0); if (o && o.length) { more(me, o, T.d, 4, [T.x + 150, T.y + 330], a + 430, T.x, hy, a0); o.forEach((d, j) => { const h = ldHeap(o.length, j, rnd(me + 9)); C.push({ html: die(d.v, T.d, 0), z: 4, k: [[a, d.x, d.y, d.r, 1, 'ease-in-out'], [a + 260, T.x + h[0] * T.d, hy + h[1] * T.d, h[2], 1], [a + 430, T.x + h[0] * T.d, hy + h[1] * T.d, h[2], 0]] }); }); }
+      if (gone(me)) { k.push([a, MC.x - 190, MC.y + 20, -60, 1, 'ease-out'], [a + 350, cx - 14, cy - 34, -14, 1, 'ease-in'], [a + 440, cx, cy, 0, 1]); snd(a + 440, 'wood', .46, .9); } else if (o && o.length) { k.push([a + 30, MC.x, MC.y, -80, 1, 'ease-in-out'], [a + 330, cx - 14, cy - 34, -16, 1, 'ease-in'], [a + 430, cx, cy, 0, 1]); snd(a + 430, 'wood', .46, .9); } else k.push([0, cx, cy, 0, 1]); const t2 = Math.max(a9, a + (gone(me) ? 460 : o && o.length ? 450 : 60)); k.push([t2, cx, cy, 0, 1]); let t = ldShake(k, t2, cx, cy, T.d * .8, 1250, 4); snd(t, 'wood', .55, .87); for (let q = t2 + 90, j = 0; q < t2 + 1210; q += 62 + rnd(j) * 50, j++) snd(q, j % 3 ? 'dice' : 'wood', .2 + rnd(j + 20) * .34);
       t += 190; k.push([t, cx, cy, 0, 1, 'ease-in'], [t + 170, cx - 20, cy - 30, -18, 1, 'ease-in-out'], [t + 480, MC.x, MC.y, -80, 1]); snd(t + 480, 'wood', .3, .95); C.push({ html: myCup, z: 6, k });
       const ord = myDice.map((_, j) => j).sort((p, q) => ldHeap(n, p, rnd(me))[0] - ldHeap(n, q, rnd(me))[0]); ord.forEach((j, q) => { const h = ldHeap(n, j, rnd(me)), [x, y] = mySpot(n, q), e = Math.min(q, n - 1 - q) * 45, r = ROT0[q % 5], r1 = r + (h[2] > 0 ? 24 : -24); C.push({ html: die(myDice[q], T.d, 0), z: 5, k: [[t, T.x + h[0] * T.d, hy + h[1] * T.d, r1, 0], [t + 60, T.x + h[0] * T.d, hy + h[1] * T.d, r1, 1], [t + 230 + e, T.x + h[0] * T.d, hy + h[1] * T.d, r1, 1, 'cubic-bezier(.2,.7,.3,1)'], [t + 430 + e, x, y, r, 1]] }); }); end = Math.max(end, t + 480 + Math.min(2, n >> 1) * 45);
     }

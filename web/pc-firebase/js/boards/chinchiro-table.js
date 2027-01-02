@@ -4,7 +4,7 @@
 const C = Math.cos(Math.PI * 33 / 180), S = Math.sin(Math.PI * 33 / 180);
 const PIPS = {1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]};
 // 動き(つまむ→手の中で振る→投げ入れる)の計算は、立体の盤と同じ chin-bowl.mjs。長さはサイコロの 1 辺 = 1、y が上、z が手前。U = 1 の画素数(絵の 400 のうち)
-const U = 164 / 3.125, Y0 = 2.95, MS = 1090, BOX = [-210, -70, 820, 590]; // BOX = サイコロを描く範囲(茶碗の絵の座標。茶碗の外の台の上まで)
+const U = 164 / 3.125, Y0 = 2.95, MS = 1090, BOX = [-210, -70, 970, 690]; // BOX = サイコロを描く範囲(茶碗の絵の座標。茶碗の外の台の上まで。右は、3 個を放る手が台の縁の外へ出る所まで)
 let CB = null, DS = null, loading = null;
 const load = () => loading || (loading = Promise.all([import('./chin-bowl.mjs'), import('./dice-sim.mjs')]).then(([a, b]) => { CB = a; DS = b; FACES = [1,2,3,4,5,6].map((value) => { const q = b.back(b.up(value)); return { value, n: b.turn(q,0,1,0), u: b.turn(q,1,0,0), v: b.turn(q,0,0,1) }; }); }).catch(() => { loading = null; }));
 let FACES = [];
@@ -102,9 +102,10 @@ function paint(canvas,ds){
   for(const d of ds.slice().sort((a,b)=>depth(a.p)-depth(b.p)))drawDie(ctx,d);
 }
 // ---- 1 投ぶんの動きと、描く係
-const LAY = { m: { to: [3.45, 3.3], dir: [.62, .785], seed: 15 }, p: { to: [4.9, 1.8], dir: [.97, .243], seed: 33 } }, laid = {};
+const LAY = { m: { to: [2.95, 3.3], dir: [.62, .785], seed: 15 }, p: { to: [4.9, 1.8], dir: [.97, .243], seed: 33 } }, laid = {};
 const lay = (mob) => { const k = mob ? 'm' : 'p'; return laid[k] || (laid[k] = CB.lay({ vals: [1, 3, 5], ...LAY[k] })); }; // 始まりに、台へ放った 3 個
-let active = null, shown = null, idle = null, raf = 0; // shown = いま見えている 3 個の姿(次の人は、ここから拾う)
+const awayN = () => (window.T3D && window.T3D.away ? window.T3D.away() : 0); // 対局の画面を離れた回数
+let active = null, shown = null, idle = null, seat = null, raf = 0; // shown = いま見えている 3 個の姿(次の人は、ここから拾う)
 const now = () => performance.now(), done = (s) => now() >= s.end;
 const poseAt = (S, x) => [0, 1, 2].map((i) => DS.pose(S, i, x));
 const sound = (h, k) => { try { sfx.chinchiroImpact({ kind: h.kind === 'bowl' ? 'ceramic' : h.kind === 'dice' ? 'dice' : 'wood', strength: Math.min(1, h.k * k), pan: Math.max(-1, Math.min(1, (h.x || 0) / 6)) }); } catch { /* 音なしでも進む */ } };
@@ -128,10 +129,10 @@ function mount(el, s, A, onDone, hold = 700, wait = 260) {
   canvas.width = Math.round(BOX[2] * k); canvas.height = Math.round(BOX[3] * k); canvas.getContext('2d').setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k); canvas.old = [];
   const put = (ds) => { shown = ds; paint(canvas, ds); };
   if (!s) {
-    active = null; const mob = el.closest('.nine-scene.mob'), L = lay(!!mob); if (!idle || idle.h !== A.handle) idle = { h: A.handle, t0: !A.view.moves && !A.reduce && !document.hidden ? now() + wait * A.speed : -Infinity, ring: L.hits.slice().sort((a, b) => a.t - b.t), rung: 0 };
-    const I = idle, ms = MS * (A.speed || 1), tick = () => { if (!canvas.isConnected || active) return; const x = Math.min(L.dur, Math.max(-.13, (now() - I.t0) / ms - .13)); put([0, 1, 2].map((i) => CB.laying(L, i, x))); while (I.rung < I.ring.length && I.ring[I.rung].t <= x) { const h = I.ring[I.rung++]; if (x - h.t < .07) sound(h, .8); } if (x < L.dur) raf = requestAnimationFrame(tick); }; tick(); return;
+    active = null; const mob = el.closest('.nine-scene.mob'), L = lay(!!mob); if (!idle || idle.h !== A.handle) { const go = !A.view.moves && !A.reduce && !document.hidden, up = go && shown && seat && seat.h !== A.handle && seat.away === awayN() ? CB.takeUp(shown, L, LAY[mob ? 'm' : 'p'].dir, CB.FLAT) : null; /* もう一度: 前の対局の 3 個を拾う */ idle = { h: A.handle, up, t1: now() + 100 * A.speed, t0: go ? now() + Math.max(wait, up ? 100 + (up.dur + .12) * MS : 0) * A.speed : -Infinity, ring: L.hits.slice().sort((a, b) => a.t - b.t), rung: 0 }; }
+    seat = { h: A.handle, away: awayN() }; const I = idle, ms = MS * (A.speed || 1), tick = () => { if (!canvas.isConnected || active) return; if (I.up) { const u = (now() - I.t1) / ms; if (u < I.up.dur) { put([0, 1, 2].map((i) => I.up.at(i, Math.max(0, u)))); raf = requestAnimationFrame(tick); return; } I.up = null; } const x = Math.min(L.dur, Math.max(-.13, (now() - I.t0) / ms - .13)); put([0, 1, 2].map((i) => CB.laying(L, i, x))); while (I.rung < I.ring.length && I.ring[I.rung].t <= x) { const h = I.ring[I.rung++]; if (x - h.t < .07) sound(h, .8); } if (x < L.dur) raf = requestAnimationFrame(tick); }; tick(); return;
   }
-  const S0 = s.sim, left = (x) => s.end + x * s.speed - now(); let rest = false;
+  seat = { h: A.handle, away: awayN() }; const S0 = s.sim, left = (x) => s.end + x * s.speed - now(); let rest = false;
   const x0 = (now() - s.start) / MS / s.speed; while (s.rung < s.ring.length && s.ring[s.rung].t < x0 - .05) s.rung++; // 描き直しで、過ぎた音を鳴らし直さない
   const tick = () => {
     if (active !== s || !canvas.isConnected) return; if (document.hidden) s.start = s.end = -Infinity;
@@ -153,5 +154,5 @@ function shove(el, s) {
   });
 }
 const chipArt = (n) => `<svg viewBox="-27 -38 54 66" width="54" height="66">${Array.from({ length: n }, (_, i) => `<g transform="translate(${[0, 1.4, -1.2, .8, -.6][i]},${-i * 5})"><ellipse cy="6" rx="22" ry="18.4" fill="#7d2a1f"/><path d="M-22 0v6M22 0v6" stroke="#7d2a1f"/><ellipse rx="22" ry="18.4" fill="#a63a2c"/>${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M0 0" /><ellipse cx="${(18.8 * Math.cos((a + i * 23) * Math.PI / 180)).toFixed(1)}" cy="${(15.7 * Math.sin((a + i * 23) * Math.PI / 180)).toFixed(1)}" rx="3" ry="2.5" fill="#efe6d2"/>`).join('')}<ellipse rx="14" ry="11.7" fill="#b5493a" stroke="#efe6d2" stroke-width="1"/></g>`).join('')}</svg>`;
-window.ChinchiroTable={prepare,mount,markup:()=>{load();return `${bowl()}<canvas class="cc-dice-layer" width="820" height="590" aria-hidden="true"></canvas>`;}};
+window.ChinchiroTable={prepare,mount,markup:()=>{load();return `${bowl()}<canvas class="cc-dice-layer" width="970" height="690" aria-hidden="true"></canvas>`;}};
 })();
