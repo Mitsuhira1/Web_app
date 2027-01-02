@@ -619,3 +619,7 @@ html.pcimg .stage.desk .fan[data-step].fan[data-fan] .pc.back:not(.svgc):not(.tu
 /* ハーツ: 渡した 3 枚・取った札の山 */
 .hpack{position:relative;display:block;width:0;height:0}.hpack>.pc{position:absolute;left:calc(var(--cw)*-.5);top:calc(var(--cw)*-.7)}
 .hwon>.slot.none{visibility:hidden}
+/* ジンラミー: 開いた手(組ごとに重ねて並べる)・選んだ札 */
+.gin-row{display:flex;justify-content:center;gap:calc(var(--cw)*.22)}.gin-set{display:flex;flex:none}.gin-set>.pc{flex:none}.gin-set>.pc+.pc{margin-left:calc(var(--cw)*(var(--st) - 1))}.gin-set.dead:not(:first-child){margin-left:calc(var(--cw)*.2)}
+.twelve-scene .twelve-control.up{transform:translateY(-12px)}
+.stage.desk .twelve-scene .meld.wait{border-color:transparent}.on-desk.wait,.mp-side.wait{visibility:hidden}

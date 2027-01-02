@@ -621,14 +621,16 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-hw{position:absolute;translate:-50% -50%;left:calc((var(--k) + .5)*100%/3);top:calc(var(--mw)*2.3 + 24px)}.mp-hw.p-me{left:calc(var(--mw)*.5 + 14px);top:calc(100% - var(--mw)*.7 - 14px)}
 .mp-h .mp-hw.p-l{left:250px;top:88px}.mp-h .mp-hw.p-r{left:calc(100% - 250px);top:127px}.mp-h .mp-hw.p-t{left:calc(50% - 110px);top:32px}.mp-h .mp-hearts{--kx:1.08}.mp-h .mp-hearts>.mp-tk{top:calc(50% + 12px)}.mp-h .mp-hearts>.mp-mf.p-t{left:calc(50% + 142px);top:42px}.mp-h .mp-hearts>.mp-pass{padding-right:20px}.mp-h .mp-hw.p-me{left:250px;top:calc(100% - var(--mw)*.9)}
 /* ジンラミー */
-.mp-gin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:min(44px,10cqw);--tw:min(112px,29cqw,calc((100cqh - 60px)/1.5))}
-.mp-gin>div{display:grid;justify-items:center;gap:16px}
+.mp-gint{--tw:var(--mw)!important}
+.mp-gp{position:absolute;top:50%;left:calc(50% - var(--mw)*.85);translate:-50% calc(var(--mw)*-.7);display:grid;justify-items:center;gap:10px}.mp-gp.b{left:calc(50% + var(--mw)*.85)}
+.mp-gr{position:absolute;left:50%;translate:-50% -50%;top:calc(var(--mw)*.7 + 16px)}.mp-gr.own{top:calc(100% - var(--mw)*.7 - 14px)}
+.mp-hand.gin:empty{background:none;box-shadow:none}.mp-h .mp-gp{top:57%;gap:9px}.mp-h .mp-gr{top:calc(var(--mw)*.7 + 2px)}.mp-h .mp-gr.own{top:calc(100% + var(--mw)*.7 + 8px)}
 .mp-side{margin-left:auto;font-size:13px;color:var(--sub);white-space:nowrap}.mp-side b{font-size:19px;color:var(--ink)}.mp-side~.mp-clk{margin-left:0}
 .mp-gm{position:relative;padding-bottom:7px;flex:none}
 .mp-gm.m::after{content:"";position:absolute;left:0;right:-3px;bottom:0;height:4px;background:#3d9a6d}.mp-gm.m.e::after{right:0;border-radius:0 2px 2px 0}
+.mp-gm.wait::after{opacity:0}
 .mp-row>.mp-gm.g:not(:first-child){margin-left:9px}
 .mp-v .mp-scene .mp-hand.gin{height:calc(var(--hw)*2.8 + 28px)}
-.mp-h .mp-gin{top:46px;--tw:min(92px,calc((100cqh - 90px)/1.42))}
 .mp-h .mp-side{color:#d9decd}.mp-h .mp-side b{color:#fff}
 .mp-h.mpt-table .mp-pl:has(.mp-side){max-width:250px}
 /* ハゲタカのえじき */
@@ -916,14 +918,12 @@ html.reduce .modal.mp-sheet .mbox{animation:none!important;transition:none}
 /* 被りの直し(2026-12-28 ユーザー「被りの修正(画像以外もチェック)」) */
 .play-screen.mp-h .boardwrap.k-cards .comm{--cw:min(62px,24cqh)}
 @media (max-width:720px){.mp-h.mpg-holdem .tw .pot{left:calc(50% - 100px)}}
-.mp-h .mp-gin{--tw:min(92px,calc((100cqh - 138px)/1.42))}.mp-h .mp-gin>div{gap:10px}
 .mp-h .mp-goi:is(.w,.e){grid-template-columns:repeat(8,auto)}
 .play-screen.mp-h .boardwrap.k-cards .hgrp .pc.mini{margin-left:calc(min(9px,6.8cqw/var(--n)) - var(--cw))}.play-screen.mp-h .boardwrap.k-cards .hgrp .pc.mini:first-child{margin-left:0}
 .play-screen.mp-h.mpt-col.mpg-skull .mp-dock[data-acts] #acts .btn{order:2;flex:1 0 100%;height:44px;font-size:15px}.play-screen.mp-h.mpt-col.mpg-skull .mp-dock[data-acts] #acts .btn:is(:nth-child(1),:nth-child(3)):not(.gold){order:1;flex:1 0 40%;font-size:20px}
 .mp-v .cc3-seat.mob{width:156px}.mp-h .cc3-seat{width:200px;height:100px;grid-template-rows:38px 34px}.mp-h .cc3-res,.mp-h .cc3-res .cc-seat-res{height:34px;min-height:34px}
 /* 花札の「何番: 役 何点」は取り札の欄の上に乗るので、場のすぐ下に出す */
 .play-screen.mp-v .boardwrap.k-cards .tw.hanat .pinfo.hinfo{right:auto;left:50%;bottom:25%}
-@media (max-height:382px){.mp-h .mp-gin{--tw:76px}}
 .mp .bs-plate{font-size:calc(12px/var(--ns,1));line-height:1}
 .mp-h .tw.pk .mybet{display:none} /* 横持ちは自分の名札に賭けた額が出ているので、チップは出さない(ボタンの下に入っていた) */
 @media (max-height:700px){.mp-v .tw.pk .mybet{bottom:9px}.mp-v.mpg-holdem .tw.pk .pot small{display:none}}
