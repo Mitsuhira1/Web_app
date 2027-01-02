@@ -57,7 +57,7 @@ function readBoxes(wrap) {
   return m;
 }
 // スマホの縦向きだけ、縦長の場面(560×880)で描く。横向きは PC と同じ横長の場面(縦長の場面では盤が小さすぎる)
-const mobV = () => isMob() && viewSize().w <= viewSize().h * 1.1;
+const mobV = () => isMob() && winSize().w <= winSize().h * 1.1;
 function animateFrom(node, from, to, A, flip = false) {
   if (!to || !to.w || !to.h) return;
   const dx = from.x - to.x, dy = from.y - to.y;

@@ -78,19 +78,19 @@ export function star(r, { y = 0, n = 8, at = [0, 0] } = {}) {
 export const lay = (m, k = 1) => { m.polygonOffset = true; m.polygonOffsetFactor = -k; m.polygonOffsetUnits = -k * 2; return m; };
 // ---- 平たい円い駒・石
 /** 碁石: 両面がふくらんだ形 */
-export function stoneGeo(r, h) { const p = []; const e = .16 * h; for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI / 2; p.push([Math.pow(Math.sin(t), .82) * r, -Math.pow(Math.cos(t), 1.15) * (h / 2)]); } const q = p.slice(0, -1).reverse().map(([x, y]) => [x, -y]); return T.lathe([...p, ...q], 40); }
+export function stoneGeo(r, h) { const p = []; const e = .16 * h; const N = T.sm(14, 8); for (let i = 0; i <= N; i++) { const t = i / N * Math.PI / 2; p.push([Math.pow(Math.sin(t), .82) * r, -Math.pow(Math.cos(t), 1.15) * (h / 2)]); } const q = p.slice(0, -1).reverse().map(([x, y]) => [x, -y]); return T.lathe([...p, ...q], T.sm(40, 26)); }
 export const stoneMats = () => [T.phy({ fin: 'stone', color: '#1d1e21', roughness: .42, clearcoat: .15, clearcoatRoughness: .5 }), T.phy({ fin: 'stone', color: '#f1ede2', roughness: .24, clearcoat: .5, clearcoatRoughness: .15 })];
 /** 段のある円い駒(チェッカー・バックギャモン)。top に輪の溝 */
 export function discGeo(r, h, { groove = [.80, .62, .30], b = .035, dish = .0 } = {}) {
-  const half = (sg) => { const o = [[r - .0, 0]]; o.push([r, h / 2 - b]); for (let i = 1; i <= 4; i++) { const t = i / 4 * Math.PI / 2; o.push([r - b + Math.cos(t) * b, h / 2 - b + Math.sin(t) * b]); } for (const g of groove) { const c = r * g, w = .022, dd = .018; o.push([c + w, h / 2], [c + w * .4, h / 2 - dd], [c - w * .4, h / 2 - dd], [c - w, h / 2]); } o.push([0, h / 2 - dish]); return o.map(([x, y]) => [x, y * sg]); };
-  const up = half(1), dn = half(-1).slice(1).reverse(); return T.lathe([...dn, ...up], 56);
+  const half = (sg) => { const o = [[r - .0, 0]]; o.push([r, h / 2 - b]); const N = T.sm(4, 2); for (let i = 1; i <= N; i++) { const t = i / N * Math.PI / 2; o.push([r - b + Math.cos(t) * b, h / 2 - b + Math.sin(t) * b]); } for (const g of groove) { const c = r * g, w = .022, dd = .018; o.push([c + w, h / 2], [c + w * .4, h / 2 - dd], [c - w * .4, h / 2 - dd], [c - w, h / 2]); } o.push([0, h / 2 - dish]); return o.map(([x, y]) => [x, y * sg]); };
+  const up = half(1), dn = half(-1).slice(1).reverse(); return T.lathe([...dn, ...up], T.sm(56, 34));
 }
 /** 碁笥とふた */
 export function bowl(R) {
   const w = T.phy({ map: T.tex('rosewood', { rep: [1.6, .6] }), color: '#c98f63', roughness: .3, clearcoat: .4, clearcoatRoughness: .2 }), inn = T.std({ color: '#3a2014', roughness: .6 }), g = new THREE.Group();
-  T.mesh(T.lathe(T.curve([[0, 0, 1], [R * .55, 0, 1], [R * .80, R * .10], [R * .985, R * .42], [R * .97, R * .78], [R * .82, R * 1.02], [R * .76, R * 1.045, 1], [R * .70, R * 1.02]], 6), 64), w, { parent: g }); T.mesh(T.lathe(T.curve([[R * .70, R * 1.02], [R * .72, R * .9], [R * .82, R * .6], [R * .6, R * .2], [0, R * .14]], 6), 48), inn, { parent: g, cast: false }); inn.side = THREE.DoubleSide; return g;
+  T.mesh(T.lathe(T.curve([[0, 0, 1], [R * .55, 0, 1], [R * .80, R * .10], [R * .985, R * .42], [R * .97, R * .78], [R * .82, R * 1.02], [R * .76, R * 1.045, 1], [R * .70, R * 1.02]], T.sm(6, 3)), T.sm(64, 44)), w, { parent: g }); T.mesh(T.lathe(T.curve([[R * .70, R * 1.02], [R * .72, R * .9], [R * .82, R * .6], [R * .6, R * .2], [0, R * .14]], T.sm(6, 3)), T.sm(48, 34)), inn, { parent: g, cast: false }); inn.side = THREE.DoubleSide; return g;
 }
-export function lidOf(R) { const w = T.phy({ map: T.tex('rosewood', { rep: [1.6, .5] }), color: '#c98f63', roughness: .3, clearcoat: .4, clearcoatRoughness: .2, side: THREE.DoubleSide }), g = new THREE.Group(); T.mesh(T.lathe(T.curve([[0, 0, 1], [R * .4, 0], [R * .66, R * .05], [R * .80, R * .20], [R * .82, R * .27], [R * .78, R * .28], [R * .74, R * .22], [R * .5, R * .10], [0, R * .07]], 6), 64), w, { parent: g }); return g; }
+export function lidOf(R) { const w = T.phy({ map: T.tex('rosewood', { rep: [1.6, .5] }), color: '#c98f63', roughness: .3, clearcoat: .4, clearcoatRoughness: .2, side: THREE.DoubleSide }), g = new THREE.Group(); T.mesh(T.lathe(T.curve([[0, 0, 1], [R * .4, 0], [R * .66, R * .05], [R * .80, R * .20], [R * .82, R * .27], [R * .78, R * .28], [R * .74, R * .22], [R * .5, R * .10], [0, R * .07]], T.sm(6, 3)), T.sm(64, 44)), w, { parent: g }); return g; }
 /** 押せる所の、うすい見本(石など)。元の形を半透明にして返す */
 const ghosts = new Map();
 export function ghost(geo, mat, key) { let m = ghosts.get(key); if (!m) { m = mat.clone(); m.transparent = true; m.opacity = .5; m.depthWrite = false; ghosts.set(key, m); } const g = new THREE.Mesh(geo, m); g.renderOrder = 5; return g; }

@@ -11,13 +11,13 @@ const START = [[4.5, 4.35, .5], [5.75, 3.75, -.35], [5.35, 5.05, 1.1]];
 function art(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = WHITE; g.fillRect(0, 0, w, h); g.lineCap = g.lineJoin = 'round'; draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 16; return t; }
 const WHITE = '#dfe3e1', AI = '#27497f', AI2 = '#5577a8';
 /** 輪郭から回転体を作り、uv の縦を、輪郭にそった長さの割合にする */
-function turned(prof, seg = 128) { const g = T.lathe(prof, seg), n = prof.length, L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const u = g.attributes.uv, dn = prof[0][1] > prof[n - 1][1]; for (let i = 0; i < u.count; i++) { const q = L[i % n] / L[n - 1]; u.setY(i, dn ? 1 - q : q); } return g; }
+function turned(prof, seg = T.sm(128, 80)) { const g = T.lathe(prof, seg), n = prof.length, L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); const u = g.attributes.uv, dn = prof[0][1] > prof[n - 1][1]; for (let i = 0; i < u.count; i++) { const q = L[i % n] / L[n - 1]; u.setY(i, dn ? 1 - q : q); } return g; }
 function bowl() {
-  const g = new THREE.Group(), { R, top, th } = BOWL, N = 40, glaze = (map) => T.phy({ fin: false, map, roughness: .16, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .8 });
+  const g = new THREE.Group(), { R, top, th } = BOWL, N = 40, M = T.sm(40, 26), glaze = (map) => T.phy({ fin: false, map, roughness: .16, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .8 });
   const inP = []; for (let i = 0; i <= N; i++) { const r = R * i / N * (1 - .0) - (i === N ? th : 0); inP.push([Math.max(r, 0), inner(Math.min(r, R - th))[0]]); }
-  const rim = []; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; rim.push([R + Math.cos(a) * th, top - th + Math.sin(a) * th]); }
+  const rim = [], NR = T.sm(10, 6); for (let i = 0; i <= NR; i++) { const a = Math.PI * i / NR; rim.push([R + Math.cos(a) * th, top - th + Math.sin(a) * th]); }
   const yIn = inP[N][1]; for (let i = 1; i <= 4; i++) inP.push([R - th, yIn + (top - th - yIn) * i / 4]);
-  const outP = []; for (let i = 0; i <= N; i++) { const y = .26 + (top - th - .26) * i / N; outP.push([outer(y), y]); }
+  const outP = []; for (let i = 0; i <= M; i++) { const y = .26 + (top - th - .26) * i / M; outP.push([outer(y), y]); }
   // 内側: 口の下に藍の二重線と青海波の帯、底に輪。外側: 二重線・青海波・高台ぎわの線。y は絵の上(口)からの割合
   const line = (c, w, y, l, k = AI) => { c.strokeStyle = k; c.lineWidth = l; c.beginPath(); for (let x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x / w * Math.PI * 18) * 1.1); c.stroke(); };
   const waves = (c, w, y0, y1, n) => { const s = w / n, m = Math.ceil((y1 - y0) / (s * .27)) + 1; c.save(); c.beginPath(); c.rect(0, y0, w, y1 - y0); c.clip(); for (let r = 0; r <= m; r++) for (let i = -1; i <= n; i++) { const x = (i + (r % 2 ? .5 : 0)) * s + s / 2, y = y0 + s * .27 * r + s * .2; c.fillStyle = WHITE; c.beginPath(); c.arc(x, y, s * .5, Math.PI, 0); c.closePath(); c.fill(); [[.47, 4.5, AI], [.32, 2.5, AI2], [.18, 2.5, AI2]].forEach(([q, l, k]) => { c.strokeStyle = k; c.lineWidth = l; c.beginPath(); c.arc(x, y, s * q, Math.PI, 0); c.stroke(); }); } c.restore(); };
@@ -25,11 +25,11 @@ function bowl() {
   const outT = art(4096, 768, (c, w, h) => { line(c, w, 38, 15); line(c, w, 68, 6); waves(c, w, 84, h * .56, 32); line(c, w, h * .56, 7); line(c, w, h * .595, 4); line(c, w, h * .9, 6); line(c, w, h * .93, 4); });
   T.mesh(turned(inP.reverse()), glaze(inT), { parent: g }); T.mesh(turned(rim), T.phy({ fin: false, color: '#31548c', roughness: .18, clearcoat: 1, clearcoatRoughness: .05 }), { parent: g });
   const o = turned(outP); T.mesh(o, glaze(outT), { parent: g });
-  T.mesh(T.lathe([[1.62, .26], [1.6, .05], [1.66, 0], [1.8, 0], [1.86, .05], [1.9, .26]], 96), T.phy({ fin: false, color: '#dfe0dc', roughness: .3, clearcoat: .7, side: THREE.DoubleSide }), { parent: g });
+  T.mesh(T.lathe([[1.62, .26], [1.6, .05], [1.66, 0], [1.8, 0], [1.86, .05], [1.9, .26]], T.sm(96, 56)), T.phy({ fin: false, color: '#dfe0dc', roughness: .3, clearcoat: .7, side: THREE.DoubleSide }), { parent: g });
   return g;
 }
 const def = {
-  name: 'chinchiro', ink: ['#33301c', '#4b4629'], bg: '#c9bf85', light: { at: [-7, 15, -5], key: 2.5, color: '#fff6e8', fill: .95, sky: '#fffaf0', ground: '#a69d6a', env: .5, span: 11, soft: 2.8 },
+  name: 'chinchiro', phone: 1536, ink: ['#33301c', '#4b4629'], bg: '#c9bf85', light: { at: [-7, 15, -5], key: 2.5, color: '#fff6e8', fill: .95, sky: '#fffaf0', ground: '#a69d6a', env: .5, span: 11, soft: 2.8 },
   need() { T.tex('tatami'); T.tex('tatami-n', { color: false }); T.tex('cloth'); },
   build(sc) { P.tatami(sc, 0, { s: 1.15, hx: null }); sc.add(bowl()); sc.skin = K.skin(); sc.dice = [0, 1, 2].map(() => { const p = sc.piece(K.die(sc.skin), 'die', { foot: 1.24, blobOp: .5 }); p.rest = .5; return p; }); },
   view({ sc }) { return sc.mob ? sc.many ? { pitch: 1.08, fov: 16, pts: [[-5.6, 0, 0], [5.6, 0, 0], [0, 0, innerHeight < 740 ? -15.5 : -12.2], [0, 0, 8]], pad: [.0, .0, .0, .0], key: innerHeight < 740 ? 'ms' : 'mm' } : { pitch: 1.08, fov: 16, pts: [[-6, 0, 0], [6, 0, 0], [0, 0, -11.2], [0, 0, 8.6]], pad: [.0, .0, .0, .0], key: 'm' } : { pitch: 1.02, fov: 16, pts: [[-10, 0, 0], [10, 0, 0], [0, 0, -11.9], [0, 0, 7.5]], pad: [0, 0, 0, 0], key: 'p' }; },

@@ -223,7 +223,7 @@ document.querySelectorAll('.hpiece[data-dx]').forEach((e) => A.land(FLY.svg(e, [
     const btn = MOBUI.on() ? '' : `<button class="yroll ${A.remoteTurn && b.rollsLeft > 0 ? 'waiting' : ''}" data-roll="1" ${canRoll || (A.remoteTurn && b.rollsLeft > 0) ? '' : 'disabled'} ${!mine ? 'tabindex="-1"' : ''}>${rolled ? '振り直す' : '振る'}</button>`;
     const tap = (d) => {
       if (d.roll != null) return roll();
-      if (d.die != null && mine && rolled && b.rollsLeft > 0) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
+      if (d.die != null && mine && rolled) { yKeep = mask ^ (1 << +d.die); try { if (rec && !A.isOnline) localStorage.setItem('asobi-ykeep', JSON.stringify({ r: rec, k: yKeep })); } catch (e) {} if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, yKeep); return A.redraw(); }
       if (d.cat != null && mine && rolled && legal.has(100 + +d.cat) && performance.now() >= yRollUntil && !yRolling) { yKeep = 0; if (A.isOnline && typeof window.syncOnlineYachtKeep === 'function') window.syncOnlineYachtKeep(b.turn, b.rollsLeft, 0); A.play(100 + +d.cat); }
     };
     if (MOBUI.on()) A.acts([{ label: rolled ? '振り直す' : '振る', fn: roll, enabled: canRoll }]);

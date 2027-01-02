@@ -15,9 +15,9 @@ export class Bag {
     if (g.index) for (const i of g.index.array) this.idx.push(at + i); else for (let i = 0; i < P.count; i++) this.idx.push(at + i); return this;
   }
   /** 角を丸めた箱(下の面が y) */
-  box(w, h, d, c, x = 0, y = 0, z = 0, b = .022, r = null) { b = Math.min(b, w * .3, h * .3, d * .3); const g = keep(['b', w, h, d, b].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join(), () => T.loft(T.rounded(T.rectPts(w, d), b, 2), [{ y: 0, d: 0 }, { y: h - b, d: 0 }, { y: h - b * .3, d: b * .3, a: .78 }, { y: h, d: b, a: 1.5 }])); return this.put(g, c, x, y, z, r); }
-  cyl(r0, r1, h, c, x = 0, y = 0, z = 0, seg = 18, r = null) { const g = keep(['c', r0, r1, h, seg].join(), () => { const b = Math.min(.014, h * .2, Math.max(r0, r1) * .2); return T.lathe([[0, 0], [r0, 0], [r0, 0], [r1, h - b], [Math.max(.0002, r1 - b), h], [Math.max(.0001, r1 - b), h], [0, h]], seg); }); return this.put(g, c, x, y, z, r); }
-  ball(r, c, x = 0, y = 0, z = 0, s = null, seg = 14) { return this.put(keep('s' + seg, () => new THREE.SphereGeometry(1, seg, Math.round(seg * .7))), c, x, y, z, null, s ? s.map((v) => v * r) : [r, r, r]); }
+  box(w, h, d, c, x = 0, y = 0, z = 0, b = .022, r = null) { b = Math.min(b, w * .3, h * .3, d * .3); const g = keep(['b', w, h, d, b].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join(), () => T.loft(T.rounded(T.rectPts(w, d), b, T.sm(2, 1)), [{ y: 0, d: 0 }, { y: h - b, d: 0 }, ...T.sm([{ y: h - b * .3, d: b * .3, a: .78 }], []), { y: h, d: b, a: 1.5 }])); return this.put(g, c, x, y, z, r); }
+  cyl(r0, r1, h, c, x = 0, y = 0, z = 0, seg = 18, r = null) { seg = T.sm(seg, Math.max(6, Math.round(seg * .7))); const g = keep(['c', r0, r1, h, seg].join(), () => { const b = Math.min(.014, h * .2, Math.max(r0, r1) * .2); return T.lathe([[0, 0], [r0, 0], [r0, 0], [r1, h - b], [Math.max(.0002, r1 - b), h], [Math.max(.0001, r1 - b), h], [0, h]], seg); }); return this.put(g, c, x, y, z, r); }
+  ball(r, c, x = 0, y = 0, z = 0, s = null, seg = 14) { seg = T.sm(seg, Math.max(7, Math.round(seg * .8))); return this.put(keep('s' + seg, () => new THREE.SphereGeometry(1, seg, Math.round(seg * .7))), c, x, y, z, null, s ? s.map((v) => v * r) : [r, r, r]); }
   /** 切妻の屋根: 棟は x の向き。w = 棟の長さ、d = 奥行き、h = 高さ */
   gable(w, h, d, c, x = 0, y = 0, z = 0, ry = 0) { const g = keep(['g', w, h, d].join(), () => prism([[-d / 2, 0], [d / 2, 0], [d / 2, .03], [.012, h], [-.012, h], [-d / 2, .03]], w)); return this.put(g, c, x, y, z, ry ? [0, ry, 0] : null); }
   /** 四角すいの屋根(寄棟)。k = 上の平らな所の割合 */
@@ -84,7 +84,7 @@ export function shrine(B) { B.box(.5, .06, .4, '#a9a595', 0, 0, 0); B.box(.38, .
 export function barn(B) { B.box(.62, .34, .44, '#b8402e', 0, 0, 0); B.gable(.72, .28, .56, '#e9ddc4', 0, .34, 0); B.box(.22, .24, .02, '#fbf5e6', 0, 0, .222, .004); B.box(.18, .2, .03, '#96301f', 0, 0, .222, .004); B.cyl(.13, .13, .52, '#d8d3c6', .5, 0, -.04, 18); B.ball(.13, '#8b9aa0', .5, .52, -.04, [1, .7, 1]); }
 export function scarecrow(B) { B.cyl(.012, .012, .3, TRUNK, 0, 0, 0, 6); B.cyl(.012, .012, .3, TRUNK, -.15, .2, 0, 6, [0, 0, -Math.PI / 2]); B.box(.13, .14, .05, '#4b86b4', 0, .12, 0, .015); B.ball(.05, '#f3e3be', 0, .32, 0); B.cone(.09, .07, '#d9b04c', 0, .35, 0, 12); }
 /** 半分の玉(島・岩) */
-export const blob = (k) => keep('blob' + k, () => { const g = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); g.deleteAttribute('uv'); return g; });
+export const blob = (k) => keep('blob' + k, () => { const g = new THREE.SphereGeometry(1, T.sm(20, 16), T.sm(10, 7), 0, Math.PI * 2, 0, Math.PI / 2); g.deleteAttribute('uv'); return g; });
 /** 等高線の板を重ねた山 */
 export function hills(B, P, hs, cs, step = .055) { hs.forEach((y, k) => { const o = T.rounded(P.map(([x, z]) => [x, z]), .14, 3); B.put(T.loft(o, [{ y: k ? hs[k - 1] - .02 : -.02, d: k * step }, { y: y - .012, d: k * step }, { y, d: k * step + .012, a: 1.5 }]), cs[k % cs.length]); }); }
 

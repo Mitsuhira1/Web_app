@@ -186,7 +186,7 @@
   let c4WinSeen = '';
   function c4(b, A) {
     const { pair } = window.BOARDKIT;
-    pair(A, '赤', '#C8362E', '青', '#2F5FAE');
+    pair(A, '赤', '#C8362E', '黄', '#F0B81C');
     const legal = new Set(A.view.human ? A.view.legal : []);
     const col = (v) => (v === 1 ? 'r' : 'u');
     const lowest = (c) => { for (let r = 0; r < 6; r++) if (!b.cells[r * 7 + c]) return r; return -1; };

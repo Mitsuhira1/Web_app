@@ -84,6 +84,8 @@
 
 **発電所シミュレータの Windows アプリ版**(`windows/power-sim/`): `web/power-sim/` をそのまま読む Electron の入れ物。中身を直すのはブラウザ版の方。作り方は `windows/power-sim/README.md`。
 
+**あそび箱の Windows アプリ版**(`windows/asobibako/`、Electron)と **Android アプリ**(`android/`): どちらも `web/pc-firebase/` をそのまま入れる入れ物。中身を直すのは Web 版の方。作り方はそれぞれの `README.md`。`index.html` の `<title>` と `<script defer src="pwa.js">`、`#ld`、保存の鍵 `asobi30pc` を変える時は、この 2 つも見る。
+
 **鉄道の運転指令シミュレータ**(`web/rail-sim/`。2026-12-24〜): `web/rail-sim/README.md` だけを読めば直せる。列車の絵・3D は作らない。パソコン専用(スマホは考えない)。公開: https://mitsuhira1.github.io/Web_app/rail-sim/
 
 ## 6. 守ること

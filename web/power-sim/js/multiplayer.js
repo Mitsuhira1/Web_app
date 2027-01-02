@@ -1271,7 +1271,7 @@ function onPhase(prev, ph) {
   // ロビーに戻った: 運転していた画面からはメニュー(ロビー)へ
   if (MP.phase === "playing" && !MENU) { stopSessionToLobby(); go(menuUrl()); }
 }
-function go(url) { MP.leaving = true; flushSave(); setTimeout(function () { location.href = url; }, 30); }
+function go(url) { MP.leaving = true; flushSave(); if (window.PPSMenu && window.PPSMenu.loadWin) window.PPSMenu.loadWin(url); setTimeout(function () { location.href = url; }, 30); }
 
 async function connectWith(opt) {
   MP.name = safeName(opt.name, "プレイヤー");

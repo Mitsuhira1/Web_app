@@ -276,7 +276,7 @@ const munageGame = (() => {
     const side = playSide({seats: '<div class="seats" id="strip"></div>', status: '<div class="status" id="mnStatus"></div>', actions, on: state.online,
       content: '<div class="sidenote" id="mnNote"></div>', extraClass: ''});
     return `<div class="screen play-screen"><div class="stage">
-      ${playHeader('胸毛絶体絶命', state.pass ? '手番ごとに交代' : playMode(state.online), 'data-extra-exit', `<b id="mnRound"></b>`)}
+      ${playHeader('胸毛絶体絶命', state.pass ? '手番ごとに交代' : playMode(state.online, true), 'data-extra-exit', `<b id="mnRound"></b>`)}
       <div class="boardwrap k-munage mn-wrap" id="mnTable"></div>
       ${playGear()}
       <div class="cutlayer" id="cutlayer"></div>

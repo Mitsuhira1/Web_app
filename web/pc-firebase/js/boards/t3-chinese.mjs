@@ -10,12 +10,12 @@ const xy = ([q, r]) => [q + r / 2, r * S3];
 let PTS = null, KEY = null;
 const HX = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 6; return [Math.cos(a) / Math.sqrt(3), Math.sin(a) / Math.sqrt(3)]; }), campOf = ([q, r]) => { const s = -q - r; return [r > 4, q < -4, s > 4, r < -4, q > 4, s < -4].indexOf(true); };
 /** 穴のまわりの六角の板。k = 大きさ、r = 穴の半径。uv は寄せ木の絵(hexwood)の 1 枚の中 */
-const cell = (k, r, y) => { const g = P.plate(HX.map((p) => [p[0] * k, p[1] * k]), { y, uvs: 1, holes: [Array.from({ length: 26 }, (_, i) => { const a = -i / 26 * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; })] }); return g; };
+const cell = (k, r, y) => { const g = P.plate(HX.map((p) => [p[0] * k, p[1] * k]), { y, uvs: 1, holes: [Array.from({ length: T.sm(26, 18) }, (_, i) => { const a = -i / T.sm(26, 18) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; })] }); return g; };
 /** 星の線: 先を切った 6 つの山と、谷。d = 外の列の穴の中心からの距離 */
 const star = (d, tip) => { const o = [], t = (8 * S3 + 2 * d - tip) / Math.sqrt(3), v = 4 + d / S3; for (let k = 0; k < 6; k++) { const c = Math.cos(k * Math.PI / 3), s = Math.sin(k * Math.PI / 3), R = (x, z) => [x * c - z * s, x * s + z * c]; o.push(R(t, tip), R(-t, tip), R(-v * .5, v * S3)); } return o; };
 /** 動かない所: 真ん中の六角の板・くぼみ・黒檀の地・真ちゅうの線・くるみの扇はぎ */
 function base(sc, pts, wood) {
-  const RR = .43, D = RR - Math.sqrt(RR * RR - HR * HR), prof = [[.0001, -D]]; for (let i = 1; i <= 7; i++) { const r = HR * i / 7; prof.push([r, -D + RR - Math.sqrt(RR * RR - r * r)]); } prof[7][1] = -.03; prof.push([HR + .012, -.008], [HR + .034, .001]); const pit = T.lathe(prof, 26);
+  const RR = .43, D = RR - Math.sqrt(RR * RR - HR * HR), prof = [[.0001, -D]], NP = T.sm(7, 4); for (let i = 1; i <= NP; i++) { const r = HR * i / NP; prof.push([r, -D + RR - Math.sqrt(RR * RR - r * r)]); } prof[NP][1] = -.03; prof.push([HR + .012, -.008], [HR + .034, .001]); const pit = T.lathe(prof, T.sm(26, 18));
   { const n = pit.attributes.normal, ix = pit.index.array; let s = 0; for (let i = 0; i < n.count; i++) s += n.getY(i); if (s < 0) { for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); for (let k = 0; k < ix.length; k += 3) [ix[k + 1], ix[k + 2]] = [ix[k + 2], ix[k + 1]]; } }
   const mid = [], pits = [], back = [], edge = new Map(), key = (a) => Math.round(a[0] * 1000) + ',' + Math.round(a[1] * 1000), tile = cell(.972, HR + .02, .004), under = cell(1, HR + .02, -.006);
   pts.forEach((pt, j) => { const [x, z] = xy(pt), a = under.clone(), b = pit.clone(); a.translate(x, 0, z); back.push(a); b.rotateY(T.rnd(j) * 6); b.translate(x, 0, z); pits.push(b); if (campOf(pt) < 0) { const c = tile.clone(); atlas(c, Math.floor(T.rnd(j + 3) * 8)); c.translate(x, 0, z); mid.push(c); }
@@ -41,14 +41,14 @@ const STONE = [['#8f2417', '#d98a66'], ['#1b3b86', '#8fb0e0'], ['#17603a', '#7fc
 const ball = (k) => P.marble(STONE[k][0], STONE[k][1], { s: 1.9, thin: .85, coat: .6, rough: .24 });
 let SG = null, SM = null;
 const def = {
-  name: 'chinese', ink: ['#2b2118', '#463721'], bg: '#a9c6d2', light: { at: [-6.2, 11, -5.2], key: 2.35, color: '#fff3e0', fill: .56, sky: '#fdfaf2', ground: '#b99b74', env: .46, span: 10.5, soft: 2.8 },
+  name: 'chinese', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#a9c6d2', light: { at: [-6.2, 11, -5.2], key: 2.35, color: '#fff3e0', fill: .56, sky: '#fdfaf2', ground: '#b99b74', env: .46, span: 10.5, soft: 2.8 },
   need() { for (const k of ['maple', 'rosewood', 'walnut', 'hexwood']) T.tex(k); },
   build(sc) {
     P.ground(sc, TB, 'linen', '#a9c6d2'); const wood = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)); base(sc, PTS, wood);
     // ふち: 浅い溝をはさんで、紫檀の輪。内側に真ちゅうの線
     const rim = T.lathe([[RT + .62, TB], [RT + .66, TB + .08], [RT + .66, TB + .36], [RT + .62, -.02], [RT + .53, .08], [RT + .38, .13], [RT + .22, .12], [RT + .1, .06], [RT + .05, 0], [RT + .03, -.035], [RT, -.03], [RT - .03, 0]], 128), u = rim.attributes.uv, p = rim.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)) / Math.PI * 6, k = Math.floor(a); u.setXY(i, Math.hypot(p.getX(i), p.getZ(i)) * .2 + p.getY(i) * .2 + k * .31, a * .7); } sc.add(T.mesh(rim, wood('rosewood', 1, '#e0a98a', { bumpScale: .012 })));
-    sc.add(T.mesh(T.lathe([[RT + .13, .075], [RT + .12, .1], [RT + .08, .1], [RT + .06, .04]], 128), P.brass(), { cast: false }));
-    if (!SG) { SG = new THREE.SphereGeometry(RM, 40, 28); const q = SG.attributes.position, w = SG.attributes.uv; for (let i = 0; i < q.count; i++) w.setXY(i, q.getX(i) * .8 + q.getZ(i) * .3, q.getY(i) * .5); } SM = SM || COL.map((_, k) => ball(k));
+    sc.add(T.mesh(T.lathe([[RT + .13, .075], [RT + .12, .1], [RT + .08, .1], [RT + .06, .04]], T.sm(128, 84)), P.brass(), { cast: false }));
+    if (!SG) { SG = new THREE.SphereGeometry(RM, T.sm(40, 22), T.sm(28, 14)); const q = SG.attributes.position, w = SG.attributes.uv; for (let i = 0; i < q.count; i++) w.setXY(i, q.getX(i) * .8 + q.getZ(i) * .3, q.getY(i) * .5); } SM = SM || COL.map((_, k) => ball(k));
   },
   view({ port }) { const r = RT + .62, p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; p.push([Math.cos(a) * r, 0, Math.sin(a) * r]); } p.push([0, TB, r], [r * .7, TB, r * .7], [-r * .7, TB, r * .7]); return { pitch: 1.3, fov: 16, pts: p, pad: port ? [.004, .006, .004, .006] : [.006, .01, .008, .01], key: String(port) }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, .12); if (!p) return null; let b = null, bd = .56; PTS.forEach((_, i) => { const [x, z] = t.xz(i), d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = i; } }); return b == null ? null : 'i' + b; },

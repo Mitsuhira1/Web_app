@@ -87,7 +87,7 @@ const TG = new Map(); function trayGeo(kind, w, h) {
 const defs1 = new Map();
 /** n = 盤の 1 辺のマス(20 か 14) */
 const defOf = (n) => defs1.get(n) || (defs1.set(n, {
-  name: 'blokus' + n, ink: ['#2b2118', '#463721'], bg: '#c9d0d3', light: { at: [-7, 14, -7.5], key: 2.5, color: '#fff2de', fill: .55, sky: '#fffaf2', ground: '#b8966a', env: .5, span: 11.5, soft: 2.6 }, finish: { up: 1.06 },
+  name: 'blokus' + n, phone: 1536, ink: ['#2b2118', '#463721'], bg: '#c9d0d3', light: { at: [-7, 14, -7.5], key: 2.5, color: '#fff2de', fill: .55, sky: '#fffaf2', ground: '#b8966a', env: .5, span: 11.5, soft: 2.6 }, finish: { up: 1.06 },
   need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k); },
   build(sc) {
     P.ground(sc, TY, 'linen', '#c9d0d3'); const dy = (c, o) => P.dyed(c, Object.assign({ map: T.tex('maple'), grain: 2.8, roughness: .5, clearcoat: .55, clearcoatRoughness: .3 }, o)), mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();

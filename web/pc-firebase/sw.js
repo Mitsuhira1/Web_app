@@ -1,6 +1,6 @@
 // PC 版(Web): ネットにつながる時は、開くたびに中身の一覧(hashes.json。公開の時に tools/build_hashes.cjs が作る)を読み、変わったファイルだけをネットから取る。
 // 一覧が無い時(手元のサーバーなど)は、いつもネットから取る。切れている時だけ保存したものを使う
-const CACHE = "asobipcfb-20270102-4";
+const CACHE = "asobipcfb-20270102-12";
 const FILES = [
 "./js/boards/t3-dots.mjs",
 "./js/boards/t3-geister.mjs",
@@ -9,6 +9,7 @@ const FILES = [
 "./js/rule-demo-data.js",
 "./css/desk.css",
 "./css/life.css",
+"./css/buttons.css",
 "./js/boards/desk.js",
 "./assets/life/house-0.webp",
 "./assets/life/house-1.webp",
@@ -151,6 +152,7 @@ const FILES = [
 "./assets/rules/yacht_roll.mp4",
 "./js/padconfig.js",
 "./js/bg-timers.js",
+"./js/loading.js",
 "./js/modal-pause.js",
 "./js/marks.js",
 "./js/gamepad.js",
@@ -392,6 +394,7 @@ const FILES = [
 "./licenses/zenantique-OFL.txt",
 "./assets/game-icons/backgammon.webp",
 "./assets/game-icons/blackjack.webp",
+"./assets/loading/box.webp",
 "./assets/game-icons/bunyo.webp",
 "./assets/game-icons/butanoshippo.webp",
 "./assets/game-icons/checkers.webp",
