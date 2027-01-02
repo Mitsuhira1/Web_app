@@ -1237,7 +1237,12 @@ function setupDrag(o) {
         dragHold = restore;
         setTimeout(() => { if (dragHold === restore) { dragHold = null; restore(); } }, 800);
         o.drop(src, over);
-      } else { restore(); sfx.play('CARD', { volume: .35, rate: .9 }); }
+      } else {
+        // 置けない所で離した: 手に持ったまま元の場所へ戻して置く(一瞬で消えて戻らない)
+        const end = () => { restore(); sfx.play('CARD', { volume: .35, rate: .9 }); }, d = Math.hypot(lastDx, lastDy);
+        if (S.set.reduce || !src.isConnected || d < 4) return end();
+        ghost.animate([{ transform: ghost.style.transform }, { transform: 'translate(0,0) rotate(0deg)' }], { duration: Math.min(230, 110 + d * .22) * SPEED(), easing: 'cubic-bezier(.35,0,.25,1)', fill: 'forwards' }).finished.then(end, end);
+      }
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);

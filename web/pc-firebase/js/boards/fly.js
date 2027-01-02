@@ -164,6 +164,8 @@ window.FLY = (() => {
     }
   }
   const flying = (el) => { for (const f of live) if (f.el === el) return true; return false; };
+  // まだ飛んでいる札を、そこでつかみ直す: 今の場所を返して、前の動きは終わりにする(無ければ null)
+  const take = (el) => { for (const f of live) if (f.el === el) { const p = f.at(); f.end(); return p; } return null; };
   const landAll = () => { for (const f of [...live]) f.end(); };   // 画面の大きさが変わった時などに、全部着いた所にする
   addEventListener('resize', landAll);
 
@@ -185,7 +187,7 @@ window.FLY = (() => {
     else {
       let s = ''; const G = (d) => `linear-gradient(${d},#170c03,rgba(23,12,3,0))`, org = vert ? `50% ${f2(a / 2)}px` : `${f2(a / 2)}px 50%`, INK = '#170c03';
       if (thick) { // 厚みのある束(そろえた手札): 手前と奥の縁 → 表の面 → 裏の面
-        const side = `<div class="fly-strip fly-edge" style="left:${f2(R)}px;right:${f2(R)}px;height:${f2(thick)}px;top:${f2((h - thick) / 2)}px"></div>`, pl = (html, d) => `<div class="fly-strip one" style="inset:0"><div class="fly-face" style="inset:0">${card(html, 0)}</div><div class="fly-shade" style="inset:0;border-radius:${f2(R)}px;background:${INK}"></div></div>`; s = side + side + pl(front) + pl(back || front);
+        const side = `<div class="fly-strip fly-edge" style="${vert ? `left:${f2(R)}px;right:${f2(R)}px;height:${f2(thick)}px;top:${f2((h - thick) / 2)}px` : `top:${f2(R)}px;bottom:${f2(R)}px;width:${f2(thick)}px;left:${f2((w - thick) / 2)}px`}"></div>`, pl = (html, d) => `<div class="fly-strip one" style="inset:0"><div class="fly-face" style="inset:0">${card(html, 0)}</div><div class="fly-shade" style="inset:0;border-radius:${f2(R)}px;background:${INK}"></div></div>`; s = side + side + pl(front) + pl(back || front);
       } else for (let i = 0; i < cut; i++) {
         // 帯の継ぎ目: 絵も暗さも、隣の帯へ 1px ずつ重ねる。暗さは、帯の両端の値が隣と同じになる 2 枚のぼかしで付ける
         const e0 = i ? 1 : 0, e1 = i < cut - 1 ? 1 : 0, r0 = i ? 0 : f2(R), r1 = e1 ? 0 : f2(R), rad = `border-radius:${vert ? `${r0}px ${r0}px ${r1}px ${r1}px` : `${r0}px ${r1}px ${r1}px ${r0}px`}`;
@@ -205,7 +207,7 @@ window.FLY = (() => {
       // 明かりは画面の上から。明かりに背を向けた所ほど暗い
       const dark = cs.map(([, , an]) => { const S = Math.sin(an * RAD), C = Math.cos(an * RAD), face = (vert ? -S * CAM : 0) + C >= 0 ? 1 : -1; return clamp((1 - face * (S * (vert ? .42 : .3) + C * .91) / .91) * .6, 0, .46); }), edge = (i) => cut < 2 ? dark[0] : i <= 0 ? dark[0] * 1.5 - dark[1] * .5 : i >= cut ? dark[cut - 1] * 1.5 - dark[cut - 2] * .5 : (dark[i - 1] + dark[i]) / 2;
       cs.forEach(([p, zz, an], i) => {
-        st[i].push(thick ? `perspective(${far}px) matrix3d(1,0,0,0,0,1,0,0,0,${-CAM},1,0,0,0,0,1) translate3d(0,${f2(p - mid)}px,${f2(zz - lo)}px) rotateX(${f2(an)}deg)` : at3(i, p - mid, zz - lo, an)); ang[i].push(an);
+        st[i].push(thick ? `perspective(${far}px) matrix3d(1,0,0,0,0,1,0,0,0,${-CAM},1,0,0,0,0,1) ${vert ? `translate3d(0,${f2(p - mid)}px,${f2(zz - lo)}px) rotateX(${f2(an)}deg)` : `translate3d(${f2(p - mid)}px,0,${f2(zz - lo)}px) rotateY(${f2(-an)}deg)`}` : at3(i, p - mid, zz - lo, an)); ang[i].push(an);
         sd[i][0].push({ opacity: clamp(edge(i), 0, .5).toFixed(3) }); if (cut > 1 || thick) sd[i][1].push({ opacity: clamp(edge(cut > 1 ? i + 1 : 0), 0, .5).toFixed(3) });
       });
       const op = g.o ?? 1; sh.push({ transform: `translate3d(${f2(x + .1 * Z)}px,${f2(y + .26 * Z)}px,0) rotate(${f2(r)}deg) scale(${(s * (vert ? 1 : ex)).toFixed(3)},${(s * ky * (vert ? ex : 1)).toFixed(3)})`, opacity: (clamp(Z / (h * .16), 0, 1) * (1 - .5 * clamp(Z / h, 0, 1)) * op).toFixed(3) });
@@ -215,7 +217,7 @@ window.FLY = (() => {
     const O = { duration: T * sp, delay: delay * sp, fill: 'both' }, body = u.querySelector('.fly-card'), main = body.animate(mv, O);
     if (!plain) {
       u.children[0].animate(sh, O); u.children[1].animate(tc, O); const S = [...body.children], run = (e, l, tail = '') => e.animate(l.map((t) => ({ transform: t + tail })), O);
-      if (thick) { const H2 = f2(h / 2), T2 = f2(thick / 2); [` translateY(-${H2}px) rotateX(90deg)`, ` translateY(${H2}px) rotateX(90deg)`, ` translateZ(${T2}px)`, ` translateZ(-${T2}px) rotateX(180deg)`].forEach((t, j) => run(S[j], st[0], t)); S.slice(2).forEach((e, j) => e.lastElementChild.animate(sd[0][j], O)); }
+      if (thick) { const H2 = f2(span / 2), T2 = f2(thick / 2), m = vert ? 'Y' : 'X', r = vert ? 'X' : 'Y'; [` translate${m}(-${H2}px) rotate${r}(90deg)`, ` translate${m}(${H2}px) rotate${r}(90deg)`, ` translateZ(${T2}px)`, ` translateZ(-${T2}px) rotate${r}(180deg)`].forEach((t, j) => run(S[j], st[0], t)); S.slice(2).forEach((e, j) => e.lastElementChild.animate(sd[0][j], O)); }
       else S.forEach((e, i) => {
         run(e, st[i]); e.querySelectorAll('.fly-shade').forEach((x, j) => x.animate(sd[i][j], O)); if (!back) return;
         // 表と裏の絵は、こちらを向いている方だけを出す(向きが変わるのは、帯が真横になって見えない瞬間)
@@ -358,5 +360,5 @@ window.FLY = (() => {
     }
     A.anim(delay + T); const end = () => { box.remove(); if (done) done(); }; box.lastElementChild.getAnimations()[0].finished.then(end, end); return delay + T;
   }
-  return { arc, svg, gather, route, open, copy, play, toss, draw, flip, collect, tidy, slip, shuffle, pack, thickOf, paper, look, act, adopt, flying, landAll, skid, hand, CAM };
+  return { arc, svg, gather, route, open, copy, play, toss, draw, flip, collect, tidy, slip, shuffle, pack, thickOf, paper, look, act, adopt, flying, take, landAll, skid, hand, CAM };
 })();

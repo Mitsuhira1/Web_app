@@ -136,85 +136,96 @@
       solRO.observe(solEl);
     }
   }
-  // 描き直す前の札の位置(と見た目)を覚えておく
-  function solSnap() {
-    solLand();
-    const all = [...document.querySelectorAll('#boardwrap [data-cid]')];
-    const stock = document.querySelector('#boardwrap .slot[data-draw]');
-    return {
-      cid: new Map(all.filter((e) => !e.hasAttribute('data-wid')).map((e) => [+e.dataset.cid, { r: e.getBoundingClientRect(), html: e.outerHTML }])),
-      wid: new Map([...document.querySelectorAll('#boardwrap .waste [data-wid]')].map((e) => [+e.dataset.wid, { r: e.getBoundingClientRect(), html: e.outerHTML }])),
-      stock: stock ? stock.getBoundingClientRect() : null,
-    };
+  // ---- ソリティアの動き: 手でつまんで運ぶ。1 枚なら持ち上げて置く。束なら上の札をつまみ、下の札ほど少し遅れてついて来て、そろって置かれる。
+  // 札をどけた後に、下から出てきた裏の札をめくる。山札は返しながら横へ置き、捨て札は下の札を左へ寄せて重ねる
+  const SOL = { h: -1, waste: [], n: 0 };
+  const sq = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, rot: 0, z: 1 }), lim = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), soft = (t) => { t = lim(t); return t * t * (3 - 2 * t); };
+  const solZone = (e) => { const p = e.closest('[data-dest]'); return p ? 'd' + p.dataset.dest : 'w'; };
+  const solThick = (n) => `--th:calc(var(--sol-w,60px)*${Math.min(.13, n * .0042).toFixed(4)})`;
+  function solSetup() {
+    if (DESK.HOW.solitaire) return;
+    FLY.paper('solitaire', { pace: .94, lift: .3, drop: 1.7 });
+    // 配り方: 列を左から右へ 1 枚ずつ、1 段ずつ重ねていく(列ごとにまとめて配らない)
+    DESK.HOW.solitaire = { cuts: 5, order: ({ field }) => field.map((e) => { const l = e.closest('.spile'), c = l ? [...l.querySelectorAll('.pil')].indexOf(e) : 0; return { e, k: c * 100 + (l ? [...l.parentElement.children].indexOf(l) : 0) }; }).sort((a, b) => a.k - b.k).map(({ e }) => ({ e })) };
   }
-  // 盤の外に浮かせた札(消える札・組札へ飛ぶ札)
-  function solFloat(html, r) {
-    const g = document.createElement('div'); g.innerHTML = html;
-    const el = g.firstElementChild;
-    el.removeAttribute('data-cid'); el.removeAttribute('data-src'); el.removeAttribute('data-wid'); el.classList.remove('tap', 'on', 'dragsrc');
-    Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, zIndex: 30, pointerEvents: 'none', willChange: 'transform, opacity' });
-    // CSS の変数は Object.assign では入らない(入らないと字・マークが既定の小さい札の大きさになり、着いた時に大きさが飛ぶ)
-    el.style.setProperty('--w', r.width + 'px');
-    document.body.appendChild(el);
-    return el;
+  // 描き直す前の札の場所を覚えておく
+  function solSnap(A) {
+    const wr = document.getElementById('boardwrap'), on = SOL.h === A.handle && !!(wr && wr.querySelector('.felt-table.sol')), cards = new Map(), st = on && wr.querySelector('[data-draw] .pcard.back');
+    if (on) wr.querySelectorAll('[data-cid]').forEach((e) => cards.set(+e.dataset.cid, { el: e, zone: solZone(e), p: sq(e.getBoundingClientRect()) }));
+    return { on, cards, stock: st ? sq(st.getBoundingClientRect()) : null, stockN: on ? SOL.n : 0 };
   }
-  // 動いた札をすべらせる。ドラッグで置いた札は、指を離した所から行き先へ。
-  // 列の欄は札がはみ出さないよう切り取っているので、動く間は盤の外に浮かせた複製を飛ばし、本物は着くまで隠す。
-  // o.deal: 山札から配った札(スパイダー)、o.reveal: 新しく表になった列の札をめくる
-  let solFlying = [];
-  function solLand() { const f = solFlying; solFlying = []; f.forEach((x) => x()); }
-  function solFly(A, e, from, ms, delay, rot, flip, preR) {
-    const r = preR || e.getBoundingClientRect();
-    const el = solFloat(e.outerHTML, r);
-    el.style.zIndex = 40 + solFlying.length;
-    e.style.visibility = 'hidden';
-    let done = false;
-    const land = () => { if (done) return; done = true; e.style.visibility = ''; el.remove(); };
-    solFlying.push(land);
-    el.animate([{ transform: `translate3d(${(from.left - r.left).toFixed(2)}px,${(from.top - r.top).toFixed(2)}px,0)${rot ? ` rotate(${rot}deg)` : ''}` }, { transform: 'translate3d(0,0,0)' }], { duration: ms, delay, easing: rot || ms < 200 * A.speed ? 'cubic-bezier(.22,.9,.3,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = land;
-    // 配る札は、山札を離れる時に表へ返す(それまでは山札の裏に隠れている)
-    if (flip) { if (delay) { el.style.visibility = 'hidden'; setTimeout(() => { if (!done) { el.style.visibility = ''; A.flipCard(el, 260, 'pcard'); } }, delay); } else A.flipCard(el, 260, 'pcard'); }
-  }
-  function solSlide(A, snap, o = {}) {
-    const drop = A.takeDrop ? A.takeDrop() : null;
-    if (A.reduce) return;
-    const dropMap = new Map(((drop && drop.items) || []).filter((i) => i.cid != null).map((i) => [+i.cid, i.rect]));
-    const flyJobs = [], flips = [];
-    let longest = 0, k = 0;
-    document.querySelectorAll('#boardwrap [data-cid]').forEach((e) => {
-      if (e.hasAttribute('data-wid')) return;
-      const id = +e.dataset.cid, d = dropMap.get(id), old = snap.cid.get(id), from = d || (old && old.r);
-      if (!from) {
-        if (o.deal && snap.stock && e.closest('.spile')) {
-          const delay = (k++) * 45 * A.speed, ms = 280 * A.speed;
-          flyJobs.push([e, snap.stock, ms, delay, 0, true, e.getBoundingClientRect()]);
-          longest = Math.max(longest, delay + ms);
-        } else if (o.reveal && snap.cid.size && e.closest('.spile')) {
-          flips.push(e);
-          longest = Math.max(longest, 240 * A.speed);
-        }
-        return;
-      }
-      const r = e.getBoundingClientRect();
-      if (!d && Math.hypot(from.left - r.left, from.top - r.top) <= 4) return;
-      // ドラッグで置いた札は短く収め、クリック・ダブルクリックで動かした札はスーッと飛ぶ様子が見える長さにする
-      const ms = (d ? 170 : 360) * A.speed;
-      flyJobs.push([e, from, ms, 0, d ? drop.rot || 0 : 0, false, r]);
-      longest = Math.max(longest, ms);
+  // 完成: 組札を 1 組ずつ机へ運び、手でなでて横に広げる(下の A はその場に残り、上の札ほど遠くまで行く)
+  function solWin(A, t0) {
+    const wr = document.getElementById('boardwrap'), rows = [...wr.querySelectorAll('.solwin>div')].map((r) => [...r.children].map((e) => [e, sq(e.getBoundingClientRect())]));
+    const kg = rows.map((_, i) => { const e = wr.querySelector(`[data-dest="${2 + i}"] [data-cid]`); return [e, sq(e.getBoundingClientRect())]; }), nat = { w: rows[0][0][0].offsetWidth, h: rows[0][0][0].offsetHeight };
+    rows.forEach((row, i) => {
+      const [k, from] = kg[i], at = t0 + 190 + i * 130, a = row[0][1], end = row[12][1], w = solWay(from, a, false), T = w.T * .92, go = at + T * .93, S = 330;
+      A.later(at, () => { k.closest('.slot').innerHTML = `<span class="pcard empty under"><b>${SU[i]}</b></span>`; });
+      FLY.act(null, a, A, { T, delay: at, wait: true, gone: true, thick: a.w * .055, front: FLY.look(k), nat, N: 14, q: w.q });
+      row.forEach(([e, p], j) => { const X = end.x - a.x, d = p.x - a.x; FLY.act(e, p, A, { T: S, delay: go, wait: true, plain: true, front: FLY.look(e), nat, N: 12, q: (t) => ({ x: Math.min(X * soft(t * 1.02), d) - d, y: 0, z: 0 }) }); });
+      A.sfx('CARD', at + T * .88, { volume: .5 }); A.sfx('DEAL', go + 20, { volume: .3 });
     });
-    for (const e of flips) A.flipCard(e, 240, 'pcard');
-    for (const [e, from, ms, delay, rot, flip, r] of flyJobs) solFly(A, e, from, ms, delay, rot, flip, r);
-    if (longest) A.anim(longest / A.speed + 20);
-    return drop;
+  }
+  // 指で放した所。束は、傾いたまま 1 つの物として持っている
+  function solDropAt(drop) {
+    const m = new Map(), it = ((drop && drop.items) || []).filter((i) => i.cid != null); if (!it.length) return m;
+    const L = Math.min(...it.map((i) => i.rect.left)), T = Math.min(...it.map((i) => i.rect.top)), cx = (L + Math.max(...it.map((i) => i.rect.left + i.rect.width))) / 2, cy = (T + Math.max(...it.map((i) => i.rect.top + i.rect.height))) / 2, a = (drop.rot || 0) * Math.PI / 180;
+    for (const i of it) { const x = i.rect.left + i.rect.width / 2 - cx, y = i.rect.top + i.rect.height / 2 - cy; m.set(+i.cid, { x: cx + x * Math.cos(a) - y * Math.sin(a), y: cy + x * Math.sin(a) + y * Math.cos(a), w: i.rect.width, h: i.rect.height, rot: drop.rot || 0, z: 1 }); }
+    return m;
+  }
+  // 運ぶ道すじ: t = 0〜1 の時の、着く所からのずれ。lag = 束の下の札の遅れ
+  function solWay(from, to, held, lag = 0) {
+    const P = FLY.paper('solitaire'), dx = from.x - to.x, dy = from.y - to.y, L = Math.hypot(dx, dy), h = to.h, H = h * (held ? .2 : P.lift), bow = held ? 0 : L * .045, px = L ? dy / L : 0, py = L ? -dx / L : 0, r0 = from.rot || 0;
+    return { T: ((held ? 165 : 225) + Math.sqrt(L / h) * (held ? 60 : 84)) * P.pace, q: (t) => {
+      const p = FLY.hand(Math.pow(lim((t - lag) / (.92 - lag)), held ? .7 : .88)), s = Math.sin(Math.PI * p) * bow;
+      return { x: dx * (1 - p) + px * s, y: dy * (1 - p) + py * s, z: H * (held ? 1 : soft(t / .26)) * (1 - Math.pow(lim((t - (held ? .1 : .42)) / (held ? .72 : .46)), P.drop)), r: r0 * (1 - soft(t / .7)) };
+    } };
+  }
+  const solLag = (i, n, held) => (held ? 0 : .11 * i / Math.max(4, n - 1));
+  // l = [{ e, p: 着く所, from, held }](上から下の順)。机に触れる時刻を返す
+  function solCarry(l, A) {
+    const n = l.length, held = l[0].held; if (n === 1) return FLY.play(l[0].e, l[0].from, A, { held, cut: 1 });
+    const T = solWay(l[0].from, l[0].p, held).T, fr = l.map((c) => [FLY.look(c.e), { w: c.e.offsetWidth, h: c.e.offsetHeight }]);
+    l.forEach((c, i) => FLY.act(c.e, c.p, A, { T, plain: i < n - 1, cut: 1, front: fr[i][0], nat: fr[i][1], N: 14, q: solWay(c.from, c.p, held, solLag(i, n, held)).q }));
+    return T * .88;
+  }
+  // 盤を描き直した後に、前の場所から今の場所へ動かす。o.drew = 山札をめくった、o.deal = 全部の列に配った、o.back = 捨て札を山へ戻した
+  function solMove(A, snap, o = {}) {
+    const drop = A.takeDrop(), wr = document.getElementById('boardwrap'); if (!snap.on || A.reduce) return 0;
+    const at = solDropAt(drop), runs = new Map(), opened = [], drawn = [], settle = [], st = wr.querySelector('[data-draw] .pcard'), stock = st ? sq(st.getBoundingClientRect()) : snap.stock; let land = 0;
+    for (const c of [...wr.querySelectorAll('[data-cid]')].map((e) => ({ e, id: +e.dataset.cid, zone: solZone(e), p: sq(e.getBoundingClientRect()) }))) {
+      const old = snap.cards.get(c.id), d = at.get(c.id);
+      if (!old) { if (c.e.classList.contains('deep')) continue; (o.drew || o.deal ? drawn : opened).push(c); continue; }
+      if (old.zone !== c.zone || d) { const k = old.zone + c.zone; (runs.get(k) || runs.set(k, []).get(k)).push({ ...c, from: d || FLY.take(c.e) || old.p, held: !!d }); continue; }
+      if (!FLY.flying(c.e) && Math.hypot(old.p.x - c.p.x, old.p.y - c.p.y) > 1) settle.push([c, old.p]);
+    }
+    const ctx = DESK.poseCtx(wr), by = settle.map(([c, p]) => [c, p, DESK.measure(c.e, ctx)]);
+    for (const l of runs.values()) land = Math.max(land, solCarry(l, A));
+    // 山札から: 返しながら置く。スパイダーは、左の列から 1 枚ずつ配る
+    drawn.forEach((c, i) => { const t = FLY.play(c.e, stock, A, { back: 'pcard', cut: drawn.length > 1 ? 1 : 3, ms: o.deal ? 300 : 290, lift: .3, delay: i * (o.deal ? 50 : 65), wait: i > 0 }); if (!i) land = t; else A.sfx(o.deal ? 'DEAL' : 'CARD', t, { volume: o.deal ? .45 : .3 }); });
+    // 選んだ札の持ち上げ・戻しは短く、列の詰まりと捨て札の寄せは手で押すくらいの速さ
+    for (const [c, p, sn] of by) { const d = Math.hypot(p.x - c.p.x, p.y - c.p.y); FLY.slip(c.e, p, A, { ms: d < 22 && Math.abs(p.x - c.p.x) < 1 ? 110 : 190, snap: sn }); }
+    for (const c of opened) { const t0 = o.openAt ? o.openAt(c) : land * .62; A.sfx('CARD_FLIP', t0 + 130, { volume: .4 }); FLY.flip(c.e, 'pcard', A, { delay: t0, ms: 290, cut: opened.length > 1 ? 1 : 3 }); }
+    if (o.back) land = solTurnBack(A, snap, st);
+    if (land) A.land(land);
+    return land;
+  }
+  // 捨て札を山へ戻す: 広がっている 3 枚をそろえ、束ごと持ち上げて裏へ返し、山札の所に置く
+  function solTurnBack(A, snap, st) {
+    const l = [...snap.cards.values()].filter((c) => c.zone === 'w').sort((a, b) => a.p.x - b.p.x), to = sq(st.getBoundingClientRect()); if (!l.length) return 0;
+    const P = FLY.paper('solitaire'), n = SOL.n, p0 = l[0].p, top = l[l.length - 1], th = Math.max(1.5, Math.min(.13, n * .0042) * to.w), meet = l.length > 1 ? 120 : 0, side = (c, i) => (i ? FLY.look(c.el) : `<span class="solpk" style="--th:${th.toFixed(1)}px">${FLY.look(c.el)}</span>`);
+    l.forEach((c, i) => FLY.act(null, p0, A, { T: meet + 20, plain: true, gone: true, N: 8, front: side(c, i), nat: { w: p0.w, h: p0.h }, q: (t) => ({ x: (c.p.x - p0.x) * (1 - FLY.hand(Math.min(1, t * 1.15))), y: 0, z: 0 }) }));
+    const T = 400 * P.pace, dx = p0.x - to.x, dy = p0.y - to.y, slot = st.closest('.thk'); if (slot) slot.classList.remove('thk');
+    FLY.act(st, to, A, { T, delay: meet, wait: true, thick: th, axis: 'y', cut: 1, front: FLY.look(st), back: FLY.look(top.el), nat: { w: st.offsetWidth, h: st.offsetHeight }, N: 16, done: () => { if (slot) slot.classList.add('thk'); }, q: (t) => { const p = FLY.hand(t); return { x: dx * (1 - p), y: dy * (1 - p), z: to.w * .22 * Math.sin(Math.PI * lim(t * 1.02)), a: () => 180 - 180 * FLY.hand((t - .06) / .82) }; } });
+    return meet + T * .95;
   }
 
-  let solPrevWasteN = 0;
   // 札を選ぶと少し持ち上がるので、ダブルタップの2回目は1枚上の札(同じ列)に当たることがある。
   // 選んでから 0.45 秒以内に同じ列を押したら、別の札を選び直さず、選んだ札のダブルタップとして扱う
   let solSelAt = 0;
   const solQuickAgain = () => performance.now() - solSelAt < 450;
   function solitaire(b, A) {
-    if (b.variant === 'spider') return spider(b, A);
+    solSetup(); if (b.variant === 'spider') return spider(b, A);
     const SEAT = 1000000, seat = b.me;
     const legal = new Set(A.view.legal);
     const enc = (src, n, dest) => seat * SEAT + src * 10000 + n * 100 + dest;
@@ -222,22 +233,27 @@
     A.strip(b.others.map(([i, f, g]) => `<div class="pl ${i === seat ? 'turn' : ''}"><span class="dot" style="background:${['#C8463C', '#3F78C4', '#3E9B63', '#E0AE36', '#7A5AC0', '#5A3A22'][i]}"></span><span class="who"><span class="nm">${E(A.name(i))}</span><span class="nt">${g ? 'やめた' : `組札 ${f}/52`}</span></span></div>`).join(''));
     const destsFor = (src, n) => { const out = []; for (let d = 2; d <= 12; d++) if (legal.has(enc(src, n, d))) out.push(d); return out; };
     const hl = new Set(sel ? destsFor(sel.src, sel.n) : []);
-    const found = b.found.map((f, i) => `<div class="slot ${hl.has(2 + i) ? 'can' : ''}" data-dest="${2 + i}">${f.length ? cardHtml(f[0], `data-cid="${f[0].c}" data-src="${2 + i}" data-n="1"`) : `<span class="pcard empty"><b>${SU[i]}</b></span>`}</div>`).join('');
-    const stock = `<div class="slot" data-draw="1">${b.stock ? backHtml('data-draw="1"', 'tap') : `<span class="pcard empty redo" data-draw="1">${legal.has(seat * SEAT) ? '↻' : ''}</span>`}</div>`;
-    // 捨て札は上の 3 枚を左から右へ少しずつずらして重ね、下の 2 枚の数字・マークも見えるようにする
-    const snap = solSnap();
-    const vis = b.waste.slice(-3), topI = vis.length - 1;
-    const waste = `<div class="slot waste">${vis.map((c, i) => cardHtml(c, `data-cid="${c.c}" data-wid="${c.c}" ${i === topI ? 'data-src="1" data-n="1"' : ''}`, `${i === topI ? 'tap' : ''} ${sel && sel.src === 1 && i === topI ? 'on' : ''}`)).join('') || '<span class="pcard empty"></span>'}</div>`;
+    // 組札・捨て札・列の下には、その下にある物(1 つ小さい札・枠)を置いておく(札を運んでいる間に、置き場が空に見えないように)
+    // 全部そろったら、4 組を机に広げて A から K まで見せる(最後の K が組札に乗ってから)
+    const snap = solSnap(A), won = b.foundN.every((n) => n === 13), show = won && snap.on && !A.reduce && snap.cards.size > 0 && !SOL.won; SOL.won = won;
+    const found = b.found.map((f, i) => { const c = won && !show ? null : f[0], r = c && (c.r === 14 ? 1 : c.r); return `<div class="slot ${hl.has(2 + i) ? 'can' : ''}" data-dest="${2 + i}">${!c || r === 1 ? `<span class="pcard empty under"><b>${SU[i]}</b></span>` : cardHtml({ r: r === 2 ? 14 : r - 1, s: c.s }, '', 'under')}${c ? cardHtml(c, `data-cid="${c.c}" data-src="${2 + i}" data-n="1"`) : ''}</div>`; }).join('');
+    const stock = `<div class="slot ${b.stock ? 'thk' : ''}" style="${solThick(b.stock)}" data-draw="1">${b.stock ? backHtml('data-draw="1"', 'tap') : `<span class="pcard empty redo" data-draw="1">${legal.has(seat * SEAT) ? '↻' : ''}</span>`}</div>`;
+    // 捨て札は上の 3 枚を左から右へ少しずつずらして重ね、下の 2 枚の数字・マークも見えるようにする。それより下の札は、左端の札の真下に重なっている
+    const n0 = snap.on ? SOL.n : 0;
+    const vis = b.waste.slice(-3), topI = vis.length - 1, log = SOL.h === A.handle ? SOL.waste : [], k0 = vis.length ? log.findIndex((c) => c.c === vis[0].c) : -1;
+    SOL.waste = !vis.length ? [] : [...(k0 >= 0 ? log.slice(0, k0) : b.wasteN > vis.length ? log : []), ...vis];
+    const deep = SOL.waste.slice(-6, -3);
+    const waste = `<div class="slot waste ${b.wasteN > 3 ? 'thk' : ''}" style="${solThick(b.wasteN - 3)}"><span class="pcard empty under"></span>${deep.map((c) => cardHtml(c, `data-cid="${c.c}"`, 'under deep')).join('')}${vis.map((c, i) => cardHtml(c, `data-cid="${c.c}" ${i === topI ? 'data-src="1" data-n="1"' : ''}`, `${i === topI ? 'tap' : ''} ${sel && sel.src === 1 && i === topI ? 'on' : ''}`)).join('')}</div>`;
     const piles = b.piles.map((p, k) => {
       const closed = p.length - b.open[k];
-      return `<div class="spile ${hl.has(6 + k) ? 'can' : ''}" data-dest="${6 + k}">${p.length ? p.map((c, i) => i < closed ? backHtml('', 'pil') : cardHtml(c, `data-cid="${c.c}" data-src="${6 + k}" data-n="${p.length - i}"`, `pil open tap ${sel && sel.src === 6 + k && p.length - i <= sel.n ? 'on' : ''}`)).join('') : '<span class="pcard empty">K</span>'}</div>`;
+      return `<div class="spile ${hl.has(6 + k) ? 'can' : ''}" data-dest="${6 + k}"><span class="pcard empty under">K</span>${p.length ? p.map((c, i) => i < closed ? backHtml('', 'pil') : cardHtml(c, `data-cid="${c.c}" data-src="${6 + k}" data-n="${p.length - i}"`, `pil open tap ${sel && sel.src === 6 + k && p.length - i <= sel.n ? 'on' : ''}`)).join('') : ''}</div>`;
     }).join('');
     const autoMove = (src, n) => {
       const ds = destsFor(src, n), f = ds.find((x) => x < 6) ?? ds[0];
       if (f != null) { A.sel = null; A.play(enc(src, n, f)); return true; }
       return false;
     };
-    A.board(`<div class="felt-table sol"${solWStyle(7)}><div class="soltop">${stock}${waste}<span class="grow"></span>${found}</div><div class="soltab">${piles}</div></div>`, (d, el) => {
+    A.board(`<div class="felt-table sol"${solWStyle(7)}><div class="soltop">${stock}${waste}<span class="grow"></span>${found}</div><div class="soltab${won ? ' solwin' : ''}">${won ? [0, 1, 2, 3].map((k) => `<div>${Array.from({ length: 13 }, (_, i) => cardHtml({ r: i ? i + 1 : 14, s: k }, `style="--i:${i}"`)).join('')}</div>`).join('') : piles}</div></div>`, (d, el) => {
       if (d.draw != null) { if (legal.has(seat * SEAT)) { A.sel = null; A.play(seat * SEAT); } return; }
       if (d.src != null) {
         const src = +d.src, n = +d.n;
@@ -257,32 +273,9 @@
     // ダブルクリック: 1回目で札を選び(盤を描き直す)、2回目で上の「同じ札をもう一度」の処理が組札(無ければ置ける列)へ動かす。
     // 描き直しでブラウザの dblclick は届かないので使わない(届いた時に2回動かないよう、消しておく)
     watchSolitaire();
-    // 捨て札が流れ、山札から引いた札は表を返しながら手前に重なる。
-    if (!A.reduce && (snap.wid.size || vis.length)) {
-      const now = new Set(vis.map((c) => c.c));
-      const wJobs = [...document.querySelectorAll('#boardwrap .waste [data-wid]')].map((e) => [e, +e.dataset.wid, e.getBoundingClientRect()]);
-      for (const [e, id, r] of wJobs) {
-        const o = snap.wid.get(id);
-        if (o && (o.r.left !== r.left)) e.animate([{ transform: `translate3d(${(o.r.left - r.left).toFixed(2)}px,${(o.r.top - r.top).toFixed(2)}px,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 220 * A.speed, easing: 'ease-out' });
-        // 山札から引いて捨て札が増えた時だけ山札から飛ばす。捨て札を出して下から見えてきた札は動かさない
-        else if (!o && snap.stock && !snap.cid.has(id) && b.wasteN > solPrevWasteN) {
-          A.flipCard(e,260,'pcard');
-          e.animate([{transform:`translate3d(${(snap.stock.left-r.left).toFixed(2)}px,${(snap.stock.top-r.top).toFixed(2)}px,0)`}, {transform:'translate3d(0,0,0)'}],
-            {duration:260*A.speed,easing:'cubic-bezier(.3,.8,.4,1)'});
-        }
-      }
-      // 見えている 3 枚から押し出された札だけを薄く消す(出した札は行き先へすべるので消さない)
-      for (const [id, o] of snap.wid) if (!now.has(id) && !document.querySelector(`#boardwrap [data-cid="${id}"]`)) {
-        const el = solFloat(o.html, o.r);
-        el.animate([{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: `translate3d(${(-o.r.width * .4).toFixed(2)}px,0,0)` }], { duration: 280 * A.speed, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
-      }
-      if (vis.length && [...snap.wid.keys()].join() !== vis.map((c) => c.c).join()) A.anim(300);
-    }
-    solPrevWasteN = b.wasteN;
-    // 捨て札から出した札も、列・組札へすべらせる
-    for (const [id, o] of snap.wid) if (!snap.cid.has(id)) snap.cid.set(id, o);
-    // 列・組札へ移動したカードのスライドアニメーション(ダブルクリック・タップ・ドラッグ共通)。開いた札はめくる
-    solSlide(A, snap, { reveal: true });
+    SOL.h = A.handle; SOL.n = b.stock;
+    const put = solMove(A, snap, { drew: b.stock < n0, back: b.stock > n0 && !b.wasteN });
+    if (show) solWin(A, put);
     solDrag(A, legal, enc);
     // 盤の下のボタンは置かない(やめる=右の「降参」、組札へ=ダブルクリック、配る=山札をタップ)
     A.acts([]);
@@ -317,16 +310,16 @@
     A.strip(b.others.map(([i, f, g]) => `<div class="pl ${i === seat ? 'turn' : ''}"><span class="dot" style="background:${['#C8463C', '#3F78C4', '#3E9B63', '#E0AE36', '#7A5AC0', '#5A3A22'][i]}"></span><span class="who"><span class="nm">${E(A.name(i))}</span><span class="nt">${g ? 'やめた' : `組 ${f}/8`}</span></span></div>`).join(''));
     const destsFor = (src, n) => { const out = []; for (let d = 6; d <= 15; d++) if (legal.has(enc(src, n, d))) out.push(d); return out; };
     const hl = new Set(sel ? destsFor(sel.src, sel.n) : []);
-    const snap = solSnap();
+    const snap = solSnap(A);
     const canDeal = legal.has(seat * SEAT);
-    const stock = `<div class="slot" data-draw="1">${b.stock ? `<span class="pcard back tap ${canDeal ? '' : 'dim'}" data-draw="1"><em class="deals">${b.deals}</em></span>` : '<span class="pcard empty" data-draw="1"></span>'}</div>`;
-    const done = Array.from({ length: 8 }, (_, i) => `<div class="slot" data-done="${i}">${b.done[i] != null ? cardHtml({ r: 13, s: b.done[i] }) : '<span class="pcard empty"></span>'}</div>`).join('');
+    const stock = `<div class="slot ${b.stock ? 'thk' : ''}" style="${solThick(b.stock * .6)}" data-draw="1">${b.stock ? `<span class="pcard back tap ${canDeal ? '' : 'dim'}" data-draw="1"><em class="deals">${b.deals}</em></span>` : '<span class="pcard empty" data-draw="1"></span>'}</div>`;
+    const done = Array.from({ length: 8 }, (_, i) => `<div class="slot" data-done="${i}"><span class="pcard empty under"></span>${b.done[i] != null ? cardHtml({ r: 13, s: b.done[i] }) : ''}</div>`).join('');
     const runOf = (p, open) => { let n = p.length ? 1 : 0; for (let i = p.length - 1; i > p.length - open; i--) { const a = p[i - 1], c = p[i]; if (a.s === c.s && rk(a) === rk(c) + 1) n++; else break; } return n; };
     const piles = b.piles.map((p, k) => {
       const closed = p.length - b.open[k], run = runOf(p, b.open[k]);
-      return `<div class="spile ${hl.has(6 + k) ? 'can' : ''}" data-dest="${6 + k}">${p.length ? p.map((c, i) => i < closed ? backHtml('', 'pil')
+      return `<div class="spile ${hl.has(6 + k) ? 'can' : ''}" data-dest="${6 + k}"><span class="pcard empty under"></span>${p.length ? p.map((c, i) => i < closed ? backHtml('', 'pil')
         : p.length - i <= run ? cardHtml(c, `data-cid="${c.c}" data-src="${6 + k}" data-n="${p.length - i}"`, `pil open tap ${sel && sel.src === 6 + k && p.length - i <= sel.n ? 'on' : ''}`)
-        : cardHtml(c, `data-cid="${c.c}"`, 'pil open')).join('') : '<span class="pcard empty"></span>'}</div>`;
+        : cardHtml(c, `data-cid="${c.c}"`, 'pil open')).join('') : ''}</div>`;
     }).join('');
     // 置き先の候補: 同じマークの上 > ほかの札の上 > 空いた列
     const bestDest = (src, n) => {
@@ -356,24 +349,25 @@
       const key = A.handle + ':' + A.view.moves;
       if (spiStuck !== key) { spiStuck = key; A.cut({ text: '動かせる札がありません', sub: '右の「降参」で終わりにできます', tone: 'dark', ms: 2200, afterAnim: true }); }
     }
-    solSlide(A, snap, { deal: b.last === 0, reveal: b.last !== 0 });
-    // そろった 13 枚は、列から組札の置き場へ飛ばす
-    if (!A.reduce && snap.cid.size) {
-      const gone = [...snap.cid].filter(([id]) => !document.querySelector(`#boardwrap [data-cid="${id}"]`));
-      const slot = document.querySelector(`#boardwrap [data-done="${b.done.length - 1}"]`);
-      if (gone.length >= 13 && slot) {
-        const to = slot.getBoundingClientRect();
-        gone.sort((x, y) => y[1].r.top - x[1].r.top).forEach(([, o], i) => {
-          const el = solFloat(o.html, o.r), delay = i * 30 * A.speed, ms = 320 * A.speed;
-          el.animate([{ transform: 'none' }, { transform: `translate(${to.left - o.r.left}px,${to.top - o.r.top}px)` }], { duration: ms, delay, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' }).onfinish = () => el.remove();
-        });
-        const last = slot.firstElementChild;
-        if (last) last.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: (gone.length * 30 + 320) * A.speed });
-        A.anim(gone.length * 30 + 340);
-      }
-    }
+    const fin = snap.on && b.done.length > SOL.done && !A.reduce ? spiDone(b, A, snap) : null;
+    SOL.h = A.handle; SOL.n = b.stock; SOL.done = b.done.length;
+    solMove(A, snap, { deal: b.last === 0, openAt: fin && fin.openAt });
     solDrag(A, legal, enc);
     A.acts([]);
+  }
+  // 13 枚そろった: 動かした札が列に着いてから、下の A から順に 1 枚ずつ組札の置き場へ重ね、最後に K が乗る
+  function spiDone(b, A, snap) {
+    const wr = document.getElementById('boardwrap'), slot = wr.querySelector(`[data-done="${b.done.length - 1}"]`), kEl = slot && slot.lastElementChild, left = new Set([...wr.querySelectorAll('[data-cid]')].map((e) => +e.dataset.cid));
+    const rank = (e) => { const r = +(/\bck(\d+)/.exec(e.className) || [])[1] + 2; return r === 14 ? 1 : r; }, gone = [...snap.cards].filter(([id]) => !left.has(id)).map(([id, c]) => ({ ...c, id, r: rank(c.el) })).sort((x, y) => y.r - x.r); if (!kEl || gone.length < 12) return null;
+    const last = Math.max(0, b.last || 0) % 1000000, src = 'd' + Math.floor(last / 10000), dest = last ? 'd' + last % 100 : gone[0].zone, home = gone.filter((c) => c.zone === dest), tail = home[home.length - 1], gap = home.length > 1 ? (tail.p.y - home[0].p.y) / (home.length - 1) : gone[0].p.w * .37;
+    // 配った札でそろった時は、その札も山札から来る
+    if (!last) for (let r = 13; r >= 1; r--) if (!gone.some((c) => c.r === r)) { gone.splice(13 - r, 0, { r, zone: 's', p: snap.stock || home[0].p, html: cardHtml({ r: r === 1 ? 14 : r, s: b.done[b.done.length - 1] }) }); break; }
+    const at = solDropAt(A.takeDrop()), moved = gone.filter((c) => c.zone !== dest), rest = (c) => { const i = moved.indexOf(c); return i < 0 ? c.p : { ...tail.p, y: tail.p.y + gap * (i + 1) }; };
+    const held = moved.length && at.has(moved[0].id), ways = moved.map((c, i) => solWay(at.get(c.id) || c.p, rest(c), held, solLag(i, moved.length, held))), T1 = moved.length ? ways[0].T : 0, to = sq(kEl.getBoundingClientRect()), n = gone.length, step = 32, fly = 250, t0 = T1 + 70, end = t0 + (n - 1) * step + fly, look = gone.map((c) => FLY.look(c.el || c.html)), nat = { w: to.w, h: to.h };
+    gone.forEach((c, i) => { const p = rest(c), k = moved.indexOf(c), T = t0 + (n - 1 - i) * step; FLY.act(null, p, A, { T, plain: true, gone: true, front: look[i], nat, N: k < 0 ? 1 : Math.ceil(T / 20), q: k < 0 ? () => ({ x: 0, y: 0 }) : (t) => ways[k].q(Math.min(1, t * T / T1)) }); });
+    for (let i = n - 1; i >= 0; i--) { const p = rest(gone[i]), at0 = t0 + (n - 1 - i) * step, T = end - at0, k = i === 0, w = solWay(p, to, false); FLY.act(k ? kEl : null, to, A, { T, delay: at0, wait: true, plain: true, gone: !k, front: k ? FLY.look(kEl) : look[i], nat, N: Math.ceil(T / 20), q: (t) => w.q(Math.min(1, t * T / fly)) }); if (!k && i % 3 === 0) A.sfx('CARD', at0 + fly * .88, { volume: .3 }); }
+    A.sfx('CARD', end - fly * .12, { volume: .9 }); if (T1) A.land(T1 * .88);
+    return { openAt: (c) => (c.zone === dest ? t0 + (n - 1) * step + 90 : T1 * .6) };
   }
 
   // ---------------------------------------------------------------- 麻雀

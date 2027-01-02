@@ -172,6 +172,15 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 .sptop{position:relative;display:block;flex:none}.sptop>.pcard:not(:last-child){position:absolute;left:0;top:0}
 .speed .spgap{visibility:hidden}
 .stage.desk .pcard.dim{filter:brightness(.8) saturate(.8);opacity:1}
+/* ---- ソリティア: 置き場の下にある物(.under)・山札と捨て札の厚み */
+.sol :is(.slot,.spile)>.under.under.under{margin:0}.sol .under.under:not(:last-child){position:absolute}.sol .spile>.under+.pcard.pil{margin-top:0}.sol .waste>.under+.pcard:not(.under){margin-inline-start:0}
+.sol .slot.thk::before,.solpk::before{content:"";position:absolute;left:0;width:var(--sol-w,100%);top:calc(var(--sol-w)*1.4 - 8px);height:calc(8px + var(--th));border-radius:0 0 5px 5px;background:repeating-linear-gradient(0deg,#c9bfa6 0 .7px,#fffaf0 .7px 1.6px);box-shadow:0 1px 1px rgba(24,10,2,.6),0 4px 6px rgba(24,10,2,.36)}
+.solpk::before{width:100%;top:calc(100% - 8px)}.solpk>.pcard{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto}
+/* 完成: 4 組を A から K まで横に広げた所 */
+.sol .soltab.solwin{display:grid;grid-template-columns:100%;grid-template-rows:repeat(3,minmax(0,calc(var(--sol-w)*1.56))) calc(var(--sol-w)*1.4);gap:0}
+.solwin>div{position:relative}.solwin .pcard{position:absolute;top:0;left:calc((100% - var(--sol-w))*var(--i)/12);width:var(--sol-w);--w:var(--sol-w);margin:0}
+/* つまんで運んでいる札は、元の所に残さない */
+:is(.sol,.speed) .dragsrc{opacity:0}
 /* 札の角の番号の札(たこやき)・合わせた組の印(ジンラミー) */
 .stage.desk .slot-num{background:#fbf3df;color:#7d1d18;border:0;border-radius:5px;box-shadow:0 1px 2px rgba(24,10,2,.4)}
 .stage.desk .meld:not(.loose){border-color:#ffce62}

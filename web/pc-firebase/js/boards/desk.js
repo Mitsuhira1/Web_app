@@ -179,7 +179,7 @@ window.DESK = (() => {
     const tP = t0 + N * step + 60, sq = hand.length > 1 ? 90 : 0, turnT = hand.length && !isBack(hand[0]) ? 270 * P.pace : 0, T2 = T1 + 40 + sq, T3 = T2 + turnT, openT = who.length && !share ? 260 : 0;
     const laid = lay ? layPlan(field, poses, t0) : null, end = Math.max(lay ? laid.end : T3 + openT, T1, st ? tP + 200 : 0) + 20;
     const layers = []; const mkLayer = (host, low) => { const d = document.createElement('div'); d.className = 'deal-layer' + (low ? ' low' : ''); host.append(d); layers.push(d); return d; };
-    const felt = wrap.querySelector('.tw .feltin'), low = felt ? mkLayer(felt, true) : null, top = mkLayer(wrap, false), hide = (e, v) => { ((stock.includes(e) && e.closest('.card-stack,.sres')) || e).style.visibility = v ? 'hidden' : ''; }; [...rest, ...stock].forEach((e) => hide(e, 1)); if (hand.length) wrap.classList.add('opening');
+    const felt = wrap.querySelector('.tw .feltin'), low = felt ? mkLayer(felt, true) : null, top = mkLayer(wrap, false), hide = (e, v) => { ((stock.includes(e) && e.closest('.card-stack,.sres,.thk')) || e).style.visibility = v ? 'hidden' : ''; }; [...rest, ...stock].forEach((e) => hide(e, 1)); if (hand.length) wrap.classList.add('opening');
     // 終わり: 途中の入れ物を片付け、隠した物を全部出す(まだ飛んでいる札は、着いた時に出る)
     const finish = () => { [...rest, ...stock].forEach((e) => { if (!FLY.flying(e)) hide(e, 0); }); wrap.classList.remove('opening'); layers.forEach((l) => l.remove()); };
     const on = () => top.isConnected, later = (ms, fn) => A.later(ms, () => { if (on()) fn(); });
