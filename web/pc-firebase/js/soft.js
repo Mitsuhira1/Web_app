@@ -36,6 +36,8 @@
     return { fin, soon };
   };
   const keep = (el, f) => { const sc = scrolls(el); f(); for (const [e, x, y] of sc) { e.scrollTop = x; e.scrollLeft = y; } };
+  // カットインの帯は、移すと動きが最初からになるので、今の姿のまま止めてから移す
+  const still = (o) => { if (!o || !o.firstElementChild) return; const L = [...o.querySelectorAll('*')].map((e) => { const c = getComputedStyle(e); return [e, c.transform, c.translate, c.scale, c.rotate, c.opacity, c.clipPath]; }); for (const [e, t, l, s, r, a, c] of L) { e.getAnimations().forEach((x) => x.cancel()); Object.assign(e.style, { animation: 'none', transition: 'none', transform: t, translate: l, scale: s, rotate: r, opacity: a, clipPath: c }); } };
   const mark = (g) => { g.classList.add('sgone'); g.setAttribute('aria-hidden', 'true'); g.inert = true; return g; };
   // 見比べる部品: いちばん外の「小さい物」(札・名札・数など)。大きい入れ物は、中へ入って見る
   const units = (root, R) => { const o = [], box = o.box = [], lim = R.width * R.height * .05; let n = 0; const walk = (p) => { for (const e of p.children) { if (e.classList.contains('t3b')) continue; if (++n > 700) return false; const r = e.getBoundingClientRect(); if (!r.width || !r.height) { if (e.firstElementChild && !(e instanceof SVGElement) && walk(e) === false) return false; continue; } if (!e.firstElementChild || e instanceof SVGElement || r.width * r.height < lim || e.matches('button,[data-cc]')) { const c = getComputedStyle(e); o.push({ e, x: r.left, y: r.top, w: r.width, h: r.height, o: +c.opacity, f: c.filter, no: c.visibility === 'hidden' }); } else { const c = getComputedStyle(e); box.push({ e, x: r.left, y: r.top, w: r.width, h: r.height, o: +c.opacity, f: c.filter, b: c.borderTopColor, s: c.boxShadow, g: c.backgroundColor }); if (walk(e) === false) return false; } } return true; }; return walk(root) === false ? null : o; };
@@ -51,9 +53,10 @@
     on,
     hold(root = document.getElementById('app')) { if (held || !root || !root.firstChild || !on()) return; held = true; root.querySelectorAll('.t3on').forEach((e) => { e.dataset.keep3 = e.dataset.t3 || ''; }); root.querySelectorAll('canvas').forEach(copy); },
     held: () => held,
-    /** wait = true: SOFT.ready() が来るまで薄れ始めない */
-    leave(app, wait = false) {
+    /** wait = true: SOFT.ready() が来るまで薄れ始めない。cut = true: 出ているカットインは次の画面へ移る(止めない) */
+    leave(app, wait = false, cut = false) {
       if (!held) return; held = false; if (last) last.fin(); const g = mark(document.createElement('div')), y = window.scrollY; g.style.willChange = 'opacity'; g.className = app.className + ' sgone spage'; if (y) g.style.top = -y + 'px';
+      if (!cut) still(app.querySelector('#cutlayer'));
       keep(app, () => { g.append(...app.childNodes); app.after(g); g.querySelectorAll('[data-keep3]').forEach((e) => { e.classList.add('t3on'); if (e.dataset.keep3) e.dataset.t3 = e.dataset.keep3; }); });
       last = fade(g, MS, () => { last = null; const q = todo.splice(0); q.forEach((f) => f()); }, wait);
     },
@@ -72,8 +75,8 @@
     },
     /** プレイヤーの札(番の人の色・枠): 描き直しの前に呼び、返ってきた関数を描いた後に呼ぶ。色と枠を、前から今へなめらかに変える */
     plates() {
-      if (!on() || last || held) return null; const look = () => { const m = new Map(); for (const e of document.querySelectorAll('#app .pl,#app .mp-pl,#poetScores .seat')) { const c = getComputedStyle(e), nm = e.querySelector('.nm'); let k = e.dataset.mpseat ?? (nm && nm.firstChild ? nm.firstChild.textContent : ''); while (m.has(k)) k += '+'; m.set(k, { e, o: +c.opacity, f: c.filter, b: c.borderTopColor, s: c.boxShadow, g: c.backgroundColor }); } return m; }, A = look();
-      return () => { if (last) return; for (const [k, b] of look()) { const a = A.get(k); if (a) tint(a, b, 200); } };
+      if (!on() || held) return null; const look = () => { const m = new Map(); for (const e of document.querySelectorAll('#app .pl,#app .mp-pl,#poetScores .seat')) { const c = getComputedStyle(e), nm = e.querySelector('.nm'); let k = e.dataset.mpseat ?? (nm && nm.firstChild ? nm.firstChild.textContent : ''); while (m.has(k)) k += '+'; m.set(k, { e, o: +c.opacity, f: c.filter, b: c.borderTopColor, s: c.boxShadow, g: c.backgroundColor }); } return m; }, A = look();
+      return () => { if (held) return; for (const [k, b] of look()) { const a = A.get(k); if (a) tint(a, b, 200); } };
     },
     /** ボタンの列の物 els が、描き直しで消えたり大きさが変わったりする時: 呼んだ後に描き直し、返ってきた関数を呼ぶ */
     spots(els, box) {

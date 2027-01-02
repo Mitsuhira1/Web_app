@@ -6,6 +6,9 @@
 
 ---
 
+## 2027-01-02 1 コマで場面が変わる所をなめらかに(Claude、pc-firebase。規則は不変。未公開)
+- 新規 `js/soft.js`(`index.html`・`sw.js` にも)、`js/app.js`(`go`・`render`・`startMatch`・`drawPlay`・`leavePlay`)・`modal-pause.js`・`mob-play.js`・`poet-cards.js`・`munage.js`・`wolf.js`・`boards/twelve.js`・`nine.js`・`table.js`・`table3d.mjs`・`life.mjs`、`css/app.css`・`mob-play.css`。
+
 ## 2027-01-02 背景の木の板をやめた・マンカラの数(Claude、pc-firebase。規則は不変。公開)
 - `assets/ground/`、`js/boards/t3-parts.mjs`(`ground`)・各 `t3-*.mjs`・`desk.js`・`twelve.js`、`css/desk.css`・`board3d.css`・`app.css`、`sw.js`。
 

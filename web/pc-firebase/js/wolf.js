@@ -532,7 +532,14 @@ const wolfGame = (() => {
       phase==='talk'?`投票準備　${state.readyCount || 0} / ${living(state).length}人`:
       options.length?(phase==='vote'?'追放する相手を選択':powers[secret?.r]+'相手を選択'):'');
     const markup = options.map(q=>`<button class="btn" data-wolf-target="${esc(q.id)}" aria-pressed="${selected===q.id}">${esc(q.name)}</button>`).join('');
-    if ($('#wolfTargets').innerHTML !== markup) $('#wolfTargets').innerHTML = markup;
+    const T = $('#wolfTargets');
+    if (T.innerHTML !== markup) { // 候補の顔ぶれが変わる時は、前のボタンを薄れさせ、次のボタンをふわっと出す
+      const ids = () => [...T.querySelectorAll('[data-wolf-target]')].map(e=>e.dataset.wolfTarget).join(), was = ids(), soft = was !== options.map(q=>q.id).join() && SOFT.on();
+      const h = T.offsetHeight, k = soft && was ? SOFT.before(T) : null; T.innerHTML = markup; SOFT.after(k);
+      const h2 = soft ? T.offsetHeight : h; // 欄の高さもなめらかに(発言の欄が 1 コマでずれないように)
+      if (h !== h2) { T.style.display = 'flex'; const gap = parseFloat(getComputedStyle(T.parentElement).rowGap) || 0, at = (v) => ({height:v+'px',marginBottom:(v?0:-gap)+'px',overflow:'clip'}); T.animate([at(h),at(h2)],{id:'soft',duration:200,easing:'ease-out'}).onfinish = () => { T.style.display = ''; }; }
+      if (soft && !was) T.querySelectorAll('button').forEach(e=>e.animate([{opacity:0},{opacity:+getComputedStyle(e).opacity}],{id:'soft',duration:170,easing:'ease-out'}));
+    }
     const log = $('#wolfLog');
     if (!wait && log.dataset.version !== String(state.version)) {
       const follow = log.scrollHeight-log.clientHeight-log.scrollTop < 45;

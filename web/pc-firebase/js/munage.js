@@ -317,6 +317,7 @@ const munageGame = (() => {
     // 側板(勝ち負け・番・押した数)。押した結果(セーフ・発射)が見えてから替える(前は、外れを押した瞬間に「飛ばした…負け」と出た 2026-12-22)
     const panel = () => {
     if (!table.isConnected) return;
+    const soft = SOFT.plates(); // 番の人の札の色を、なめらかに変える
     const loserName = state.loser >= 0 ? state.seats[state.loser].name : '';
     if (MOBUI.onPage()) {
       MOBUI.seats(state.seats.map((p, i) => ({name: p.name, av: seatIcon(state, p, i), on: !state.finish && i === state.turn, sub: state.finish && i === state.loser ? (state.rule === 'win' ? '勝ち' : '負け') : ''})), state.pass ? (state.finish ? 0 : state.turn) : mine);
@@ -333,6 +334,7 @@ const munageGame = (() => {
     $('#mnRound').innerHTML = `<span class="hchip">ボタン ${n} 個</span>`;
     const again = $('[data-extra-mn-again]'); if (again) again.disabled = !(state.finish && (!state.online || netApi?.role === 'host'));
     }
+    if (soft) soft();
     };
     if (animating && !document.hidden) panelHold = panel; else panel();
     const showPanel = () => { if (panelHold === panel) { panelHold = null; panel(); } };

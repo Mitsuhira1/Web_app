@@ -450,7 +450,7 @@ function leavePlay() {
   if (!window.__DEMO__) try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   window.RENDER.life?.leave?.(); animUntil = 0; cutBusy = 0;
   clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
-  const cl = $('#cutlayer'); if (cl) cl.innerHTML = '';
+  const cl = $('#cutlayer'); if (cl && !(window.SOFT && SOFT.held())) cl.innerHTML = ''; // 画面ごと薄れて消える時は、帯だけ先に 1 コマで消さない
   sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
@@ -2110,7 +2110,7 @@ function render() {
   const keepCut = ['play','slidePlay','bunyoPlay','pakurisPlay','minePlay','wolfPlay','extraPlay'].includes(S.screen) && $('#cutlayer') && $('#cutlayer').firstChild && !$('#cutlayer').firstChild.classList?.contains('out') ? $('#cutlayer').firstChild : null;
   const mpSnap = MOBUI.snap();
   const shut = lastModal && !S.modal && !SOFT.held() ? app.querySelector(':scope > .modal:not(#sheetwrap)') : null; // 閉じた窓は、薄れさせて消す
-  SOFT.leave(app, S.screen === 'play');
+  SOFT.leave(app, S.screen === 'play', !!keepCut);
   app.innerHTML = (screens[S.screen] || menu)(); MARKS();
   if (shut) SOFT.bye(shut);
   if (keepCut && $('#cutlayer')) $('#cutlayer').appendChild(keepCut);

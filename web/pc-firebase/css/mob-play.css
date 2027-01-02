@@ -686,7 +686,7 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .play-screen.mpx .boardwrap.k-bozu{display:block}
 .mpx .poet-table{position:absolute;inset:0;height:auto;min-height:0;border-radius:24px}
 .mpx .poet-name{display:none}.mpx .poet-identity .avatar{width:26px;height:26px;font-size:13px}.mpx .poet-tally{display:flex;align-items:center;gap:7px;padding:3px 8px;max-width:none}.mpx .poet-identity{flex:none}.mpx .poet-role{white-space:nowrap}.mpx .poet-place.front .poet-name{max-width:none}
-.mpx .poet-role{font-size:13px;min-width:0}.mpx .poet-tally{width:max-content;flex:none}.mpx .poet-role.none{display:none}
+.mpx .poet-role{font-size:13px;min-width:2em}.mpx .poet-tally{width:max-content;flex:none}.mpx .poet-role.none{visibility:hidden} /* 場所は取っておく(役の字が出た時に、札ごと横へずれた) */
 /* 4 人からは席の間がせまいので、相手の役の字は持ち札が無い時(坊主で 0 枚)だけ、札の場所に出す。札がある時は絵で分かる */
 .mpx .poet-table:has(.poet-place~.poet-place~.poet-place~.poet-place) .poet-place:not(.front) .poet-role{position:absolute;left:50%;bottom:calc(100% + 3px);translate:-50% 0;color:var(--on-felt);font-size:12px}
 .mpx .poet-table:has(.poet-place~.poet-place~.poet-place~.poet-place) .poet-place:not(.front):has(.poet-own:not([data-count="0"])) .poet-role{display:none}
