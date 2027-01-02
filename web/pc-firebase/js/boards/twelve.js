@@ -115,25 +115,42 @@ boards.takoyaki = (b,A) => {
   return table(html,'rect');
 };
 
+// ぶたのしっぽ: 真ん中に出た札(見た分)と、各自が取った札の一番上(取るきっかけになった札)を覚えておく
+const PIG={h:-1,moves:-1,pile:[],was:[],tops:[]};
+function pigSync(b,A) {
+  const P=PIG, n=A.view.moves, la=b.lastAction; if(P.h===A.handle&&P.moves===n) return P;
+  if(P.h!==A.handle||P.moves>n) Object.assign(P,{h:A.handle,pile:[],tops:[]});
+  P.moves=n; P.was=P.pile.slice(); const l=P.pile;
+  while(l.length>b.pileCount) l.pop();
+  while(l.length<b.pileCount-1) l.push(null);
+  if(b.pileCount&&l[b.pileCount-1]?.id!==b.pileTop?.id) l[b.pileCount-1]=b.pileTop;
+  if(la&&la.type==='take') P.tops[la.seat]=la.card; else if(la&&la.type==='escape'&&P.tops[la.seat]?.id===la.card?.id) P.tops[la.seat]=null;
+  return P;
+}
+// 真ん中の札: 置いた向きのまま重なる。見えるのは上の数枚だけ
+const pigHeap=(l,w)=>l.map((c,k)=>({c,k})).filter(q=>q.c&&q.k>=l.length-5).map(({c,k})=>`<span class="pig-lay" style="transform:translate(${(DESK.jit(c.id,2)*9).toFixed(1)}%,${(DESK.jit(c.id,4)*6).toFixed(1)}%) rotate(${(DESK.jit(c.id,6)*15).toFixed(1)}deg)">${card(c,w,'',k===l.length-1?'pig-pile':'pig-c-'+k)}</span>`).join('');
+const pigMid=(b,A,w)=>`<div class="pig-heap">${slot(w).replace('"pc slot"',`"pc slot${b.pileCount>1?' gone':''}"`)}${pigHeap(pigSync(b,A).pile,w)}</div>`;
+// 取った札の山: きっかけの札を上にして、その人の前に置く
+const pigWon=(b,A,seat,w)=>{ const n=b.handCounts[seat], c=pigSync(b,A).tops[seat]; return `<div class="pig-won heap ${n>1?'thk':''}" data-pig="${seat}" style="--th:${Math.min(8,n*.24).toFixed(1)}px">${n?card(c||null,w,'','pig-won-'+seat):`<span class="pc slot none" style="--cw:${typeof w==='number'?w+'px':w}"></span>`}</div>`; };
+// 輪の上の場所: 同じ間隔で並べる(だ円は角度を等分すると、横長・縦長の時に札の間が開いたり詰まったりする)
+const pigRing=(N,rx,ry)=>{
+  const P=720, pts=[[Math.PI*-.5,0]], out=[]; let k=0;
+  for(let q=1;q<=P;q++){ const a=-Math.PI/2+2*Math.PI*q/P,l=pts[q-1]; pts.push([a,l[1]+Math.hypot(rx*(Math.cos(a)-Math.cos(l[0])),ry*(Math.sin(a)-Math.sin(l[0])))]); }
+  for(let i=0;i<N;i++){ const want=pts[P][1]*i/N; while(pts[k+1]&&pts[k+1][1]<=want) k++; const a=pts[k][0]; out.push({x:Math.cos(a),y:Math.sin(a),rot:Math.atan2(ry*Math.cos(a),-rx*Math.sin(a))*180/Math.PI}); }
+  return out;
+};
+const pigOpt=()=>!!(typeof pcfg!=='undefined'&&pcfg&&pcfg.opts&&pcfg.opts.handPlay==='on');
 boards.butanoshippo = (b,A) => {
-  const handPlay=A.canPlay && A.view.legal.some(m=>m>=100);
+  // 札はどこでも同じ大きさ。「手札から出す」の時は、自分の取った山の代わりに手札を広げる(自分の番でも、ほかの人の番でも、盤の形は変えない)
+  const W=62, hp=pigOpt()||b.myHand.length&&A.canPlay&&A.view.legal.some(m=>m>=100), me=ownSeat(b), n=b.n, cy=hp?232:275, rx=276, ry=hp?128:164;
   let html='';
-  b.ring.forEach((exists,i)=>{
-    if(!exists)return;
-    const a=2*Math.PI*i/b.ring.length-Math.PI/2;
-    const face=move(A,i,card(null,47,'','ring-'+i),(i+1)+'番の札をめくる');
-    html+=at(450+251*Math.cos(a),(handPlay?223:266)+(handPlay?127:151)*Math.sin(a),
-      `<div style="transform:rotate(${a*180/Math.PI+90}deg)">${face}</div>`);
-  });
-  const dy=handPlay?-43:0;
-  // 引き取りになった時は、引き取りを起こした札を場の所に表のまま残す(QA PC-PIG-02: 場が空になり、どの札で引き取ったか見えなかった)
-  const took=!b.pileTop&&b.lastAction&&b.lastAction.type==='take'&&b.lastAction.card?b.lastAction:null;
-  html+=at(450,247+dy,b.pileTop?card(b.pileTop,82,'','pig-pile'):took?`<div class="pig-took">${card(took.card,82,'','pig-pile')}</div>`:slot(82));
-  html+=at(450,329+dy,lab(took?`${esc(A.name(took.seat))} が ${took.took}枚 引き取り`:'場札 '+b.pileCount+'枚'))+at(450,handPlay?410:493,note('残り '+b.ringRemain+'枚'));
-  if(handPlay){
-    const width=handWidth(62,b.myHand.length,3);
-    html+=at(450,482,row(b.myHand.map((c,i)=>move(A,100+i,card(c,width,'','pig-hand-'+i),c.t+'を出す')),3));
-  }
+  pigRing(b.ring.length,rx,ry).forEach((p,i)=>{ if(b.ring[i]) html+=at(450+rx*p.x,cy+ry*p.y,`<div style="transform:rotate(${p.rot.toFixed(1)}deg)">${move(A,i,card(null,W,'','ring-'+i),(i+1)+'番の札をめくる')}</div>`); });
+  // 取った山は、輪の外の左右に。自分は左下
+  const L=92, R=808, TL=[L,102], ML=[L,262], TR=[R,102], MR=[R,262], BR=[R,420], spots={2:[TR],3:[TL,TR],4:[TL,TR,BR],5:[TL,TR,MR,BR],6:[ML,TL,TR,MR,BR]}[n]||[];
+  spots.forEach((q,k)=>{ const seat=relSeat(b,A,k+1); html+=seatAt(A,q[0],q[1]+62,seat)+at(q[0],q[1],pigWon(b,A,seat,W)); });
+  html+=at(450,cy,pigMid(b,A,W))+at(450,cy+66,note('場札 '+b.pileCount+'枚'))+at(450,cy-66,note('残り '+b.ringRemain+'枚'));
+  if(hp&&b.me>=0) { const c=b.myHand.length, gap=c>1?Math.min(4,(600-W*c)/(c-1)):0; html+=seatAt(A,L,458,me)+at(450,458,row(b.myHand.map((q,i)=>move(A,100+i,card(q,W,'','pig-hand-'+i),q.t+'を出す')),gap)); }
+  else html+=seatAt(A,L,482,me)+at(L,420,pigWon(b,A,me,W));
   return table(html,'oval');
 };
 
@@ -273,24 +290,13 @@ mobBoards.takoyaki = (b,A) => {
 
 // ---- ぶたのしっぽ: 卓の形いっぱいに札の輪
 mobBoards.butanoshippo = (b,A) => {
-  const handPlay=A.canPlay && A.view.legal.some(m=>m>=100);
-  let ring='';
-  const N=b.ring.length;
-  // 輪の上に同じ間隔で並べる(だ円は角度を等分すると、横長・縦長の時に札の間が開いたり詰まったりする)
-  const [rx,ry]=A.mob.land?[1.75,1]:[1,1.28], P=720, pts=[[Math.PI*-.5,0]];
-  for(let k=1;k<=P;k++){ const a=-Math.PI/2+2*Math.PI*k/P,q=pts[k-1]; pts.push([a,q[1]+Math.hypot(rx*(Math.cos(a)-Math.cos(q[0])),ry*(Math.sin(a)-Math.sin(q[0])))]); }
-  let k=0;
-  for(let i=0;i<N;i++){
-    const want=pts[P][1]*i/N; while(pts[k+1]&&pts[k+1][1]<=want) k++;
-    if(!b.ring[i]) continue;
-    const a=pts[k][0], rot=Math.atan2(ry*Math.cos(a),-rx*Math.sin(a))*180/Math.PI;
-    ring+=`<div class="mp-ring" style="--x:${Math.cos(a).toFixed(4)};--y:${Math.sin(a).toFixed(4)};rotate:${rot.toFixed(1)}deg">${move(A,i,card(null,'var(--rw)','','ring-'+i),(i+1)+'番の札をめくる')}</div>`;
-  }
-  const took=!b.pileTop&&b.lastAction&&b.lastAction.type==='take'&&b.lastAction.card?b.lastAction:null;
-  const mid=`<div class="mp-pig">${b.pileTop?card(b.pileTop,'var(--tw)','','pig-pile'):took?`<div class="pig-took">${card(took.card,'var(--tw)','','pig-pile')}</div>`:slot('var(--tw)')}${lab(took?`${esc(A.name(took.seat))} が ${took.took}枚 引き取り`:'場札 '+b.pileCount+'枚')}${note('残り '+b.ringRemain+'枚')}</div>`;
-  const hp=(typeof pcfg!=='undefined'&&pcfg&&pcfg.opts&&pcfg.opts.handPlay==='on')||handPlay;
-  const hand=hp?mpHand(A,b.me<0?[]:b.myHand.map((c,i)=>handPlay&&A.legal.has(100+i)?move(A,100+i,card(c,'var(--hw)','','pig-hand-'+i),c.t+'を出す'):`<span class="twelve-static">${card(c,'var(--hw)',A.canPlay?'muted':'','pig-hand-'+i)}</span>`)):'';
-  return mpScene(A,{...mpSeats(b,A,i=>b.handCounts[i]+'枚'),board:`<div class="mp-pigb" style="--rx:${rx};--ry:${ry}">${ring}${mid}</div>`,hand,cls:hp?'':'nohand'});
+  const hp=pigOpt()||A.canPlay&&A.view.legal.some(m=>m>=100), me=ownSeat(b), n=countSeats(A), w='var(--rw)';
+  const [rx,ry]=A.mob.land?[1.75,1]:[1,hp?1:1.28];
+  const ring=pigRing(b.ring.length,rx,ry).map((p,i)=>b.ring[i]?`<div class="mp-ring" style="--x:${p.x.toFixed(4)};--y:${p.y.toFixed(4)};rotate:${p.rot.toFixed(1)}deg">${move(A,i,card(null,w,'','ring-'+i),(i+1)+'番の札をめくる')}</div>`:'').join('');
+  const won=Array.from({length:n-1},(_,k)=>`<div class="mp-won o p-${({1:['t'],2:['l','r'],3:['l','t','r'],4:['l','tl','tr','r'],5:['l','tl','t','tr','r']}[n-1]||[])[k]}" style="--k:${k};--m:${n-1}">${pigWon(b,A,relSeat(b,A,k+1),w)}</div>`).join('')+(hp?'':`<div class="mp-won mine">${pigWon(b,A,me,w)}</div>`);
+  const mid=`<div class="mp-pig">${note('残り '+b.ringRemain+'枚')}${pigMid(b,A,w)}${note('場札 '+b.pileCount+'枚')}</div>`;
+  const hand=hp?mpHand(A,b.me<0?[]:b.myHand.map((c,i)=>A.canPlay&&A.legal.has(100+i)?move(A,100+i,card(c,'var(--hw)','','pig-hand-'+i),c.t+'を出す'):`<span class="twelve-static">${card(c,'var(--hw)',A.canPlay?'muted':'','pig-hand-'+i)}</span>`)):'';
+  return mpScene(A,{...mpSeats(b,A,i=>b.handCounts[i]+'枚'),board:`<div class="mp-pigb n${n} ${hp?'hp':''}" style="--rx:${rx};--ry:${ry}">${won}${ring}${mid}</div>`,hand,cls:hp?'':'nohand'});
 };
 
 // ---- ババ抜き: 引く相手の札を大きな扇で
@@ -938,6 +944,33 @@ function takoDone(wrap,A,seat,t0,from) {
   [0,5].forEach(k=>{ if(l.length>k) A.sfx('CARD',t0+150+k*30,{volume:.3}); });
   A.anim(end+260); return end+260;
 }
+// ---- ぶたのしっぽ: 輪から 1 枚つまみ出し、返しながら真ん中へ重ねる。同じマーク・数字なら、少し見せてから、かき集めて自分の前へ
+motions.butanoshippo = ({wrap,b,A,m,actor,boxes}) => {
+  const $=k=>wrap.querySelector(`[data-piece="${k}"]`), from=k=>boxPose(boxes.get(k)), la=b.lastAction, heap=wrap.querySelector('.pig-heap'); if(!la||!heap) return;
+  const esc1=la.type==='escape', src=esc1?from('pig-hand-'+(m-100))||from('pig-won-'+actor):from('ring-'+m), take=la.type==='take'; if(!src) return;
+  if(take) { heap.insertAdjacentHTML('beforeend',pigHeap([...PIG.was,la.card],typeof A.mob==='object'&&A.mob?'var(--rw)':62)); DESK.print(heap); }
+  const top=$('pig-pile'); if(!top) return;
+  const land=FLY.play(top,src,A,esc1?{lift:.24}:{back:'pc',lift:.34}); A.land(land); if(!esc1) A.sfx('CARD_FLIP',90,{volume:.4});
+  const mine=b.me===actor&&$('pig-hand-0')||null, hand=[...wrap.querySelectorAll('[data-piece^="pig-hand-"]')]; let end=land;
+  if(esc1&&b.me===actor) { const k=m-100; FLY.tidy(hand.map((e,i)=>[e,from('pig-hand-'+(i<k?i:i+1))]),A,{delay:60,gap:src.x}); }
+  if(take) {
+    const list=[...heap.querySelectorAll('.pc:not(.slot)')], meet=land+430, sl=heap.querySelector('.slot'); if(sl) sl.style.visibility='hidden';
+    if(mine&&b.me===actor) { // 手札に入れる: 取った束から、手の中へ順に差していく
+      const n0=b.myHand.length-la.took, add=hand.slice(n0), C=boxPose(boxes.get('pig-pile'))||DESK.pose(top), step=Math.min(42,420/Math.max(1,add.length));
+      FLY.tidy(hand.slice(0,n0).map((e,i)=>[e,from('pig-hand-'+i)]),A,{delay:meet-120});
+      add.forEach((e,i)=>{ end=Math.max(end,FLY.play(e,C,A,{delay:meet+i*step,wait:true,lift:.2,cut:1})); if(i%3===0) A.sfx('CARD',meet+i*step+200,{volume:.4}); });
+      A.later(meet+add.length*step*.6,()=>{ list.forEach(e=>{ if(!FLY.flying(e)) e.style.visibility='hidden'; }); if(sl) sl.style.visibility=''; });
+    } else {
+      const el=$('pig-won-'+actor), old=boxes.get('pig-won-'+actor); if(!el) return;
+      const box=el.parentElement, th=box.style.getPropertyValue('--th'), thk=box.classList.contains('thk'), had=b.handCounts[actor]-la.took;
+      // 着くまでは、前の山のまま(厚みも)
+      if(old?.el) el.insertAdjacentHTML('beforebegin',FLY.look(old.el).replace('class="','class="under ')); el.style.visibility='hidden'; box.classList.toggle('thk',had>1); box.style.setProperty('--th',Math.min(8,had*.24).toFixed(1)+'px');
+      const D=DESK.pose(el); A.later(meet-10,()=>{ if(!el.isConnected) return; FLY.collect(list,D,A,{ms:470,lift:.16,spread:.012,done:()=>{ el.style.visibility=''; box.classList.toggle('thk',thk); box.style.setProperty('--th',th); heap.querySelectorAll('.pig-lay').forEach(e=>e.remove()); }}); if(sl) A.later(70,()=>{ sl.style.visibility=''; }); });
+      end=meet+470; A.sfx('CARD',meet+40,{volume:.45}); A.sfx('CARD',end-20,{volume:.7}); A.anim(end+60);
+    }
+  }
+  DESK.moving(A,end);
+};
 // 3 勝先取: 上がった札を置いて確かめてから、次の回を配る
 interlude.takoyaki = (o,b,m) => b.roundNo!==o.roundNo&&m>=10&&m<20 ? {...o,held:null,turn:-1,phase:'draw',wins:b.wins,boards:o.boards.map((l,p)=>p===o.turn?l.map((c,i)=>i===m-10?o.held:c):l),open:o.open.map((l,p)=>p===o.turn?l.map((c,i)=>i===m-10||c):l)} : null;
 function animateMove(wrap,b,A,last) {
@@ -963,17 +996,6 @@ function animateMove(wrap,b,A,last) {
   DESK.settle(wrap,A);
   if(!A.mob&&b.kind!=='butanoshippo') slideBatch(wrap.querySelectorAll('.piece-row .pc[data-piece]'),boxes,A,el=>/hand/.test(el.dataset.piece));
   switch(b.kind) {
-    case 'butanoshippo':
-      if(b.pileTop?.id!==old.pileTop?.id) place('pig-pile',boxes.get('ring-'+m)||boxes.get('pig-hand-'+(m-100)),m<100);
-      // 引き取り: めくれた札を見せた後、下の山が引き取る人の所へ集まって行く
-      if(!b.pileTop&&old.pileTop&&boxes.get('pig-pile')&&b.lastAction?.type==='take') {
-        const scene=wrap.querySelector('.twelve-scene, .mp-scene'), r=boxes.get('pig-pile'), sr=scene.getBoundingClientRect(), z=sr.width/scene.offsetWidth, scBox={s:sr,z}, w=Math.round(r.width/z), n=Math.min(5,old.pileCount);
-        const host=wrap.querySelector('[data-piece="pig-pile"]')?.closest('.anchor, .mp-pig'); if(host) { host.style.zIndex=9; host.querySelector('.pig-took')?.animate([{opacity:1},{opacity:1}],{duration:1280*A.speed}); }
-        const els=Array.from({length:n},(_,i)=>FLY.copy(scene,card(i===n-1?old.pileTop:null,w),r,scBox)), k=(b.lastAction.seat-ownSeat(b)+countSeats(A))%countSeats(A), N=countSeats(A);
-        const to=seatBox||(k===0?point(.5,1.02):N===2?point(.5,-.02):[null,point(-.02,.45),point(.5,-.02),point(1.02,.45)][Math.min(3,Math.round(k*4/N))]);
-        const end=FLY.gather(els,to,A,{delay:760,meet:130,ms:380,small:.6}); A.sfx('CARD',800,{volume:.6}); setTimeout(()=>els.forEach(el=>el.remove()),(end+40)*A.speed);
-      }
-      break;
     case 'oldmaid':
       if(m===100 && b.me===actor) {
         wrap.querySelectorAll('[data-maid-own] .pc').forEach((node,i)=>node.animate([

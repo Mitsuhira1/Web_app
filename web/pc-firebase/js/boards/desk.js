@@ -126,11 +126,11 @@ window.DESK = (() => {
   // ゲームごとの違いは DESK.HOW[id] に書く(無い物は決まった形):
   //   dealer(wrap, A)  配る人。席の番号・'top'(店の親。卓の向こう側)・省くと自分
   //   by               一度に渡す枚数(花札 4)      step  1 枚ごとの間(ms)      cuts  切る回数
-  //   lay: true        渡さず、列に沿って 1 枚ずつ並べる(神経衰弱)
+  //   lay: true        渡さず、列に沿って 1 枚ずつ並べる(神経衰弱)。'ring' = 輪に沿って、束をまわしながら置いていく(ぶたのしっぽ)
   //   order(ctx)       渡す順を自分で決める。[[受け取る人 or 場の札, …], …] の代わりに { who, field } を受け取り、札の並び [{ x, i } | { e }] を返す
   //   ready(wrap, A)   測る前の支度                 skip  山から配らない札(after で出す)の選び方
   // DESK.after[id] = (wrap, A, t, ctx) => 終わる時刻: 配り終わった時刻 t に続ける動き(7ならべの 7 を出す・最初の 1 枚をめくる、など)
-  const HOW = { memory: { lay: true }, hanafuda: { by: 4 } }, after = {};
+  const HOW = { memory: { lay: true }, butanoshippo: { lay: 'ring' }, hanafuda: { by: 4 } }, after = {};
   const STOCK = '.ustock .pc:last-of-type,.card-stack>.pc,.hstock .pc.hback,.soltop .slot:first-child .pcard.back,.srow .stack';
   const mix = (a, b, t) => a + (b - a) * t;
   let hush = null;
@@ -182,7 +182,7 @@ window.DESK = (() => {
     const cuts = how.cuts ?? (quick ? (P.cut === 'riffle' ? 1 : 2) : P.cut === 'riffle' ? 2 : 6), sw = quick && quick.cards ? quick : null, swT = sw ? 520 : 0, S0 = quick ? 40 + swT : 190, S1 = S0 + (cuts ? (P.cut === 'riffle' ? cuts * 720 + 40 : cuts * (P.bend ? 190 : 165) + 150) : 0), t0 = S1 + 150 + (half.length ? 200 : 0), lay = how.lay && field.length && !hand.length; let T1 = t0;
     const plan = list.map((q, k) => { const j = q.j || 0, at = t0 + (by > 1 && q.x ? (k - j) * step + j * 12 : k * step) + jit(k, 9) * step * .18, p = q.x ? q.x.at : poses.get(q.e), ms = tossT(p); T1 = Math.max(T1, at + ms + (q.e && !isBack(q.e) ? 330 * P.pace : 0)); return { ...q, at, ms }; });
     const tP = t0 + N * step + 60, sq = hand.length > 1 ? 90 : 0, turnT = hand.length && !isBack(hand[0]) ? 270 * P.pace : 0, T2 = T1 + 40 + sq, T3 = T2 + turnT, openT = who.length && !share ? 260 : 0;
-    const laid = lay ? layPlan(field, poses, t0) : null, end = Math.max(lay ? laid.end : T3 + openT, T1, st ? tP + 200 : 0) + 20;
+    const laid = lay ? layPlan(field, poses, t0, how.lay === 'ring') : null, end = Math.max(lay ? laid.end : T3 + openT, T1, st ? tP + 200 : 0) + 20;
     const layers = []; const mkLayer = (host, low) => { const d = document.createElement('div'); d.className = 'deal-layer' + (low ? ' low' : ''); host.append(d); layers.push(d); return d; };
     const felt = wrap.querySelector('.tw .feltin'), low = felt ? mkLayer(felt, true) : null, top = mkLayer(wrap, false), hide = (e, v) => { ((stock.includes(e) && e.closest('.card-stack,.sres,.thk')) || e).style.visibility = v ? 'hidden' : ''; }; [...rest, ...stock].forEach((e) => hide(e, 1)); if (hand.length) wrap.classList.add('opening');
     // 終わり: 途中の入れ物を片付け、隠した物を全部出す(まだ飛んでいる札は、着いた時に出る)
@@ -251,22 +251,28 @@ window.DESK = (() => {
     }
   }
   // 並べる(神経衰弱): 束を手に持ち、列に沿って行ったり来たりしながら、下から 1 枚ずつ置いていく
-  function layPlan(field, poses, t0) {
+  function layPlan(field, poses, t0, ring) {
+    if (ring) { // 輪: 札の順のまま。手の向きは、隣の札から隣の札へ進む向き
+      const step = Math.max(15, Math.min(30, 1180 / field.length)), n = field.length, row = { l: field, dir: 1 }, P = field.map((e) => poses.get(e));
+      const list = field.map((e, k) => { const a = P[(k + n - 1) % n], c = P[(k + 1) % n]; return { e, at: t0 + 130 + k * step, dir: 1, row, dx: (c.x - a.x) * .21, dy: (c.y - a.y) * .21 }; });
+      return { rows: [row], list, step, t0, ring, end: t0 + 130 + n * step + 200 };
+    }
     const rows = []; for (const e of field) { const p = poses.get(e), r = rows.find((x) => Math.abs(x.y - p.y) < p.h * .4); if (r) r.l.push(e); else rows.push({ y: p.y, l: [e] }); }
     rows.sort((a, b) => a.y - b.y).forEach((r, k) => { r.l.sort((a, b) => (poses.get(a).x - poses.get(b).x) * (k % 2 ? -1 : 1)); r.dir = k % 2 ? -1 : 1; });
     const step = Math.max(15, Math.min(36, 1250 / field.length)), turn = 64; let t = t0 + 130; const list = []; for (const r of rows) { for (const e of r.l) { list.push({ e, at: t, dir: r.dir, row: r }); t += step; } t += turn; }
     return { rows, list, step, t0, end: t - turn + 200 };
   }
-  function layRun({ rows, list, step, t0 }, { mk, top, B1, O, later, sound, poses, snaps, hide, back, P, cutAt, S1, sp, done, fin }) {
+  function layRun({ rows, list, step, t0, ring }, { mk, top, B1, O, later, sound, poses, snaps, hide, back, P, cutAt, S1, sp, done, fin }) {
     const p0 = poses.get(list[0].e), z = B1.z, H = p0.h * .42, n = list.length, l0 = rows[0].l, gap = l0.length > 1 ? Math.abs(poses.get(l0[1]).x - poses.get(l0[0]).x) : p0.w, Hd = FLY.thickOf(P, n, p0.w), home = { ...p0, x: cutAt.x, y: cutAt.y };
     const sh = mk(top, B1, home, '', 'fly-shadow'), hd = mk(top, B1, home, FLY.pack(back, p0.w / z, p0.h / z, Hd / z), 'pack inhand'), D = list[n - 1].at + 90 - S1;
-    const at = (x, y, s = 1.06, up = H) => `translate3d(${((x - home.x) / z).toFixed(1)}px,${((y - home.y - up * FLY.CAM) / z).toFixed(1)}px,0) scale(${s})`, E = 'cubic-bezier(.45,0,.35,1)', s0 = cutAt.w / p0.w, fr = [{ transform: at(home.x, home.y, s0, 0), offset: 0, easing: E }], fs = [{ transform: at(home.x, home.y, s0, 0), opacity: 0, offset: 0, easing: E }];
-    for (const r of rows) { const a = list.find((q) => q.e === r.l[0]), b = list.find((q) => q.e === r.l[r.l.length - 1]), A0 = poses.get(a.e), A1 = poses.get(b.e), dx = gap * .42 * r.dir; for (const [q, c, last] of [[a, A0], [b, A1, 1]]) { const o = (q.at - S1) / D; fr.push({ transform: at(c.x - dx, c.y), offset: o, easing: last ? E : 'linear' }); fs.push({ transform: at(c.x - dx + H * .1, c.y + H * .26, 1, 0), opacity: .9, offset: o, easing: last ? E : 'linear' }); } }
-    const z1 = poses.get(list[n - 1].e), d1 = gap * .1 * rows[rows.length - 1].dir; fr.push({ transform: at(z1.x + d1, z1.y, 1, 0), offset: 1 }); fs.push({ transform: at(z1.x + d1, z1.y, 1, 0), opacity: 0, offset: 1 });
+    const at = (x, y, s = 1.06, up = H, r = 0) => `translate3d(${((x - home.x) / z).toFixed(1)}px,${((y - home.y - up * FLY.CAM) / z).toFixed(1)}px,0) rotate(${r.toFixed(1)}deg) scale(${s})`, E = 'cubic-bezier(.45,0,.35,1)', s0 = cutAt.w / p0.w, fr = [{ transform: at(home.x, home.y, s0, 0), offset: 0, easing: E }], fs = [{ transform: at(home.x, home.y, s0, 0), opacity: 0, offset: 0, easing: E }];
+    if (ring) { let r0 = 0; list.forEach((q, k) => { if (k % 2 && k < n - 1) return; const c = poses.get(q.e), o = (q.at - S1) / D; r0 += ((c.rot - r0 + 540) % 360 + 360) % 360 - 180; q.r = r0; fr.push({ transform: at(c.x - q.dx, c.y - q.dy, 1.06, H, r0), offset: o }); fs.push({ transform: at(c.x - q.dx + H * .1, c.y - q.dy + H * .26, 1, 0, r0), opacity: .9, offset: o }); }); }
+    else for (const r of rows) { const a = list.find((q) => q.e === r.l[0]), b = list.find((q) => q.e === r.l[r.l.length - 1]), A0 = poses.get(a.e), A1 = poses.get(b.e), dx = gap * .42 * r.dir; for (const [q, c, last] of [[a, A0], [b, A1, 1]]) { const o = (q.at - S1) / D; fr.push({ transform: at(c.x - dx, c.y), offset: o, easing: last ? E : 'linear' }); fs.push({ transform: at(c.x - dx + H * .1, c.y + H * .26, 1, 0), opacity: .9, offset: o, easing: last ? E : 'linear' }); } }
+    const z1 = poses.get(list[n - 1].e), d1 = ring ? 0 : gap * .1 * rows[rows.length - 1].dir, rE = list[n - 1].r || 0; fr.push({ transform: at(z1.x + d1, z1.y, 1, 0, rE), offset: 1 }); fs.push({ transform: at(z1.x + d1, z1.y, 1, 0, rE), opacity: 0, offset: 1 });
     hd.animate([{ opacity: 0 }, { opacity: 1 }], O(1, S1 - 20)); hd.animate(fr, O(D, S1)); sh.animate(fs, O(D, S1)); const t1 = list[0].at;
     hd.querySelector('.packtop').animate([{ transform: `translateY(${(-Hd / z).toFixed(2)}px)` }, { transform: 'translateY(0)' }], O(list[n - 1].at - t1, t1)); hd.firstElementChild.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.02)' }], O(list[n - 1].at - t1, t1)); later(S1 + D, () => { hd.remove(); sh.remove(); });
-    const jobs = list.map(({ e, at: t, dir }, k) => {
-      const q = poses.get(e), pl = placer(snaps.get(e)), w = jit(k, 4) * 6, f = []; for (let i = 0; i <= 8; i++) { const u = i / 8, s = 1 - Math.pow(1 - u, 2.2), up = H * Math.max(0, 1 - Math.pow(Math.min(1, u / .62), 2)); f.push({ transform: pl(q.x - gap * .42 * dir * (1 - s), q.y - up * FLY.CAM, q.rot + w * (1 - s), q.w * (1 + .06 * up / H)), opacity: 1, offset: u }); }
+    const jobs = list.map(({ e, at: t, dir, dx = gap * .42 * dir, dy = 0 }, k) => {
+      const q = poses.get(e), pl = placer(snaps.get(e)), w = jit(k, 4) * 6, f = []; for (let i = 0; i <= 8; i++) { const u = i / 8, s = 1 - Math.pow(1 - u, 2.2), up = H * Math.max(0, 1 - Math.pow(Math.min(1, u / .62), 2)); f.push({ transform: pl(q.x - dx * (1 - s), q.y - dy * (1 - s) - up * FLY.CAM, q.rot + w * (1 - s), q.w * (1 + .06 * up / H)), opacity: 1, offset: u }); }
       if (k % 3 === 0) later(t + 93, () => sound('DEAL', .34)); return () => { hide(e, 0); e.animate([{ ...f[0], opacity: 0, offset: 0 }, { ...f[0], opacity: 1, offset: .0001 }, ...f.slice(1)], { duration: 150 * sp, delay: t * sp, fill: 'backwards' }); };
     }); jobs.forEach((f) => f()); later(fin, done);
   }

@@ -582,7 +582,7 @@ button.bk-slot:hover{background:var(--bk-slot-hover)}
 :is(.twelve-scene,.mp-scene) .wood-rack{min-width:calc(8 * 63px + 7 * 12px + 44px);box-sizing:border-box;display:flex;justify-content:center}
 :is(.twelve-scene,.mp-scene) .goita-grid{display:grid;grid-template-columns:repeat(4,auto);gap:4px 6px;justify-content:center}
 html.reduce .cy-reveal{animation:none!important;opacity:1}
-.pig-took{opacity:.75}
+.pig-heap{position:relative}.pig-heap>.pig-lay{position:absolute;left:0;top:0;display:block}.pig-heap>.slot.gone,.pig-won>.slot.none{visibility:hidden}
 /* バトルシップ: 盤の下のボタンは使わない(PC)ので、その欄を消して盤を真ん中に */
 .play-screen:not(.mp):is(.h-ship,#_._) .acts:empty{display:none}
 /* 取った駒の置き場(ペグ・ガイスター) */
@@ -608,3 +608,5 @@ html.reduce .cy-reveal{animation:none!important;opacity:1}
 .war-pile{position:relative;display:block;width:max-content}
 .war-c{position:absolute;left:0;top:0;transform:translate(calc(var(--cw)*var(--k)),calc(var(--cw)*var(--k)*.62))}
 .askew{display:block}
+/* 輪の札は 52 枚が重なるので、影のぼかしを付けない(描き直しが重い) */
+html.pcimg .stage.desk .pc.back[data-piece^="ring-"]:not(.svgc):not(.turning-card){box-shadow:0 .8px 0 #d9d0bb,0 1.8px 0 rgba(60,36,14,.5)}

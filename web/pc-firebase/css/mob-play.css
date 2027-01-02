@@ -593,10 +593,13 @@ html .screen.play-screen.mp{display:block;position:relative;padding:0;margin:0;o
 .mp-h .mp-takob>.mp-tako{grid-column:2;grid-row:2}
 .mp-h .mp-takom{grid-column:3;grid-row:2;gap:16px;align-self:start;justify-self:end;padding-right:6px;margin-top:-34px}
 /* ぶたのしっぽ */
-.mp-pigb{position:absolute;inset:0;--rw:min(44px,11cqw,9cqh);--tw:min(84px,21cqw,17cqh);--u:min(calc((50cqw - var(--rw)*.86)/var(--rx)),calc((50cqh - var(--rw)*.86)/var(--ry)))}
-.mp-ring{position:absolute;left:calc(50% + var(--u)*var(--rx)*var(--x));top:calc(50% + var(--u)*var(--ry)*var(--y));translate:-50% -50%}
-.mp-pig{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;justify-items:center;gap:9px}
-.mp-h .mp-pigb{inset:52px 0 4px;--rw:min(40px,14cqh);--tw:min(74px,24cqh);--u:min(calc((50cqw - 190px)/var(--rx)),calc((50cqh - 27px - var(--rw)*.78)/var(--ry)))}
+.mp-pigb{position:absolute;inset:0;--rw:min(52px,13.6cqw,10cqh);--zt:calc(var(--rw)*1.4 + 20px);--zb:var(--zt);--cy:calc(50% + (var(--zt) - var(--zb))/2);--u:min(calc((50cqw - var(--rw)*.86)/var(--rx)),calc(((100cqh - var(--zt) - var(--zb))/2 - var(--rw)*.74)/var(--ry)))}
+.mp-pigb.hp{--zb:6px}
+.mp-ring{position:absolute;left:calc(50% + var(--u)*var(--rx)*var(--x));top:calc(var(--cy) + var(--u)*var(--ry)*var(--y));translate:-50% -50%}
+.mp-pig{position:absolute;left:50%;top:var(--cy);translate:-50% -50%;display:grid;justify-items:center;gap:11px}
+.mp-won{position:absolute;translate:-50% -50%}.mp-won.o{left:calc((var(--k) + .5)*100%/var(--m));top:calc(var(--zt)/2 + 2px)}.mp-won.mine{left:50%;bottom:calc(var(--zb)/2 - 2px);translate:-50% 50%}
+.mp-h .mp-pigb{inset:52px 0 4px;--rw:min(42px,14cqh);--zt:0px;--zb:0px;--u:min(calc((50cqw - 210px)/var(--rx)),calc((50cqh - 27px - var(--rw)*.78)/var(--ry)))}
+.mp-h .mp-won.p-l{left:146px;top:calc(36cqh - 30px)}.mp-h .mp-won.p-r{left:calc(100% - 146px);top:calc(36cqh - 30px)}.mp-h .mp-won.p-t{left:calc(50% + 97px);top:-20px}.mp-h .mp-won.p-tl{left:calc(27% + 78px);top:-20px}.mp-h .mp-won.p-tr{left:calc(73% + 79px);top:-20px}.mp-h .mp-won.mine{left:146px;bottom:24px;translate:-50% 0}
 /* ババ抜き */
 .mp-maid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;--tw:min(78px,20cqw,calc((100cqh - 90px)/3.1))}
 .mp-fan{display:flex;justify-content:center;--n:1}.mp-fan>*{flex:none}
