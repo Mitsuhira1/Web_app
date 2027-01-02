@@ -1956,6 +1956,33 @@ function renderBattleship(b, A) {
 window.RENDER.battleship = renderBattleship;
 
 // ================================================================ チンチロリン
+// 席の札の場所(自分から順に。PC・スマホ)
+const CC_POS = [{ 2: [[450, 77]], 3: [[150, 120], [750, 120]], 4: [[140, 126], [450, 77], [760, 126]], 5: [[140, 176], [252, 77], [648, 77], [760, 176]], 6: [[136, 176], [228, 77], [450, 77], [672, 77], [764, 176]] }, { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[113, 116], [280, 82], [447, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }];
+/** 振る人の方角(0 = 手前、反時計回りに右へ) */
+const ccAngle = (seat, me, n, mob) => { const k = (seat - me + n) % n; if (!k) return 0; const [x, y] = (CC_POS[mob ? 1 : 0][n] || CC_POS[mob ? 1 : 0][4])[k - 1]; return Math.atan2(x - (mob ? 280 : 450), y - (mob ? 470 : 276)); };
+// ---- チンチロリンの精算(2027-01-02): 負けた人がチップを押し出して親が集め、親が勝った人へ払う。数は、出す時に減り、着いた時に増える
+let ccLast = null;
+/** 受け渡しの順番。at・ms = サイコロが止まってからのミリ秒(精算の札が出た後)。n = 山の枚数(賭け金 1 つぶん = 1 枚) */
+function ccFlows(lr, bet) {
+  const l = lr.entries.filter((e) => e.result !== 'push' && e.amount > 0 && e.from !== e.to), out = [], seen = {}; let t = 1700;
+  for (const g of [l.filter((e) => e.to === lr.banker), l.filter((e) => e.to !== lr.banker)]) { for (const e of g) { seen[e.to] = (seen[e.to] ?? -1) + 1; out.push({ from: e.from, to: e.to, amount: e.amount, n: Math.max(1, Math.min(5, Math.round(e.amount / Math.max(1, bet)))), at: t, ms: 660, lane: seen[e.to] }); t += e.from === lr.banker ? 250 : 190; } if (g.length) t += 170; }
+  for (const f of out) f.lanes = seen[f.to] + 1; return out;
+}
+/** いまの枚数 */
+const ccChips = (s) => { const x = (performance.now() - s.end) / s.speed, c = s.was.chips.slice(); for (const f of s.flows) { if (x >= f.at) c[f.from] -= f.amount; if (x >= f.at + f.ms - 8) c[f.to] += f.amount; } return c; };
+function ccCount(A, s) {
+  if (s.counting) return; s.counting = true; const put = () => { const c = ccChips(s); document.querySelectorAll('#boardwrap .cc3-seat').forEach((e) => { const n = c[+e.dataset.seat], k = e.querySelector('.cc3-chips b'); if (k && k.textContent !== String(n)) k.textContent = n; e.classList.toggle('dead', n <= 0); }); };
+  for (const x of new Set(s.flows.flatMap((f) => [f.at, f.at + f.ms]))) A.later(Math.max(0, s.end - performance.now() + x * s.speed) / (A.speed || 1) + 12, put);
+}
+/** 親の札: 替わる時は、前の親の席から次の親の席へ渡す */
+function ccOya(seat) {
+  const o = document.querySelector('#boardwrap .cc2-oya:not(.off)'), was = o && o.closest('.cc3-seat'); if (!was || +was.dataset.seat === seat || seat < 0) return null; const r = o.getBoundingClientRect(); if (!r.width) return null;
+  return (A) => { const box = document.querySelector('#boardwrap'), n = box && box.querySelector(`.cc3-seat[data-seat="${seat}"] .cc2-oya`), q = n && n.getBoundingClientRect(); if (!q || !q.width) return; const c = n.cloneNode(true), B = box.getBoundingClientRect(), k = q.width / (n.offsetWidth || 24), dx = q.left - r.left, dy = q.top - r.top, ms = 460 * A.speed;
+    c.style.cssText = `position:absolute;left:${r.left - B.left}px;top:${r.top - B.top}px;z-index:7;transform-origin:0 0;transform:scale(${k});pointer-events:none`; if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.append(c); n.style.visibility = 'hidden';
+    c.animate([{ transform: `translate(0,0) scale(${k})`, easing: 'cubic-bezier(.45,0,.25,1)' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], { duration: ms, fill: 'forwards' }).finished.then(() => { c.remove(); const e = document.querySelector(`#boardwrap .cc3-seat[data-seat="${seat}"] .cc2-oya`); if (e) e.style.visibility = ''; }, () => c.remove()); };
+}
+/** 精算の札を下げる(次の人が振り始めたら) */
+function ccFade(e) { const box = document.querySelector('#boardwrap'), a = e.closest('.anchor,.cc4-a'), v = box && box.querySelector('.t3view,.nine-scene'); if (!a || !v) return; a.style.pointerEvents = 'none'; e.classList.remove('delay'); e.style.animation = 'none'; v.append(a); a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }).finished.then(() => a.remove(), () => a.remove()); }
 // t3 = 立体の場面(t3-chinchiro.mjs)。あれば、茶碗とサイコロはそちらが描き、席の札・精算の札・ボタンはここの物を使う
 function renderChinchiro(b, A, t3) {
   prep(A);
@@ -1974,7 +2001,7 @@ function renderChinchiro(b, A, t3) {
   const rollKey = `${A.handle}:${A.view.moves}:${JSON.stringify(la)}`;
   const session = diceShow.length === 3 ? (t3 || ChinchiroTable).prepare({
     key: rollKey, values: diceShow, seed: `${A.view.moves}:${JSON.stringify(la)}`,
-    escaped: !!(la && la.shonben), by: la ? la.seat : 0, animate: willAnim, speed: A.speed || 1, reduce: A.reduce
+    escaped: !!(la && la.shonben), by: la ? la.seat : 0, angle: la ? ccAngle(la.seat, me, b.n, mob) : 0, animate: willAnim, speed: A.speed || 1, reduce: A.reduce
   }) : null;
   const resultDelay = session ? session.resultDelay : 0;
   const settleDelay = lrJust && session ? session.settleDelay : 0;
@@ -1987,13 +2014,12 @@ function renderChinchiro(b, A, t3) {
   let html = '';
   if (!t3) html = `<div class="nine-table ntable rect cc-table"><div class="feltin"></div></div>` + at(bowlCx, bowlCy, `<div class="cc-bowlwrap" role="img" aria-label="どんぶり${diceShow.length ? '、サイコロの出目 ' + diceShow.join('・') : ''}" style="width:${D}px;height:${D}px" ${canRoll ? 'data-m="0"' : ''}>${ChinchiroTable.markup()}</div>`);
   // 席のパネル(自分以外は周囲、自分は下)
-  const POS = mob
-    ? { 2: [[280, 86]], 3: [[110, 100], [450, 100]], 4: [[113, 116], [280, 82], [447, 116]], 5: [[106, 166], [106, 74], [454, 74], [454, 166]], 6: [[103, 166], [103, 74], [280, 74], [457, 74], [457, 166]] }
-    : { 2: [[450, 77]], 3: [[150, 120], [750, 120]], 4: [[140, 126], [450, 77], [760, 126]], 5: [[140, 176], [252, 77], [648, 77], [760, 176]], 6: [[136, 176], [228, 77], [450, 77], [672, 77], [764, 176]] };
+  const POS = CC_POS[mob ? 1 : 0];
   // ラウンドの最後の一振り: 精算の札を見せ終えるまで、席のチップ・役・親は振る前のままにし、止まったら最後の人の役だけ足す
   // (前は、サイコロが転がっている間にチップ数と親が次のラウンドの物に変わり、勝ち負けが先に分かった 2026-12-22)
-  const was = !lrJust ? null : willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : settleDelay > 0 && session.was || null; // 転がっている間に描き直しても、前のまま
-  if (session && was) session.was = was;
+  const was = !lrJust ? null : willAnim && ninePrev.board && ninePrev.board.kind === b.kind ? ninePrev.board : session && session.releaseDelay > 0 && session.was || null; // 転がっている間・精算の間に描き直しても、前のまま
+  if (session && was && !session.was) { session.was = was; session.flows = ccFlows(lr, b.bet); } // チップの受け渡し(ccChips)
+  const chips = was ? ccChips(session) : b.chips;
   const sb = was ? { ...was, results: was.results.map((r, i) => i === la.seat ? lr.results[i] : r) } : b;
   // 席の光る枠も、サイコロが止まるまでは振っている人のまま(先に次の人へ移ると、役が決まったと分かってしまう)
   const turnSeat = rolling && la ? la.seat : sb.turn;
@@ -2004,7 +2030,7 @@ function renderChinchiro(b, A, t3) {
     const resHtml = `<div class="cc-seat-res${resDelay ? ' delay' : ''}"${resDelay ? ` style="animation-delay:${Math.round(resultDelay)}ms"` : ''}>${res ? `${res.dice.map((v) => dieFace(v, mob ? 21 : 23)).join('')}<b class="cc-res-lab ${res.kind}">${esc(res.label)}</b>` : ''}</div>`;
     const avBg = seat === b.me ? '#FFC65C' : SEAT_COLORS[seat % SEAT_COLORS.length];
     const avFg = seat === b.me ? '#3A2616' : '#fff';
-    return `<div class="cc3-seat${mob ? ' mob' : ''}${seat === turnSeat && !sb.reason ? ' turn' : ''}${sb.chips[seat] <= 0 ? ' dead' : ''}"><span class="cc3-av" style="background:${avBg};color:${avFg}">${esc(A.name(seat).slice(0, 1))}</span><div class="cc3-main"><div class="cc3-nm"><span class="cc3-nmt">${esc(A.name(seat))}</span><span class="cc2-oya${seat === sb.banker ? '' : ' off'}">親</span></div><div class="cc3-chips">チップ <b>${sb.chips[seat]}</b> 枚</div></div><div class="cc3-res">${resHtml}</div></div>`;
+    return `<div class="cc3-seat${mob ? ' mob' : ''}${seat === turnSeat && !sb.reason ? ' turn' : ''}${chips[seat] <= 0 ? ' dead' : ''}" data-seat="${seat}"><span class="cc3-av" style="background:${avBg};color:${avFg}">${esc(A.name(seat).slice(0, 1))}</span><div class="cc3-main"><div class="cc3-nm"><span class="cc3-nmt">${esc(A.name(seat))}</span><span class="cc2-oya${seat === sb.banker ? '' : ' off'}">親</span></div><div class="cc3-chips">チップ <b>${chips[seat]}</b> 枚</div></div><div class="cc3-res">${resHtml}</div></div>`;
   };
   const positions = POS[b.n] || POS[4];
   for (let k = 1; k < b.n; k++) {
@@ -2025,12 +2051,14 @@ function renderChinchiro(b, A, t3) {
     const instant = lr.instant === 'win' ? '<div class="cc-instant">親の即勝ち！</div>' : lr.instant === 'lose' ? '<div class="cc-instant">親の即負け</div>' : '';
     html += at(bowlCx, bowlCy, `<div class="cc-settle${settleDelay ? ' delay' : ''}"${settleDelay ? ` style="animation-delay:${Math.round(settleDelay)}ms"` : ''}><div class="cc-settle-t">第 ${lr.roundNo} ラウンド 精算</div>${instant}<div class="cc-entry banker"><span class="cc-entry-nm">親 ${esc(A.name(lr.banker))}</span><span class="cc-entry-res ${bk ? bk.kind : ''}">${bk ? esc(bk.label) : '―'}</span></div>${rows}</div>`);
   }
-  if (holdDelay) A.anim(holdDelay / (A.speed || 1));
+  if (holdDelay) { A.anim(holdDelay / (A.speed || 1)); const f = was && session.flows; if (f) { const l = f[f.length - 1], x = Math.max(0, session.end - performance.now() + (l ? l.at + l.ms : 1100) * session.speed) / (A.speed || 1); A.info(x); ccCount(A, session); } }
+  const oya = ccOya(sb.banker), gone = !html.includes('cc-settle') && document.querySelector('#boardwrap .cc-settle');
   const tap = (d) => { if (canRoll && d.m === '0') A.play(0); };
   if (t3) { t3.draw({ b, A, html, tap, canRoll, session, hold: lrJust ? 4800 : 700, W: mob ? 560 : 900, H: mob ? 880 : 560, mob }); ninePrev = { handle: A.handle, moves: A.view.moves, boxes: new Map(), board: b }; } else stage(A, b, html, tap);
-  if (session && !t3) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, () => {
+  if (!A.reduce && A.handle === ccLast) { if (gone) ccFade(gone); if (oya) oya(A); } ccLast = A.handle;
+  if (!t3) ChinchiroTable.mount(document.querySelector('.cc-bowlwrap'), session, A, () => {
     if (document.querySelector('.k-chinchiro')) A.redraw();
-  }, lrJust ? 4800 : 700);
+  }, lrJust ? 4800 : 700, S.set.cutin && !S.set.reduce ? 1180 : 260);
   // ボタンは消さずに常時表示し、自分の番でない時はグレーアウトする
   // 文言は「振る」で固定(前は「サイコロを振る」⇄「もう一度振る」で幅が伸び縮みしていた 2026-12-02 レビュー)
   A.acts([{ label: '振る', move: 0, cls: 'gold', enabled: canRoll }]);

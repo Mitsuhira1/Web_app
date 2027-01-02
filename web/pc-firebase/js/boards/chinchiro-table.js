@@ -1,27 +1,18 @@
 (() => {
 'use strict';
-// Illustrated porcelain, with an orthographic camera shared by the bowl and dice.
-// The static illustration is SVG. Only three bevelled solid dice and their contact
-// shadows are painted each frame; no DOM layout or SVG filters run during a throw.
+// 平らな盤(立体が使えない時)のチンチロリン: 茶碗は SVG の絵、サイコロ 3 個と影だけを canvas に描く。茶碗もサイコロも、同じ斜め上からの平行投影
 const C = Math.cos(Math.PI * 33 / 180), S = Math.sin(Math.PI * 33 / 180);
 const PIPS = {1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]};
-const FACES = [
-  {n:[0,0,1],u:[1,0,0],v:[0,1,0],value:1},
-  {n:[0,0,-1],u:[-1,0,0],v:[0,1,0],value:6},
-  {n:[1,0,0],u:[0,0,-1],v:[0,1,0],value:3},
-  {n:[-1,0,0],u:[0,0,1],v:[0,1,0],value:4},
-  {n:[0,-1,0],u:[1,0,0],v:[0,0,1],value:2},
-  {n:[0,1,0],u:[1,0,0],v:[0,0,-1],value:5}
-];
-const add = (a,b) => a.map((v,i)=>v+b[i]);
-const mul = (a,n) => a.map(v=>v*n);
-const rot = (p,q) => {
-  const [x,y,z,w]=q, [a,b,c]=p;
-  const tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);
-  return [a+w*tx+y*tz-z*ty,b+w*ty+z*tx-x*tz,c+w*tz+x*ty-y*tx];
-};
-const project = ([x,y,z]) => [200+164*x,228+164*(C*y-S*z)];
-const depth = p => S*p[1]+C*p[2];
+// 動き(つまむ→手の中で振る→投げ入れる)の計算は、立体の盤と同じ chin-bowl.mjs。長さはサイコロの 1 辺 = 1、y が上、z が手前。U = 1 の画素数(絵の 400 のうち)
+const U = 164 / 3.125, Y0 = 2.95, MS = 1090, BOX = [-210, -70, 820, 590]; // BOX = サイコロを描く範囲(茶碗の絵の座標。茶碗の外の台の上まで)
+let CB = null, DS = null, loading = null;
+const load = () => loading || (loading = Promise.all([import('./chin-bowl.mjs'), import('./dice-sim.mjs')]).then(([a, b]) => { CB = a; DS = b; FACES = [1,2,3,4,5,6].map((value) => { const q = b.back(b.up(value)); return { value, n: b.turn(q,0,1,0), u: b.turn(q,1,0,0), v: b.turn(q,0,0,1) }; }); }).catch(() => { loading = null; }));
+let FACES = [];
+const add = (a,b) => [a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const mul = (a,n) => [a[0]*n,a[1]*n,a[2]*n];
+const rot = (p,q) => DS.turn(q,p[0],p[1],p[2]);
+const project = ([x,y,z]) => [200+U*x,228+U*(C*z-S*(y-Y0))];
+const depth = p => S*p[2]+C*p[1];
 const path = (ctx,ps) => { ctx.beginPath();ps.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath(); };
 const ellipse = (ctx,x,y,rx,ry,fill) => {ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();};
 const bowl = () => {
@@ -69,14 +60,14 @@ function geometry(size) {
   for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1]) faces.push({n:mul([x,y,z],1/Math.sqrt(3)),ps:[[x*h,y*k,z*k],[x*k,y*h,z*k],[x*k,y*k,z*h]]});
   return faces;
 }
-const meshes = new Map();
-function drawDie(ctx,d,size) {
-  const center=[d.x,d.y,d.z], mesh=meshes.get(size)||geometry(size);meshes.set(size,mesh);
+let mesh = null;
+function drawDie(ctx,d) {
+  const size=1,center=d.p; mesh=mesh||geometry(size);
   const faces=mesh.map(f=>({...f,nw:rot(f.n,d.q),world:f.ps.map(p=>add(center,rot(p,d.q)))})).filter(f=>depth(f.nw)>.001);
   faces.sort((a,b)=>a.world.reduce((s,p)=>s+depth(p),0)/a.world.length-b.world.reduce((s,p)=>s+depth(p),0)/b.world.length);
   for(const f of faces){
     const ps=f.world.map(project), n=f.nw;
-    const light=Math.max(0,(-.43*n[0]-.34*n[1]+.83*n[2]));
+    const light=Math.max(0,(-.43*n[0]-.34*n[2]+.83*n[1]));
     const shade=.69+.31*light;
     const rgb=[255,249,230].map(v=>Math.round(v*shade));
     path(ctx,ps);ctx.fillStyle=`rgb(${rgb})`;ctx.fill();
@@ -96,80 +87,71 @@ function drawDie(ctx,d,size) {
     }
   }
 }
-function paint(canvas,clip,t){
-  const ctx=canvas.getContext('2d');
-  const frame=window.ChinchiroMotion.sample(clip,t), ds=frame.dice.filter(d=>d.visible!==false);
-  ctx.clearRect(0,0,400,400);
-  // Floor shadows follow the actual ground position, tightening as dice land.
-  for(const d of ds){
-    const ground=window.ChinchiroMotion.floorHeight?window.ChinchiroMotion.floorHeight(d.x,d.y,d.outside):0;
-    const [x,y]=project([d.x,d.y,ground]),height=Math.max(0,d.z-ground-clip.dieSize/2);
-    const r=164*clip.dieSize*(.65+height*.15);
-    ctx.save();ctx.translate(x+3,y+3);ctx.scale(1,C);
-    const g=ctx.createRadialGradient(0,0,0,0,0,r);
-    g.addColorStop(0,`rgba(46,45,34,${.32/(1+height*3)})`);g.addColorStop(.5,`rgba(46,45,34,${.15/(1+height*3)})`);g.addColorStop(1,'rgba(46,45,34,0)');
-    ellipse(ctx,0,0,r,r,g);ctx.restore();
+/** 3 個を描く。ds = [{ p, q }]。前に描いた所だけ消す */
+function paint(canvas,ds){
+  const ctx=canvas.getContext('2d'),w=CB.FLAT;
+  for(const b of canvas.old||[])ctx.clearRect(...b); canvas.old=[];
+  for(const d of ds){ // 影は、真下の面(茶碗の内側か、台)に落ちる。高いほど薄く広い
+    const [x,y,z]=d.p,r=Math.hypot(x,z),ground=r<w.R&&y>w.f(r)[0]-.3?w.f(r)[0]:0,[px,py]=project([x,ground,z]),h=Math.max(0,y-ground-.5),R=U*(.66+h*.1);
+    ctx.save();ctx.translate(px+3+h*3,py+3+h*3);ctx.scale(1,C);
+    const g=ctx.createRadialGradient(0,0,0,0,0,R);
+    g.addColorStop(0,`rgba(46,45,34,${.34/(1+h*.7)})`);g.addColorStop(.5,`rgba(46,45,34,${.17/(1+h*.7)})`);g.addColorStop(1,'rgba(46,45,34,0)');
+    ellipse(ctx,0,0,R,R,g);ctx.restore(); canvas.old.push([px+h*3-R-4,py+h*3-R-4,R*2+14,R*2+14]);
+    const [cx,cy]=project(d.p); canvas.old.push([cx-U*.95,cy-U*.95,U*1.9,U*1.9]);
   }
-  ds.sort((a,b)=>depth([a.x,a.y,a.z])-depth([b.x,b.y,b.z]));
-  for(const d of ds)drawDie(ctx,d,clip.dieSize);
-  canvas.dataset.settled=String(t>=clip.duration);
+  for(const d of ds.slice().sort((a,b)=>depth(a.p)-depth(b.p)))drawDie(ctx,d);
 }
-let active=null, raf=0;
-function finish(s){s.start=-Infinity;s.eventIndex=s.clip.events.length;s.finished=true;}
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&active){finish(active);if(active.canvas?.isConnected)paint(active.canvas,active.clip,active.clip.duration);}
-  else if(active?.finished&&!active.notified&&active.canvas?.isConnected){active.notified=true;active.onDone?.();}
-});
-window.addEventListener('pagehide',()=>{if(active)finish(active);cancelAnimationFrame(raf);});
-function prepare({key,values,seed,escaped,animate,speed=1,reduce=false}){
-  const now=performance.now();
-  if(!active||active.key!==key){
-    const clip=window.ChinchiroMotion.build({values,seed,escaped});
-    active={key,clip,speed,start:animate&&!reduce&&!document.hidden?now:-Infinity,eventIndex:0,notified:false,finished:!animate||reduce||document.hidden};
-    if(active.finished)active.eventIndex=clip.events.length;
+// ---- 1 投ぶんの動きと、描く係
+const LAY = { m: { to: [3.45, 3.3], dir: [.62, .785], seed: 15 }, p: { to: [4.9, 1.8], dir: [.97, .243], seed: 33 } }, laid = {};
+const lay = (mob) => { const k = mob ? 'm' : 'p'; return laid[k] || (laid[k] = CB.lay({ vals: [1, 3, 5], ...LAY[k] })); }; // 始まりに、台へ放った 3 個
+let active = null, shown = null, idle = null, raf = 0; // shown = いま見えている 3 個の姿(次の人は、ここから拾う)
+const now = () => performance.now(), done = (s) => now() >= s.end;
+const poseAt = (S, x) => [0, 1, 2].map((i) => DS.pose(S, i, x));
+const sound = (h, k) => { try { sfx.chinchiroImpact({ kind: h.kind === 'bowl' ? 'ceramic' : h.kind === 'dice' ? 'dice' : 'wood', strength: Math.min(1, h.k * k), pan: Math.max(-1, Math.min(1, (h.x || 0) / 6)) }); } catch { /* 音なしでも進む */ } };
+/** こぼれた 1 個が止まってよい所: 台の上で、席の札に隠れず、茶碗の絵の後ろでもない */
+function clearOf() {
+  const w = document.querySelector('.cc-bowlwrap'), t = document.querySelector('.nine-scene .cc-table'); if (!w || !t) return null; const r = w.getBoundingClientRect(), T = t.getBoundingClientRect(), k = r.width / 400, l = [...document.querySelectorAll('.cc3-seat')].map((e) => e.getBoundingClientRect());
+  return (x, z) => { const [px, py] = project([x, .5, z]), X = r.left + px * k, Y = r.top + py * k, m = U * k; return z > -.4 && X > T.left + m * 1.2 && X < T.right - m * 1.2 && Y > T.top + m && Y < T.bottom - m * 1.2 && px > BOX[0] + 40 && px < BOX[0] + BOX[2] - 40 && l.every((q) => X < q.left - m * .8 || X > q.right + m * .8 || Y < q.top - m * .9 || Y > q.bottom + m * .9); };
+}
+function prepare({ key, values, seed, escaped, by, angle = 0, animate, speed = 1, reduce = false }) {
+  const t = now(); load(); if (!active || active.key !== key) active = { key, values, seed, escaped, angle, speed, start: animate && !reduce && !document.hidden ? t : -Infinity, sim: null, rung: 0, notified: false };
+  const s = active; if (reduce || document.hidden) s.start = -Infinity;
+  if (CB && !s.sim) { if (s.start > 0) s.start = t; let n = 7; for (const c of String(seed)) n = (n * 33 + c.charCodeAt(0)) >>> 0; const play = s.start > 0, ok = escaped ? clearOf() : null; s.sim = CB.plan({ vals: values, seed: n % 99991, ang: s.angle, out: escaped, from: play && shown || null, bowl: CB.FLAT, ok }); s.ring = s.sim.hits.slice().sort((a, b) => a.t - b.t); }
+  s.end = s.start + (s.sim ? s.sim.dur : 0) * MS * s.speed; if (s.start <= 0) s.end = -Infinity; const at = (x) => Math.max(0, s.end + x * s.speed - t);
+  s.resultDelay = at(450); s.settleDelay = at(1100); s.releaseDelay = at(4300); return s;
+}
+/** 描き直しのたびに呼ぶ。s = null はまだ誰も振っていない時(始まりに、3 個を台へ放る) */
+function mount(el, s, A, onDone, hold = 700, wait = 260) {
+  cancelAnimationFrame(raf); if (!el) return; const canvas = el.querySelector('canvas');
+  if (!CB || (s && !s.sim)) { load().then(() => { if (CB && canvas.isConnected) A.redraw(); }); return; }
+  const k = Math.min(4, Math.max(1, el.getBoundingClientRect().width / 400) * Math.min(2, window.devicePixelRatio || 1), 2.4); // 画面での大きさに合わせる(400 のまま引き伸ばすとぼやける)
+  canvas.width = Math.round(BOX[2] * k); canvas.height = Math.round(BOX[3] * k); canvas.getContext('2d').setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k); canvas.old = [];
+  const put = (ds) => { shown = ds; paint(canvas, ds); };
+  if (!s) {
+    active = null; const mob = el.closest('.nine-scene.mob'), L = lay(!!mob); if (!idle || idle.h !== A.handle) idle = { h: A.handle, t0: !A.view.moves && !A.reduce && !document.hidden ? now() + wait * A.speed : -Infinity, ring: L.hits.slice().sort((a, b) => a.t - b.t), rung: 0 };
+    const I = idle, ms = MS * (A.speed || 1), tick = () => { if (!canvas.isConnected || active) return; const x = Math.min(L.dur, Math.max(-.13, (now() - I.t0) / ms - .13)); put([0, 1, 2].map((i) => CB.laying(L, i, x))); while (I.rung < I.ring.length && I.ring[I.rung].t <= x) { const h = I.ring[I.rung++]; if (x - h.t < .07) sound(h, .8); } if (x < L.dur) raf = requestAnimationFrame(tick); }; tick(); return;
   }
-  if(reduce||document.hidden)finish(active);
-  active.remaining=Math.max(0,active.clip.duration*1000*active.speed-(now-active.start));
-  active.resultDelay=Math.max(0,active.start+(active.clip.duration*1000+700)*active.speed-now);
-  active.settleDelay=Math.max(0,active.start+(active.clip.duration*1000+1300)*active.speed-now);
-  active.releaseDelay=Math.max(0,active.start+(active.clip.duration*1000+4800)*active.speed-now);
-  return active;
-}
-function mount(el,s,onDone,hold=700){
-  cancelAnimationFrame(raf);
-  if(!el)return;
-  const canvas=el.querySelector('canvas');s.canvas=canvas;s.onDone=onDone;
-  const scale=Math.min(4,Math.max(1,canvas.getBoundingClientRect().width/400)*Math.min(2,window.devicePixelRatio||1)); // 画面での大きさに合わせる(400 のまま引き伸ばすとぼやける)
-  canvas.width=canvas.height=Math.round(400*scale);canvas.getContext('2d').scale(canvas.width/400,canvas.width/400);
-  const now=performance.now(),elapsed=(now-s.start)/1000/s.speed;
-  // Re-mounting the same throw must not replay impacts that happened before it.
-  while(s.eventIndex<s.clip.events.length&&s.clip.events[s.eventIndex].time<elapsed-.05)s.eventIndex++;
-  let last=now,paintedFinal=false;
-  const tick=now=>{
-    if(active!==s||!canvas.isConnected)return;
-    if(document.hidden){finish(s);paint(canvas,s.clip,s.clip.duration);return;}
-    const t=Math.min(s.clip.duration,(now-s.start)/1000/s.speed);
-    if(!paintedFinal)paint(canvas,s.clip,t);
-    if(t>=s.clip.duration)paintedFinal=true;
-    let played=0;
-    while(s.eventIndex<s.clip.events.length&&s.clip.events[s.eventIndex].time<=t){
-      const e=s.clip.events[s.eventIndex++];
-      if(!s.finished&&now-last<120&&t-e.time<.075&&played++<2&&typeof sfx!=='undefined')sfx.chinchiroImpact(e);
-    }
-    // Porcelain has weight: only a hard impact produces a tiny, damped response.
-    const recent=s.clip.events.slice(Math.max(0,s.eventIndex-3),s.eventIndex);
-    const recoil=t<s.clip.duration?recent.reduce((sum,e)=>{
-      const dt=t-e.time;
-      return sum+(e.kind==='ceramic'&&dt>=0&&dt<.18?Math.sin(dt*88)*Math.exp(-dt*28)*e.strength*.38:0);
-    },0):0;
-    el.style.transform=Math.abs(recoil)>.005?`translateY(${recoil.toFixed(3)}px) rotate(${(recoil*.08).toFixed(3)}deg)`:'';
-    last=now;
-    el.classList.toggle('rolling',t<s.clip.duration);
-    // Keep the final face visible for a beat before enabling another throw.
-    if(now<s.start+(s.clip.duration*1000+hold)*s.speed)raf=requestAnimationFrame(tick);
-    else if(!s.notified&&!s.finished){s.notified=true;s.finished=true;if(onDone)onDone();}
+  const S0 = s.sim, left = (x) => s.end + x * s.speed - now(); let rest = false;
+  const x0 = (now() - s.start) / MS / s.speed; while (s.rung < s.ring.length && s.ring[s.rung].t < x0 - .05) s.rung++; // 描き直しで、過ぎた音を鳴らし直さない
+  const tick = () => {
+    if (active !== s || !canvas.isConnected) return; if (document.hidden) s.start = s.end = -Infinity;
+    const x = Math.min(S0.dur, (now() - s.start) / MS / s.speed); if (done(s)) { if (!rest) put(S0.rest); rest = true; } else put(poseAt(S0, x));
+    while (s.rung < s.ring.length && s.ring[s.rung].t <= x) { const h = s.ring[s.rung++]; if (x - h.t < .07 && s.start > 0) sound(h, h.hand ? .34 : 1.15); }
+    if (!rest) raf = requestAnimationFrame(tick); else if (!s.notified && s.start > 0) { const w = left(hold); if (w > 0) s.tm = setTimeout(() => { if (active === s && !s.notified && canvas.isConnected) tick(); }, w + 16); else { s.notified = true; if (onDone) onDone(); } } else s.notified = true;
   };
-  tick(now);
+  clearTimeout(s.tm); tick();
+  if (s.flows && s.start > 0 && left(s.flows.length ? s.flows[s.flows.length - 1].at + s.flows[s.flows.length - 1].ms : 0) > 0) shove(el, s);
 }
-window.ChinchiroTable={prepare,mount,markup:()=>`${bowl()}<canvas class="cc-dice-layer" width="400" height="400" aria-hidden="true"></canvas>`};
+/** 精算のチップ: 席の札の下から出て、茶碗のまわりを通り、受け取る人の札の下へ入る。描き直しても、時計のとおりの所から続く */
+function shove(el, s) {
+  const scene = el.closest('.nine-scene'), first = scene && scene.querySelector('.cc3-seat'), host = first && first.closest('.anchor'); if (!host) return; const r = scene.getBoundingClientRect(), k = r.width / scene.offsetWidth || 1, mob = scene.classList.contains('mob'), cx = parseFloat(el.closest('.anchor').style.left), cy = parseFloat(el.closest('.anchor').style.top);
+  const at = (i) => { const e = scene.querySelector(`.cc3-seat[data-seat="${i}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [(q.left + q.width / 2 - r.left) / k - cx, (q.top + q.height / 2 - r.top) / k - cy]; }, u = el.offsetWidth / 400, out = s.sim.rest.filter((d) => Math.hypot(d.p[0], d.p[2]) > CB.FLAT.R).map((d) => { const [x, y] = project(d.p); return [(x - 200) * u / 46, (y - 200) * u / 46]; });
+  s.flows.forEach((f, i) => {
+    const a = at(f.from), b = at(f.to); if (!a || !b) return; if (f.lanes > 1) b[0] += 52 * (f.lane - (f.lanes - 1) / 2); const way = CB.around(a.map((v) => v / 46), b.map((v) => v / 46), mob ? [236 / 46, 300 / 46] : [300 / 46, 205 / 46], out), d = document.createElement('div'); d.className = 'cc-chips'; d.innerHTML = chipArt(f.n);
+    host.before(d); const n = 18, kf = Array.from({ length: n + 1 }, (_, j) => { const v = CB.shove(j / n), [x, y] = way(v); return { transform: `translate(${(cx + x * 46).toFixed(1)}px,${(cy + y * 46).toFixed(1)}px) translate(-50%,-50%) rotate(${(i * 20 + v * 24).toFixed(1)}deg)` }; });
+    const an = d.animate(kf, { duration: f.ms * s.speed, delay: s.end - now() + f.at * s.speed, fill: 'both' }); an.onfinish = () => { d.remove(); if (!document.hidden) try { sfx.play('CHIP', { volume: .55 }); } catch { /* 音なしでも進む */ } };
+  });
+}
+const chipArt = (n) => `<svg viewBox="-27 -38 54 66" width="54" height="66">${Array.from({ length: n }, (_, i) => `<g transform="translate(${[0, 1.4, -1.2, .8, -.6][i]},${-i * 5})"><ellipse cy="6" rx="22" ry="18.4" fill="#7d2a1f"/><path d="M-22 0v6M22 0v6" stroke="#7d2a1f"/><ellipse rx="22" ry="18.4" fill="#a63a2c"/>${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M0 0" /><ellipse cx="${(18.8 * Math.cos((a + i * 23) * Math.PI / 180)).toFixed(1)}" cy="${(15.7 * Math.sin((a + i * 23) * Math.PI / 180)).toFixed(1)}" rx="3" ry="2.5" fill="#efe6d2"/>`).join('')}<ellipse rx="14" ry="11.7" fill="#b5493a" stroke="#efe6d2" stroke-width="1"/></g>`).join('')}</svg>`;
+window.ChinchiroTable={prepare,mount,markup:()=>{load();return `${bowl()}<canvas class="cc-dice-layer" width="820" height="590" aria-hidden="true"></canvas>`;}};
 })();

@@ -100,7 +100,6 @@ const FILES = [
 "./js/vendor/three.module.js",
 "./js/boards/bs-fx.js",
 "./js/boards/nine.js",
-"./js/boards/chinchiro-motion.js",
 "./js/boards/chinchiro-table.js",
 "./js/boards/roulette.js",
 "./js/boards/roulette-motion.mjs",
