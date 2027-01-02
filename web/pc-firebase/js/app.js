@@ -38,6 +38,7 @@ const RULE_DEMO_GAMES = new Set([
   'reversi', 'hearts', 'dots', 'connect4', 'hare', 'geister', 'ludo', 'pegsolitaire',
   'chinchiro', 'blokus', 'goita', 'rummikub', 'skull', 'coyote', 'roulette', 'mahjong',
   'gomoku', 'go', 'hex', 'mancala', 'morris', 'checkers', 'chess', 'shogi', 'gogo',
+  'chinese', 'quarto', 'quoridor', 'hitblow', 'battleship', 'backgammon', 'yacht', 'liarsdice', 'life',
 ]);
 let ruleDemoHostLoad = null;
 const loadRuleDemoHost = () => ruleDemoHostLoad || (ruleDemoHostLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rule-demo-host.js'; s.onload = () => ok(true); s.onerror = () => { ruleDemoHostLoad = null; s.remove(); ok(false); }; document.head.appendChild(s); }));

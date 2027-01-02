@@ -129,20 +129,32 @@
     for (const e of side.children) {
       if (e.id === 'sidenote') {
         for (const c of e.children) {
-          const r = c.getBoundingClientRect();
-          if (r.height > 0 && r.width > 0) last = Math.max(last, r.bottom);
+          if (c.classList.contains('lf-side')) {
+            const hand = c.querySelector('.lf-hand');
+            if (hand) {
+              for (const hc of hand.children) {
+                const hr = hc.getBoundingClientRect();
+                if (hr.height > 0 && hr.width > 0) last = Math.max(last, hr.bottom);
+              }
+            }
+          } else {
+            const r = c.getBoundingClientRect();
+            if (r.height > 0 && r.width > 0) last = Math.max(last, r.bottom);
+          }
         }
       } else {
         const r = e.getBoundingClientRect();
         if (r.height > 0 && r.width > 0) last = Math.max(last, r.bottom);
       }
     }
-    capBox = { left: sr.left + 12, top: last + 10, width: sr.width - 24, maxH: sr.bottom - last - 20 };
+    const top = Math.min(last + 10, Math.max(sr.top + 10, sr.bottom - 148));
+    capBox = { left: sr.left + 12, top, width: sr.width - 24, maxH: sr.bottom - top - 10 };
   };
 
   const renderInFrameCap = (html) => {
     if (capEl) { fadeOut(capEl); capEl = null; }
     if (!html || capMode === 'external') return;
+    setupCapBox();
     const d = document.createElement('div');
     d.className = 'tut-fade tut-cap';
     if (capBox) {
@@ -291,7 +303,7 @@
     await sleep(ms + 50, myRun);
   };
 
-  const pressEl = async (elFn, myRun) => {
+  const pressEl = async (elFn, myRun, evtName = 'click') => {
     curEl.classList.add('down');
     const r = document.createElement('div');
     r.className = 'tut-rip';
@@ -301,18 +313,18 @@
     setTimeout(() => r.remove(), 650);
     await sleep(120, myRun);
     const el = typeof elFn === 'function' ? elFn() : elFn;
-    if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    if (el) el.dispatchEvent(new MouseEvent(evtName, { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
     await sleep(110, myRun);
     curEl.classList.remove('down');
   };
 
-  const tapTarget = async (elFn, ms, myRun) => {
+  const tapTarget = async (elFn, ms, myRun, evtName = 'click') => {
     const el = elFn();
     if (!el) return;
     on(curEl);
     await cursorTo(midOf(el), ms, myRun);
     await sleep(150, myRun);
-    await pressEl(elFn, myRun);
+    await pressEl(elFn, myRun, evtName);
   };
 
   // ---- CPU 手の差し替えフック (app.js の callT が参照)
@@ -350,6 +362,7 @@
   };
 
   const opDuration = (op) => {
+    if (op.durMs) return op.durMs;
     switch (op.a) {
       case 'sleep': return Math.max(0, op.ms || 0);
       case 'cap': return 160;
@@ -403,12 +416,15 @@
         }, myRun);
         const n = view.moves;
         const el = document.querySelector(op.sel);
-        if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        if (el) {
+          const [ex, ey] = midOf(el);
+          el.dispatchEvent(new MouseEvent(op.event || 'click', { bubbles: true, cancelable: true, clientX: ex, clientY: ey }));
+        }
         if (op.repeatIfNoMove) {
           await sleep(60, myRun);
           if (view && view.moves === n) {
             const el2 = document.querySelector(op.sel);
-            if (el2 && !el2.disabled && el2.getAttribute('aria-disabled') !== 'true') el2.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            if (el2 && !el2.disabled && el2.getAttribute('aria-disabled') !== 'true') el2.dispatchEvent(new MouseEvent(op.event || 'click', { bubbles: true, cancelable: true }));
           }
         }
         if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
@@ -520,10 +536,10 @@
         const n = view.moves;
         const el0 = document.querySelector(op.sel);
         if (el0 && el0.scrollIntoView) el0.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        await tapTarget(() => document.querySelector(op.sel), op.ms || 560, myRun);
+        await tapTarget(() => document.querySelector(op.sel), op.ms || 560, myRun, op.event || 'click');
         if (op.repeatIfNoMove) {
           await sleep(220, myRun);
-          if (view && view.moves === n) await pressEl(() => document.querySelector(op.sel), myRun);
+          if (view && view.moves === n) await pressEl(() => document.querySelector(op.sel), myRun, op.event || 'click');
         }
         if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
         curEl.classList.remove('on');
