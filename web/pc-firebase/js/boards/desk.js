@@ -132,11 +132,17 @@ window.DESK = (() => {
     if (mine.length) FLY.tidy(mine, A, { ms: 210, delay: gap.length ? 60 : 0, gap: gap.length ? gap : null });
     for (const [e, p, snap] of fans) FLY.slip(e, p, A, { ms: 240, delay: 60, snap });
   }
+  // 名札 el の下から出る・下へ入る札の、見えてよい所 [左, 上, 右, 下](画面。名札の、卓の真ん中を向いた縁から先)
+  function gate(el) {
+    const tb = document.querySelector('#boardwrap :is(.table,.felt-table,.mp-table)'), r = el && el.getBoundingClientRect(), T = tb && tb.getBoundingClientRect(); if (!T || !r || !r.width) return null;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2, ux = (T.left + T.width / 2 - x) / T.width, uy = (T.top + T.height / 2 - y) / T.height, I = Infinity;
+    return Math.abs(uy) >= Math.abs(ux) ? (uy > 0 ? [-I, r.bottom, I, I] : [-I, -I, I, r.top]) : ux > 0 ? [r.right, -I, I, I] : [-I, -I, r.left, I];
+  }
   // 席 seat の手札の i 枚目(出した札が元あった所)。扇が無い時は名札の所
   function seatPose(wrap, seat, i = 0, ctx = null) {
     const a = was && was.fans.get(String(seat)); if (a && a.length) return a[Math.min(a.length - 1, Math.floor(a.length / 2) + i)];
     const f = wrap.querySelector(`[data-fan="${seat}"]`), e = document.querySelector(`.mp-pl[data-mpseat="${seat}"]`) || (f && f.lastElementChild) || wrap.querySelector(`.tseat[data-seat="${seat}"] .tplate,[data-public-seat="${seat}"]`); if (!e) return null;
-    const p = f && e === f.lastElementChild ? pose(e, ctx) : poseOf(e.getBoundingClientRect()); if (!(f && e === f.lastElementChild)) { p.w = 0; } return p;
+    const p = f && e === f.lastElementChild ? pose(e, ctx) : poseOf(e.getBoundingClientRect()); if (!(f && e === f.lastElementChild)) { p.w = 0; p.clip = gate(e); } return p;
   }
   // 場に新しく出た札 els を、出した人の手札のあった所から運んで置く。相手の札は、運びながら表に返る。drop = 放した所(A.takeDrop())
   // 返り値は最初の札が机に触れる時刻
@@ -309,5 +315,5 @@ window.DESK = (() => {
       if (k % 3 === 0) later(t + 93, () => sound('DEAL', .34)); return () => { hide(e, 0); e.animate([{ ...f[0], opacity: 0, offset: 0 }, { ...f[0], opacity: 1, offset: .0001 }, ...f.slice(1)], { duration: 150 * sp, delay: t * sp, fill: 'backwards' }); };
     }); jobs.forEach((f) => f()); later(fin, done);
   }
-  return { mount, patch, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, moving, say, deal, after, HOW, get was() { return was; } };
+  return { mount, patch, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, gate, moving, say, deal, after, HOW, get was() { return was; } };
 })();

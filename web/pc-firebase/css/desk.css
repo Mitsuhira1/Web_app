@@ -92,6 +92,7 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .deal-layer.low{z-index:1}
 /* ---- 飛んでいる札(js/boards/fly.js)。盤の上の 1 枚の層に、着くまでの写しを置く。紙は帯に分けて、しなった形にする */
 .fly-air{position:absolute;inset:0;z-index:12;pointer-events:none}
+.fly-gate{position:absolute;inset:0}
 .fly-unit{position:absolute;contain:layout style}
 .fly-card{position:absolute;inset:0}
 .fly-strip{position:absolute}

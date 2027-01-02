@@ -301,30 +301,26 @@
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">取った組</span></span><span class="num">${esc(s.v)}</span></div>`).join(''));
     if (memSt.h !== A.handle) memSt = { h: A.handle, hidden: new Set(), pend: -1, moves: -1, missShowAt: -1, missDone: -1, pairHold: null, shown: null };
     const st = memSt, up = z.cards.map((c, i) => (c.back ? -1 : i)).filter((i) => i >= 0);
-    const nf = fresh(A, 'mm', up);
-    const moves = A.view.moves, fresh1 = st.moves !== moves; let take = null, miss = null;
+    const moves = A.view.moves, fresh1 = st.moves !== moves, legal = new Set(A.view.legal || []), open = t ? t.open1 : -1; let take = null, miss = null;
+    // open = この手番でめくった 1 枚目(規則の側の印)。2 枚目がめくられると -1 に戻る。
+    // 新しく表になった札だけで見分けると、前の人が外した札(規則の側ではまだ表)をめくり直した時に 1 枚目を見失い、そこから先の組を取り違える
+    const mine = (i) => !z.cards[i].hi && !legal.has(i) && !st.hidden.has(i) && i !== st.pend;
     if (fresh1 && st.moves === -1 && moves > 0) {
       // 続きから・読み込み直しで最初に描く時: この手番の1枚目は表のまま残し(QA B2-MEM-01: 空欄になった)、
       // 前の外れの2枚はもう見せ終えたものとして裏に戻す(QA B2-MEM-02: 表のまま押せなかった)
-      st.moves = moves;
-      st.pend = t && t.open1 >= 0 ? t.open1 : -1;
-      if (up.some((i) => z.cards[i].hi)) st.missDone = moves;
+      st.pend = open; if (up.some((i) => z.cards[i].hi)) st.missDone = moves;
     } else if (fresh1) {
-      st.moves = moves;
-      const hi = up.filter((i) => z.cards[i].hi);
-      const newNoHi = nf.filter((i) => !z.cards[i].hi);
-      // そろった: 前の手でめくった1枚(pend)と、今めくった1枚がどちらも表のまま(外れの印なし)
-      if (st.pend >= 0 && newNoHi.length === 1 && !z.cards[st.pend].back && !z.cards[st.pend].hi) {
-        take = st.pairHold = [st.pend, newNoHi[0]]; st.pend = -1;
-      // 前の外れ(表のまま・印つき)が残っていても、新しくめくった1枚はこの手番の1枚目(QA5: 速くめくると
-      // 1枚目が「取った札」と見なされて消え、外れて押せる札になっても空欄のままだった)
-      } else st.pend = newNoHi.length === 1 ? newNoHi[0] : -1;
-      // 外れた2枚が出た(今の手で外れの印が付いた)
-      if (hi.length && nf.some((i) => z.cards[i].hi)) { st.missShowAt = moves; miss = hi; }
+      const hi = up.filter((i) => z.cards[i].hi), l = up.filter(mine);
+      if (open >= 0) st.pend = open;
+      else {
+        if (hi.length) { st.missShowAt = moves; miss = hi; }
+        else if (st.pend >= 0 ? l.length === 1 : l.length === 2) take = st.pairHold = st.pend >= 0 ? [st.pend, l[0]] : l;
+        st.pend = -1;
+      }
     }
+    st.moves = moves;
     // 表のままで、そろえて取った札(前の手から残っている物)は消す
-    const legal = new Set(A.view.legal || []);
-    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !legal.has(i) && !nf.includes(i) && i !== st.pend && !(st.pairHold || []).includes(i)) st.hidden.add(i); });
+    up.forEach((i) => { if (mine(i) && !(st.pairHold || []).includes(i)) st.hidden.add(i); });
     // 外れの印が付いた札・まためくれる札は取った札ではない。消した印が残っていたら戻す
     up.forEach((i) => { if (z.cards[i].hi || legal.has(i)) st.hidden.delete(i); }); z.cards.forEach((c, i) => { if (c.back) st.hidden.delete(i); });
     // パソコンの横長の卓では、列を増やして札を大きくする(8 列 7 段だと札が小さく、左右が大きく空いていた)。並びは対局の間は変えない
@@ -344,8 +340,13 @@
       if (d.mm != null && legal.has(+d.mm)) A.play(+d.mm);
     });
     const at = (i) => document.querySelector(`#boardwrap .mgrid [data-pos="${i}"]`), dirOf = (i) => (i % cols) * 2 < cols - 1 ? 1 : -1;   // 左の方の札は右の縁から、右の方の札は左の縁から返す
-    // 卓の外の、その人の手元(取った札の行き先)
-    const edge = (seat) => { const T = document.querySelector('#boardwrap .table').getBoundingClientRect(), c = at(0).getBoundingClientRect(), s = seat === A.mySeat ? { x: 50, y: 110 } : seatsOf(A, total, A.mySeat).find((q) => q.seat === seat) || { x: 50, y: 0 }, x = s.x < 24 ? -4 : s.x > 76 ? 104 : s.x, y = s.y > 90 ? 104 : s.y < 30 ? -4 : s.y; return { x: T.left + T.width * x / 100, y: T.top + T.height * y / 100, w: c.width, h: c.height, rot: x < 0 ? 90 : x > 100 ? -90 : 0, z: 1 }; };
+    // 取った人の手元: スマホの縦は名札の下、ほかは画面の外(机の端の、その人の側)
+    const edge = (seat) => {
+      const c = at(0).getBoundingClientRect(), P = { w: c.width, h: c.height, rot: 0, z: 1 }, pl = mb(A) && !A.mob.land && document.querySelector(seat === A.mySeat ? '.mp-pl.self' : `.mp-pl[data-mpseat="${seat}"]`);
+      if (pl) { const r = pl.getBoundingClientRect(), up = seat === A.mySeat; return { ...P, x: r.left + r.width / 2, y: up ? r.top + P.h * .62 : r.bottom - P.h * .62, clip: DESK.gate(pl) }; }
+      const q = document.querySelector('.stage.desk').getBoundingClientRect(), T = document.querySelector('#boardwrap .table').getBoundingClientRect(), s = seat === A.mySeat ? { x: 50, y: 110 } : seatsOf(A, total, A.mySeat).find((k) => k.seat === seat) || { x: 50, y: 0 }, L = s.x < 24, R = s.x > 76, clip = [q.left, q.top, q.right, q.bottom];
+      return { ...P, clip, x: L ? q.left - P.h * .6 : R ? q.right + P.h * .6 : T.left + T.width * s.x / 100, y: L || R ? T.top + T.height * s.y / 100 : s.y > 50 ? q.bottom + P.h * .6 : q.top - P.h * .6, rot: L ? 90 : R ? -90 : 0 };
+    };
     // 前に見えていた面と比べて、変わった札だけ動かす
     const was = st.shown, now = z.cards.map((c, i) => side(i)); let land = 0, k = 0;
     if (was && was.length === now.length) now.forEach((f, i) => {
@@ -359,7 +360,7 @@
       // 手は 2 枚目の所にあるので、2 枚目を持って 1 枚目に重ね、そろえて持って行く
       const pair = take, seat = b.scores.findIndex((s) => s.turn), T0 = land + 400; A.anim(T0 + 620);
       const gone = () => { pair.forEach((i) => { st.hidden.add(i); st.shown[i] = -2; }); st.pairHold = null; };
-      A.later(T0, () => { if (memSt !== st || st.pairHold !== pair) return; const l = pair.map(at), T = A.reduce || l.some((e) => !e) ? 0 : FLY.collect(l.reverse(), edge(seat), A, { pick: true, fade: true, sfx: .5 }); gone(); A.later(T, () => { if (ok()) pair.forEach((i) => { const e = at(i); if (e) e.outerHTML = cell(i); }); }); });
+      A.later(T0, () => { if (memSt !== st || st.pairHold !== pair) return; const l = pair.map(at), to = edge(seat), T = A.reduce || l.some((e) => !e) ? 0 : FLY.collect(l.reverse(), to, A, { pick: true, leave: true, clip: to.clip, sfx: .5 }); gone(); A.later(T, () => { if (ok()) pair.forEach((i) => { const e = at(i); if (e) e.outerHTML = cell(i); }); }); });
     }
     // 外れた 2 枚: 見せてから、裏に戻す
     if (miss) {
