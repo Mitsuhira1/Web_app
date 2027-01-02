@@ -66,7 +66,7 @@ export async function createNet(core, hooks) {
     const msg = "Firebase SDK (CDN) の読み込みに失敗しました。インターネット接続を確認してください。";
     console.error("[Firebase]", msg, e);
     onError(msg, "sdk/load-failed");
-    throw e;
+    throw new Error(msg);
   }
 
   const { initializeApp, getApps, getApp } = fbApp;

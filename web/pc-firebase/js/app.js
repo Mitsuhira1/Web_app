@@ -386,6 +386,8 @@ const QUARTO_CPU_PACE = { place: { 短い: 250, ふつう: 500, 長い: 900 }, p
 const quartoCpuDelay = (choice, phase) => (QUARTO_CPU_PACE[phase === 'pick' ? 'pick' : 'place'][cpuPaceSetting(choice)]) ?? 500;
 const usesExtraCpuPace = id => id === 'roulette' || window.TWELVE_HAS(id);
 const rouletteSolo = (id, c) => id === 'roulette' && c?.opts.players === '1';
+/** CPU がいない対局か(神経衰弱・ヨットなどの 1 人) */
+const noCpu = () => !!view && Array.isArray(view.seats) && view.seats.length === 1;
 const cpuPaceChoice = () => cpuPaceSetting(!online || isSoloIdleMatch() ? pcfg?.cpuLen : null);
 const SPEED = () => ({ ゆっくり: 1.5, ふつう: 1, 速い: 0.6 }[S.set.speed] || 1) * (S.set.reduce ? 0.01 : 1);
 const PASS_MOVES = { reversi: 64, ludo: 99, backgammon: 999 };
@@ -471,7 +473,7 @@ function leavePlay() {
   clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
   const cl = $('#cutlayer'); if (cl) cl.innerHTML = '';
   sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
-const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
+const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : pcfg?.opts?.players === '1' || pcfg?.opts?.mode === 'solo' || noCpu() || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
 function playChatPopHtml() {
   return `<button type="button" class="chatpop-back" data-chatclose aria-label="チャットを閉じる"></button>
     <div class="chatpop" id="chatpop" role="dialog" aria-label="チャット">
@@ -527,7 +529,7 @@ const mineTopButtons = (rule, on) => `<span class="mine-topbtns"><button class="
 const mineTops=(on) => `<button type="button" class="btn mp-ib" data-rule="mine" aria-label="ルール">${ic('book')}</button>${on?`<button type="button" class="btn mp-ib" data-chatfab aria-label="チャット">${ic('chat')}</button>`:''}`;
 const playGear = () => `<button class="btn play-settings" data-playsettings aria-label="設定">${ic('set')}</button>`;
 const playMembers = () => `<button class="btn" data-oomembers>メンバー (${ost?.members?.length || 0})</button>`;
-const playMode = on => on ? 'みんなで遊ぶ' : 'ひとりで遊ぶ';
+const playMode = (on, cpu = false) => on ? 'みんなで遊ぶ' : cpu ? 'CPU と対戦' : 'ひとりで遊ぶ';
 const playSide = ({seats = '', status, actions, on = false, content = '', extraClass = 'extra-side',
     onlineActions = '', showChat = on}) => `<aside class="side ${extraClass}">
   ${seats}${status}<div class="ops">${actions}</div>
@@ -814,6 +816,8 @@ function statusText() {
   const b = view.board;
   if (b?.kind === 'roulette' && $('.rq-layout.is-spinning')) return 'スピン中…';
   if (view.outcome) return '終了';
+  // 局の結果の窓が出ている間(次の局へ進むまで)は、後ろで「CPU が考えています」と出さない
+  if (b?.tbl?.phase === 3 && b.tbl.result && cur?.id === 'hanafuda') return `${b.tbl.round + 1}局目の結果`;
   // ルーレットはみんなで同時に賭けるので「〇〇の番」は出さない
   if (b?.kind === 'roulette') { const me = b.me; if (me < 0) return '観戦中'; if (b.confirmed[me]) return 'ほかの人の確定を待っています'; return b.canRebuy ? 'チップを補充できます' : 'チップを選んで、賭け枠に置いてください'; }
   // バトルシップの配置は 2 人同時なので「〇〇の番」は出さない(待っている時はドックの上に出す)
@@ -831,7 +835,7 @@ function statusText() {
     case 'mancala': return b.extra ? '倉に入りました。もう1回まけます' : b.captured ? b.captured+'個横取り。'+turnText() : turnText();
     case 'morris': return b.removing ? '取る相手のコマを選んでください' : b.inHand[b.turn] > 0 ? `コマを置いてください(あと${b.inHand[b.turn]}個)` : '動かすコマを選び、行き先を選んでください';
     case 'hex': return b.turn === 0 ? '赤の番: 上と下をつなぎます' : '青の番: 左と右をつなぎます';
-    case 'backgammon': return b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
+    case 'backgammon': return b.dice.length && b.bar && b.bar[b.turn ?? view.toMove] > 0 ? 'バー(真ん中)の駒を、先に盤へ戻してください' : b.dice.length ? '動かす駒を選び、行き先を選んでください' : 'サイコロを振ってください';
     case 'ludo': return b.die ? `${b.die}が出ました。動かす駒を選んでください` : 'サイコロを振ってください';
     case 'shogi': return b.check ? '王手です' : turnText();
     case 'chess': return b.check ? 'チェックされています' : turnText();
@@ -1539,7 +1543,7 @@ function showResult() {
     setTimeout(winCut, winCutDelay);
   }
   // 結果の文の「2番」などは、その席の名前にする(ハーツ・ハゲタカなどで「2番が…」と出ていた 2026-12-02 レビュー)
-  const reasonNames = (t) => String(t).replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
+  const reasonNames = (t) => String(t).replace(/手札(\d+)枚で最少勝利/, '手札が$1枚でいちばん少なく、勝ち').replace(/(\d+)番(?=[がのにを])/g, (m, k) => (view.seats[+k - 1] ? seatName(+k - 1) : m));
   // 3 人以上で勝者が決まらない時は、同点 1 位の人を出す(前は自分が 3 位でも「引き分け」と出ていた 2026-12-02 レビュー・大富豪)
   const tieTop = (() => {
     if (o.winner >= 0 || solo || !view.scores || view.seats.length < 3) return null;

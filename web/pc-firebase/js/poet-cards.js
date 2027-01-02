@@ -162,7 +162,7 @@ const poetCards = (() => {
     const side = playSide({seats:'<div class="seats" id="poetScores"></div>',
       status:'<div class="status" id="poetStatus"></div>', actions:ruleButton('bozu'), on:state.online});
     return `<div class="screen fit"><main class="stage poet-stage">
-      ${playHeader('坊主めくり', playMode(state.online), 'data-extra-exit')}
+      ${playHeader('坊主めくり', playMode(state.online, true), 'data-extra-exit')}
       <div class="poet-table"><div class="poet-layout" id="poetTable"></div>${playGear()}</div><div class="cutlayer" id="cutlayer"></div>
       ${over}</main>${side}</div>`;
   }
