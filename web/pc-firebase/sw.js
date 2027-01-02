@@ -9,6 +9,7 @@ const FILES = [
 "./js/rule-demo-data.js",
 "./css/desk.css",
 "./css/life.css",
+"./css/buttons.css",
 "./js/boards/desk.js",
 "./assets/life/house-0.webp",
 "./assets/life/house-1.webp",
