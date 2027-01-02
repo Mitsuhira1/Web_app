@@ -6,6 +6,9 @@
 
 ---
 
+## 2027-01-02 動きの作り直し グループ1(将棋・5五将棋・チェス・チェッカー・リバーシ・碁・五目ならべ・モリス)(Claude、pc-firebase。規則は不変。公開はまだ)
+- 新規 `js/boards/t3-hand.mjs`・`js/boards/hand2d.js`(`index.html`・`sw.js` にも)、`js/boards/t3-shogi.mjs`・`t3-chess.mjs`・`t3-stones.mjs`・`basic.js`・`fix2.js`、共通は `js/app.js`(`end`)・`table3d.mjs`(ドラッグの `D.to`・`D.back`)・`t3-fine.mjs`・`css/app.css`・`css/board3d.css`。中身は README4AI 5 章 2027-01-02。
+
 ## 2027-01-02 背景の木の板をやめた・マンカラの数(Claude、pc-firebase。規則は不変。公開)
 - `assets/ground/`、`js/boards/t3-parts.mjs`(`ground`)・各 `t3-*.mjs`・`desk.js`・`twelve.js`、`css/desk.css`・`board3d.css`・`app.css`、`sw.js`。
 
