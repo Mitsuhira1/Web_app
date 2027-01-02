@@ -602,11 +602,11 @@ function pointer(root, t) {
     const p = [...t.pieces.values()].filter((q) => q.cell === from).pop(); if (!p) return; const sx = e.clientX, sy = e.clientY, id = e.pointerId; let live = null;
     const mv = (ev) => {
       if (ev.pointerId !== id) return; if (!live) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return; const q = p.g.position.clone(), a = onPlane(sx, sy, q.y) || q; live = { p, home: p.home || { p: q, q: p.g.quaternion.clone() }, off: q.clone().sub(a).setY(0), y: q.y + (D.lift || .4), grip: D.grip ? D.grip(e.pointerType) : V(0, 0, 0) }; dragging = live; p.segs = []; if (D.start) D.start(from, p); }
-      const a = onPlane(ev.clientX, ev.clientY, live.y); if (a) { p.g.position.set(a.x + live.off.x * .4 + live.grip.x, live.y, a.z + live.off.z * .4 + live.grip.z); t.ground(p); } const r2 = pick(t, ev.clientX, ev.clientY); const cell = D.cellAt ? D.cellAt(p.g.position, t) : null, k = [r2.floor, r2.key, cell].find((c) => c != null && c !== from && D.ok(from, c)); hoverTo(t, k || null); live.over = k; dirty(); ev.preventDefault();
+      const a = onPlane(ev.clientX, ev.clientY, live.y); if (a) { const px = a.x + live.off.x * .4 + live.grip.x, pz = a.z + live.off.z * .4 + live.grip.z; if (D.to) D.to(p, px, live.y, pz); else { p.g.position.set(px, live.y, pz); t.ground(p); } } const r2 = pick(t, ev.clientX, ev.clientY); const cell = D.cellAt ? D.cellAt(p.g.position, t) : null, k = [r2.floor, r2.key, cell].find((c) => c != null && c !== from && D.ok(from, c)); hoverTo(t, k || null); live.over = k; dirty(); ev.preventDefault();
     };
     const up = (ev) => {
       if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!live) return; const L = live; dragging = null; skip = true; setTimeout(() => { skip = false; }, 0); hoverTo(t, null);
-      if (ev.type !== 'pointercancel' && L.over && D.drop(from, L.over, p)) return; t.go(p, L.home, { dur: 200, hop: 0, ease: 'plain' }); if (D.cancel) D.cancel(from);
+      if (ev.type !== 'pointercancel' && L.over && D.drop(from, L.over, p)) return; if (D.back) return void D.back(from, p, L.home); t.go(p, L.home, { dur: 200, hop: 0, ease: 'plain' }); if (D.cancel) D.cancel(from);
     };
     addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };
