@@ -30,25 +30,48 @@ const control = (html,attr,label,enabled=true,cls='') => enabled
 const move = (A,m,html,label,cls='') => control(html,`data-m="${m}"`,label,A.canPlay && A.legal.has(m),cls);
 const groupCards=(a,w,gap=5)=>row(a.map(c=>card(c,w)),gap);
 const boards = {};
+// ---- 戦争: 出した札を、人ごとに重ねて置く。1 枚ずつ裏のまま出して、二人の札がそろったら同時にめくる。勝負の付いた札は、次の札を出す時に勝った人が束にして取る
+const WAR={h:-1,moves:-1,l:[[],[]],was:[[],[]],plan:0,swept:false};
+function warSync(b,A) { // l[席] = 場に出した順の札 { n 出した手, c 札(null = 伏せた札), up 表か }
+  const n=A.view.moves, both=!!(b.faceUp[0]&&b.faceUp[1]), W=WAR;
+  if(W.h===A.handle&&W.moves===n) return W;
+  if(W.h===A.handle&&W.moves===n-1&&W.b.turn>=0) {
+    const i=W.b.turn, o=W.b, l=o.faceUp[0]&&o.faceUp[1]?[[],[]]:W.l.map(q=>q.map(c=>({...c}))), tie=b.war&&!!o.faceUp[1-i]&&!b.faceUp[1-i];
+    l[i].push({n,c:tie?b.lastRevealed[i]:b.faceUp[i]||null,up:false});
+    if(both||tie) l.forEach(q=>{ q[q.length-1].up=true; });
+    W.was=W.l; W.l=l; W.old=W.b;
+  } else {
+    // 途中から開いた時は、見えている札と枚数から組み立てる
+    const l=[0,1].map(i=>{
+      if(!b.war) return b.faceUp[i]?[{n:-1,c:b.faceUp[i],up:both}]:[];
+      const k=Math.floor(b.potCount/2)+(b.potCount%2&&i!==b.turn?1:0), face=b.faceUp[i];
+      return [{n:-1,c:b.lastRevealed[i],up:true},...Array.from({length:Math.max(0,k-1-(face?1:0))},(_,j)=>({n:-2-j,c:null,up:false})),...(face?[{n:-99,c:face,up:false}]:[])];
+    });
+    W.was=[[],[]]; W.l=l; W.plan=0; W.old=null;
+  }
+  if(!b.war&&!both||W.l[0].length+W.l[1].length<2) W.plan=0;
+  W.plan=Math.max(W.plan,...[0,1].map(i=>W.l[i].length-1+(b.war?b.warBlindLeft[i]+(b.faceUp[i]?0:1):0)),2);
+  W.h=A.handle; W.moves=n; W.b=b; W.swept=false; return W;
+}
+const warCard=(q,w,cls='',key='')=>card(q.up?q.c:null,w,cls,key);
+const warPile=(b,A,i,w)=>{ const W=warSync(b,A), s=Math.min(.12,.22/W.plan), l=W.swept?[]:W.l[i]; return `<div class="war-pile" data-warpile="${i}">${slot(w)}${l.map((q,k)=>`<div class="war-c" ${k===l.length-1?`data-piece="war-face-${i}"`:''} style="--cw:${typeof w==='number'?w+'px':w};--k:${(k*s).toFixed(3)}">${warCard(q,w,q.up&&k===l.length-1&&i===b.lastWinner?'hi':'','war-c-'+i+'-'+q.n)}</div>`).join('')}</div>`; };
+// 取った札の山。勝負の付いた札がまだ場にある間は、その分を数えない
+const warWon=(b,A,i)=>{ const W=warSync(b,A); return b.wonCounts[i]-(i===b.lastWinner&&b.faceUp[0]&&b.faceUp[1]&&!A.view.outcome?W.l[0].length+W.l[1].length:0); };
+const warWonPile=(b,A,i,w)=>`<div data-warwon="${i}">${warWon(b,A,i)>0?deck(warWon(b,A,i),w,'war-won-'+i):slot(w)}</div>`;
 boards.war = (b,A) => {
   const body = [
     // 出している途中の勝負(片方だけ出した・戦争の途中)は、次の戦の番号にする(QA PC-WAR-02: 第2戦の札を出しても「第1戦」のままだった)
     labelAt(450,84,'第'+Math.max(1,b.battles+(b.war||(!!b.faceUp[0])!==(!!b.faceUp[1])?1:0))+'戦'),
-    at(450,266,'<span class="versus">対</span>')
-  ];
+    at(450,282,'<span class="versus">対</span>')
+  ], w=116;
   for (const offset of [0,1]) {
-    const i=relSeat(b,A,offset), x=offset?562:338, stock=offset?756:144;
-    // 戦争(あいこ)中は場の表札が faceUp から消えるため、あいこになった札(lastRevealed)を残して見せる
-    const face=b.faceUp[i] || (b.war && !b.faceUp[0] && !b.faceUp[1] ? b.lastRevealed[i] : null);
-    const rem=b.warBlindLeft[i];
-    const faceHtml=face ? card(face,128,i===b.lastWinner?'hi':'','war-face-'+i) : slot(128);
-    const stack=b.totalCounts[i] ? deck(b.deckCounts[i],92,'war-deck-'+i) : slot(92);
-    body.push(seatAt(A,x,138,i),at(x,266,faceHtml),at(stock,271,
-      i===b.turn ? move(A,0,stack,'札を出す') : stack));
-    body.push(at(stock,362,note('山札 '+b.deckCounts[i]+'枚')),at(x,384,`<span data-warwon="${i}">${lab('獲得 '+b.wonCounts[i]+'枚')}</span>`));
-    if (b.war) body.push(at(x,429,note('伏せ札 あと'+rem+'枚')));
+    const i=relSeat(b,A,offset), x=offset?572:328, side=offset?772:128;
+    const stack=b.totalCounts[i] ? deck(b.deckCounts[i],w,'war-deck-'+i) : slot(w);
+    body.push(seatAt(A,x,158,i),at(x,282,warPile(b,A,i,w)),at(side,156,i===b.turn ? move(A,0,stack,'札を出す') : stack),at(side,256,note('山札 '+b.deckCounts[i]+'枚')));
+    body.push(at(side,378,warWonPile(b,A,i,w)),at(side,478,note('獲得 '+warWon(b,A,i)+'枚')));
+    if (b.war&&b.warBlindLeft[i]) body.push(at(x,402,note('伏せ札 あと'+b.warBlindLeft[i]+'枚')));
   }
-  if (b.war) body.push(at(450,472,lab('戦争　場札 '+b.potCount+'枚')));
+  if (b.war) body.push(at(450,452,lab('戦争　場札 '+b.potCount+'枚')));
   return table(body.join(''),'oval');
 };
 
@@ -207,12 +230,10 @@ mobBoards.hearts = (b,A) => {
 // ---- 戦争: 上が相手、下が自分。山札・出した札・取った札を横に並べる
 mobBoards.war = (b,A) => {
   const rowOf=(offset)=>{
-    const i=relSeat(b,A,offset);
-    const face=b.faceUp[i] || (b.war && !b.faceUp[0] && !b.faceUp[1] ? b.lastRevealed[i] : null);
-    const stack=b.totalCounts[i] ? deck(b.deckCounts[i],'var(--dw)','war-deck-'+i) : slot('var(--dw)');
+    const i=relSeat(b,A,offset), stack=b.totalCounts[i] ? deck(b.deckCounts[i],'var(--tw)','war-deck-'+i) : slot('var(--tw)');
     return `<div class="mp-war ${offset?'t':'s'}"><div>${i===b.turn?move(A,0,stack,'札を出す'):stack}${note('山札 '+b.deckCounts[i]+'枚')}</div>`+
-      `<div>${face?card(face,'var(--tw)',i===b.lastWinner?'hi':'','war-face-'+i):slot('var(--tw)')}</div>`+
-      `<div>${b.wonCounts[i]?`<div class="mp-won">${card(null,'var(--dw)')}</div>`:slot('var(--dw)')}${note('獲得 '+b.wonCounts[i]+'枚')}${b.war?note('伏せ札 あと'+b.warBlindLeft[i]+'枚'):''}</div></div>`;
+      `<div>${warPile(b,A,i,'var(--tw)')}${note(b.war&&b.warBlindLeft[i]?'伏せ札 あと'+b.warBlindLeft[i]+'枚':'&nbsp;')}</div>`+
+      `<div>${warWonPile(b,A,i,'var(--tw)')}${note('獲得 '+warWon(b,A,i)+'枚')}</div></div>`;
   };
   const n=Math.max(1,b.battles+(b.war||(!!b.faceUp[0])!==(!!b.faceUp[1])?1:0));
   const board=`<div class="mp-warb">${rowOf(1)}<div class="mp-warm">${lab(b.war?'戦争　場札 '+b.potCount+'枚':'第'+n+'戦')}</div>${rowOf(0)}</div>`;
@@ -780,7 +801,7 @@ function readPositions(wrap) {
   const boxes=new Map(), ctx=DESK.poseCtx(wrap);
   wrap.querySelectorAll('[data-piece]').forEach(node=>{
     const {left,top,width,height,right,bottom}=node.getBoundingClientRect();
-    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc')?DESK.pose(node,ctx):null)}); // 札は傾きと、傾ける前の幅も覚える
+    boxes.set(node.dataset.piece,{left,top,width,height,right,bottom,...(node.matches('.pc')?{...DESK.pose(node,ctx),el:node}:null)}); // 札は傾きと、傾ける前の幅も覚える(el = 前の盤の札。見た目の写しに使う)
   });
   return boxes;
 }
@@ -822,6 +843,50 @@ function animateFrom(node,from,A,flip=false) {
   A.land(160);
   A.anim(380);
 }
+// ---- ゲームごとの動き(カード)。札の動かし方の部品は js/boards/fly.js
+const motions = {};
+const boxPose=r=>r&&(r.rot!=null?r:{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height,rot:0,z:1});
+const pcPose=(wrap,sel)=>{ const e=wrap.querySelector(sel); return e?DESK.pose(e):null; };
+// 場の 2 人分の札を取る: 負けた札を自分の札の上へ引き寄せ、そろえた束を返しながら、取った札の山へ置く。l = [{ p, html, mine }]
+function warTake(wrap,A,w,l,delay,first) {
+  const won=wrap.querySelector(`[data-warwon="${w}"]`), D=pcPose(won,'.pc'), mine=l.filter(q=>q.mine), base=mine[mine.length-1].p, T1=230, T2=330, all=[...mine,...l.filter(q=>!q.mine)], st=first&&won.querySelector('.card-stack');
+  all.forEach((q,k)=>{ const dx=base.x-q.p.x+(k-all.length/2)*1.2, dy=base.y-q.p.y, H=q.mine?0:q.p.h*.13; FLY.act(null,q.p,A,{T:T1,delay,plain:true,gone:true,front:q.html,N:10,q:t=>{ const u=FLY.hand(Math.pow(t,.9)); return {x:dx*u,y:dy*u,z:H*Math.sin(Math.PI*Math.min(1,t*1.06))}; }}); });
+  if(st) st.style.visibility='hidden';
+  const dx=base.x-D.x, dy=base.y-D.y, sg=dx>0?1:-1;
+  FLY.act(null,D,A,{T:T2,delay:delay+T1,wait:true,gone:true,thick:Math.max(1.5,D.w*.012*all.length),axis:'y',front:FLY.look('pc'),back:all[all.length-1].html,N:16,done:()=>{ if(st) st.style.visibility=''; },
+    q:t=>{ const u=FLY.hand(t); return {x:dx*(1-u),y:dy*(1-u),z:D.w*.16*Math.sin(Math.PI*Math.min(1,t*1.03)),s:base.w/D.w*(1-u)+u,a:()=>sg*(180-180*FLY.hand(Math.max(0,Math.min(1,(t-.06)/.82))))}; }});
+  A.sfx('CARD',delay+T1*.8,{volume:.35}); A.sfx('CARD',delay+T1+T2*.9,{volume:.5});
+  return delay+T1+T2;
+}
+motions.war = ({wrap,b,A,old,boxes}) => {
+  const i=old.turn, l=WAR.l, q=l[i][l[i].length-1], cardEl=(s,c)=>wrap.querySelector(`[data-piece="war-c-${s}-${c.n}"]`), el=cardEl(i,q); if(!el) return;
+  let t=0, from=boxPose(boxes.get('war-deck-'+i));
+  // 前の勝負の札を、勝った人が取る
+  if(old.faceUp[0]&&old.faceUp[1]&&old.lastWinner>=0) {
+    const w=old.lastWinner, list=[]; WAR.was.forEach((a,s)=>a.forEach(c=>{ const r=boxes.get('war-c-'+s+'-'+c.n); if(r) list.push({p:boxPose(r),html:FLY.look(r.el),mine:s===w}); }));
+    if(list.some(c=>c.mine)) { const end=warTake(wrap,A,w,list,0,old.wonCounts[w]-list.length<=0&&b.wonCounts[w]>0); t=w===i&&!old.deckCounts[i]?end-60:250; }
+  }
+  // 山札が無い: 取った札の束を山札の所へ移し、切ってから出す
+  if(b.deckCounts[i]>old.deckCounts[i]) {
+    const D=pcPose(wrap,`[data-piece="war-deck-${i}"] .pc`)||pcPose(wrap,`[data-m="0"] .pc`), F=pcPose(wrap,`[data-warwon="${i}"] .pc`), st=wrap.querySelector(`[data-piece="war-deck-${i}"]`), n=b.deckCounts[i]+1, th=Math.max(2,Math.min(11,n*.24)*D.w/116);
+    if(st) st.style.visibility='hidden';
+    const T=300, S=530, dx=F.x-D.x, dy=F.y-D.y;
+    FLY.act(null,D,A,{T,delay:t,gone:true,thick:th,front:FLY.look('pc'),N:14,q:k=>{ const u=FLY.hand(k); return {x:dx*(1-u),y:dy*(1-u)-th/2,z:D.h*.22*Math.sin(Math.PI*Math.min(1,k*1.04))}; },
+      done:()=>{ if(st?.isConnected) FLY.shuffle({...D,y:D.y+FLY.thickOf(FLY.paper('war'),n,D.w)*.5},A,{count:n,times:2,sound:(s,v)=>A.sfx(s,0,{volume:v}),done:()=>{ st.style.visibility=''; }}); }});
+    t+=T+S-30; A.anim(t+400); from=D;
+  }
+  // 裏のまま出す。二人の札がそろったら、同時にめくる
+  const land=FLY.play(el,from,A,{front:'pc',delay:t,wait:t>0,lift:.26,cut:3}), stop=t+(land-t)/.86, turn=stop+60, ms=420; A.land(land);
+  if(!q.up) return;
+  const o=cardEl(1-i,l[1-i][l[1-i].length-1]), me=ownSeat(b), dir=s=>s===me?1:-1;
+  FLY.flip(o,'pc',A,{delay:turn,ms,dir:dir(1-i),cut:4});
+  A.later(stop-8,()=>{ if(el.isConnected) { FLY.take(el); FLY.flip(el,'pc',A,{delay:68,ms,dir:dir(i),cut:4}); } });
+  A.sfx('CARD_FLIP',turn+150,{volume:.7}); A.anim(turn+ms+60);
+  if(A.view.outcome&&b.lastWinner>=0) A.later(turn+ms+620,()=>{ // 最後の勝負: 見比べてから、勝った人が取って終わる
+    if(!el.isConnected) return; const list=[]; l.forEach((a,s)=>a.forEach(c=>{ const e=cardEl(s,c); if(e) { list.push({p:DESK.pose(e),html:FLY.look(e),mine:s===b.lastWinner}); e.parentElement.style.visibility=e.style.visibility='hidden'; } })); WAR.swept=true; warTake(wrap,A,b.lastWinner,list,0,false);
+  });
+  if(A.view.outcome) A.anim(turn+ms+1260);
+};
 function animateMove(wrap,b,A,last) {
   if (!last || last.handle!==A.handle || last.moves+1!==A.view.moves) return;
   // 「アニメーションの省略」でも、ハゲタカの全員の出した札は止めた絵で見せる(QA PC-VULT-02)
@@ -837,6 +902,7 @@ function animateMove(wrap,b,A,last) {
     setTimeout(()=>{ el.style.visibility=''; if(el.isConnected) animateFrom(el,from,A,flip); },delay*A.speed);
   };
   const boxes=last.boxes;
+  if(motions[b.kind]) return motions[b.kind]({wrap,b,A,old,m,actor,boxes});
   const pile=(side)=>point(side,.37);
   // スマホの新しい形: 動かした人の札(名前の所)
   const seatBox=A.mob?wrap.querySelector(`[data-mpseat="${actor}"]`)?.getBoundingClientRect():actor!==b.me?DESK.seatPose(wrap,actor):null;
@@ -844,18 +910,6 @@ function animateMove(wrap,b,A,last) {
   DESK.settle(wrap,A);
   if(!A.mob&&b.kind!=='butanoshippo') slideBatch(wrap.querySelectorAll('.piece-row .pc[data-piece]'),boxes,A,el=>/hand/.test(el.dataset.piece));
   switch(b.kind) {
-    case 'war':
-      {
-        // 勝負の付いた 2 枚は、次の札を出す前に、勝った人の「獲得」へ集まる
-        const done=old.faceUp[0]&&old.faceUp[1]&&!(b.faceUp[0]&&b.faceUp[1])&&old.lastWinner>=0, scene=wrap.querySelector('.twelve-scene, .mp-scene'), won=done&&wrap.querySelector(`[data-warwon="${old.lastWinner}"]`);
-        let wait=0;
-        if(won) {
-          const sr=scene.getBoundingClientRect(), z=sr.width/scene.offsetWidth, scBox={s:sr,z}, wonR=won.getBoundingClientRect(), els=[0,1].map(i=>{ const r=boxes.get('war-face-'+i); return r&&FLY.copy(scene,card(old.faceUp[i],Math.round(r.width/z)),r,scBox); });
-          const end=FLY.gather(els,wonR,A,{meet:150,ms:210,small:.24}); setTimeout(()=>els.forEach(el=>el&&el.remove()),(end+20)*A.speed); wait=250;
-        }
-        for(const i of [0,1]) if(b.faceUp[i]?.id!==old.faceUp[i]?.id) place('war-face-'+i,boxes.get('war-deck-'+i)||pile(i===ownSeat(b)?.17:.82),true,wait);
-      }
-      break;
     case 'takoyaki':
       if(m>=10&&m<20) place('tako-'+actor+'-'+(m-10),boxes.get('tako-held'));
       if(b.held?.id!==old.held?.id) place('tako-held',m===1?boxes.get('tako-discard'):m>=10&&m<20?boxes.get('tako-'+actor+'-'+(m-10)):boxes.get('tako-stock')||pile(.8),m===0);

@@ -603,3 +603,7 @@ html.reduce .cy-reveal{animation:none!important;opacity:1}
   .cy3-rug.v{background:url(../assets/coyote/rug-v@2x.webp) 0 0/100% 100% no-repeat,url(../assets/coyote/rug-v.webp) 0 0/100% 100% no-repeat,linear-gradient(#77644F,#77644F) 50% 50%/100% 96.900% no-repeat}
   .t63-mat{background-image:url(../assets/take6/mat@2x.webp),url(../assets/take6/mat.webp)}.t63-mat.v{background-image:url(../assets/take6/mat-v@2x.webp),url(../assets/take6/mat-v.webp)}
 }
+
+/* ---- 戦争: 出した札の重なり */
+.war-pile{position:relative;display:block;width:max-content}
+.war-c{position:absolute;left:0;top:0;transform:translate(calc(var(--cw)*var(--k)),calc(var(--cw)*var(--k)*.62))}

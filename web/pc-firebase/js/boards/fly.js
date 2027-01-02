@@ -251,7 +251,7 @@ window.FLY = (() => {
           an *= lead; if (roll) an += roll * 180 * (1 - ease((t - .12 - .12 * B * u) / .5)); return an;
         } };
     };
-    act(el, to, A, { q, T, born: f.born, delay: o.delay || 0, front: look(el), back: o.back ? look(o.back) : null, axis, cut: o.cut || strips(P, axis === 'x' ? h : to.w), nat: natOf(el, to), wait: o.wait, done: o.done });
+    act(el, to, A, { q, T, born: f.born, delay: o.delay || 0, front: look(o.front || el), back: o.back ? look(o.back) : null, axis, cut: o.cut || strips(P, axis === 'x' ? h : to.w), nat: natOf(el, to), wait: o.wait, done: o.done });
     return (o.delay || 0) + T * .86;
   }
   // ---------------------------------------------------------------- 配る: 山から指ではじき、低く飛んで机に触れ、こすれて止まる。着く前に回りも止まる
