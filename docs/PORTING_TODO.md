@@ -6,6 +6,9 @@
 
 ---
 
+## 2027-01-02 ルール説明プレイヤーの「ライブ描画」表示削除とシークバー操作対応(Antigravity、pc-firebase。規則は不変。公開)
+- `js/rule-demo-host.js`・`js/rule-demo-runner.js`・`css/app.css`・`sw.js`: プレイヤーから「ライブ描画」バッジを削除し、再生バーをクリック／ドラッグ／キーボード(`←`/`→`/`Home`/`End`)で任意位置へシークできるようにした(一時停止状態を維持)。
+
 ## 2027-01-02 背景の木の板をやめた・マンカラの数(Claude、pc-firebase。規則は不変。公開)
 - `assets/ground/`、`js/boards/t3-parts.mjs`(`ground`)・各 `t3-*.mjs`・`desk.js`・`twelve.js`、`css/desk.css`・`board3d.css`・`app.css`、`sw.js`。
 

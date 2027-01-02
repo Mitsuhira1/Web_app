@@ -168,6 +168,14 @@
   };
   const clearPrefix = (pre) => clearIds(...[...items.keys()].filter((k) => k.startsWith(pre)));
   const clearAll = () => clearIds(...items.keys());
+  const dropIds = (...ids) => {
+    for (const id of ids) {
+      const e = items.get(id);
+      if (e) { items.delete(id); e.remove(); }
+    }
+  };
+  const dropPrefix = (pre) => dropIds(...[...items.keys()].filter((k) => k.startsWith(pre)));
+  const dropAll = () => dropIds(...items.keys());
 
   const shapeSvg = (p, attrs) => p.r != null
     ? `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" ${attrs}/>`
@@ -280,13 +288,15 @@
   };
 
   const stopProgress = () => { if (progTimer) { clearInterval(progTimer); progTimer = 0; } };
-  const startProgress = (myRun, estSec) => {
+  const startProgress = (myRun, totalMs, offsetMs = 0) => {
     stopProgress();
-    progStart = performance.now();
-    progEst = Math.max(2000, (estSec || 12) * 1000);
+    progEst = Math.max(1000, totalMs || 12000);
+    const off = Math.max(0, Math.min(progEst, offsetMs || 0));
+    progStart = performance.now() - off;
+    post({ type: 'demo-progress', p: Math.min(0.99, off / progEst) });
     progTimer = setInterval(() => {
       if (myRun !== runId) { stopProgress(); return; }
-      const p = Math.min(0.97, Math.max(0, (performance.now() - progStart) / progEst));
+      const p = Math.min(0.99, Math.max(0, (performance.now() - progStart) / progEst));
       post({ type: 'demo-progress', p });
     }, 100);
   };
@@ -294,6 +304,106 @@
   const setPaused = (p) => {
     window.__demoPaused = !!p;
     if (typeof window.__demoSyncPause === 'function') window.__demoSyncPause();
+  };
+
+  const opDuration = (op) => {
+    switch (op.a) {
+      case 'sleep': return Math.max(0, op.ms || 0);
+      case 'cap': return 160;
+      case 'moveCell': return (op.ms || 720) + 520;
+      case 'playCard': return (op.ms || 540) + 520;
+      case 'tapCard': return (op.ms || 460) + 180;
+      case 'tapBtn': return (op.ms || 520) + 220;
+      case 'cpu': return 580;
+      case 'runUntil': return 1200;
+      case 'end': return 400;
+      default: return 0;
+    }
+  };
+
+  const buildTimeline = (ops) => {
+    const entries = [];
+    let acc = 0;
+    for (const op of (ops || [])) {
+      const d = opDuration(op);
+      entries.push({ op, t0: acc, t1: acc + d });
+      acc += d;
+    }
+    return { entries, totalMs: Math.max(1000, acc) };
+  };
+
+  const fastOp = async (op, myRun, st) => {
+    switch (op.a) {
+      case 'sleep': break;
+      case 'cap': st.pendingCap = op.html || null; break;
+      case 'ring': addRing(op.id, op.target, op.opts || {}); break;
+      case 'clear': dropIds(op.id); break;
+      case 'clearPrefix': dropPrefix(op.prefix); break;
+      case 'clearAll': dropAll(); break;
+      case 'moveCell': {
+        await until(() => view && view.human && !busy && !!document.querySelector(`#boardwrap [data-i="${op.i}"]`), myRun);
+        const n = view.moves;
+        const el = document.querySelector(`#boardwrap [data-i="${op.i}"]`);
+        if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await until(() => view && view.moves > n, myRun);
+        break;
+      }
+      case 'playCard':
+      case 'tapCard': {
+        await until(() => view && !busy && !!findCardEl(op.id, op.prefix), myRun);
+        const n = view.moves;
+        const el = findCardEl(op.id, op.prefix);
+        if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await until(() => view && view.moves > n, myRun);
+        break;
+      }
+      case 'tapBtn': {
+        await until(() => view && !busy && !!findBtnEl(op.text), myRun);
+        const n = view.moves;
+        const el = findBtnEl(op.text);
+        if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await until(() => view && view.moves > n, myRun);
+        break;
+      }
+      case 'cpu': {
+        const n = view.moves;
+        one = true; hold = false;
+        await until(() => view && view.moves > n, myRun);
+        break;
+      }
+      case 'runUntil': {
+        const oldLen = S.set.cpuLen;
+        S.set.cpuLen = '短い';
+        hold = false;
+        try {
+          await until(() => {
+            if (!view) return false;
+            if (op.cond === 'moves') return view.moves >= op.val;
+            if (op.cond === 'phase') return view.board && view.board.phase === op.val;
+            if (op.cond === 'roundNo') return view.board && view.board.roundNo >= op.val;
+            return true;
+          }, myRun, 25000);
+        } finally {
+          hold = true;
+          S.set.cpuLen = oldLen;
+        }
+        break;
+      }
+      case 'showResult': {
+        window.__demoHoldResult = false;
+        if (typeof window.__demoResultPending === 'function') {
+          const fn = window.__demoResultPending;
+          window.__demoResultPending = null;
+          fn();
+        }
+        break;
+      }
+      case 'end': {
+        st.pendingCap = null;
+        dropAll();
+        break;
+      }
+    }
   };
 
   const runOp = async (op, myRun) => {
@@ -379,7 +489,7 @@
     }
   };
 
-  async function playStep(gameId, stepIndex, startPaused) {
+  async function playStep(gameId, stepIndex, startPaused, seekFrac = 0) {
     const myRun = ++runId;
     stopProgress();
     setPaused(false);
@@ -388,6 +498,10 @@
     const gdata = window.RULE_DEMO_DATA && window.RULE_DEMO_DATA[gameId];
     const step = gdata && gdata.steps && gdata.steps[stepIndex];
     if (!step) { post({ type: 'demo-error', msg: 'missing-step' }); return; }
+
+    const frac = Math.max(0, Math.min(1, Number(seekFrac) || 0));
+    const { entries, totalMs } = buildTimeline(step.ops);
+    const targetMs = frac > 0 ? frac * totalMs : 0;
 
     try {
       hold = true;
@@ -405,22 +519,81 @@
         return !gdata.readySel || !!document.querySelector(gdata.readySel);
       }, myRun, 30000);
 
-      // 初回表示の盤面が落ち着くまで待つ
-      await calm(myRun, 240);
-      if (myRun !== runId) return;
+      let startIdx = 0;
+      let remSleep = 0;
+      let offsetMs = 0;
 
-      setupCapBox();
+      if (targetMs > 0) {
+        const origReduce = S.set.reduce;
+        const origCutin = S.set.cutin;
+        const origCpuLen = S.set.cpuLen;
+        S.set.reduce = true;
+        S.set.cutin = false;
+        S.set.cpuLen = '短い';
+        const st = { pendingCap: null };
+        try {
+          await calm(myRun, 60);
+          if (myRun !== runId) return;
+          setupCapBox();
+
+          while (startIdx < entries.length && entries[startIdx].t1 <= targetMs) {
+            if (myRun !== runId) return;
+            await fastOp(entries[startIdx].op, myRun, st);
+            startIdx++;
+          }
+          if (startIdx < entries.length && entries[startIdx].t0 < targetMs && entries[startIdx].t1 > targetMs) {
+            const cur = entries[startIdx];
+            if (cur.op.a === 'sleep') {
+              remSleep = Math.max(0, cur.t1 - targetMs);
+              startIdx++;
+            } else {
+              await fastOp(cur.op, myRun, st);
+              startIdx++;
+            }
+          }
+          await calm(myRun, 80);
+        } finally {
+          S.set.reduce = origReduce;
+          S.set.cutin = origCutin;
+          S.set.cpuLen = origCpuLen;
+        }
+        if (myRun !== runId) return;
+
+        if (st.pendingCap) {
+          currentCapHtml = st.pendingCap;
+          post({ type: 'demo-cap', html: currentCapHtml });
+          if (capMode !== 'external') renderInFrameCap(currentCapHtml);
+        }
+        offsetMs = targetMs;
+
+        if (frac >= 0.995 && startIdx >= entries.length) {
+          post({ type: 'demo-ready', stepIndex });
+          post({ type: 'demo-progress', p: 1 });
+          post({ type: 'demo-ended', stepIndex });
+          return;
+        }
+      } else {
+        // 初回表示の盤面が落ち着くまで待つ
+        await calm(myRun, 240);
+        if (myRun !== runId) return;
+        setupCapBox();
+      }
+
       post({ type: 'demo-ready', stepIndex });
-      startProgress(myRun, step.dur);
+      startProgress(myRun, totalMs, offsetMs);
 
       if (startPaused) {
         setPaused(true);
         post({ type: 'demo-paused', paused: true });
       }
 
-      for (const op of step.ops) {
+      if (remSleep > 0) {
+        await sleep(remSleep, myRun);
+      }
+
+      for (let i = startIdx; i < entries.length; i++) {
         if (myRun !== runId) return;
-        await runOp(op, myRun);
+        await runOp(entries[i].op, myRun);
       }
       if (myRun !== runId) return;
       stopProgress();
@@ -452,7 +625,11 @@
     switch (m.type) {
       case 'demo-play':
         if (m.capMode) capMode = m.capMode;
-        playStep(m.gameId, m.stepIndex, !!m.startPaused);
+        playStep(m.gameId, m.stepIndex, !!m.startPaused, 0);
+        break;
+      case 'demo-seek':
+        if (m.capMode) capMode = m.capMode;
+        playStep(m.gameId, m.stepIndex, !!m.keepPaused, m.p);
         break;
       case 'demo-pause':
         setPaused(true);
