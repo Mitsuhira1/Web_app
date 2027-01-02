@@ -13,10 +13,10 @@
   // 駅の中の節点の横の位置(駅の中心から)。新大阪は別
   var NX = { Rl: -114, Ll: -114, a1: -108, b1: -90, b2: -84, a2: -66, a3: -62, b3: -62, a4: 62, b4: 62, a5: 90, b5: 72, a6: 96, b6: 114, a7: 126, b7: 126 }, N3 = { a5: 72, b5: 90, e: -58, e2: 58 };
   RS.BoardSanyo = function (host, w, act) {
-    var L = w.L, SH = L.shape, S = L.stations, g = w.g, W = 1920, H = 650; host.textContent = ''; var svg = el(host, 'svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'bsn' }), paint = [], slot = {}, stacks = {}, lamps = [], clk = [];
-    el(svg, 'rect', { width: W, height: 44, fill: '#b9bcb8' }); el(svg, 'rect', { width: W, height: 7, fill: '#eef1ee' }); el(svg, 'rect', { y: 38, width: W, height: 612, fill: '#c9cdca' }); el(svg, 'rect', { x: 6, y: 44, width: 1908, height: 600, fill: C.bg });
+    var L = w.L, SH = L.shape, S = L.stations, g = w.g, W = 1920, H = 650; host.textContent = ''; var HD = 44, head = el(host, 'svg', { viewBox: '0 0 ' + W + ' ' + HD, width: W, height: HD }), view = D.html(host, 'div', 'wall'), svg = el(view, 'svg', { viewBox: '0 ' + HD + ' ' + W + ' ' + (H - HD), width: W, height: H - HD }), paint = [], slot = {}, stacks = {}, lamps = [], clk = [];
+    view.style.height = H - HD + 'px'; el(head, 'rect', { width: W, height: 44, fill: '#b9bcb8' }); el(head, 'rect', { width: W, height: 7, fill: '#eef1ee' }); el(head, 'rect', { y: 38, width: W, height: 6, fill: '#c9cdca' }); el(svg, 'rect', { y: 38, width: W, height: 612, fill: '#c9cdca' }); el(svg, 'rect', { x: 6, y: 44, width: 1908, height: 600, fill: C.bg });
     var gE = el(svg, 'g', {}), gL = el(svg, 'g', {}), gT = el(svg, 'g', {}), txt = function (x, y, s, z, a, c) { return el(gT, 'text', { x: x, y: y, fill: c || C.dim, 'font-size': z || 11, 'text-anchor': a || 'middle' }, s); };
-    [330, 960, 1590].forEach(function (cx) { el(gT, 'rect', { x: cx - 72, y: 3, width: 144, height: 38, fill: '#e4e5e1', stroke: '#8d908c' }); el(gT, 'rect', { x: cx - 64, y: 6, width: 128, height: 31, fill: '#0b0d18' }); clk.push([el(gT, 'path', { fill: '#8fa6ff' }), cx]); '時分秒'.split('').forEach(function (c, i) { txt(cx - 26 + i * 41, 32, c, 8, 'middle', '#8fa6ff'); }); });
+    [330, 960, 1590].forEach(function (cx) { var gT = el(head, 'g', {}); el(gT, 'rect', { x: cx - 72, y: 3, width: 144, height: 38, fill: '#e4e5e1', stroke: '#8d908c' }); el(gT, 'rect', { x: cx - 64, y: 6, width: 128, height: 31, fill: '#0b0d18' }); clk.push([el(gT, 'path', { fill: '#8fa6ff' }), cx]); '時分秒'.split('').forEach(function (c, i) { el(gT, 'text', { x: cx - 26 + i * 41, y: 32, fill: '#8fa6ff', 'font-size': 8, 'text-anchor': 'middle' }, c); }); });
     /* 1 本の線。ids のどれかが在線なら赤、進路なら緑 */
     function line(pts, ids, main) {
       var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L'), flat = pts.length === 2 && pts[0][1] === pts[1][1]; el(gE, 'path', { d: d, fill: 'none', stroke: C.edge, 'stroke-width': main ? 8 : 9 });
@@ -62,6 +62,7 @@
     function place(t, used) { // 駅の中の列車は、いる番線か、入る番線・出てきた番線の窓に出す
       var e = t.head(); if (slot[e]) return e; var i = +e.slice(0, 2) - 1, q = t.trip.steps.filter(function (z) { return z.s === i && !z.ad; })[0], k = q && S[i].id + q.k; if (k && slot[k] && !used[k]) return k; return t.path.filter(function (x) { return slot[x] && !used[x]; })[0];
     }
+    this.zoom = D.zoom(view, svg, W, H - HD, 4, act, false, function () {});
     this.render = function () {
       var st = D.states(w), used = {}, col = {}, k; clk.forEach(function (q) { var s = D.hms(w.il.now).replace(/:/g, ''); set(q[0], 'd', [0, 1, 2].map(function (j) { return seg(s.slice(j * 2, j * 2 + 2), q[1] - 56 + j * 41, 10, 10, 21); }).join('')); });
       paint.forEach(function (q) { var r = 0, y = 0; q[1].forEach(function (e) { var c = st[e]; if (c === 'r') r = 1; else if (c === 'y') y = 1; }); set(q[0], 'stroke', r ? C.r : y ? C.y : q[2]); });

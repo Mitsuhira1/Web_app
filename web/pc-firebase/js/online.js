@@ -1271,9 +1271,9 @@ function roomEntry() {
         <label class="rl-cboxes" aria-label="ルームコード">${boxes}<input id="joinIn" value="${esc(code)}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="ルームコード" spellcheck="false" ${fbState.joining ? 'disabled' : ''}></label>
         <button class="btn primary rl-joinbtn" data-join ${busy || code.length < 4 ? 'disabled' : ''}>${fbState.joining ? '入室中…' : '参加する'}</button>
       </div>
-      <p class="err rl-err" role="alert">${fbState.error ? esc(fbState.error) : ''}</p></section>
+      <p class="err rl-err" role="alert">${fbState.error && !fbState.errMake ? esc(fbState.error) : ''}</p></section>
     <section class="panel rl-card"><h3>部屋を作る</h3>
-      <button class="btn primary rl-mkbtn" data-mkroom ${busy ? 'disabled' : ''}>${fbState.creating ? '部屋を作っています…' : '部屋を作る'}</button></section>`;
+      <button class="btn primary rl-mkbtn" data-mkroom ${busy ? 'disabled' : ''}>${fbState.creating ? '部屋を作っています…' : '部屋を作る'}</button>${fbState.error && fbState.errMake ? `<p class="err rl-err" role="alert">${esc(fbState.error)}</p>` : ''}</section>`;
   const right = `<section class="panel rl-card"><div class="pubrooms-hd"><h3>公開ルーム <span class="badge" id="pubroomsCount">${(fbState.publicRooms || []).length}</span></h3><button type="button" class="btn pubrefresh-btn${fbState.publicRoomsLoading ? ' is-spin' : ''}" data-pubrefresh aria-label="公開ルーム一覧を更新" title="更新">${ic('refresh')}</button></div><div id="pubroomsBox">${publicRoomsListHtml()}</div></section>`;
   return { left, right };
 }
@@ -1373,6 +1373,7 @@ function afterRoom() {
 async function createFirebaseRoom() {
   if (fbState.creating || fbState.joining) return;
   fbState.creating = true;
+  fbState.errMake = true; // この後の失敗は「部屋を作る」の下に出す
   fbState.error = null;
   fbState.soloIdle = false;
   fbState.takingOver = false;
@@ -1510,12 +1511,14 @@ document.addEventListener('visibilitychange', () => {
 async function joinFirebaseRoom(codeInput, opts = {}) {
   const code = String(codeInput || '').trim();
   if (!/^\d{4}$/.test(code)) {
+    fbState.errMake = false;
     fbState.error = '4桁の数字を入力してください';
     render();
     return;
   }
   if (fbState.creating || fbState.joining) return;
   fbState.joining = true;
+  fbState.errMake = false;
   fbState.error = null;
   fbState.soloIdle = false;
   fbState.takingOver = false;

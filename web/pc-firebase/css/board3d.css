@@ -85,7 +85,7 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .c4 .c4board{background:url("../assets/board/c4-back.webp") center/100% 100% no-repeat,linear-gradient(rgba(96,72,46,.24),rgba(96,72,46,.24)) 50% 24%/80% 88% no-repeat}
 .c4 .c4wood{background:url("../assets/board/c4-front.webp") center/100% 100% no-repeat}
 .c4 .c4d.r{background:url("../assets/board/c4-red.webp") center/100% 100% no-repeat}
-.c4 .c4d.u{background:url("../assets/board/c4-blue.webp") center/100% 100% no-repeat}
+.c4 .c4d.u{background:radial-gradient(circle,#F0B81C 0 52%,#CC9608 53% 61%,#F0B81C 62%)}
 .c4 .c4discs .c4d{width:calc(95% / 7);height:calc(95% / 6);margin:calc(2.5% / 7)}
 
 /* ==== 小さくて見にくかった所(2026-12-21) ==== */

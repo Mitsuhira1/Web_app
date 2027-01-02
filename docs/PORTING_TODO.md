@@ -6,8 +6,16 @@
 
 ---
 
-## 2027-01-02 動きの作り直し グループ1(将棋・5五将棋・チェス・チェッカー・リバーシ・碁・五目ならべ・モリス)(Claude、pc-firebase。規則は不変。公開はまだ)
+## 2027-01-02 動きの作り直し グループ1(将棋・5五将棋・チェス・チェッカー・リバーシ・碁・五目ならべ・モリス)(Claude、pc-firebase。規則は不変。公開)
 - 新規 `js/boards/t3-hand.mjs`・`js/boards/hand2d.js`(`index.html`・`sw.js` にも)、`js/boards/t3-shogi.mjs`・`t3-chess.mjs`・`t3-stones.mjs`・`basic.js`・`fix2.js`、共通は `js/app.js`(`end`)・`table3d.mjs`(ドラッグの `D.to`・`D.back`)・`t3-fine.mjs`・`css/app.css`・`css/board3d.css`。中身は README4AI 5 章 2027-01-02。
+## 2027-01-02 ルール説明ライブ描画デモ化 第4弾(ボード・ダイス・すごろく9種・累計34種)(Antigravity、pc-firebase。規則は不変。公開)
+- `js/rule-demo-data.js`・`js/rule-demo-runner.js`・`js/rules-steps.js`・`js/app.js`・`sw.js`: 第4弾9種(チャイニーズチェッカー・クアルト・コリドール・ヒット＆ブロー・バトルシップ・バックギャモン・ヨット・ライアーズダイス・人生すごろく、計47ステップ)をライブ描画デモへ移行(累計34種)。`rule-demo-runner.js` に `op.event`/座標付きクリック・`op.durMs`・`.lf-hand` 実寸計測＆動的側板字幕再配置も追加。
+
+## 2027-01-02 全61項目の動画外ルール・3段階コツ刷新＋第1弾6種・第2弾8種・第3弾9種(計25種)のライブ描画デモ化(Antigravity、pc-firebase。規則は不変。公開)
+- `js/rules-steps.js`・`css/app.css`・`js/rule-demo-data.js`・`js/rule-demo-runner.js`・`js/rule-demo-host.js`・`js/app.js`・`sw.js`: 全61項目の補足・ローカルルール・3段階コツ(基礎編/中級編/上級編、`.rs-tier`バッジ付き)を刷新。第1弾6種(ドット＆ボックス・コネクトフォー・ウサギと猟犬・ガイスター・ルドー・ペグ・ソリティア)、第2弾8種(チンチロリン・ブロックス・ごいた・ラミィキューブ・スカル・コヨーテ・ルーレット・麻雀)、第3弾9種(五目ならべ・碁・ヘックス・マンカラ・ナインメンズモリス・チェッカー・チェス・将棋・5五将棋)をライブ描画デモへ移行(計25種)。`runConcurrent()` のデモ時停止・`setupCapBox()` 修正・`showResult` 待機改善も含む。
+
+## 2027-01-02 ルール説明プレイヤーの「ライブ描画」表示削除とシークバー操作対応(Antigravity、pc-firebase。規則は不変。公開)
+- `js/rule-demo-host.js`・`js/rule-demo-runner.js`・`css/app.css`・`sw.js`: プレイヤーから「ライブ描画」バッジを削除し、再生バーをクリック／ドラッグ／キーボード(`←`/`→`/`Home`/`End`)で任意位置へシークできるようにした(一時停止状態を維持)。
 
 ## 2027-01-02 背景の木の板をやめた・マンカラの数(Claude、pc-firebase。規則は不変。公開)
 - `assets/ground/`、`js/boards/t3-parts.mjs`(`ground`)・各 `t3-*.mjs`・`desk.js`・`twelve.js`、`css/desk.css`・`board3d.css`・`app.css`、`sw.js`。

@@ -215,7 +215,7 @@ function ride(t) {
   } return live;
 }
 const checkDef = {
-  name: 'checkers', ink: ['#fff6e4', '#ecdcc2'], bg: '#35506e', light: { at: [-5.6, 11, -4.6], key: 2.4, color: '#fff4e2', fill: .56, ground: '#c09a6c', env: .42, span: 9.5 },
+  name: 'checkers', phone: 1536, ink: ['#fff6e4', '#ecdcc2'], bg: '#35506e', light: { at: [-5.6, 11, -4.6], key: 2.4, color: '#fff4e2', fill: .56, ground: '#c09a6c', env: .42, span: 9.5 },
   need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k);  },
   build(sc) {
     CG = P.discGeo(.4, MH, { groove: [.82, .60, .34] }); CM = [T.phy({ color: '#26262a', roughness: .42, clearcoat: .25, clearcoatRoughness: .3 }), T.phy({ color: '#f2e9d3', roughness: .38, clearcoat: .3, clearcoatRoughness: .25 })];

@@ -6,16 +6,17 @@ import * as P from './t3-parts.mjs';
 import { deal, planMove, restoreLayout } from './mancala-motion.mjs';
 const { THREE, V } = T;
 const PITCH = 1.194, RP = .515, LP = .24, ZP = .99, RS = .57, LS = 1.1, XS = 2.5 * PITCH + RP + .22 + RS, HW = XS + RS + .3, ZT = 2.2, HD = 2.68, STEP = .075, TH = .62, DP = .4, DS = .47, F = .045, RX = .158, RY = .1;
+const SM = T.phone(); // スマホでは石も穴も小さく写るので、丸みの分け方を粗くする(ふちのずれは 1 画素より小さい)
 const colX = (c) => (c - 2.5) * PITCH;
 export const WELLS = Array.from({ length: 14 }, (_, i) => { const s = i === 6 || i === 13; return { s, x: s ? (i === 6 ? XS : -XS) : colX(i < 6 ? i : 12 - i), z: s ? 0 : i < 6 ? ZP : -ZP, R: s ? RS : RP, L: s ? LS : LP, D: s ? DS : DP }; });
 // ---- 穴の形: 真ん中の線からの距離 d での底の高さ
 const deep = (w, d) => { const Ri = w.R - F; if (d >= w.R) return 0; if (d > Ri) { const e = (w.R - d) / F; return -F * (1 - Math.sqrt(Math.max(0, 1 - e * e))) * .999; } return -F - (w.D - F) * Math.pow(1 - Math.pow(d / Ri, 2.7), .72); };
-const stadium = (w, n = 20) => { const o = []; for (const sg of [1, -1]) for (let i = 0; i <= n; i++) { const a = (sg > 0 ? 0 : Math.PI) + i / n * Math.PI; o.push([w.x + Math.cos(a) * w.R, w.z + sg * w.L + Math.sin(a) * w.R, Math.cos(a), Math.sin(a)]); } return o; };
+const stadium = (w, n = SM ? 14 : 20) => { const o = []; for (const sg of [1, -1]) for (let i = 0; i <= n; i++) { const a = (sg > 0 ? 0 : Math.PI) + i / n * Math.PI; o.push([w.x + Math.cos(a) * w.R, w.z + sg * w.L + Math.sin(a) * w.R, Math.cos(a), Math.sin(a)]); } return o; };
 const UV = .115;
 function bowls() {
   const pos = [], nor = [], uv = [], col = [], idx = [];
   for (const w of WELLS) {
-    const o = stadium(w), N = o.length, ds = [0]; for (let k = 1; k <= 5; k++) ds.push(F * (1 - Math.cos(k / 5 * Math.PI / 2)) + (k === 5 ? .0005 : 0)); for (let k = 1; k <= 18; k++) ds.push(F + (w.R - F) * Math.pow(k / 18, 1.35)); const at = pos.length / 3;
+    const o = stadium(w), N = o.length, ds = [0]; const e0 = SM ? 3 : 5, e1 = SM ? 11 : 18; for (let k = 1; k <= e0; k++) ds.push(F * (1 - Math.cos(k / e0 * Math.PI / 2)) + (k === e0 ? .0005 : 0)); for (let k = 1; k <= e1; k++) ds.push(F + (w.R - F) * Math.pow(k / e1, 1.35)); const at = pos.length / 3;
     ds.forEach((d) => { const r = w.R - d, y = deep(w, r), e = .004, sl = (deep(w, Math.min(w.R, r + e)) - deep(w, Math.max(0, r - e))) / (Math.min(w.R, r + e) - Math.max(0, r - e)), l = Math.hypot(sl, 1), ao = 1 - .42 * Math.pow(Math.min(1, -y / w.D), .8);
       for (const [x, z, nx, nz] of o) { const X = x - nx * d, Zz = z - nz * d; pos.push(X, y, Zz); nor.push(-nx * sl / l, 1 / l, -nz * sl / l); uv.push(Zz * UV + .2, X * UV + .31); col.push(ao, ao * .985, ao * .96); } });
     for (let k = 0; k < ds.length - 1; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = at + k * N + i, b = at + k * N + j, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
@@ -29,7 +30,7 @@ function bowls() {
 const HUES = [[.14, .42, .94], [.95, .16, .17], [.16, .74, .30], [1., .74, .14], [.62, .28, .90], [.26, .86, .95], [.93, .98, .97], [1., .48, .13]]; // RY × 2 の厚みを通った光の色
 const hueOf = (id) => Math.floor(T.rnd(id * 3.7 + 1.3) * HUES.length);
 function gem(k) {
-  const g = new THREE.SphereGeometry(1, 34, 22), p = g.attributes.position, a = V(0, 0, 0);
+  const g = new THREE.SphereGeometry(1, SM ? 20 : 34, SM ? 12 : 22), p = g.attributes.position, a = V(0, 0, 0);
   for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); const t = Math.atan2(a.z, a.x), h = Math.hypot(a.x, a.z), m = 1 + h * (.022 * Math.sin(t * 2 + k * 2.1) + .012 * Math.sin(t * 3 + k * 4.7)); p.setXYZ(i, a.x * RX * m, a.y * RY, a.z * RX * m); }
   g.computeVertexNormals(); return g;
 }
@@ -119,7 +120,7 @@ const RIM = [[-.016, -.014], [-.012, .008], [-.002, .02], [.014, .026], [.034, .
 const rimGeo = new Map();
 /** 縁の金具と同じ形。up = 面から浮かせる量、out = 外へ広げる量 */
 function rimOf(w, up = 0, out = 0) {
-  const k = [w.R, up, out].join(); if (rimGeo.has(k)) return rimGeo.get(k); const o = stadium({ ...w, x: 0, z: 0 }, 26), N = o.length, pos = [], nor = [], idx = [], M = RIM.length;
+  const k = [w.R, up, out].join(); if (rimGeo.has(k)) return rimGeo.get(k); const o = stadium({ ...w, x: 0, z: 0 }, SM ? 16 : 26), N = o.length, pos = [], nor = [], idx = [], M = RIM.length;
   RIM.forEach(([d, y], q) => { const a = RIM[Math.max(0, q - 1)], b = RIM[Math.min(M - 1, q + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nd = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, D = d + (q > M / 2 ? out : 0); for (const [x, z, nx, nz] of o) { pos.push(x + nx * (D + nd * up), y + ny * up, z + nz * (D + nd * up)); nor.push(nx * nd, ny, nz * nd); } });
   for (let q = 0; q < M - 1; q++) for (let i = 0; i < N; i++) { const n = (i + 1) % N, a = q * N + i, b = q * N + n, c = a + N, d = b + N; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); rimGeo.set(k, g); return g;
@@ -166,7 +167,7 @@ function spine(len) { const S = [], n = Math.round(len / .29), p = len / n; for 
 
 let BODY = null; // 盤そのもの。後手の人が手前の時は、半回転させて帯の色を席に合わせる
 const def = {
-  name: 'mancala', ink: ['#2b2118', '#463721'], bg: '#f2e6ce', light: { at: KEY, key: 2.5, color: '#fff2dc', fill: .6, sky: '#fffaf0', ground: '#a07c58', env: .5, span: 7.2, soft: 2.6 },
+  name: 'mancala', phone: 2048, ink: ['#2b2118', '#463721'], bg: '#f2e6ce', light: { at: KEY, key: 2.5, color: '#fff2dc', fill: .6, sky: '#fffaf0', ground: '#a07c58', env: .5, span: 7.2, soft: 2.6 },
   need() { for (const n of ['kaya', 'cloth']) T.tex(n); T.tex('cloth-n', { color: false }); },
   build(sc) {
     P.ground(sc, -TH - .05, 'linen', '#f2e6ce'); for (const m of sc.root.children.slice()) sc.scene.add(m); // 卓は、盤を回しても動かない

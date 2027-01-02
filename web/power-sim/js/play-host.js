@@ -12,7 +12,8 @@
   var host = null;        // 枠を入れる箱
   var frame = null;       // いまの枠(先読み・表示中)
   var frameUrl = '';      // 枠に読ませた URL(メニューの選択から作った物)
-  var shown = false;
+  var shown = false;      // 「起動」を押した後(読み込みの窓を出している間も true)
+  var live = false;       // 盤を見せて、模擬を動かしている
   var preT = 0;
   var app = null;
   var menuTitle = '';
@@ -47,12 +48,7 @@
         ev.preventDefault(); ev.stopImmediatePropagation();
         back();
       }, true);
-      if (shown && f === frame) {
-        if (w.__ppsRelease) w.__ppsRelease();
-        if (w.PPSSound && w.PPSSound.unlock) w.PPSSound.unlock();
-        if (d.title) document.title = d.title;
-        try { w.focus(); } catch (e) {}
-      }
+      if (shown && f === frame && d.title) document.title = d.title;
     });
   }
 
@@ -91,8 +87,6 @@
     shown = true;
     clearTimeout(preT);
     ensureHost();
-    host.classList.add('on');
-    if (app) app.style.display = 'none';
     menuTitle = document.title;
     try { if (frame.contentDocument && frame.contentDocument.title) document.title = frame.contentDocument.title; } catch (e) {}
     if (pushHist) {
@@ -100,13 +94,41 @@
     }
     try {
       var w = frame.contentWindow;
-      if (w.__ppsRelease) w.__ppsRelease();
       // 音は、ブラウザの決まりで、押した操作の中でしか始められない。「起動」を押したこの時に、盤の音を用意する
       // (前は盤の中を一度クリックするまで鳴らなかった。2026-12-12 ユーザーの指摘)
       if (w.PPSSound && w.PPSSound.unlock) w.PPSSound.unlock();
-      w.dispatchEvent(new Event('resize'));
-      w.focus();
     } catch (e) {}
+    waitFrame(frame);
+  }
+
+  /* 盤ができるまで、メニューを残したまま読み込みの窓(js/loadwin.js)を出し、できたらなめらかに盤へ切り替える(2027-01-02)。
+   * 模擬は、盤を見せる時に動かし始める */
+  var MIN = 700, CAP = 35000;
+  function waitFrame(f) {
+    var PL = window.PPSLoad, a = (window.PPSMenu && window.PPSMenu.describe && window.PPSMenu.describe(frameUrl)) || ['', ''];
+    try { document.activeElement.blur(); } catch (e) {}
+    if (PL) PL.open(a[0], a[1], function () { return f.contentWindow; }, frameUrl);
+    var t0 = performance.now();
+    (function poll() {
+      if (!shown || f !== frame || live) return;
+      var w = null, d = null, ok = false, t = performance.now() - t0;
+      try { w = f.contentWindow; d = f.contentDocument; ok = w.location.href !== 'about:blank' && d.readyState !== 'loading' && !!d.body && !d.documentElement.classList.contains('pps-loading'); } catch (e) { ok = true; }
+      if (!(ok && t >= MIN) && t < CAP) { setTimeout(poll, 40); return; }
+      live = true;
+      try {
+        if (w.__ppsRelease) w.__ppsRelease();
+        if (w.PPSSound && w.PPSSound.unlock) w.PPSSound.unlock();
+        w.dispatchEvent(new Event('resize'));
+      } catch (e) {}
+      // 動き始めの数コマ(数字・記録計の最初の描き)が済んでから見せる
+      setTimeout(function () {
+        if (!shown || f !== frame) return;
+        host.classList.add('on');
+        if (PL) PL.close();
+        try { w.focus(); } catch (e) {}
+        setTimeout(function () { if (shown && f === frame && app) app.style.display = 'none'; }, 320);
+      }, 120);
+    })();
   }
 
   /* 「起動」: 先読みしてあればそれを見せる。無ければ今読み込んで見せる */
@@ -123,8 +145,9 @@
   /* メニューへ戻る: 枠を消して(模擬・音も止まる)、メニューを見せる */
   function back(fromPop) {
     if (!shown) return;
-    shown = false;
+    shown = live = false;
     dropFrame();
+    if (window.PPSLoad) window.PPSLoad.close();
     if (host) host.classList.remove('on');
     if (app) app.style.display = '';
     if (menuTitle) document.title = menuTitle;
@@ -154,7 +177,7 @@
   }
 
   // 枠の中のページが「止めておくか」を聞く(js/reveal.js)。見せていない先読みの枠だけ止める
-  function isHeld(w) { return !!frame && !shown && frame.contentWindow === w; }
+  function isHeld(w) { return !!frame && !live && frame.contentWindow === w; }
 
   window.PPSPlayHost = { isHeld: isHeld, preload: preload, launch: launch, back: back, resume: resume, isShown: function () { return shown; } };
 })();

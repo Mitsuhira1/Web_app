@@ -156,31 +156,55 @@ window.rouletteReady = Promise.all([
     return `<div class="rq-net ${net > 0 ? 'up' : net < 0 ? 'down' : 'even'}" role="status"><b>${net > 0 ? '+' : net < 0 ? '−' : '±'}${fmt(Math.abs(net))}</b><small>枚</small></div>`;
   }
 
-  function renderTable(b, seats, can, chipIndex, spinning, showLast) {
-    const positions = layouts[Number(b.wheelType === 'amer')];
-    const bets = showLast ? b.lastRound.bets : b.bets;
+  /** 賭け枠 1 つの中身。前と同じ値の所は描き直さない(patchTable) */
+  function spotState(s, b, bets, seats, can, chipIndex, spinning) {
+    const stakes = seats.filter(p => bets[p.seat]?.[s.id]).map(p => [p, bets[p.seat][s.id]]);
+    const color = s.kind === 'straight' ? pocketColor(s.nums[0]) : s.id === 'out:red' ? 'red' : s.id === 'out:black' ? 'black' : '';
+    const displayed = !spinning && b.lastRound && s.kind === 'straight' && s.nums[0] === b.lastRound.pocketStr;
+    const move = (ui.remove ? 1000 : chipIndex * 200) + s.idx;
+    return {
+      move: String(move), removable: String(can(1000 + s.idx)), available: can(move),
+      cls: `rq-spot ${s.pin ? `rq-pin ${s.pin}` : `rq-cell ${s.kind}`} ${color}${displayed ? ' is-hit' : ''}${stakes.length ? ' has-stakes' : ''}`,
+      label: `${s.label}・配当 ${s.mult}倍${stakes.map(([p, amount]) => `・${p.name} ${fmt(amount)}枚`).join('')}`,
+      stakes: stakes.length ? `<span class="rq-stakes" aria-hidden="true">${stakes.map(([p, amt]) => chipMark(p.color, amt, `${p.seat}-${s.id}`)).join('')}</span>` : '',
+    };
+  }
+
+  function renderTable(positions, states) {
     return `<section class="rq-felt" aria-label="ベッティングテーブル">
       <div class="rq-table${ui.remove ? ' removing' : ''}">
-        ${positions.map(s => {
-          const stakes = seats.filter(p => bets[p.seat]?.[s.id]).map(p => [p, bets[p.seat][s.id]]);
-          const label = `${s.label}・配当 ${s.mult}倍${stakes.map(([p, amount]) => `・${p.name} ${fmt(amount)}枚`).join('')}`;
-          const cls = s.kind === 'straight' ? pocketColor(s.nums[0]) : s.id === 'out:red' ? 'red' : s.id === 'out:black' ? 'black' : '';
-          const displayed = !spinning && b.lastRound && s.kind === 'straight' && s.nums[0] === b.lastRound.pocketStr;
-          const move = (ui.remove ? 1000 : chipIndex * 200) + s.idx;
-          const available = can(move);
-          const removable = can(1000 + s.idx);
-          const visible = s.kind === 'column' ? '2:1' : LABEL[s.id] || s.label;
-          return `<button class="rq-spot ${s.pin ? `rq-pin ${s.pin}` : `rq-cell ${s.kind}`} ${cls}${displayed ? ' is-hit' : ''}${stakes.length ? ' has-stakes' : ''}" type="button"
-            data-roulette-spot="${s.idx}" data-m="${move}" data-remove="${removable}"
-            aria-disabled="${!available}" ${available ? '' : 'tabindex="-1"'} aria-label="${esc(label)}" title="配当 ${s.mult}倍"
+        ${positions.map((s, i) => {
+          const q = states[i], visible = s.kind === 'column' ? '2:1' : LABEL[s.id] || s.label;
+          return `<button class="${q.cls}" type="button"
+            data-roulette-spot="${s.idx}" data-m="${q.move}" data-remove="${q.removable}"
+            aria-disabled="${!q.available}" ${q.available ? '' : 'tabindex="-1"'} aria-label="${esc(q.label)}" title="配当 ${s.mult}倍"
             style="--x:${s.x};--y:${s.y};--w:${s.w || 0};--h:${s.h || 0}">
             ${s.pin ? '<span class="rq-pinmark" aria-hidden="true"></span>' : `<span class="rq-spotlabel">${visible}</span>`}
-            ${stakes.length ? `<span class="rq-stakes" aria-hidden="true">${stakes.map(([p, amt]) => chipMark(p.color, amt, `${p.seat}-${s.id}`)).join('')}</span>` : ''}
+            ${q.stakes}
           </button>`;
         }).join('')}
       </div>
       <div class="rq-legend"><span><i class="split"></i>2つの数の境目 18倍</span><span><i class="corner"></i>4つの数の角 9倍</span><span><i class="street"></i>列の端(3つの数) 12倍</span><span><i class="line"></i>2列の間の端(6つの数) 6倍</span></div>
     </section>`;
+  }
+
+  // 賭けている間は、盤を作り直さず、変わった枠だけを直す(全部作り直すと、遅いスマホではチップを置くたびに 0.1 秒ほど止まる)
+  let quiet = null; // 今出ている盤 {el, key, spots: [ボタン], states}
+  const chipCount = q => q.stakes.split('data-chip').length;
+  function patchTable(states, ready) {
+    const { el, spots, states: old } = quiet;
+    el.dataset.ready = String(ready);
+    el.querySelector('.rq-table').classList.toggle('removing', ui.remove);
+    states.forEach((q, i) => {
+      const o = old[i], e = spots[i];
+      if (q.move !== o.move) e.dataset.m = q.move;
+      if (q.removable !== o.removable) e.dataset.remove = q.removable;
+      if (q.available !== o.available) { e.setAttribute('aria-disabled', String(!q.available)); if (q.available) e.removeAttribute('tabindex'); else e.tabIndex = -1; }
+      if (q.cls !== o.cls) e.className = q.cls;
+      if (q.label !== o.label) e.setAttribute('aria-label', q.label);
+      if (q.stakes !== o.stakes) { e.querySelector('.rq-stakes')?.remove(); if (q.stakes) e.insertAdjacentHTML('beforeend', q.stakes); }
+    });
+    quiet.states = states;
   }
 
   function resultPanel(round, seats, history) {
@@ -452,14 +476,26 @@ window.rouletteReady = Promise.all([
     }
     const settling = !spinning && wheel.settleUntil > performance.now();
     const leaving = !spinning && !settling && wheel.leaveUntil > performance.now();
-    keepChips();
-    A.board(`<div class="rq-layout${spinning ? ' is-spinning' : settling ? ' is-settling' : leaving ? ' is-leaving' : ''}" data-ready="${ready}"${leaving ? ` style="--rq-leave-delay:${Math.round(performance.now() - wheel.leaveUntil + LEAVE_MS) * -1}ms"` : ''}>
+    const calm = !spinning && !settling && !leaving;
+    const positions = layouts[Number(b.wheelType === 'amer')];
+    const bets = calm ? b.bets : last.bets;
+    const states = positions.map(s => spotState(s, b, bets, seats, can, chipIndex, spinning));
+    const result = spinning ? '' : resultPanel(last, seats, history);
+    const key = [match, b.wheelType, last?.roundNo, wheel.angle, result].join('|');
+    const same = calm && quiet?.key === key && root.firstElementChild === quiet.el && quiet.el.className === 'rq-layout' && !passGateOn();
+    // 片づけるチップがある時だけ、消す前に場所を測る(測ると画面の並べ直しを待つので、置くだけの時はしない)
+    if (!same || states.some((q, i) => chipCount(q) < chipCount(quiet.states[i]))) keepChips();
+    if (same) {
+      patchTable(states, ready);
+      if (window.PADACT?.refocus) setTimeout(() => window.PADACT.refocus(), 0);
+    } else A.board(`<div class="rq-layout${spinning ? ' is-spinning' : settling ? ' is-settling' : leaving ? ' is-leaving' : ''}" data-ready="${ready}"${leaving ? ` style="--rq-leave-delay:${Math.round(performance.now() - wheel.leaveUntil + LEAVE_MS) * -1}ms"` : ''}>
       <section class="rq-wheel-panel" aria-label="${b.wheelType === 'amer' ? 'アメリカン' : 'ヨーロピアン'}ルーレット">
         ${wheelGraphic(b)}${(settling || leaving) ? netBadge(b, A) : ''}
       </section>
-      <div class="rq-bets">${renderTable(b, seats, can, chipIndex, spinning, spinning || settling || leaving)}
-        ${!spinning ? resultPanel(last, seats, history) : ''}</div>
+      <div class="rq-bets">${renderTable(positions, states)}
+        ${result}</div>
       </div>`, (data, button) => { if (data.rouletteSpot != null && button.getAttribute('aria-disabled') === 'false') A.play(ui.enc(Number(data.m))); });
+    if (!same) { const el = calm && root.querySelector('.rq-layout'); quiet = el ? { el, key, states, spots: [...el.querySelectorAll('[data-roulette-spot]')] } : null; }
     root.oncontextmenu = event => {
       const spot = event.target.closest('[data-roulette-spot]');
       if (!spot) return;
@@ -467,16 +503,16 @@ window.rouletteReady = Promise.all([
       const move = 1000 + Number(spot.dataset.rouletteSpot);
       if (can(move)) A.play(ui.enc(move));
     };
-    if (!spinning && !settling && !leaving) moveChips(b, A, root, match);
     const panel = root.querySelector('.rq-wheel-panel');
     if (panel) panel.onclick = () => closeWheel();
     controls(b, A, can, chipIndex, spinning);
+    if (calm) moveChips(b, A, root, match); // 下のボタンを作った後に測る(手元のチップの場所が要る。先に測ると、盤の並べ直しが 2 回になる)
     wheel.scene = spinning ? root.firstElementChild : null;
-    animateWheel(root, spinning);
+    if (!same) animateWheel(root, spinning);
     if (savedFocus) {
       const button = document.querySelector(`[${savedFocus}="${focused.getAttribute(savedFocus)}"]`);
       if (button && !button.disabled && button.getAttribute('aria-disabled') !== 'true') button.focus({preventScroll: true});
     }
   };
-  window.RENDER.roulette.leave = () => { stopSpin(); wheel = null; shown = null; document.querySelectorAll('.rq-fly').forEach(e => e.remove()); };
+  window.RENDER.roulette.leave = () => { stopSpin(); wheel = null; shown = null; quiet = null; document.querySelectorAll('.rq-fly').forEach(e => e.remove()); };
 });

@@ -27,7 +27,7 @@ let revG = null, revM = null;
 function revStone() { return T.mesh(revG, revM); }
 const rackPose = (t, mine, k) => { const s = mine ? 1 : -1, l = RSTEP * (RACKN - 1); return { p: V(s * RACKX, RT + .16 + SR, s * (l / 2 - k * RSTEP)), q: QX(Math.PI / 2), floor: RT + .16 }; };
 const revDef = {
-  name: 'reversi', ink: ['#2b2118', '#463721'], bg: '#e3d8c2', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
+  name: 'reversi', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#e3d8c2', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff5e6', fill: .56, ground: '#b99a6a', env: .44, span: 8.5 },
   need() { T.tex('rosewood');  T.tex('felt'); T.tex('felt-n', { color: false }); },
   build(sc) {
     P.ground(sc, RT, 'linen', '#e3d8c2'); const f = 1 / 3.2;
@@ -37,8 +37,8 @@ const revDef = {
     sc.add(T.mesh(P.moulding(8.3, 8.3, [[0, -.05], [.02, .15], [.07, .21], [.15, .235], [.42, .235], [.56, .20], [.66, .10], [.70, -.05], [.70, RT + .06], [.66, RT]], { r0: .12, r1: .62, seg: 14 }), wood));
     // 石の入れ物(左 = 相手、右 = 自分)
     if (!sc.port && !document.querySelector('.play-screen.mp')) { const l = RSTEP * RACKN; for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(s * RACKX, 0, 0); sc.add(g); T.mesh(P.moulding(SR * 2 + .06, l + .1, [[0, RT + .1], [0, RT + .46], [.02, RT + .50], [.09, RT + .51], [.13, RT + .48], [.14, RT + .42], [.14, RT]], { r0: .04, r1: .16 }), wood, { parent: g }); T.mesh(T.flat(SR * 2 + .1, l + .12), T.std({ color: '#0d5a2e', roughness: .95 }), { parent: g, at: [0, RT + .16, 0] }); } sc.racks = true; }
-    const pr = (sg) => { const h = SH / 2, b = .045, o = [[SR, 0]]; o.push([SR, h - b]); for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; o.push([SR - b + Math.cos(t) * b, h - b + Math.sin(t) * b]); } o.push([SR * .8, h + .003], [0, h + .006]); return (sg > 0 ? o : o.slice().reverse()).map(([x, y]) => [x, y * sg]); };
-    const a = T.lathe(pr(-1), 56), b = T.lathe(pr(1), 56); revG = T.merge([a, b]); revG.addGroup(0, a.index.count, 1); revG.addGroup(a.index.count, b.index.count, 0); revM = [T.phy({ fin: 'stone', color: '#1b1c20', roughness: .4, clearcoat: .2, clearcoatRoughness: .3 }), T.phy({ fin: 'stone', color: '#f5f2e9', roughness: .34, clearcoat: .3, clearcoatRoughness: .25 })];
+    const NB = T.sm(5, 3), pr = (sg) => { const h = SH / 2, b = .045, o = [[SR, 0]]; o.push([SR, h - b]); for (let i = 1; i <= NB; i++) { const t = i / NB * Math.PI / 2; o.push([SR - b + Math.cos(t) * b, h - b + Math.sin(t) * b]); } o.push([SR * .8, h + .003], [0, h + .006]); return (sg > 0 ? o : o.slice().reverse()).map(([x, y]) => [x, y * sg]); };
+    const a = T.lathe(pr(-1), T.sm(56, 36)), b = T.lathe(pr(1), T.sm(56, 36)); revG = T.merge([a, b]); revG.addGroup(0, a.index.count, 1); revG.addGroup(a.index.count, b.index.count, 0); revM = [T.phy({ fin: 'stone', color: '#1b1c20', roughness: .4, clearcoat: .2, clearcoatRoughness: .3 }), T.phy({ fin: 'stone', color: '#f5f2e9', roughness: .34, clearcoat: .3, clearcoatRoughness: .25 })];
   },
   view({ port, sc }) { const w = 4.86, p = [[-w, .2, -w], [w, .2, -w], [-w, RT, w], [w, RT, w], [-w, .2, w], [w, .2, w]]; if (!sc.racks) return { pitch: 1.2, fov: 20, pts: p, pad: [.008, .012, .008, .012] }; const x = RACKX + .62, l = 3.4; return { pitch: 1.14, fov: 18, pts: [...p, [-x, -.1, -l], [x, -.1, -l], [-x, RT, l], [x, RT, l]], pad: [.0, .01, .008, .01] }; },
   cell(ray, t, on, cx, cy) { const p = on(cx, cy, .05); if (!p) return null; const c = Math.floor(p.x + 4), r = Math.floor(p.z + 4); return c < 0 || c > 7 || r < 0 || r > 7 ? null : 'i' + (t.flip ? (7 - r) * 8 + 7 - c : r * 8 + c); },
@@ -124,7 +124,7 @@ const heaps = new Map(); function heapOf(R) {
 const goDef = (N, five) => {
   const W = N - 1 + (N > 15 ? 1.5 : 1.7), D = (N - 1) * CZ + (N > 15 ? 1.55 : 1.75), F = -Math.max(1.6, W * .13), R = W * .122, bx = W / 2 + R * 1.1, bz = D / 2 - R * 1.1, lz = bz - R * 2.15;
   return {
-    name: (five ? 'gomoku' : 'go') + N, placed: five ? lay5 : null, N, W, D, F, R, bx, bz, lz, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368', light: { at: [-W * .55, W * 1.1, -W * .47], key: 2.3, color: '#fff4e0', fill: .5, sky: '#fff9ee', ground: '#a08c60', env: .42, span: W * .98, soft: 2.6 },
+    name: (five ? 'gomoku' : 'go') + N, phone: 2048, placed: five ? lay5 : null, N, W, D, F, R, bx, bz, lz, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368', light: { at: [-W * .55, W * 1.1, -W * .47], key: 2.3, color: '#fff4e0', fill: .5, sky: '#fff9ee', ground: '#a08c60', env: .42, span: W * .98, soft: 2.6 },
     need() { T.tex('tatami'); T.tex('tatami-n', { color: false }); T.tex('kaya'); T.tex('rosewood'); T.tex('cloth'); },
     build(sc) {
       const s = W / 10; P.tatami(sc, F, { s, hx: null }); const L = this.light; Object.assign(sc.key.shadow.camera, { far: W * 4 }); sc.key.shadow.camera.updateProjectionMatrix();
@@ -223,7 +223,7 @@ const MP = [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 
 const ML = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23], [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23]];
 const MT = -.62, MH = .25, MF = 4.2; let mG = null, mM = null;
 const morDef = {
-  name: 'morris', placed: lay5, ink: ['#fff6e4', '#ecdcc2'], bg: '#39567a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
+  name: 'morris', phone: 1536, placed: lay5, ink: ['#fff6e4', '#ecdcc2'], bg: '#39567a', light: { at: [-5.4, 11, -4.8], key: 2.4, color: '#fff4e4', fill: .54, ground: '#b99a6a', env: .44, span: 8 },
   need() { for (const k of ['walnut', 'maple', 'rosewood', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
   build(sc) { // 作り直し(2026-12-29「安っぽい」「プラスチック感を消す」): 木目が辺にそう 4 枚はぎを三重に、線は黒檀と楓の象嵌、交点は真ちゅうの輪、枠は紫檀に菱形の帯
     P.ground(sc, MT, 'twill', '#39567a'); const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, o)), rose = w('rosewood', 1, '#e3b99c'), brass = P.brass(), F = 3.62;
@@ -235,7 +235,7 @@ const morDef = {
     const bars = (h, e, y) => P.inlay(seg.map(([x0, z0, x1, z1]) => { const l = Math.hypot(x1 - x0, z1 - z0), u = (x1 - x0) / l, v = (z1 - z0) / l, E = e; return [[x0 - u * E - v * h, z0 - v * E + u * h], [x1 + u * E - v * h, z1 + v * E + u * h], [x1 + u * E + v * h, z1 + v * E - u * h], [x0 - u * E + v * h, z0 - v * E - u * h]]; }), { y, uvs: .6 });
     sc.add(T.mesh(bars(.062, .062, .002), P.lay(w('maple', 1, '#fff0d4')), { cast: false })); sc.add(T.mesh(bars(.04, .04, .004), P.lay(w('walnut', 1, '#3d291f'), 2), { cast: false }));
     // 交点: 真ちゅうの輪に、黒檀の浅い皿
-    const rg = T.lathe([[.215, .004], [.21, .016], [.19, .02], [.17, .014], [.165, .002]], 40), dk = T.lathe([[.166, .006], [.12, .003], [0, .002]], 32); { const n = dk.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); } const all = (g) => T.merge(MP.map(([x, y]) => { const c = g.clone(); c.translate(x - 3, 0, y - 3); return c; })); sc.add(T.mesh(all(rg), brass, { cast: false })); sc.add(T.mesh(all(P.plate(T.circlePts(.168, 32).map((p) => [p[0], p[1]]), { y: .006, uvs: .6 })), P.lay(w('walnut', 1, '#4a3226'), 3), { cast: false }));
+    const rg = T.lathe([[.215, .004], [.21, .016], [.19, .02], [.17, .014], [.165, .002]], T.sm(40, 24)), dk = T.lathe([[.166, .006], [.12, .003], [0, .002]], T.sm(32, 20)); { const n = dk.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); } const all = (g) => T.merge(MP.map(([x, y]) => { const c = g.clone(); c.translate(x - 3, 0, y - 3); return c; })); sc.add(T.mesh(all(rg), brass, { cast: false })); sc.add(T.mesh(all(P.plate(T.circlePts(.168, 32).map((p) => [p[0], p[1]]), { y: .006, uvs: .6 })), P.lay(w('walnut', 1, '#4a3226'), 3), { cast: false }));
     // 真ん中の星
     P.star(.74, { y: .003, n: 8 }).forEach((g, i) => sc.add(T.mesh(g, P.lay(w('maple', 1, i ? '#a87446' : '#f6e2bf'), 2), { cast: false })));
     // 枠
@@ -244,7 +244,7 @@ const morDef = {
     sc.add(T.mesh(P.inlay(D[0], { y: .021, uvs: .8 }), P.lay(w('maple', 1, '#f2dcb8')), { cast: false })); sc.add(T.mesh(P.inlay(D[1], { y: .021, uvs: .8 }), P.lay(w('maple', 1, '#b9743f')), { cast: false }));
     for (const q of [.062, .318]) sc.add(T.mesh(P.moulding(F * 2, F * 2, [[q, .021], [q + .003, .027], [q + .012, .027], [q + .015, .021]], { r0: .02, r1: .02, seg: 4 }), brass, { cast: false }));
     // 駒: 楓と黒檀のろくろ。上の面は木口、溝に真ちゅうの輪
-    const R = .4, h = MH / 2, bv = .045, body = (sg) => { const o = [[R - .012, 0], [R, .02]]; for (const t of [0, .35, .7, 1]) o.push([R - bv + Math.cos(t * Math.PI / 2) * bv, h - bv + Math.sin(t * Math.PI / 2) * bv]); return o.map(([x, y]) => [x, y * sg]); }; const sideG = T.lathe([...body(-1).slice(1).reverse(), ...body(1)], 56), topG = T.merge([P.plate(T.circlePts(R - bv + .001, 56).map((p) => [p[0], p[1]]), { y: h, uvs: 1.15, off: [.5, .5] })]), ringG = T.lathe([[R * .70 + .018, h], [R * .70 + .012, h + .006], [R * .70 - .012, h + .006], [R * .70 - .018, h]], 56), dish = T.lathe([[R * .24, h], [R * .2, h + .012], [R * .1, h + .02], [0, h + .022]], 32);
+    const R = .4, h = MH / 2, bv = .045, body = (sg) => { const o = [[R - .012, 0], [R, .02]]; for (const t of [0, .35, .7, 1]) o.push([R - bv + Math.cos(t * Math.PI / 2) * bv, h - bv + Math.sin(t * Math.PI / 2) * bv]); return o.map(([x, y]) => [x, y * sg]); }; const sideG = T.lathe([...body(-1).slice(1).reverse(), ...body(1)], T.sm(56, 36)), topG = T.merge([P.plate(T.circlePts(R - bv + .001, T.sm(56, 36)).map((p) => [p[0], p[1]]), { y: h, uvs: 1.15, off: [.5, .5] })]), ringG = T.lathe([[R * .70 + .018, h], [R * .70 + .012, h + .006], [R * .70 - .012, h + .006], [R * .70 - .018, h]], T.sm(56, 36)), dish = T.lathe([[R * .24, h], [R * .2, h + .012], [R * .1, h + .02], [0, h + .022]], T.sm(32, 20));
     { const u = sideG.attributes.uv, p = sideG.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 1.1, p.getY(i) * .4); } mG = { sideG, topG, ringG, dish }; const end = T.tex('endgrain');
     mM = [[w('maple', 1, '#fff4de', { grain: 1.4 }), T.phy({ map: end, color: '#fffaf0', roughness: .5, clearcoat: .3 }), w('maple', 1, '#d9b98c')], [w('walnut', 1, '#4a342a'), T.phy({ map: end, color: '#3f2a20', roughness: .5, clearcoat: .3 }), w('walnut', 1, '#8a6550')]]; mM.brass = brass;
   },

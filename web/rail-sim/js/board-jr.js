@@ -113,20 +113,16 @@
       overview();
     };
     /* 全線の縮小図: 盤のどこを見ているか。押す・引くとそこへ送る */
-    var strip = D.html(host, 'div', 'strip'), OW = 1650, OH = 30, os = OW / W, clock, frame, dots = [], osv; D.html(strip, 'b', '', w.L.name); osv = el(strip, 'svg', { width: OW, height: OH, class: 'ov' }); clock = D.html(strip, 'time');
+    var strip = D.html(host, 'div', 'strip'), OW = 1650, OH = 30, os = OW / W, clock, frame, dots = [], osv, zm = { z: 1 }; D.html(strip, 'b', '', w.L.name); osv = el(strip, 'svg', { width: OW, height: OH, class: 'ov' }); clock = D.html(strip, 'time');
     el(osv, 'rect', { width: OW, height: OH, fill: C.bg }); [19, 25].forEach(function (y) { el(osv, 'path', { d: 'M0 ' + y + 'H' + OW, stroke: '#8d9599', 'stroke-width': 1.2 }); });
     S.forEach(function (s, i) { if (!s.inter || !s.name) return; var x = CX[i] * os; el(osv, 'path', { d: 'M' + x + ' 15V29', stroke: '#8d9599', 'stroke-width': 1.2 }); el(osv, 'text', { x: Math.min(OW - 20, Math.max(18, x)), y: 11.5, fill: C.txt, 'font-size': 11, 'text-anchor': 'middle' }, s.name); });
     var gD = el(osv, 'g'); frame = el(osv, 'rect', { y: 1, height: OH - 2, fill: 'none', stroke: C.txt, 'stroke-width': 2 });
     function overview() {
       var n = 0; if (!look) w.trains.forEach(function (t) { var e = t.head(), c = cell[e] || slot[e], x; if (g.edges[e].bound || (/^\d\d\./.test(e) && w.ctc[+e.slice(0, 2) - 1] === false)) return; x = c ? c.x : CX[+e.slice(0, 2) - 1]; if (x === undefined) return; var d = dots[n] || (dots[n] = el(gD, 'rect', { width: 7, height: 5 })); D.set(d, 'visibility', 'visible'); D.set(d, 'x', (x * os - 3.5).toFixed(1)); D.set(d, 'y', t.dir === 'R' ? 16.5 : 22.5); D.set(d, 'fill', t.fault ? C.red2 : t.late >= 180 ? C.late : C.no); n++; }); for (; n < dots.length; n++) D.set(dots[n], 'visibility', 'hidden');
-      D.set(frame, 'x', (view.scrollLeft / ZOOM * os + 1).toFixed(1)); D.set(frame, 'width', (view.clientWidth / ZOOM * os - 2).toFixed(1)); D.set(clock, '#', D.hms(w.il.now));
+      D.set(frame, 'x', (view.scrollLeft / ZOOM / zm.z * os + 1).toFixed(1)); D.set(frame, 'width', (view.clientWidth / ZOOM / zm.z * os - 2).toFixed(1)); D.set(clock, '#', D.hms(w.il.now));
     }
-    this.at = function (i) { if (CX[i] !== undefined) view.scrollLeft = CX[i] * ZOOM - view.clientWidth / 2; };
-    view.onscroll = overview; view.addEventListener('wheel', function (e) { e.preventDefault(); view.scrollLeft += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 40 : 1) / act.scale(); }, { passive: false });
-    // 引いて送る。引いた後は、離した所の列車を押したことにしない
-    var dg = null, moved = false; view.addEventListener('pointerdown', function (e) { moved = false; if (e.button === 0) dg = [e.clientX, view.scrollLeft]; });
-    view.addEventListener('pointermove', function (e) { if (!dg) return; if (!(e.buttons & 1)) { dg = null; return; } var d = e.clientX - dg[0]; if (!moved && Math.abs(d) > 5) { moved = true; view.setPointerCapture(e.pointerId); view.classList.add('drag'); } if (moved) view.scrollLeft = dg[1] - d / act.scale(); });
-    ['pointerup', 'pointercancel'].forEach(function (n) { view.addEventListener(n, function () { dg = null; view.classList.remove('drag'); }); }); view.addEventListener('click', function (e) { if (moved) { e.stopPropagation(); moved = false; } }, true);
-    var go = function (e) { var r = osv.getBoundingClientRect(); view.scrollLeft = (e.clientX - r.left) / r.width * W * ZOOM - view.clientWidth / 2; }; osv.addEventListener('pointerdown', function (e) { osv.setPointerCapture(e.pointerId); go(e); }); osv.addEventListener('pointermove', function (e) { if (e.buttons & 1) go(e); });
+    this.at = function (i) { if (CX[i] !== undefined) view.scrollLeft = CX[i] * ZOOM * zm.z - view.clientWidth / 2; };
+    this.zoom = zm = D.zoom(view, svg, W * ZOOM, H * ZOOM, 3, act, true, overview);
+    var go = function (e) { var r = osv.getBoundingClientRect(); view.scrollLeft = (e.clientX - r.left) / r.width * W * ZOOM * zm.z - view.clientWidth / 2; }; osv.addEventListener('pointerdown', function (e) { osv.setPointerCapture(e.pointerId); go(e); }); osv.addEventListener('pointermove', function (e) { if (e.buttons & 1) go(e); });
   };
 })(window);

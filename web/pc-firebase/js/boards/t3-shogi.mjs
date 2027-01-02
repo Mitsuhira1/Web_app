@@ -60,7 +60,7 @@ function handPose(W, side, k, i, n) {
 }
 
 const def = (W) => ({
-  name: 'shogi' + W, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368',
+  name: 'shogi' + W, phone: 1536, ink: ['#1f1f0e', '#3b3a20'], bg: '#a7a368',
   light: { at: [-5.6, 11, -4.8], key: 2.3, color: '#fff4e0', fill: .5, sky: '#fff9ee', ground: '#a08c60', env: .42, span: W * .5 + 6 },
   need() { T.tex('walnut'); T.tex('tatami'); T.tex('tatami-n', { color: false }); T.tex('kaya'); T.tex('koma', { color: false, clamp: true }); T.tex('tsuge'); T.tex('cloth'); },
   build(sc) {

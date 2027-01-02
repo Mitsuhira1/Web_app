@@ -15,14 +15,14 @@ function geoOf(id) {
   const sqr = (d) => T.rounded(T.rectPts(PH * 2, PH * 2), .045, 5);
   if (id & 4) {
     side = T.loft(sqr(), [{ y: 0, d: .02, a: -.6 }, { y: .02, d: 0 }, ...q.map(([c, s], i) => ({ y: h - b + s, d: b - c, a: i / 3 * Math.PI / 2 }))], { uvs: .42, cap: false }); band = T.loft(sqr(), [{ y: y0, d: 0 }, { y: y0 + .006, d: -.004 }, { y: y1 - .006, d: -.004 }, { y: y1, d: 0 }], { uvs: .4, cap: false }); const w = PH - b;
-    if (hole) top = T.loft(T.rounded(T.rectPts(w * 2, w * 2), .016, 4), [{ y: h, d: 0, a: 1.57 }], { uvs: 1.4, hole: [T.circlePts(r0 + .012, 36).map((p) => [p[0], p[1]])] });
+    if (hole) top = T.loft(T.rounded(T.rectPts(w * 2, w * 2), .016, 4), [{ y: h, d: 0, a: 1.57 }], { uvs: 1.4, hole: [T.circlePts(r0 + .012, T.sm(36, 24)).map((p) => [p[0], p[1]])] });
     else { const pos = [], nor = [], uv = [], c = [[-w, -w], [w, -w], [w, w], [-w, w]], H = .055; for (let i = 0; i < 4; i++) { const [A, B2] = [c[i], c[(i + 1) % 4]], n = V((A[0] + B2[0]) / 2, 0, (A[1] + B2[1]) / 2).normalize().multiplyScalar(H).setY(w).normalize(); for (const [x, y, z] of [[A[0], h, A[1]], [0, h + H, 0], [B2[0], h, B2[1]]]) { pos.push(x, y, z); nor.push(n.x, n.y, n.z); uv.push(x * 1.4 + .5, z * 1.4 + .5); } } top = new THREE.BufferGeometry(); top.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); top.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); top.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
   } else {
-    side = T.lathe([[PR - .02, 0], [PR, .02], ...q.map(([c, s]) => [PR - b + c, h - b + s])], 56); band = T.lathe([[PR, y0], [PR + .004, y0 + .006], [PR + .004, y1 - .006], [PR, y1]], 56); const w = PR - b;
-    top = wrap(hole ? T.lathe([[w, h], [w - .0005, h], [r0 + .012, h]], 48) : T.lathe(Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI / 2; return [Math.cos(t) * w, h + Math.sin(t) * .06]; }), 48), 1.4); if (hole) { const n = top.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+    side = T.lathe([[PR - .02, 0], [PR, .02], ...q.map(([c, s]) => [PR - b + c, h - b + s])], T.sm(56, 32)); band = T.lathe([[PR, y0], [PR + .004, y0 + .006], [PR + .004, y1 - .006], [PR, y1]], T.sm(56, 32)); const w = PR - b;
+    top = wrap(hole ? T.lathe([[w, h], [w - .0005, h], [r0 + .012, h]], T.sm(48, 32)) : T.lathe(Array.from({ length: T.sm(8, 5) + 1 }, (_, i) => { const t = i / T.sm(8, 5) * Math.PI / 2; return [Math.cos(t) * w, h + Math.sin(t) * .06]; }), T.sm(48, 32)), 1.4); if (hole) { const n = top.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
     const uv = side.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .8, side.attributes.position.getY(i) * .42);
   }
-  const well = hole ? T.lathe([[r0 - .012, h - .02], [r0 - .013, h - hd], [0, h - hd]], 32) : null, rim = hole ? T.lathe([[r0 + .016, h - .002], [r0 + .012, h + .012], [r0, h + .016], [r0 - .01, h + .01], [r0 - .012, h - .03]], 40) : null;
+  const well = hole ? T.lathe([[r0 - .012, h - .02], [r0 - .013, h - hd], [0, h - hd]], T.sm(32, 22)) : null, rim = hole ? T.lathe([[r0 + .016, h - .002], [r0 + .012, h + .012], [r0, h + .016], [r0 - .01, h + .01], [r0 - .012, h - .03]], T.sm(40, 24)) : null;
   const all = T.merge([side, top, ...(rim ? [rim] : [])]); return (G[k] = { side, top, band, well, rim, all });
 }
 const pieceMesh = (id) => { const g = new THREE.Group(), q = geoOf(id), m = M[id & 1]; T.mesh(q.side, m.side, { parent: g }); T.mesh(q.top, m.top, { parent: g }); T.mesh(q.band, m.band, { parent: g, cast: false }); if (q.rim) { T.mesh(q.rim, M.brass, { parent: g, cast: false }); T.mesh(q.well, m.well, { parent: g, cast: false }); } return g; };
@@ -31,7 +31,7 @@ function rackAt(id, port) { const dark = id & 1, tall = id & 2, k = (id >> 2) & 
 const dishAt = (mine, port) => V(0, CT, (mine ? 1 : -1) * (B + (port ? .7 : .82)));
 
 const def = {
-  name: 'quarto', ink: ['#2b2118', '#463721'], bg: '#e6ddcb', light: { at: [-5.4, 10.5, 5.2], key: 2.35, color: '#fff4e2', fill: .6, ground: '#d6ab7a', env: .5, span: 8, soft: 2.4 },
+  name: 'quarto', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#e6ddcb', light: { at: [-5.4, 10.5, 5.2], key: 2.35, color: '#fff4e2', fill: .6, ground: '#d6ab7a', env: .5, span: 8, soft: 2.4 },
   need() { for (const k of ['walnut', 'maple', 'rosewood', 'quarto', 'endgrain', 'felt']) T.tex(k); T.tex('felt-n', { color: false, rep: [1.6, 1.6] }); },
   build(sc) {
     P.ground(sc, TY, 'linen', '#e6ddcb'); G = {}; const w = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .36, clearcoat: .4, clearcoatRoughness: .18 }, o)), end = T.tex('endgrain'), brass = P.brass();
@@ -46,7 +46,7 @@ const def = {
     for (const [l, m] of [[sq, w('maple', 1, '#d28f55')], [ci, w('maple', 1, '#fff4de')], [cx, null]]) if (m) sc.add(T.mesh(P.inlay(l, { y: f + .001, uvs: .8 }), P.lay(m), { cast: false }));
     for (const q of [.012, .182]) sc.add(T.mesh(P.moulding(I * 2 + .08, I * 2 + .08, [[q - .002, f + .001], [q + .001, f + .005], [q + .008, f + .005], [q + .011, f + .001]], { r0: .02, r1: .02, seg: 4 }), brass, { cast: false }));
     // くぼみ: 真ちゅうの縁・木の壁・藍のフェルト
-    const rim = T.lathe([[HR + .034, .0], [HR + .03, .012], [HR + .018, .017], [HR + .006, .012], [HR, -.004], [HR - .001, -.02]], 56), wall = T.lathe([[HR, -.018], [HR - .003, -HD]], 48), fl = P.inlay([T.circlePts(HR - .002, 48).map((p) => [p[0], p[1]])], { y: -HD, uvs: .5 }), at = [...Array(16).keys()].map(cellXZ), put = (g) => T.merge(at.map(([x, z], i) => { const c = g.clone(); c.translate(x, 0, z); if (g === fl) { const u = c.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) + i * .37, u.getY(k) + i * .23); } return c; }));
+    const rim = T.lathe([[HR + .034, .0], [HR + .03, .012], [HR + .018, .017], [HR + .006, .012], [HR, -.004], [HR - .001, -.02]], T.sm(56, 36)), wall = T.lathe([[HR, -.018], [HR - .003, -HD]], T.sm(48, 32)), fl = P.inlay([T.circlePts(HR - .002, 48).map((p) => [p[0], p[1]])], { y: -HD, uvs: .5 }), at = [...Array(16).keys()].map(cellXZ), put = (g) => T.merge(at.map(([x, z], i) => { const c = g.clone(); c.translate(x, 0, z); if (g === fl) { const u = c.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) + i * .37, u.getY(k) + i * .23); } return c; }));
     sc.add(T.mesh(put(rim), brass, { cast: false })); sc.add(T.mesh(put(wall), w('walnut', 1, '#6b4a3a'), { cast: false })); sc.add(T.mesh(put(fl), felt, { cast: false }));
     // 残りの駒の台: 紫檀の額ぶちに、藍のフェルト
     const tray = (w1, d1) => { const g = new THREE.Group(), e = .15, a = w1 - e * 2, b = d1 - e * 2; T.mesh(P.moulding(a, b, [[0, RT - .02], [0, RT + .02], [.012, RT + .045], [.04, RT + .055], [.07, RT + .04], [.08, RT + .015, 1], [.105, RT + .005, 1], [.13, RT - .02], [.145, TY + .05], [.13, TY]], { r0: .06, r1: .2, seg: 8, uvs: .3 }), rose, { parent: g }); T.mesh(P.moulding(a, b, [[.082, RT + .013], [.086, RT + .021], [.098, RT + .019], [.102, RT + .008]], { r0: .1, r1: .1, seg: 6 }), brass, { parent: g, cast: false }); const m = T.flat(a + .02, b + .02), u = m.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * a * .5, u.getY(i) * b * .5); T.mesh(m, felt, { parent: g, cast: false, at: [0, RT, 0] }); sc.add(g); return g; };

@@ -745,7 +745,7 @@ function status(b) {
   switch (b.kind) {
     case 'takoyaki': return b.phase==='bomb'?'裏に戻す札を選んでください':b.phase==='place'?(typeof view!=='undefined'&&view&&view.legal&&[...view.legal].every((m)=>m===20)?'置ける場所がありません':'札を置く場所を選んでください'):'札を引いてください'; // 置けない時は「置く場所を選んで」と出さない(QA PC-TAKO-01)
     case 'oldmaid': return '相手の裏向きの札を1枚選んでください';
-    case 'hearts': return b.phase==='pass'?'渡す札を3枚選んでください':'出す札を選んでください';
+    case 'hearts': return b.phase==='pass'?(typeof view!=='undefined'&&view&&view.legal&&[...view.legal].includes(52)?'「3枚を渡す」を押してください':'渡す札を3枚選んでください'):'出す札を選んでください';
     case 'ginrummy': return b.phase==='draw'?'札を引いてください':'捨てる札を選んでください';
     case 'vulture': return '出す札を選んでください';
     case 'goita': return b.phase==='block'?'受ける駒を選ぶか、パスしてください':b.phase==='hide'?'伏せる駒を選んでください':'攻める駒を選んでください';

@@ -3,11 +3,11 @@
   'use strict';
   var RS = root.RS, D = RS.draw, el = D.el, set = D.set, BG = '#1a3c36', LINE = '#d3e6e6', COL = { n: LINE, x: '#6f908b', y: '#d8ee4a', r: '#ff2d2d', g: '#3d5b55' }, ROW = 48, Y0 = 200, TAB = [0, 2, 4, 7, 12, 15], TW = 168;
   RS.Board = function (host, w, act) {
-    var g = w.g, S = w.L.stations, ST = w.L.shape, svg = el(null, 'svg', { width: 1920, height: 446 }), U = 7.4, PW = 52, fy = function (y) { return Y0 + y * ROW; }, X = [], x = 34; host.textContent = ''; host.appendChild(svg);
+    var g = w.g, S = w.L.stations, ST = w.L.shape, svg = el(null, 'svg', { width: 1920, height: 394, viewBox: '0 0 1920 394' }), foot = el(null, 'svg', { width: 1920, height: 52, viewBox: '0 394 1920 52' }), U = 7.4, PW = 52, fy = function (y) { return Y0 + y * ROW; }, X = [], x = 34; host.textContent = ''; var view = D.html(host, 'div', 'wall'); view.style.height = '394px'; view.appendChild(svg); host.appendChild(foot);
     var sum = 0; ST.forEach(function (s) { sum += (s.w - s.pf[1] + s.pf[0]) * U + (PW); }); var rest = 1920 - 34 - 44 - sum, km = 32.3, base = 13, per = (rest - base * 15) / km;
     ST.forEach(function (s, i) { X.push(D.scale(s, x, U, PW)); x += X[i].w; if (i < 15) x += base + per * (ST[i + 1].km - s.km); });
-    el(svg, 'rect', { width: 1920, height: 446, fill: BG }); [640, 1280].forEach(function (q) { el(svg, 'rect', { x: q - 1, width: 2, height: 446, fill: '#122a26' }); });
-    var gT = el(svg, 'g', {}), gS = el(svg, 'g', {}), gL = el(svg, 'g', {}), gR = el(svg, 'g', {}), gB = el(svg, 'g', {}), gN = el(svg, 'g', {}), gK = el(svg, 'g', {});
+    [svg, foot].forEach(function (v) { el(v, 'rect', { width: 1920, height: 446, fill: BG }); [640, 1280].forEach(function (q) { el(v, 'rect', { x: q - 1, width: 2, height: 446, fill: '#122a26' }); }); });
+    var gT = el(svg, 'g', {}), gS = el(svg, 'g', {}), gL = el(svg, 'g', {}), gR = el(svg, 'g', {}), gB = el(svg, 'g', {}), gN = el(svg, 'g', {}), gK = el(svg, 'g', {}), gF = el(foot, 'g', {});
     var P = new D.Placer(), lines = {}, tsr = {}, cen = ST.map(function (s, i) { return X[i]((s.pf[0] + s.pf[1]) / 2); });
     var txt = function (p, x, y, s, c, z, a, o) { return el(p, 'text', Object.assign({ x: x, y: y, fill: c || '#fff', 'font-size': z || 12, 'text-anchor': a || 'middle' }, o || {}), s); };
     cen.forEach(function (c) { el(gS, 'path', { d: 'M' + c + ' 50V392', stroke: '#2a4f48' }); });
@@ -43,12 +43,13 @@
     ST.forEach(function (s, i) { (s.tag || []).forEach(function (t) { var im = t[0] === '今津線', mid = im || t[0] === '西宮車庫', x = X[i](t[1]) + (im ? -14 : mid ? -10 : 4), y = fy(t[2]) + (im ? 16 : 4); P.add(x - (mid ? 24 : 0), y - 11, 48, 14); tagBox.push([mid ? x : x + 20, y - 4, 46, 14]); txt(gN, x, y, t[0], '#c9ccd4', 11, mid ? 'middle' : 'start'); }); });
     // 信号機の番号
     var sigs = []; Object.keys(g.signals).forEach(function (k) { var s = g.signals[k]; if (s.kind === 'block' || s.kind === 'shunt') return; var q = g.nodes[s.node], x = X[s.st](q.x), y = fy(q.y), n = s.no.length * 7, bay = s.kind === 'start' ? 11 : 0, up = s.dir === 'R', c = up ? bay ? [[x - n - 6, y - 21]] : [[x - n - 1, y - 14], [x + 1, y - 14], [x - n / 2, y - 14]] : bay ? [[x + 2, y + 11]] : [[x + 1, y + 4], [x - n - 1, y + 4], [x - n / 2, y + 4]], p = P.put(c, n, 10); if (p) sigs.push([k, txt(gR, p[0], p[1] + 9, s.no, '#c3d3d0', 10.5, 'start'), p[0], p[1], n]); });
-    // 下の帯
-    txt(gN, 14, 432, w.L.name, '#fff', 17, 'start', { 'font-weight': 700 });
-    var gauge = function (x, n, u) { txt(gN, x, 431, n, '#dfe2ea', 12, 'end'); el(gN, 'rect', { x: x + 6, y: 417, width: 44, height: 19, fill: 'none', stroke: '#fff' }); txt(gN, x + 55, 431, u, '#dfe2ea', 12, 'start'); return txt(gN, x + 45, 431.5, '', '#fff', 14, 'end'); };
+    // 下の帯。拡大しても動かない
+    txt(gF, 14, 432, w.L.name, '#fff', 17, 'start', { 'font-weight': 700 });
+    var gauge = function (x, n, u) { txt(gF, x, 431, n, '#dfe2ea', 12, 'end'); el(gF, 'rect', { x: x + 6, y: 417, width: 44, height: 19, fill: 'none', stroke: '#fff' }); txt(gF, x + 55, 431, u, '#dfe2ea', 12, 'start'); return txt(gF, x + 45, 431.5, '', '#fff', 14, 'end'); };
     var wind = gauge(166, '神崎川 風速', 'm/s'), rain = gauge(302, '雨量', 'mm/h'), late = gauge(462, '最大遅れ', '分');
-    el(gN, 'rect', { x: 1770, y: 408, width: 144, height: 34, fill: '#0b0c0d' }); var clock = txt(gN, 1906, 434, '', '#ffb02a', 26, 'end', { 'font-weight': 700 }), pool = [];
+    el(gF, 'rect', { x: 1770, y: 408, width: 144, height: 34, fill: '#0b0c0d' }); var clock = txt(gF, 1906, 434, '', '#ffb02a', 26, 'end', { 'font-weight': 700 }), pool = [];
     var pen = document.createElement('canvas').getContext('2d'), wm = {}, width = function (s) { var n = s.replace(/\d/g, '0'); if (!wm[n]) { pen.font = '24px ' + getComputedStyle(svg).fontFamily; wm[n] = pen.measureText(n).width / 2; } return wm[n]; };
+    this.zoom = D.zoom(view, svg, 1920, 394, 4, act, false, function () {});
     this.render = function () {
       var st = D.states(w), k, il = w.il; for (k in lines) { set(lines[k], 'stroke', COL[st[k]] || LINE); D.under(lines[k], st[k] === 'x'); } for (k in lines) set(lines[k], 'stroke-width', st[k] === 'r' ? 6 : 4);
       for (k in tsr) { var v = w.tsr[k]; set(tsr[k][0], 'visibility', v ? 'visible' : 'hidden'); set(tsr[k][1], '#', v ? String(v) : ''); }

@@ -31,7 +31,7 @@ const mix = (b, h) => { let n = b.round * 31 + b.honba * 17 + (b.dealer + 1) * 7
 
 const defs0 = {};
 const def = (big) => defs0[big] || (defs0[big] = {
-  name: 'mahjong' + (big ? '' : 's'), ink: ['#fff6e4', '#ecdcc2'], bg: '#4a2f3c',
+  name: 'mahjong' + (big ? '' : 's'), phone: 2048, ink: ['#fff6e4', '#ecdcc2'], bg: '#4a2f3c',
   light: { at: [-8, 16, 5], key: 2.25, color: '#fff5e6', fill: .6, sky: '#fffdf6', ground: '#8d9c80', env: .5, span: 18, soft: 2.6 },
   need() { for (const k of ['walnut']) T.tex(k); T.tex('mj', { clamp: true }); T.tex('felt', { rep: [9, 9] }); T.tex('felt-n', { color: false, rep: [9, 9] }); },
   build(sc) {
