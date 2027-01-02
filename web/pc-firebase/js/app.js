@@ -430,7 +430,7 @@ async function resume(s) {
 // resumed: 途中から再開した時は、配る・対局開始などの「盤を組み立てる演出」を出さず、すぐ途中の盤を見せる
 async function enterPlay(resumed = false) {
   busy = false; animUntil = 0; cutBusy = 0; yachtCutJust = false; stopConcurrent();
-  clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
+  clearTimeout(cut._t); cutStop(false); cues = {}; document.documentElement.classList.remove('cutting'); cut._soft = null;
   S.chatOpen = false; S.chatUnread = 0;
   // 同時進行のゲームは通信対戦では止める。ただしルーレットは、みんなで同時に賭ける
   concurrent = (online && !isSoloIdleMatch() && cur.id !== 'roulette') ? false : await call('isConcurrent', h); S.screen = 'play'; S.modal = null;
@@ -448,7 +448,7 @@ function leavePlay() {
   // やめる時の残り時間を、続きの記録に入れておく(QA TIME-01)
   if (!window.__DEMO__) try { const c = clockSave(); if (c) { store.fresh(); const l = store.get('saved', []), e = l.find((x) => x.id === cur.id); if (e && e.moves === c.moves) { e.clock = c; store.set('saved', l); } } sessionStorage.removeItem('asobi-clock'); } catch (e) {}
   window.RENDER.life?.leave?.(); animUntil = 0; cutBusy = 0;
-  clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); cut._soft = null;
+  clearTimeout(cut._t); cutStop(false); cues = {}; document.documentElement.classList.remove('cutting'); cut._soft = null;
   const cl = $('#cutlayer'); if (cl) cl.innerHTML = '';
   sheetReturn = null; cutQ.length = 0; resultGate = null; passGateClear(); transientAudio.clear(); /* 対局を出た後に、予約していた駒の音などが鳴らないように(クアルトで QA) */ if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-play'); } catch (e) {} token++; passWait = false; passAhead = false; busy = false; cpuTurnKey = ''; S.chatOpen = false; S.chatUnread = 0; stopClock(); stopConcurrent(); closeSheet(); if (online) leaveOnlinePlay(); h = -1; view = null; }
 const subText = () => online ? (view && view.mine < 0 ? 'みんなで遊ぶ・観戦中' : isSoloIdleMatch() ? '1人プレイ(待機中)' : 'みんなで遊ぶ') : mode === 'pass' ? '手番ごとに交代' : rouletteSolo(cur?.id, pcfg) || (cur && range(cur.players)[1] === 1) ? 'ひとりで遊ぶ' : 'CPU ' + LV[pcfg ? pcfg.level : 1];
@@ -904,7 +904,9 @@ function api() {
     // それでも進まなければ描き直して、結果の画面などを出し直す
     playSoon: (m) => { const t0 = performance.now(), mv0 = view && view.moves, h0 = h; const tryIt = async () => { if (h !== h0) return; if ((cutOn() || busy) && performance.now() - t0 < 8000) return setTimeout(tryIt, 120); await humanMove(m); if (h === h0 && view && view.moves === mv0) drawPlay(true); }; tryIt(); },
     redraw: () => drawPlay(true), anim: (ms) => { animUntil = Math.max(animUntil, performance.now() + ms * SPEED()); },
-    land: (ms) => { landMs = ms; }, sfx: (name, ms = 0, o) => transientAudio.later(() => sfx.play(name, o || {}), ms * SPEED()),
+    land: (ms) => { landMs = ms; }, sfx: (name, ms = 0, o) => { if (transientAudio.allowed()) laterClock(ms * SPEED(), transientAudio.guard(() => sfx.play(name, o || {}))); },
+    // cue: カットインを出す時刻に名前を付ける(cut の cue と組。'land' = 札が着いた・'pay' = 札を引かされる前 など)
+    cue: (name, ms) => { cues[name] = { mv: view && view.moves, at: performance.now() + ms * SPEED() }; },
     key: (fn) => { boardKey = fn; }, round: (t) => { const e = $('#hround'); if (e) e.innerHTML = t ? String(t).split('・').map((x) => `<span class="hchip">${esc(x)}</span>`).join('') : ''; },
     side: (html, onTap) => { const n = $('#sidenote'); if (!n) return; sideCustom = true; n.classList.add('custom'); n.innerHTML = html; if (MOBUI.on()) MOBUI.side(n); n.onclick = (e) => { const t = e.target.closest('[data-lm],[data-spin],[data-repay],[data-act]'); if (!t || t.disabled || t.classList.contains('waiting') || cutOn()) return; onTap(t.dataset, t); }; },
     get isOnline() { return online; }, mob: MOBUI.api(),
@@ -1650,15 +1652,15 @@ function detectEvents(a, b) {
       const tone = 'uno' + (v >= 13 && chosen < 4 ? chosen : Math.floor(card / 25));
       if (txt) {
         const label = bundleCnt > 1 ? `${txt} ×${bundleCnt}` : txt;
-        cut({ afterAnim: true, _tok: token, who, text: label, sub: v >= 13 && chosen < 4 ? COL[chosen] : (bundleCnt > 1 ? `${bundleCnt}枚まとめ出し` : ''), tone, font: 'mo', ms: 1300 });
+        cut({ afterAnim: true, late: true, cue: 'land', stop: true, _tok: token, who, text: label, sub: v >= 13 && chosen < 4 ? COL[chosen] : (bundleCnt > 1 ? `${bundleCnt}枚まとめ出し` : ''), tone, font: 'mo', ms: 1300 });
       } else if (bundleCnt > 1) {
-        cut({ afterAnim: true, _tok: token, who, text: `${bundleCnt}枚まとめ出し`, tone, font: 'mo', ms: 1150 });
+        cut({ afterAnim: true, late: true, cue: 'land', stop: true, _tok: token, who, text: `${bundleCnt}枚まとめ出し`, tone, font: 'mo', ms: 1150 });
       }
       // +2・+4: 引くのは「次の人」(出した人の次)。重ね出しが無い時は、引いた人は 1 回休み
       if ((v === 12 || v === 14) && lm >= 0) {
         const tb2 = b.board.tbl, total = tb2.n.length, victim = (lm + tb2.dir + total) % total, n = (v === 12 ? 2 : 4) * bundleCnt;
-        if (tb2.pending > 0) cut({ afterAnim: true, _tok: token, who: { name: seatName(victim), av: victim === mySeat ? meAv() : '' }, text: `${tb2.pending}枚引くか重ねる`, tone: 'red', font: 'mo', ms: 1300 });
-        else cut({ afterAnim: true, _tok: token, who: { name: seatName(victim), av: victim === mySeat ? meAv() : '' }, text: `${n}枚引いて1回休み`, tone: 'red', font: 'mo', ms: 1400 });
+        if (tb2.pending > 0) cut({ afterAnim: true, late: true, _tok: token, who: { name: seatName(victim), av: victim === mySeat ? meAv() : '' }, text: `${tb2.pending}枚引くか重ねる`, tone: 'red', font: 'mo', ms: 1300 });
+        else cut({ afterAnim: true, late: true, cue: 'pay', stop: true, _tok: token, who: { name: seatName(victim), av: victim === mySeat ? meAv() : '' }, text: `${n}枚引いて1回休み`, tone: 'red', font: 'mo', ms: 1400 });
       }
     }
   }
@@ -1672,13 +1674,15 @@ function detectEvents(a, b) {
   if (cur.id === 'uno' && b.board.tbl && a.board.tbl) {
     const ta = a.board.tbl, tb = b.board.tbl;
     // だれかが Oh, No! と言った
-    if (tb.decl >= 0 && tb.decl !== ta.decl) cut({ afterAnim: true, _tok: token, who: { name: seatName(tb.decl), av: tb.decl === mySeat ? meAv() : '' }, text: 'Oh, No!', tone: 'red', font: 'mo', ms: 1300 });
+    if (tb.decl >= 0 && tb.decl !== ta.decl) cut({ afterAnim: true, late: true, _tok: token, who: { name: seatName(tb.decl), av: tb.decl === mySeat ? meAv() : '' }, text: 'Oh, No!', tone: 'red', font: 'mo', ms: 1300 });
     // 言い忘れ(通信対戦でも、札の情報から出す)
-    if (tb.forgot >= 0 && (tb.forgot !== ta.forgot || b.moves !== a.moves)) cut({ afterAnim: true, _tok: token, who: { name: seatName(tb.forgot), av: tb.forgot === mySeat ? meAv() : '' }, text: 'Oh, No! って言ってない', sub: 'ペナルティ', tone: 'red', font: 'mo', ms: 3000 });
+    if (tb.forgot >= 0 && (tb.forgot !== ta.forgot || b.moves !== a.moves)) cut({ afterAnim: true, late: true, cue: 'pay', stop: true, _tok: token, who: { name: seatName(tb.forgot), av: tb.forgot === mySeat ? meAv() : '' }, text: 'Oh, No! って言ってない', sub: 'ペナルティ', tone: 'red', font: 'mo', ms: 3000 });
   }
 }
 const FONT_OF = (id) => (['shogi', 'gogo', 'go', 'gomoku', 'hanafuda'].includes(id) ? 'wa' : id === 'mahjong' ? 'china' : ['uno', 'sevens', 'memory', 'speed', 'daifugo', 'solitaire'].includes(id) ? 'mo' : 'yo');
-let cutBusy = 0; const cutQ = [];
+let cutBusy = 0, cues = {}; const cutQ = [];
+// stop を付けたカットインの間は、盤の動きと時計を止める(modal-pause.js)
+const cutStop = (v) => { if (!!window.__cutStop === v) return; window.__cutStop = v; if (window.__syncPause) window.__syncPause(); };
 function cut(c) {
   if (c._tok == null) c._tok = token; // 出す前に別の対局に移ったら出さない
   if (c.onShow && !c._soundGuarded) { c.onShow = transientAudio.guard(c.onShow); c._soundGuarded = true; }
@@ -1690,11 +1694,13 @@ function cut(c) {
   // late: 盤を描く前に決まる物(王手など)。駒の動きが始まるのを待ってから、その終わりを待つ
   if (c.late) { c.late = false; cutQ.push(c); setTimeout(() => { if (cutQ.includes(c)) cut(c); }, 40); return; }
   // 前のカットインや、駒・札の動きが終わってから出す
-  const wait = Math.max(cutBusy - performance.now(), c.afterAnim ? animUntil - performance.now() + 60 : 0);
+  // cue = 盤の描き方が決めた時刻(A.cue)。無ければ、ふつうに動きの終わりを待つ
+  const q = c.cue && cues[c.cue] && view && cues[c.cue].mv === view.moves ? cues[c.cue].at - performance.now() : null;
+  const wait = Math.max(cutBusy - performance.now(), q != null ? q : c.afterAnim ? animUntil - performance.now() + 60 : 0);
   if (wait > 0 || (cutQ.length && cutQ[0] !== c)) { if (!cutQ.includes(c)) cutQ.push(c); setTimeout(() => { if (cutQ.includes(c)) cut(c); }, Math.max(40, Math.min(wait, 120))); return; }
   { const i = cutQ.indexOf(c); if (i >= 0) cutQ.splice(i, 1); }
   if (c._tok != null && c._tok !== token) { if (c.onEnd) c.onEnd(); return; }
-  cutBusy = performance.now() + c.ms * SPEED() + 300;
+  cutBusy = performance.now() + (c.stop ? 0 : c.ms * SPEED()) + 300; if (c.stop) cutStop(true);
   if (c.onShow) try { c.onShow(); } catch (e) {}
   // 「○○の番です」(soft)は出ている間も打てるので、盤を止めない(QA PC-C4-01 の追試: 帯が出ている約 1 秒、盤が押せなかった)
   if (!c.soft) { document.documentElement.classList.add('cutting'); clearTimeout(cut._t); cut._t = setTimeout(() => document.documentElement.classList.remove('cutting'), c.ms * SPEED() + 200); }
@@ -1703,7 +1709,7 @@ function cut(c) {
   const who = c.who;
   o.innerHTML = `<button class="cutin ${c.tone} f-${font} ${who && c.sub ? 'tall' : ''} ${c.soft ? 'soft' : ''}" aria-label="閉じる" tabindex="-1"><span class="veil"></span><span class="band"></span><span class="txt">${who ? `<span class="who">${who.av || ''}${esc(who.name)}</span>` : ''}<span class="mainl" style="font-size:min(${who || c.sub ? 12 : 17}cqh,${(82 / len).toFixed(1)}cqw)">${esc(c.text)}</span>${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`;
   const el = o.firstChild; let done = false;
-  const end = () => { if (done) return; done = true; clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); el.classList.add('out'); setTimeout(() => el.remove(), 280); if (c.onEnd) try { c.onEnd(); } catch (e) {} };
+  const end = () => { if (done) return; done = true; if (c.stop) cutStop(false); clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); el.classList.add('out'); setTimeout(() => el.remove(), 280); if (c.onEnd) try { c.onEnd(); } catch (e) {} };
   const timer = setTimeout(end, c.ms * SPEED());
   // 押したら閉じる(「閉じる」のボタンなのに閉じなかった QA5)。後ろの盤へは渡さない
   el.addEventListener('click', (e) => { e.stopPropagation(); if (done) return; clearTimeout(timer); cutBusy = Math.min(cutBusy, performance.now() + 300); clearTimeout(cut._t); document.documentElement.classList.remove('cutting'); end(); });

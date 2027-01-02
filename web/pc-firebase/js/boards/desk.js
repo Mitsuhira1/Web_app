@@ -121,16 +121,18 @@ window.DESK = (() => {
     }
     old = h;
   }
+  // この後の描き直しで、手札・扇を寄せ始めるのを遅らせる(札が来るのがまだ先の時)。o = { hand: ms, [席の番号]: ms }
+  let late = null; const settleAt = (o) => { late = o; };
   // 残った手札・相手の扇は、詰まった後の場所へ寄せる(先に全枚を測ってから動かす)。手札は、札の抜けた所(入った所)の隣から順に
   function settle(wrap, A) {
-    if (!was || A.reduce) return;
+    const L = late || {}; late = null; if (!was || A.reduce) return;
     const ctx = poseCtx(wrap), mine = [], have = new Set(), gap = []; let fans = [];
     wrap.querySelectorAll('.hand2 [data-cc]').forEach((e) => { const p = was.hand.get(e.dataset.cc); have.add(e.dataset.cc); if (p) mine.push([e, p, measure(e, ctx)]); else gap.push(pose(e, ctx).x); });
     was.hand.forEach((p, c) => { if (!have.has(c)) gap.push(p.x); });
-    wrap.querySelectorAll('[data-fan]').forEach((f) => { const a = was.fans.get(f.dataset.fan), c = [...f.children]; if (!a || a.length === c.length || !c.length || !a.length) return; c.forEach((e, i) => { for (const x of e.getAnimations()) if (x.id === 'slip') x.cancel(); if (!e.getAnimations().length && e.style.visibility !== 'hidden' /* 山札から来る途中の札 */) fans.push([e, a[Math.round(i * (a.length - 1) / Math.max(1, c.length - 1))], measure(e, ctx)]); }); });
+    wrap.querySelectorAll('[data-fan]').forEach((f) => { const a = was.fans.get(f.dataset.fan), c = [...f.children]; if (!a || a.length === c.length || !c.length || !a.length) return; c.forEach((e, i) => { for (const x of e.getAnimations()) if (x.id === 'slip') x.cancel(); if (!e.getAnimations().length && e.style.visibility !== 'hidden' /* 山札から来る途中の札 */) fans.push([e, c.length > a.length ? a[Math.min(i, a.length - 1)] : a[Math.round(i * (a.length - 1) / Math.max(1, c.length - 1))], measure(e, ctx), L[f.dataset.fan] || 0]); }); });
     // 出す札が指で抜かれてから寄せる
-    if (mine.length) FLY.tidy(mine, A, { ms: 210, delay: gap.length ? 60 : 0, gap: gap.length ? gap : null });
-    for (const [e, p, snap] of fans) FLY.slip(e, p, A, { ms: 240, delay: 60, snap });
+    if (mine.length) FLY.tidy(mine, A, { ms: 210, delay: (gap.length ? 60 : 0) + (L.hand || 0), gap: gap.length ? gap : null });
+    for (const [e, p, snap, d] of fans) FLY.slip(e, p, A, { ms: 240, delay: 60 + d, snap });
   }
   // 名札 el の下から出る・下へ入る札の、見えてよい所 [左, 上, 右, 下](画面。名札の、卓の真ん中を向いた縁から先)
   function gate(el) {
@@ -150,7 +152,7 @@ window.DESK = (() => {
   }
   // 場に新しく出た札 els を、出した人の手札のあった所から運んで置く。相手の札は、運びながら表に返る。drop = 放した所(A.takeDrop())
   // together = 何枚かを 1 つの束にそろえて一度に出す(大富豪など)・slam = たたきつけるように置く。返り値は最初の札が机に触れる時刻
-  function put(els, seat, A, { ms = 0, gap = 46, back = 'pc', drop = null, delay = 0, together = false, slam = false } = {}) {
+  function put(els, seat, A, { ms = 0, gap = 46, back = 'pc', drop = null, delay = 0, together = false, slam = false, lift } = {}) {
     const wrap = document.getElementById('boardwrap'), list = [...els]; if (A.reduce || !list.length) return 0;
     const ctx = poseCtx(wrap), jobs = []; let first = 0;
     list.forEach((e, i) => {
@@ -158,7 +160,7 @@ window.DESK = (() => {
       jobs.push([e, i, mine, from, d]);
     });
     if (together && jobs.length) { const [, , mine, , d] = jobs[0]; return FLY.lay(jobs.map((j) => j[0]), jobs.map((j) => j[3]), A, { ms, delay, slam, back: mine ? null : back, held: !!d }); }
-    for (const [e, i, mine, from, d] of jobs) { const t = FLY.play(e, from, A, { ms, delay: delay + i * gap, back: mine ? null : back, held: !!d }); if (!i || !first) first = t; }
+    for (const [e, i, mine, from, d] of jobs) { const t = FLY.play(e, from, A, { ms, delay: delay + i * gap, lift, back: mine ? null : back, held: !!d }); if (!i || !first) first = t; }
     return first;
   }
 
@@ -187,7 +189,7 @@ window.DESK = (() => {
   //   order(ctx)       渡す順を自分で決める。[[受け取る人 or 場の札, …], …] の代わりに { who, field } を受け取り、札の並び [{ x, i } | { e }] を返す
   //   ready(wrap, A)   測る前の支度                 skip  山から配らない札(after で出す)の選び方
   // deal(…, { gather: [{ r: 前の置かれ方, html }, …] }) = 前の回の札(場・捨て札・残った手札)を、配る人の前へ集めてから切る
-  // DESK.after[id] = (wrap, A, t, ctx) => 終わる時刻: 配り終わった時刻 t に続ける動き(7ならべの 7 を出す・最初の 1 枚をめくる、など)
+  // DESK.after[id] = (wrap, A, t, ctx) => 終わる時刻: 配り終わった時刻 t に続ける動き(7ならべの 7 を出す・最初の 1 枚をめくる、など)。ctx.put = 残りの束を山に置いた時刻
   const HOW = { memory: { lay: true }, hanafuda: { by: 4 } }, after = {};
   const STOCK = '.ustock .pc:last-of-type,.card-stack>.pc,.hstock .pc.hback,.soltop .slot:first-child .pcard.back,.srow .stack';
   const mix = (a, b, t) => a + (b - a) * t;
@@ -245,7 +247,7 @@ window.DESK = (() => {
     A.anim(end + 120); moving(A, end); let went = 0; const go = () => { if (went || !on()) return; went = 1; run(); }; load().then(go); setTimeout(go, 1200); return end;
 
     function run() {
-      const extra = after[id] ? after[id](wrap, A, end - 20, { home, back, poses, snaps, later, sound, hide, quick }) || 0 : 0, fin = Math.max(end, extra + 20); A.anim(fin); moving(A, fin - 60);
+      const extra = after[id] ? after[id](wrap, A, end - 20, { home, back, poses, snaps, later, sound, hide, quick, put: tP + 180 }) || 0 : 0, fin = Math.max(end, extra + 20); A.anim(fin); moving(A, fin - 60);
       const box = (l) => { const r = l.getBoundingClientRect(), z = r.width / (l.offsetWidth || r.width) || 1; return { x: r.left, y: r.top, z }; }, B1 = box(top), B0 = low ? box(low) : B1, O = (ms, at = 0) => ({ duration: Math.max(1, ms) * sp, delay: at * sp, fill: 'both' });
       // 裏の札(や束)を、置かれ方 p の所に作る
       const mk = (l, b, p, html, cls = '') => { const d = document.createElement('div'), w = p.w / b.z, h = p.h / b.z; d.className = 'deal-card ' + cls; d.style.cssText = `left:${((p.x - b.x) / b.z - w / 2).toFixed(2)}px;top:${((p.y - b.y) / b.z - h / 2).toFixed(2)}px;width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;--cw:${w.toFixed(2)}px;--w:${w.toFixed(2)}px;--sb:${(w * .13).toFixed(1)}px`; d.innerHTML = html; l.append(d); return d; };
@@ -269,7 +271,13 @@ window.DESK = (() => {
       });
       later(st ? tP + 180 : t0 + N * step, () => { pk.remove(); sh.remove(); if (st) { piles[piles.length - 1].l.forEach((e) => hide(e, 0)); sound('CARD', .45); } });
       const put0 = (p, i) => ({ x: p.x + jit(i, 3) * p.w * .09 * P.mess, y: p.y + jit(i, 4) * p.h * .06 * P.mess, rot: p.rot + jit(i, 5) * 8 * P.mess });
-      const away = (x) => { const p = x.at, r = x.plate, ex = r.left + r.width / 2 - p.x, ey = r.top + r.height / 2 - p.y, L = Math.hypot(ex, ey) || 1, g = L + p.h * .3; return [p.x + ex / L * g, p.y + ey / L * g]; };
+      // 名札だけの人は、そろえた札を名札の下へ引き入れる(名札の縁から先は見せない)。名札が札より小さい時は、画面の外まで引く
+      const away = (x) => {
+        if (x.out) return x.out; const p = x.at, r = x.plate, gx = Math.max(r.left - p.x, p.x - r.right), gy = Math.max(r.top - p.y, p.y - r.bottom), v = gy >= gx, s = v ? Math.sign(r.top + r.height / 2 - p.y) : Math.sign(r.left + r.width / 2 - p.x), big = v ? r.width > p.w * 1.05 : r.height > p.h * 1.05;
+        if (!big) return (x.out = { x: v ? p.x : s < 0 ? -p.w : innerWidth + p.w, y: !v ? p.y : s < 0 ? -p.h : innerHeight + p.h, l: low || top });
+        const e = v ? (s > 0 ? r.top : r.bottom) : s > 0 ? r.left : r.right, l = mkLayer(low ? felt : wrap, !!low), b = l.getBoundingClientRect(), z = b.width / (l.offsetWidth || b.width) || 1, c = [-999, -999, -999, -999]; c[v ? (s > 0 ? 2 : 0) : s > 0 ? 1 : 3] = (v ? (s > 0 ? b.bottom - e : e - b.top) : s > 0 ? b.right - e : e - b.left) / z;
+        l.style.clipPath = `inset(${c.map((q) => q.toFixed(1) + 'px').join(' ')})`; return (x.out = { x: v ? p.x : e + s * p.w * .62, y: v ? e + s * p.h * .6 : p.y, l });
+      };
       // 1 枚が束から着く所までのコマ(D = そのコマ割りの全体の長さ)。低く飛んで机に触れ、回りながらこすれて止まる
       const fly = (put, a, b, rot, ms, D, sgn) => { const fr = [], turn = sgn && P.same ? P.spin * sgn : 0; for (let k = 0; k <= 12; k++) { const t = k / 12, q = FLY.skid(t), z = (hold + home.h * .04) * Math.max(0, 1 - Math.pow(Math.min(1, t / .42), 2)); fr.push({ transform: put(mix(home.x, a, q), mix(home.y, b, q) - z * FLY.CAM, mix(turn, rot, q) + (P.same ? 0 : P.spin * .5 * sgn * Math.sin(Math.PI * q)), q), opacity: 1, offset: Math.min(1, t * ms / D) }); } return fr; };
       const from0 = (f) => [{ ...f[0], opacity: 0, offset: 0 }, { ...f[0], opacity: 1, offset: .0001 }, ...f.slice(1)], mine = [], jobs = [];
@@ -287,9 +295,9 @@ window.DESK = (() => {
         } else {
           const keep = x.me || x.pile, b = keep ? B1 : B0, pl = placer(snapOf(p, b)), D = (keep ? T2 : T2 + 230) - at, fr = fly((X, Y, r, u) => pl(X, Y, r, mix(home.w, p.w, u)), m.x, m.y, m.rot, ms, D, sgn), tl = (T1 + 40 - at) / D; if (tl > ms / D + .001) fr.push({ transform: pl(m.x, m.y, m.rot, p.w), opacity: 1, offset: tl });
           const up = plan.find((c) => c.x === x && c.i === i + 4), cv = up ? (up.at + up.ms - at) / D : 1; // 上に 4 枚乗って見えなくなった札は描かない
-          if (keep) fr.push({ transform: pl(p.x, p.y, p.rot, p.w), opacity: 1, offset: 1 }); else fr.push({ transform: pl(p.x, p.y, p.rot, p.w), opacity: 1, offset: (T2 - at) / D, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: pl(...away(x), p.rot, p.w), opacity: 0, offset: 1 });
+          if (keep) fr.push({ transform: pl(p.x, p.y, p.rot, p.w), opacity: 1, offset: 1 }); else fr.push({ transform: pl(p.x, p.y, p.rot, p.w), opacity: 1, offset: (T2 - at) / D, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: pl(away(x).x, away(x).y, p.rot, p.w), opacity: 1, offset: 1 });
           if (cv < tl - .002 && cv > ms / D + .002) { const j = fr.findIndex((f) => f.offset > cv), f = { transform: pl(m.x, m.y, m.rot, p.w) }; fr.splice(j, 0, { ...f, opacity: 1, offset: cv }, { ...f, opacity: 0, offset: cv + .0002 }); for (let g = j + 2; g < fr.length; g++) fr[g].opacity = 0; }
-          jobs.push(() => { const d = mk(keep ? top : low || top, b, p, back, i % 4 ? '' : 'sd'), an = d.animate(from0(fr), O(D, at)); if (x.me) mine.push([d, an]); if (x.pile) (x.ds = x.ds || []).push(d); });
+          jobs.push(() => { const d = mk(keep ? top : away(x).l, b, p, back, i % 4 ? '' : 'sd'), an = d.animate(from0(fr), O(D, at)); if (x.me) mine.push([d, an]); if (x.pile) (x.ds = x.ds || []).push(d); });
         }
       });
       jobs.forEach((f) => f()); if (share) later(T2 + 20, () => who.forEach((x) => { x.ds.forEach((d) => d.remove()); x.pile.forEach((e) => hide(e, 0)); }));
@@ -323,5 +331,5 @@ window.DESK = (() => {
       if (k % 3 === 0) later(t + 93, () => sound('DEAL', .34)); return () => { hide(e, 0); e.animate([{ ...f[0], opacity: 0, offset: 0 }, { ...f[0], opacity: 1, offset: .0001 }, ...f.slice(1)], { duration: 150 * sp, delay: t * sp, fill: 'backwards' }); };
     }); jobs.forEach((f) => f()); later(fin, done);
   }
-  return { mount, patch, warm, sizes, print, jit, CLOTH, before, settle, glide, pose, poseCtx, measure, placer, put, seatPose, gate, moving, say, deal, after, HOW, get was() { return was; } };
+  return { mount, patch, warm, sizes, print, jit, CLOTH, before, settle, settleAt, glide, pose, poseCtx, measure, placer, put, seatPose, gate, moving, say, deal, after, HOW, get was() { return was; } };
 })();

@@ -85,7 +85,7 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .play-screen.mp-v .stage.desk .pile2.dfout.dfout{left:80%;top:70%}.play-screen.mp-h .stage.desk .pile2.dfout.dfout{left:73%;top:50%;--b:0deg}
 .dfout .pc{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(calc(var(--b,90deg) + var(--r)))}
 .daif .pinfo.pinfo{flex-flow:column;gap:.5em}.daif .pinfo>span:first-child{min-height:1.4em;line-height:1.4} /* 字が出たり消えたりしても「革命中」の札が動かないように、行を分ける */
-.play-screen:not(.mp) .stage.desk .daif .tseat:not(.myseat) .tnote{position:absolute;top:calc(100% + .5cqh)} /* 紙が出ても、名札が動かないように */
+.play-screen:not(.mp) .stage.desk :is(.daif,.uno) .tseat:not(.myseat) .tnote{position:absolute;top:calc(100% + .5cqh)} /* 紙が出ても、名札が動かないように */
 .play-screen:not(.mp) .stage.desk .m2 .pinfo{top:71%}
 /* ---- 配る */
 .deal-layer{position:absolute;inset:0;z-index:30;pointer-events:none}
@@ -188,10 +188,14 @@ html.pcimg .stage.desk :is(.card-stack,.sres)>.back{box-shadow:inset 0 0 0 .7px 
 /* 自分の名札: 「パス」などは横に出す(下に出すと、名札が上へずれた) */
 .stage.desk .tseat.myseat{flex-direction:row}
 .stage.desk .tseat.myseat .tnote{position:absolute;left:calc(100% + .8cqh)}
-/* 捨て札の山(Oh, No!) */
-.udisc .uold{position:absolute;left:50%;top:50%;width:var(--cw);translate:calc(-50% + var(--x)) calc(-50% + var(--y));rotate:var(--r)}
-.udisc .uold .pc{display:block}
-.udisc>.pc{z-index:1}
+/* 捨て札の山(Oh, No!)。どの札も、置いた時の傾きのまま重なっていく */
+.udisc{display:grid}
+.udisc>.pc{grid-area:1/1;transform:translate(var(--x),var(--y)) rotate(var(--r))}
+.boardwrap.moving .uhint{display:none}
+.udisc.blank{border-color:rgba(255,246,228,.3)}:is(.udisc,.ustock).blank small{visibility:hidden} /* 最初の 1 枚をめくるまで */
+.boardwrap.moving .upass{visibility:hidden}
+.stage.desk .boardwrap.moving .ustock.can small{background:#fbf3df}
+.boardwrap.moving .ustock.can .pc:last-of-type{box-shadow:0 2px 2.5px rgba(0,0,0,.3)}
 /* 掛け金と親の印: 向かいの人は札の横、左右の人は札の下 */
 .tbet{display:flex;gap:1.2cqh;align-items:center;margin-top:.6cqh}
 .tseat.sd-t .tbet{position:absolute;left:calc(100% + 1.6cqh);bottom:1cqh;margin:0}

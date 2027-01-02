@@ -330,7 +330,7 @@ window.FLY = (() => {
     if (!o.back) return play(el, deck, A, { lift: .3, ...o });
     const P = paperOf(A, o), to = DESK.pose(el), f = start(el, deck, to), { dx, dy, L, px, py } = way(f, to), h = to.h, B = P.bend, T = o.ms || (240 + Math.sqrt(L / h) * 90) * P.pace, H = (o.lift ?? P.lift * 1.15) * h, arc = L * .05, r0 = near(f.rot - to.rot, P.same);
     const q = (t) => { const p = .05 * ease(t / .2) + .95 * hand(Math.pow(clamp((t - .06) / .92, 0, 1), .92)), b = Math.sin(Math.PI * p) * arc; return { x: dx * (1 - p) + px * b, y: dy * (1 - p) + py * b, z: H * ease((t - .06) / .34) * (1 - ease((t - .52) / .46)), s: mix(f.s, 1, p), k: mix(f.k, 1, p), r: to.rot + r0 * (1 - ease(t / .7)), a: (v) => -180 + 180 * ease((t - .04 - .14 * B * v) / .58) + 10 * B * hump(t, .5, .72, 1) * (1 - 2 * v) }; };
-    act(el, to, A, { q, T, born: f.born, clip: o.clip || f.clip, delay: o.delay || 0, front: look(el), back: look(o.back), axis: 'x', cut: o.cut || strips(P, h), nat: natOf(el, to), N: 14, done: o.done });
+    act(el, to, A, { q, T, born: f.born, clip: o.clip || f.clip, delay: o.delay || 0, front: look(el), back: look(o.back), axis: 'x', cut: o.cut || strips(P, h), nat: natOf(el, to), N: 14, wait: o.wait, done: o.done });
     return (o.delay || 0) + T * .92;
   }
   // ---------------------------------------------------------------- 集める: 持ち主の手が、遠い札から順にすくいながら寄って来て、束のまま持って行く

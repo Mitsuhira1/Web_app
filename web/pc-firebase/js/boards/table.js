@@ -445,9 +445,12 @@
   }
 
   // ------------------------------------------------------------ Oh, No!
-  let prevUc = null;
+  // w = 前に描いた時の様子・list = 捨て札の山(下から。置いた時の傾きのまま重なっていく)
+  let unSt = { h: -1 };
+  const OHRATE = 1.3;   // 特殊カードの中の絵が動く速さ
   function uno(b, A) {
-    const t = b.tbl, me = A.mySeat, human = A.view.human, total = t.n.length;
+    const t = b.tbl, me = A.mySeat, human = A.view.human, total = t.n.length, mv = A.view.moves; if (unSt.h !== A.handle) unSt = { h: A.handle, w: null, list: [] };
+    const st = unSt, w0 = st.w && st.w.me === me && st.w.mv <= mv ? st.w : null, one = !!w0 && mv === w0.mv + 1, by = one ? w0.to : -1, M = one ? A.lastMove : -1;
     const next = A.view.toMove >= 0 ? (A.view.toMove + t.dir + total) % total : -1;
     if (mb(A)) A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}"><span class="dot face"></span><span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${t.decl === i ? '<span class="bdg ohno">Oh, No!</span>' : i === next && !s.turn ? '<span class="bdg next">NEXT</span>' : ''}</span></span>${cnt(A, t.n[i])}</div>`).join(''));
     else A.strip(`<div class="seatlist ${t.dir > 0 ? 'down' : 'up'}" aria-label="${t.dir > 0 ? '下へ回る' : '上へ回る'}">${b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === me ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span></span><span class="bslot">${t.decl === i ? '<span class="bdg ohno">Oh, No!</span>' : i === next && !s.turn ? '<span class="bdg next">NEXT</span>' : ''}</span><span class="cnt"><i></i>${t.n[i]}</span></div>`).join('')}</div>`);
@@ -506,29 +509,27 @@
     };
     const bundleMv = buildBundleMove(bundleSel);
     const canTap = (c, k) => ok(c) || inBundleGroup(k);
-    const nf = top ? fresh(A, 'un', [top.id]) : [];
-    // 山札から引いた札(自分の手札に新しく来た札・ほかの人の枚数が増えた分)
-    const nfH = fresh(A, 'unh', hand.map((c) => c.id));
-    const pk = A.handle + ':unn', pn = prev[pk]; prev[pk] = t.n.slice();
-    const drew = pn && pn.length === t.n.length ? t.n.map((v, i) => [i, v - pn[i]]).filter(([i, d]) => i !== me && d > 0) : [];
-    const drawnMine = pn && t.n[me] > pn[me] && nfH.length && nfH.length <= 8;
-    const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], fan: fan(A, s, t.n[s.seat], `<span class="pc svgc">${ohCard('back')}</span>`), note: t.decl === s.seat ? 'Oh, No!' : s.seat === next ? 'NEXT' : '', noteCls: t.decl === s.seat ? 'ohno' : 'next' })).join('');
+    const hid = (c) => Math.floor(c.id / 10), ids = hand.map(hid), old = st.list, was = old[old.length - 1], played = !!top && !!was && hid(was) !== hid(top), cnt1 = played ? +((/^(\d+)枚出し/.exec(t.last || '') || [])[1] || 1) : 0, back = `<span class="pc svgc">${ohCard('back')}</span>`;
+    // 山から引いた枚数(出した枚数は足して考える)。recycle = 山が無くなり、捨て札を切り直して山にした
+    const inc = one ? t.n.map((v, i) => Math.max(0, v - w0.n[i] + (i === by ? cnt1 : 0))) : t.n.map(() => 0), sum = inc.reduce((x, y) => x + y, 0), recycle = one && t.stock > w0.stock - sum;
+    if (!top) st.list = []; else if (!was) st.list = [top]; else if (played) { const mate = by === me && cnt1 > 1 ? w0.hand.filter((c) => !ids.includes(hid(c)) && hid(c) !== hid(top)) : []; st.list = [...old, ...mate, top].slice(-7); }
+    if (recycle) st.list = st.list.slice(-1);
+    const seats = seatsOf(A, total, me).map((s) => seatHtml(A, s, { count: t.n[s.seat], fan: fan(A, s, t.n[s.seat], back), note: t.decl === s.seat ? 'Oh, No!' : s.seat === next ? 'NEXT' : '', noteCls: t.decl === s.seat ? 'ohno' : 'next' })).join('');
     // 引いた札が出せる時だけ案内する(QA PC-OH-02: 引いた札も出せずパスしかない時にも「引いた札だけ出せます」と出た)
     const drawnOnly = human && t.pass && hand.some((c) => c.hi && ok(c));
     const col = OCC[t.color] || '#888';
-    // 捨て札は、前の札の上に重なっていく(少しずつずれて置かれる)
-    const uk = A.handle + ':uh', U = prev[uk] && prev[uk].mv <= A.view.moves ? prev[uk] : { list: [] }; if (top && (!U.list.length || U.list[U.list.length - 1].id !== top.id)) U.list = [...U.list, top].slice(-5); U.mv = A.view.moves; prev[uk] = U;
-    const under = U.list.slice(0, -1).map((c) => `<span class="uold" style="--r:${(DESK.jit(c.id, 1) * 9).toFixed(1)}deg;--x:${(DESK.jit(c.id, 2) * 5).toFixed(1)}%;--y:${(DESK.jit(c.id, 4) * 4).toFixed(1)}%">${face('uno', c).replace(/ data-cc="[^"]*"/, '')}</span>`).join('');
+    const pile = st.list.map((c) => face('uno', c, '', `style="--r:${(DESK.jit(hid(c), 1) * 6).toFixed(1)}deg;--x:${(DESK.jit(hid(c), 2) * 4).toFixed(1)}%;--y:${(DESK.jit(hid(c), 4) * 3).toFixed(1)}%"`)).join('');
+    const deep = t.stock > 12 ? 3 : t.stock > 4 ? 2 : t.stock > 0 ? 1 : 0, stack = deep ? [3, 2].filter((k) => k <= deep).map((k) => back.replace('svgc', 'svgc s' + k)).join('') + back : '<span class="pc slot"></span>', ctag = `<i style="background:${col}"></i>いまの色: ${OCN[t.color] || ''}`;
     const center = `<div class="unoc">
-      <button class="ustock ${t.draw && human ? 'can' : ''}" data-draw="1" ${t.draw && human ? '' : 'disabled'} aria-label="山札から引く"><span class="pc svgc s3">${ohCard('back')}</span><span class="pc svgc s2">${ohCard('back')}</span><span class="pc svgc">${ohCard('back')}</span><small class="ulabel">山札${t.draw && human ? `<br>${t.pending > 0 ? `${mb(A) ? 'タップ' : 'クリック'}して${t.pending}枚引く` : mb(A) ? 'タップして引く' : 'クリックして引く'}` : ''}</small></button>
-      <div class="udisc" style="--uc:${col}">${under}${top ? face('uno', top, nf.length ? 'new' : '') : ''}<small><i style="background:${col}"></i>いまの色: ${OCN[t.color] || ''}</small></div>
+      <button class="ustock ${t.draw && human ? 'can' : ''}" data-draw="1" aria-label="山札から引く" ${t.draw && human ? '' : 'disabled'}>${stack}<small class="ulabel">山札${t.draw && human ? `<span class="uhint"><br>${t.pending > 0 ? `${mb(A) ? 'タップ' : 'クリック'}して${t.pending}枚引く` : mb(A) ? 'タップして引く' : 'クリックして引く'}</span>` : ''}</small></button>
+      <div class="udisc" style="--uc:${col}">${pile}<small>${ctag}</small></div>
       ${t.pass && !t.draw && human && !hand.some((c, k) => canTap(c, k)) ? '<button class="upass" data-pass="1">PASS</button>' : ''}
      </div><div class="pinfo">${t.lastMover >= 0 && t.last ? `<span class="pill"><b>${esc(A.name(t.lastMover))}</b>${esc(t.last)}</span>` : ''}${t.pending > 0 ? `<span class="pill warn">次の人は${t.pending}枚引きます</span>` : ''}${drawnOnly ? '<span class="pill">引いた札だけ出せます</span>' : ''}</div>`;
     const handHtml = handRow(hand, hand.map((c, k) => {
       const bIdx = bundleSel.indexOf(k);
       const isSel = bIdx >= 0 || k === sel;
       const badge = bIdx >= 0 ? `<b class="ubord">${bIdx + 1}</b>` : '';
-      return face('uno', c, `${isSel ? 'on' : ''} ${human && !canTap(c, k) ? 'no' : ''} ${human && canTap(c, k) ? 'tap' : ''} ${c.hi ? 'hi' : ''} ${drawnMine && nfH.includes(c.id) ? 'udrawn' : ''}`, `data-k="${k}"`, badge);
+      return face('uno', c, `${isSel ? 'on' : ''} ${human && !canTap(c, k) ? 'no' : ''} ${human && canTap(c, k) ? 'tap' : ''} ${c.hi ? 'hi' : ''}`, `data-k="${k}"`, badge);
     }).join(''));
     const playCard = (k) => { const c = hand[k]; if (!c || !ok(c)) return; if (c.opts.length) return pickColor(A, c.opts); A.sel = null; A.play(c.m); };
     const playBundle = () => {
@@ -537,6 +538,7 @@
       A.sel = null;
       A.play(bundleMv.move);
     };
+    const tags0 = Array.from({ length: total }, (_, i) => noteAs(i)), inf0 = document.querySelector('#boardwrap .pinfo'), info0 = inf0 && inf0.innerHTML;
     A.board(wrap('oval uno', seats + center, handHtml), (d) => {
       if (!human) return;
       if (d.draw != null) return t.draw && A.play(t.mDraw);
@@ -584,25 +586,51 @@
         if (c && ok(c)) playCard(k);
       },
     });
-    if (nf.length) {
-      fly(A, '.udisc .pc.new', t.lastMover, 400, `<span class="pc svgc">${ohCard('back')}</span>`);
-      // 特殊カードは、場に着いてから札の中の絵が動く(ワイルド・+4 は選んだ色が真ん中から燃え広がる)
-      const info = window.OHINFO && top && top.id >= 0 ? window.OHINFO(top.id) : null;
-      const reduce = typeof S !== 'undefined' && S.set && S.set.reduce;
-      if (info && typeof ohAnimate === 'function' && !reduce) {
-        const sp = Math.max(.3, A.speed || 1);
-        // カットイン(スキップ・ワイルドなど)が札にかぶっている間は止め、動き終わるまで次の手を待たせる
-        const ms = ohAnimate(document.querySelector('#boardwrap .udisc .pc.new svg'), info.kind, info.color, info.chosen, 380 * sp, 1 / sp,
-          () => typeof cutOn === 'function' && cutOn(), (w) => A.anim(w / sp));
-        if (ms) A.anim(ms / sp + 120);
-        // ワイルドで選んだ色は、札が燃え広がって色が付いてから「いまの色」に出す
-        const wild = ms && (info.kind === 'wild' || info.kind === '+4'), disc = prevUc && prevUc.h === A.handle && (wild || prevUc.uc !== col) && document.querySelector('#boardwrap .udisc');
-        const tag = disc && disc.querySelector('small');
-        if (tag) { const now = tag.innerHTML; tag.innerHTML = prevUc.tag; disc.style.setProperty('--uc', prevUc.uc); (wild ? A.after : (fn) => A.later(300, fn))(() => { tag.innerHTML = now; disc.style.setProperty('--uc', col); }); }
+    // ---- 動き: 出した札が着く → 札の中の絵が動く → 引かされる人が山から 1 枚ずつ引く → 次の人の番
+    if (one && !A.reduce) {
+      const $$ = (q) => document.querySelector('#boardwrap ' + q), had = DESK.was, q = DESK.pose($$('.ustock .pc:last-of-type')); let E = 0, X = 0, end = 0, tc = 0, at = 40; A.land(-1);
+      if (played) {
+        const pcs = [...document.querySelectorAll('#boardwrap .udisc>.pc')], el = pcs[pcs.length - 1], info = window.OHINFO(top.id), sp = Math.max(.3, A.speed || 1), pen = info.kind === '+2' || info.kind === '+4', live = typeof info.kind === 'string';
+        // 手を離れる時は、まだ元の絵(ワイルドは黒い札)のまま
+        if (live) el.querySelector('svg').innerHTML = ohFace(info.kind, info.color, info.chosen, 0);
+        E = DESK.put(by === me && cnt1 > 1 ? pcs.slice(-cnt1) : [el], by, A, { back, together: cnt1 > 1, lift: pen ? .68 : undefined, drop: A.takeDrop() }); A.land(E); A.cue('land', E + 30); end = X = tc = E;
+        // 特殊カードは、場に着いてから札の中の絵が動く(ワイルド・+4 は選んだ色が真ん中から燃え広がる)。カットインが札にかぶっている間は止め、動き終わるまで次の手を待たせる
+        const ms = live ? ohAnimate(el.querySelector('svg'), info.kind, info.color, info.chosen, E * sp, OHRATE / sp, () => typeof cutOn === 'function' && cutOn(), (w) => A.anim(w / sp)) / sp : 0;
+        if (ms) { end = X = ms; A.anim(ms + 60); if (info.chosen >= 0) tc = E + 1100 / OHRATE; }
+        // 飛ばされた人は、印がその人を飛び越える時に、手札を一度引っこめる(ほかの人は卓の外側へ、自分は手前へ)
+        if (info.kind === 'skip' || (info.kind === 'rev' && total === 2)) for (let i = (by + t.dir + total) % total, k = 0; i !== by && i !== A.view.toMove && k < total; i = (i + t.dir + total) % total, k++) {
+          const e = i === me ? $$('.hand2') : $$(`[data-fan="${i}"]`) || document.querySelector(`.mp-pl[data-mpseat="${i}"]`), at1 = E + (info.kind === 'skip' ? 560 : 260) / OHRATE; if (!e) continue;
+          const r = e.getBoundingClientRect(), w = $$('.table').getBoundingClientRect(), dx = (r.left + r.width / 2 - w.left) / w.width - .5, dy = (r.top + r.height / 2 - w.top) / w.height - .5, v = i === me || Math.abs(dy) >= Math.abs(dx), g = i === me ? 14 : 11, off = v ? `0 ${i === me || dy > 0 ? g : -g}px` : `${dx > 0 ? g : -g}px 0`;
+          e.animate([{ translate: '0 0', easing: 'cubic-bezier(.3,0,.3,1)' }, { translate: off, offset: .32 }, { translate: off, offset: .6, easing: 'cubic-bezier(.4,0,.3,1)' }, { translate: '0 0' }], { duration: 560 * A.speed, delay: at1 * A.speed, composite: 'add' }); A.anim(at1 + 560);
+        }
+        const uc0 = w0.uc; hold(A, tc, (m) => { const d = $$('.udisc'), s = d && d.querySelector('small'); if (!d) return; const now = d.style.getPropertyValue('--uc'), txt = s.innerHTML; d.style.setProperty('--uc', uc0); s.innerHTML = w0.tag; soon(A, m, () => { d.style.setProperty('--uc', now); s.innerHTML = txt; }); });
+        at = X + (pen ? 20 : 140);
       }
+      // 山が無くなった時: いちばん上の札を持ち上げ、下の捨て札をまとめて裏返して山の所へ置き、切る
+      if (recycle) {
+        const T = FLY.clear(old.slice(0, played ? undefined : -1).map((c) => { const p = had && had.field.get('u' + hid(c)); return p && { r: p, html: p.html }; }), q, A, { delay: at, back }), e = $$('.udisc>.pc:last-of-type'), p = DESK.pose(e);
+        if (T) { const U = T - at + 90; A.sfx('DEAL', at + 60, { volume: .5 }); A.sfx('CARD', T, { volume: .6 }); FLY.act(e, p, A, { front: FLY.look(e), T: U, delay: at, nat: { w: e.offsetWidth, h: e.offsetHeight }, q: (x) => ({ x: p.w * .1 * Math.sin(Math.PI * x), y: 0, z: p.h * .34 * Math.sin(Math.PI * Math.min(1, x * 1.02)), r: p.rot }) });
+          const S1 = FLY.shuffle({ ...q, rot: 0 }, A, { back, delay: T + 10, count: t.stock + sum, times: 3, wait: true, sound: (n, v) => A.sfx(n, 0, { volume: v }) }); hold(A, S1, (m) => { const l = [...document.querySelectorAll('#boardwrap .ustock .pc')]; l.forEach((x) => { x.style.visibility = 'hidden'; }); A.later(m, () => l.forEach((x) => { x.style.visibility = ''; })); }); at = S1 + 60; }
+      }
+      // 山から 1 枚ずつ引く。自分は手前へ起こして顔を見ながら手札へ差し込み、ほかの人は伏せたまま手元へ引き寄せる
+      if (sum) A.cue('pay', at - 20);
+      const late = {}; [...inc.keys()].sort((x, y) => (y === by) - (x === by)).forEach((seat) => {
+        const k = inc[seat], n0 = t.n[seat] - k, T = []; if (!k) return; late[seat === me ? 'hand' : seat] = at - 30;
+        const fan1 = $$(`[data-fan="${seat}"]`), cs = fan1 ? [...fan1.children] : [], more = Math.max(0, cs.length - Math.min(13, n0)), els = seat === me ? [...document.querySelectorAll('#boardwrap .hand2 [data-cc]')].filter((e) => !w0.hand.some((c) => 'u' + hid(c) === e.dataset.cc)) : [];
+        for (let i = 0; i < k; i++) {
+          const go = at + i * (k > 2 ? 140 : 165), e = els[i]; let x = 0;
+          if (e) { const a = e.animate([{ transform: 'translateY(-16%)' }, { transform: 'translateY(-16%)' }], { duration: 60000 }); x = FLY.draw(e, q, A, { back, delay: go }); A.anim(x + 260); A.later(x + 90, () => { if (a.playState === 'idle') return; a.cancel(); e.animate([{ transform: 'translateY(-16%)' }, { transform: 'none' }], { duration: 150 * A.speed, easing: 'cubic-bezier(.4,0,.3,1)' }); }); }
+          else { const c = i >= k - more ? cs[cs.length - k + i] : null; x = FLY.pass([c ? { el: c, from: q, html: back } : { to: DESK.seatPose(document.getElementById('boardwrap'), seat, i), from: q, html: back }], A, { delay: go }); }
+          T.push(x); A.sfx('DEAL', go + 30, { volume: .5 }); A.sfx('CARD', x, { volume: .32 });
+        }
+        const E1 = T[k - 1]; hold(A, E1, (m) => { const e = $$(`.tseat[data-seat="${seat}"] .left .num`), now = E1 - m; if (!e) return; e.textContent = n0 + T.filter((x) => x <= now).length; T.forEach((x, i) => { if (x > now) soon(A, x - now, () => { e.textContent = n0 + i + 1; }); }); });
+        end = Math.max(end, E1); at = E1 + 60;
+      }); DESK.settleAt(late);
+      if (M === 1 && !played) { end = DESK.say(by, 'パス', A, { hold: 260, wait: 170 }) + 30; A.sfx('DEAL', end * .2, { volume: .6 }); }
+      if (M === 2 && !played && typeof S !== 'undefined' && S.set && !S.set.cutin) end = DESK.say(by, 'Oh, No!', A) + 30;   // カットインを出す時は、そちらで言う
+      const E2 = Math.max(end, 30); turnAt(A, E2); for (let i = 0; i < total; i++) tagAt(A, i, tags0[i], E2); keepOld(A, () => $$('.pinfo'), info0, E || Math.max(30, at - 200)); hold(A, E2, (m) => DESK.moving(A, m));
     }
-    prevUc = { h: A.handle, uc: col, tag: `<i style="background:${col}"></i>いまの色: ${OCN[t.color] || ''}` };
-    if (drawnMine || drew.length) flyFromStock(A, drawnMine ? '.hand2 .pc.udrawn' : '', drew);
+    st.w = { mv, me, n: t.n.slice(), stock: t.stock, to: A.view.toMove, hand, uc: col, tag: ctag };
     if (t.swapping && human && t.swap.length && !A.sheetOpen()) sheetBtns(A, '手札を取りかえる相手を選ぶ', t.swap.map((p) => [`${A.name(p)}(${t.n[p]}枚)`, t.mSwap + p]));
     const acts = [];
     if (bundleOn && bundleSel.length >= 2) {
@@ -619,6 +647,14 @@
   }
 
   // ワイルドの色を選ぶ(大きな 4 色のボタン)
+  if (window.DESK) {
+    DESK.HOW.uno = { skip: '.udisc>.pc' };
+    // 残りの束を山に置いてから、いちばん上の 1 枚をめくって場に置く
+    DESK.after.uno = (w, A, t, { poses, sound, back, later, put }) => {
+      const e = w.querySelector('.udisc>.pc'), st = w.querySelector('.ustock .pc:last-of-type'); if (!e || !st) return t;
+      const d = e.parentElement, T = FLY.draw(e, poses.get(st), A, { back, delay: put + 90, lift: .34, wait: true }); later(put + 120, () => sound('DEAL', .4)); d.classList.add('blank'); st.parentElement.classList.add('blank'); A.later(put, () => st.parentElement.classList.remove('blank')); A.later(T, () => { d.classList.remove('blank'); sound('CARD', .55); }); return Math.max(t, T + 40);
+    };
+  }
   function pickColor(A, opts) {
     const colorOfMove = (m) => (m >= 1000000 ? (((m - 1000000) >>> 11) & 3) : (m % 4));
     A.sheet(`<h2>ワイルド: 色を選ぶ</h2><div class="cpick">${opts.map(([, m]) => { const ci = colorOfMove(m); return `<button class="cbtn" data-m="${m}" style="--c:${OCC[ci]}">${OCN[ci]}</button>`; }).join('')}</div><div class="btns"><button class="btn" data-sheetback>キャンセル</button></div>`,
@@ -863,7 +899,7 @@
   window.RENDER.cards = (b, A) => {
     const r = b.tbl && BY[b.tbl.g], v = A.view; lastA = A; gen++;
     if (turnNow.h !== A.handle || turnNow.mv !== v.moves) turnNow = { h: A.handle, mv: v.moves, s: v.outcome ? -1 : v.toMove, was: turnNow.h === A.handle ? turnNow.s : -1 };
-    const same = held.h === A.handle && held.mv === v.moves, again = same ? held.list.filter(([t]) => t - performance.now() > 30) : []; held = { h: A.handle, mv: v.moves, list: again };
+    const same = held.h === A.handle && held.mv === v.moves, again = same ? held.list.filter(([t]) => t - performance.now() > 30) : []; held = { h: A.handle, mv: v.moves, list: again.slice() };
     if (!r) return old(b, A); r(b, A); again.forEach(([t, run]) => run((t - performance.now()) / A.speed));
   };
 })();

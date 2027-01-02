@@ -2,6 +2,7 @@
  * 進行そのもの(CPU の手・時計・落下)は app.js の modalPause() が待つ。ここは「見える動き」を止める:
  *  - Web Animations(CSS アニメーション・transition・element.animate)を、画面の上に出ている物(シート・モーダル)以外は一時停止する
  *  - performance.now() を止め(閉じたら止めていた分だけ戻す)、performance.now() で進めている JS のアニメーション(サイコロ・ルーレットなど)を止める
+ * カットイン(app.js の cut)に stop を付けた時も、帯が出ている間だけ同じように止める(札が着く → 帯 → 続きの動き)。これは通信中も働く。
  *    ※ 止めない時計が要る所(効果音の間引きなど)は window.rawNow() を使う。
  * 通信中(部屋に入っている間)と、対局画面以外では何もしない。 */
 'use strict';
@@ -16,12 +17,13 @@
   window.requestAnimationFrame = (cb) => rawRAF((t) => cb((paused ? pausedAt : t) - offset));
 
   const PLAY = /^(play|slidePlay|bunyoPlay|pakurisPlay|minePlay|wolfPlay|extraPlay)$/;
-  const OVERLAY = '#sheetwrap, .modal, #toast, .toast, .padcfg, #padcursor';
+  const OVERLAY = '#sheetwrap, #cutlayer, .modal, #toast, .toast, .padcfg, #padcursor';
   const held = new Set();
   const want = () => {
     if (window.__DEMO__) return !!window.__demoPaused;
     try {
       if (typeof S === 'undefined' || !PLAY.test(S.screen)) return false;
+      if (window.__cutStop) return true;
       if (typeof online !== 'undefined' && online) return false;
       if (typeof roomActive === 'function' && roomActive()) return false;
       return typeof modalPause === 'function' && modalPause();
@@ -53,5 +55,5 @@
   new MutationObserver(sync).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(sync, 120);
   window.__modalPaused = () => paused;
-  window.__demoSyncPause = sync;
+  window.__demoSyncPause = window.__syncPause = sync;
 })();
