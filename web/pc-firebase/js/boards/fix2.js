@@ -28,7 +28,6 @@
     return { moves, adds, gone };
   }
   // 置く(上から)・滑らせる・消える
-  function animPlace(el, ms, delay = 0) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ transform: 'translateY(-40%) scale(1.35)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: ms, delay, easing: 'cubic-bezier(.3,.9,.4,1)', fill: 'backwards' }); }
   function animSlide(el, pts, ms, lift = 0, delay = 0, up = 0, origin = 'center') {
     if (!el || pts.length < 2) return; const [ex, ey] = pts[pts.length - 1];
     const fr = []; const n = pts.length - 1;
@@ -42,13 +41,10 @@
     pts.forEach(([x, y], k) => { fr.push({ transform: `translate(${x - ex}px,${y - ey}px)`, offset: k / n, easing: 'ease-out' }); if (k < n) { const [x2, y2] = pts[k + 1]; fr.push({ transform: `translate(${(x + x2) / 2 - ex}px,${(y + y2) / 2 - ey - h}px)`, offset: (k + .5) / n, easing: 'ease-in' }); } });
     el.style.transformOrigin = 'center'; tr(el); el.animate(fr, { duration: ms });
   }
-  function animGone(el, ms, delay) { if (!el) return; el.style.transformOrigin = 'center'; tr(el); el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: ms, delay, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => el.remove(), ms + (delay || 0) + 400); }
   // ↑ 消える駒の絵(data-gh)は、動きが止まっても(画面が隠れていた等)盤に残さない(QA 第2ラウンド: モリスで取られた駒が残り、同じ点に CPU が置いたように見えた)
   const q = (sel) => document.querySelector('#boardwrap ' + sel);
   // 立体の盤(絵は assets/board、位置の計算は board-art.js)。座標は 1 マス = 1、画面の SVG では 1 マス = 10
   const B3 = window.BOARDART, CHB = B3.stage(B3.CAMS.chess), KAYA = B3.stage(B3.CAMS.kaya);
-  // 絵の、盤に置く点(拡大・回転の中心)
-  const ORG = Object.fromEntries(Object.entries(B3.SPR).map(([k, o]) => [k, `${(o.ax / o.w * 100).toFixed(1)}% ${(o.ay / o.h * 100).toFixed(1)}%`]));
   // 線を引いた榧の盤(五目ならべ・碁)。N = 線の数、turned = 向こう側から見る。at(i) = 交点、sq(i) = 押せる四角、lines = 線と星
   function kayaGrid(N, stars, turned) {
     const S = N === 9 ? 8.1 : N === 13 ? 8.6 : 9, V = S * 1.087, g = S / (N - 1), gy = V / (N - 1), hx = S / 2, hy = V / 2; // 端の石が盤からはみ出さない広さ
@@ -62,23 +58,6 @@
 
   // ---------------------------------------------------------------- 五目ならべ
   const lineSeen = {};
-  // そろった列の見せ方(Android 版と同じ: 脈打つ光の輪・白い縁・端から端への白い線)。pts = 中心の座標、u = 1 マスの大きさ
-  // そろった列の見せ方(ユーザーが見本から選んだ形。2026-11-15)
-  //  'run' (五目ならべ・B): 金の線が一気に走り、石が順にはねて、線の上を光が流れ続ける
-  //  'pop' (モリス・A): 端から順に金の輪がポンと広がって残り、最後に金の線が端から端へ伸びる
-  function winFx(pts, u, fresh, delay, kind) {
-    const [a, z] = [pts[0], pts[pts.length - 1]], d = `M${a[0]} ${a[1]}L${z[0]} ${z[1]}`, gap = kind === 'pop' ? 160 : 80;
-    if (kind === 'run') return `<g class="wfx run ${fresh ? 'go' : ''}" style="--wd:${delay}ms" pointer-events="none"><path class="wl" pathLength="1" d="${d}" stroke="#F5B83D" stroke-width="${u * .26}" stroke-linecap="round" fill="none"/><path class="wsh" pathLength="1" d="${d}" stroke="#FFF6D0" stroke-width="${u * .12}" stroke-linecap="round" fill="none"/></g>`;
-    const rings = pts.map(([x, y], k) => `<circle class="wpop" cx="${x}" cy="${y}" r="${u * .45}" fill="none" stroke="#FFD94F" stroke-width="${u * .2}" style="--k:${k * gap}ms"/><circle class="wrg" cx="${x}" cy="${y}" r="${u * .98}" fill="none" stroke="#F5B83D" stroke-width="${u * .17}" style="--k:${k * gap}ms"/>`).join('');
-    return `<g class="wfx pop ${fresh ? 'go' : ''}" style="--wd:${delay}ms;--wl:${(pts.length - 1) * gap + 300}ms" pointer-events="none">${rings}<path class="wl" pathLength="1" d="${d}" stroke="#F5B83D" stroke-width="${u * .36}" stroke-linecap="round" fill="none"/></g>`;
-  }
-  // そろった石を順にはねさせる / ふくらませる(初めて見た時だけ)
-  function winBounce(sel, n, kind, delay) {
-    requestAnimationFrame(() => n.forEach((i, k) => { const e = document.querySelector(sel(i)); if (!e) return;
-      e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center';
-      e.animate(kind === 'run' ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-22%)', offset: .4 }, { transform: 'translateY(0)' }] : [{ transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: .4 }, { transform: 'scale(.94)', offset: .7 }, { transform: 'scale(1)' }],
-        { duration: kind === 'run' ? 350 : 450, delay: delay + (kind === 'run' ? 120 + k * 80 : k * 160), easing: 'ease-out' }); }));
-  }
   // 碁石の動き(五目ならべ・碁)。立体の盤(js/boards/t3-stones.mjs)と同じ手順・同じ長さ。手つきは js/boards/hand2d.js
   // 手元から 1 つ持って来て、打つ人から遠い縁を先に当ててパチッと打つ。取った石・死に石は 1 つずつつまんで、取った人の手元へ。待ったは、打った石を下げてから、取られていた石を戻す
   // cells = 盤の石(死に石は除く)、ended = 終局の片付け。返り値 { one 1 手進んだ, put 打ち終わる時刻, end 全部終わる時刻, old 前の盤 }
@@ -149,47 +128,34 @@
   // ---------------------------------------------------------------- ナインメンズモリス
   const MP = [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [4, 3], [5, 3], [6, 3], [2, 4], [3, 4], [4, 4], [1, 5], [3, 5], [5, 5], [0, 6], [3, 6], [6, 6]];
   const ML = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23], [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23]];
+  // 動きは立体の盤(js/boards/t3-stones.mjs)と同じ手順・同じ長さ: 手元から持って来て置く、隣へは線の上を滑らせる、飛ぶ時は持ち上げて運ぶ、取った駒はつまんで取った人の手元へ。手つきは js/boards/hand2d.js
+  let prevMo = null;
   function morris(b, A) {
     pair(A, '白', '#F6F2E8;border:1px solid #B9AC8C', '黒', '#15151A', [b.inHand[0] + b.board.filter((v) => v === 1).length, b.inHand[1] + b.board.filter((v) => v === 2).length]);
-    const legal = new Set(A.view.human ? A.view.legal : []);
+    const legal = new Set(A.view.human ? A.view.legal : []), HD = window.HAND2D, moves = A.view.moves, hand = b.inHand.join();
     const K = 13.4, SZ = 1.06, T = A.turned ? -1 : 1, C = (i) => [(MP[i][0] - 3) * 1.4 * T, (3 - MP[i][1]) * 1.52 * T], at = (i) => KAYA.at(...C(i)), top = (i) => KAYA.at(...C(i), b.board[i] ? .36 * SZ : 0), X = (i) => top(i).x, Y = (i) => top(i).y;
     B3.preload(['kaya', 'go-b', 'go-w']);
     const stone = (i, v) => KAYA.img('go', v === 1 ? 'go-w' : 'go-b', at(i), SZ), ring = (i, attr) => KAYA.disc(...C(i), .58, `fill="none" ${attr}`);
-    const d = diff(A, 'morris', b.board);
     let s = KAYA.open('kaya', 'ナインメンズモリスの盤');
     s += `<path d="${ML.map(([a, , c]) => KAYA.line(...C(a), ...C(c))).join('')}" fill="none" stroke="#4a3522" stroke-width=".55" stroke-linecap="round"/>`;
-    const selFrom = A.sel != null ? A.sel : -1, targets = new Set();
+    const selFrom = A.sel != null ? A.sel : -1, targets = new Set(), dest = b.last >= 0 && b.last < 24 ? b.last : b.last >= 100 && b.last < 1000 ? (b.last - 100) % 24 : -1;
     if (selFrom >= 0) for (let t = 0; t < 24; t++) if (legal.has(100 + selFrom * 24 + t)) targets.add(t);
-    let st = '', taps = '';
+    let st = '', marks = '', taps = '';
     for (let k = 0; k < 24; k++) { // 奥の駒から順に
       const i = A.turned ? 23 - k : k, v = b.board[i];
       s += KAYA.disc(...C(i), .13, 'fill="#4a3522"');
-      if (v) st += `<g data-pc="${i}">${stone(i, v)}</g>`;
-      if (v && b.last >= 0 && (b.last === i || (b.last >= 100 && b.last < 1000 && (b.last - 100) % 24 === i))) st += lastMark(X(i), Y(i), 1.15);
+      if (v) st += `<g data-h2="c${i}">${stone(i, v)}${dest === i ? `<g class="h2dot">${lastMark(X(i), Y(i), 1.15)}</g>` : ''}</g>`;
       if (selFrom === i) s += ring(i, 'stroke="#B98318" stroke-width="1.1"');
-      if (targets.has(i) || (legal.has(i) && !v)) st += KAYA.disc(...C(i), .19, 'fill="#B98318"');
-      if (legal.has(1000 + i)) st += ring(i, 'stroke="#b5503f" stroke-width="1" stroke-dasharray="1.6 1.2"');
+      if (targets.has(i) || (legal.has(i) && !v)) marks += `<g class="h2dot">${KAYA.disc(...C(i), .19, 'fill="#B98318"')}</g>`;
+      if (legal.has(1000 + i)) marks += `<g class="h2dot">${ring(i, 'stroke="#b5503f" stroke-width="1" stroke-dasharray="1.6 1.2"')}</g>`;
       taps += KAYA.disc(...C(i), .66, `fill="transparent" data-i="${i}"`);
     }
-    const ghosts = d.gone.map(([j, v]) => `<g data-gh="${j}">${stone(j, v)}</g>`).join('');
-    // 3 つそろった(ミル): 最後に置いた・動かした駒を含む列を、光と線で見せる(盤の状態から描くので、通信対戦の描き直しでも消えない)
-    let ml = '';
-    const dest = b.last >= 0 && b.last < 24 ? b.last : b.last >= 100 && b.last < 1000 ? (b.last - 100) % 24 : -1;
-    let shown = false;
-    if (dest >= 0 && b.board[dest]) for (const tri of ML) if (tri.includes(dest) && tri.every((j) => b.board[j] === b.board[dest])) {
-      const k = A.handle + ':' + tri.join(',') + ':' + b.last, fresh = lineSeen.morris !== k; lineSeen.morris = k;
-      lineSeen.morrisTri = { h: A.handle, tri, v: b.board[dest] }; shown = true;
-      ml += winFx(tri.map((j) => [X(j), Y(j)]), K * .38, fresh, 280 * A.speed, 'pop');
-      if (fresh) { A.anim(280 * A.speed + 1400); winBounce((i) => `[data-pc="${i}"]`, tri, 'pop', 280 * A.speed); }
-    }
-    // 駒を取った直後も、取るきっかけになった 3 つの列を出したままにする(次の手まで)
-    const mt = lineSeen.morrisTri;
-    // 取る駒を選んだら(駒を取った手)、列の印は駒が消えるのに合わせて、ゆっくり消す(1 回だけ。描き直しでは出し直さない)
-    if (!shown && b.last >= 1000 && mt && mt.h === A.handle && mt.tri.every((j) => b.board[j] === mt.v)) {
-      const k = A.handle + ':out:' + b.last;
-      if (lineSeen.morrisOut !== k) { lineSeen.morrisOut = k; ml += winFx(mt.tri.map((j) => [X(j), Y(j)]), K * .38, false, 0, 'pop').replace('class="wfx pop ', 'class="wfx pop wout '); }
-    } else if (!shown) lineSeen.morrisTri = null;
-    A.board(s + st + ml + ghosts + taps + '</svg>', (e) => {
+    // 3 つそろった(ミル): 最後に置いた・動かした駒を含む列(盤の状態から描くので、通信対戦の描き直しでも消えない)。取る駒を選んだら、列の印はゆっくり消す(1 回だけ)
+    const u = K * .38, P = (i) => [X(i), Y(i)], rings = (l) => l.map((i) => `<circle class="mrg" data-n="${i}" cx="${X(i)}" cy="${Y(i)}" r="${u * .98}" fill="none" stroke="#F5B83D" stroke-width="${u * .17}"/>`).join(''), wl = (l) => `<path class="wl" pathLength="1" d="M${P(l[0]).join(' ')}L${P(l[2]).join(' ')}" stroke="#F5B83D" stroke-width="${u * .36}" stroke-linecap="round" fill="none"/>`;
+    let ml = ''; const tris = dest >= 0 && b.board[dest] ? ML.filter((l) => l.includes(dest) && l.every((j) => b.board[j] === b.board[dest])).map((l) => (l[0] === dest ? l.slice().reverse() : l)) : [], all = [...new Set(tris.flat())], mt = lineSeen.morrisTri;
+    if (tris.length) { lineSeen.morrisTri = { h: A.handle, tris, v: b.board[dest] }; ml = `<g class="wfx" pointer-events="none">${rings(all)}${tris.map(wl).join('')}</g>`; } else if (b.last >= 1000 && mt && mt.h === A.handle && mt.tris.flat().every((j) => b.board[j] === mt.v)) { const k = A.handle + ':out:' + b.last; if (lineSeen.morrisOut !== k) { lineSeen.morrisOut = k; ml = `<g class="wfx wout" pointer-events="none">${rings([...new Set(mt.tris.flat())])}${mt.tris.map(wl).join('')}</g>`; } } else lineSeen.morrisTri = null;
+    const hs = HD.begin(A);
+    A.board(s + `<g>${st}</g>` + marks + ml + taps + '</svg>', (e) => {
       if (e.i == null) return; const i = +e.i;
       if (legal.has(1000 + i)) return A.play(1000 + i);
       if (legal.has(i)) return A.play(i);
@@ -197,10 +163,29 @@
       const has = [...legal].some((m) => m >= 100 && m < 1000 && Math.floor((m - 100) / 24) === i);
       A.sel = b.board[i] === A.mySeat + 1 && has && selFrom !== i ? i : null; A.redraw();
     });
-    d.moves.forEach(([f, t]) => animSlide(q(`[data-pc="${t}"]`), path3([f, t], at), 340 * A.speed, .06, 0, 2.4, ORG.go));
-    d.adds.forEach((i) => animPlace(q(`[data-pc="${i}"]`), 240 * A.speed));
-    d.gone.forEach(([j]) => animGone(q(`[data-gh="${j}"]`), 260 * A.speed, 0));
-    if (d.moves.length) { A.land(330); A.anim(380); } else if (d.adds.length) { A.land(210); A.anim(260); } else if (d.gone.length) { A.land(0); A.anim(260); }
+    // ---- 動き
+    const old = prevMo && prevMo.h === A.handle ? prevMo : null, ahead = !!old && moves > old.moves, me = !A.turned && typeof mode !== 'undefined' && mode === 'pass' ? 0 : A.mySeat, own = (v) => (v - 1 === me ? 1 : -1), O = B3.SPR.go, svg = document.querySelector('#boardwrap svg'), m = svg.getScreenCTM(), box = svg.getBoundingClientRect(), idx = (sl) => +sl.slice(1);
+    const spot = (i) => { const q = at(i), k = q.s * SZ; return { x: m.e + m.a * (q.x + (O.w / 2 - O.ax) * k), y: m.f + m.d * (q.y + (O.h / 2 - O.ay) * k), w: m.a * O.w * k, h: m.d * O.h * k }; }, unit = Math.abs(spot(9).x - spot(14).x) / 6, off = (v, Q) => HD.outside(own(v), box.left + box.width / 2 + (Q.x - box.left - box.width / 2) * .5, Q), next = (a, c) => ML.some((l) => { const i = l.indexOf(a), j = l.indexOf(c); return i >= 0 && j >= 0 && Math.abs(i - j) === 1; }), img = (v) => `<img src="${B3.DIR}go-${+v === 1 ? 'w' : 'b'}.webp" alt="" draggable="false" style="position:absolute;left:0;top:0;width:100%;height:100%">`;
+    if (old && old.turned !== A.turned) for (const k of [...hs.was.keys()]) hs.was.set(k, spot(idx(k))); // 盤の向きが変わった時は、今の向きで始める
+    const want = new Map(); b.board.forEach((v, i) => { if (v) want.set('c' + i, '' + v); }); let n = 0;
+    const trip = (Q, R, up, slow = 0) => { const d = Math.hypot(Q.x - R.x, Q.y - R.y) / unit; return { ms: 176 + 106 * Math.sqrt(d) + 14 * Math.max(0, d - 5) + slow, h: R.w * up, lift: 110, lag: .34, brake: .05, hit: .6, grow: .07, tip: R.y < Q.y ? 'bottom' : 'top' }; };
+    const style = (q, px, P1) => {
+      const now = ahead ? 0 : n++ * 80; if (!q.to) { const P0 = hs.was.get(q.from); return { ...trip(P0, P1, .5, A.view.outcome ? 110 : 20), lag: .5, tip: null, now, html: img(q.a) }; }
+      if (q.from) { const a = idx(q.from), c = idx(q.to); return next(a, c) ? { ms: 176 + 88 * px / unit, h: 0, lift: 1, lag: 0, brake: 0, grow: 0, now, sound: ['WOOD', .5, 1.1] } : { ...trip(hs.was.get(q.from) || P1, P1, .42), now, sound: ['WOOD', 1] }; }
+      return { ...trip(off(ahead ? +q.b : 3 - q.b, P1), P1, .34), now, html: img(q.b), wait: false, sound: ['WOOD', ahead ? 1 : .7] };
+    };
+    const res = hs.end(want, { style, cost: (s0, a, s1, c) => (a !== c || !old || old.hand !== hand ? 1e9 : Math.hypot(C(idx(s0))[0] - C(idx(s1))[0], C(idx(s0))[1] - C(idx(s1))[1]) + (next(idx(s0), idx(s1)) ? 0 : 50)), from: (q) => off(ahead ? +q.b : 3 - q.b, spot(idx(q.to))), to: (q) => { const Q = hs.was.get(q.from); return Q && off(ahead ? 3 - q.a : +q.a, Q); } });
+    let end = res.ms; res.late('.h2dot');
+    if (tris.length) { // 指で端から押さえて数えるように、1 つずつパタッと鳴り、鳴った駒から輪が付く。最後に線がつながる
+      const k = A.handle + ':' + all.join(), now = performance.now(), sp = A.speed, go = ahead && hs.fresh && res.ms > 0; if (go) lineSeen.morris = { k, t0: now + (res.ms + 130) * sp }; const g = lineSeen.morris, t0 = g && g.k === k && !A.reduce ? g.t0 : -1e9, late = (e, ms) => HD.hide(A, e, (t0 + ms * sp - now) / sp);
+      document.querySelectorAll('#boardwrap .mrg').forEach((e) => late(e, all.indexOf(+e.dataset.n) * 115 + 185)); const t1 = (all.length - 1) * 115 + 250; document.querySelectorAll('#boardwrap .wfx .wl').forEach((e) => { const d = t0 + t1 * sp - now; if (d > -260 * sp) e.animate([{ strokeDashoffset: 1, visibility: 'hidden' }, { strokeDashoffset: 1, visibility: 'visible', offset: .001 }, { strokeDashoffset: 0, visibility: 'visible' }], { duration: 260 * sp, delay: d, fill: 'backwards' }); });
+      if (go) {
+        const [x0, y0] = P(all[0]), [x1, y1] = P(all[2]), an = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, press = (q) => (q < .42 ? HD.mj(q / .42) : q < .72 ? 1 - ((q - .42) / .3) ** 2 : .16 * Math.sin((q - .72) / .28 * Math.PI));
+        all.forEach((i, j) => { const e = res.els.get('c' + i), a = res.ms + 130 + j * 115, fr = []; if (!e) return; for (let q = 0; q <= 16; q++) { const th = press(q / 16); fr.push({ transform: `rotate(${an}deg) translateX(${(th * 3.4).toFixed(2)}%) scaleX(${(1 - .05 * th).toFixed(4)}) rotate(${-an}deg)` }); } e.style.transformBox = 'fill-box'; e.style.transformOrigin = '44% 48%'; e.animate(fr, { duration: 260 * sp, delay: a * sp }); A.sfx('WOOD', a + 187, { volume: .42, rate: 1.22 + j * .03 }); }); end = res.ms + 130 + t1 + 260;
+        document.querySelectorAll('#boardwrap .h2dot').forEach((e) => { if (!e.closest('[data-h2]')) HD.hide(A, e, end); });
+      }
+    }
+    if (res.ms) { A.anim(end + 40); A.land(-1); } prevMo = { h: A.handle, moves, hand, turned: A.turned };
   }
 
   // ---------------------------------------------------------------- チェッカー(跳んだ道筋どおりに動かす)
