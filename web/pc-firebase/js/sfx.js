@@ -327,7 +327,7 @@ function moveSound(id, m) {
     case "dots": return ["PEN"];
     case "hitblow": return ["TILE"];
     case "yacht": return m < 100 ? null : ["SCRIBBLE"]; // サイコロの音は、当たった時に盤が鳴らす
-    case "ludo": return m === 0 ? ["DICE"] : m >= 99 ? null : ["WOOD"];
+    case "ludo": return m === 0 || m >= 99 ? null : ["WOOD"]; // サイコロの音は、当たった時に盤が鳴らす
     case "backgammon": return m === 0 ? ["DICE"] : m === 999 ? null : ["WOOD"];
     case "memory": return ["CARD_FLIP"];
     case "uno": return m === 0 ? ["DEAL"] : m === 1 || m === 2 ? null : ["CARD"];

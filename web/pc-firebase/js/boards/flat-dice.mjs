@@ -27,21 +27,26 @@ function path(v, from, seed, wide) {
 const live = new Map(); // key → いま転がっている組
 const clack = (k, kind) => { try { sfx.chinchiroImpact({ kind, strength: k * .8, rate: 1.05 }); } catch (e) { } };
 /** 転がす動きを決めて、時計を始める。返り値 = 終わるまでのミリ秒(速さ 1 の時)。盤を描いた後で attach(key, els) を呼ぶ
- *  o = { vals, from(来る向き。画面の右が 0、下が π/2), seed, look: 'html' | 'svg', size(px を返す関数。無ければ要素の幅), clip: 切り取る枠の要素, floor: 音 } */
+ *  pick = 置いてあるサイコロの今の目(並びは vals と同じ)を渡すと、それを拾って手を引いてから投げる。box = サイコロの面の要素を返す関数(絵の中の一部だけが面の時)
+ *  o = { vals, from(来る向き。画面の右が 0、下が π/2), seed, look: 'html' | 'svg', size(px を返す関数。無ければ要素の幅), after(始めるまで待つミリ秒), clip: 切り取る枠の要素, floor: 音 } */
+const HOLD = .3; // 拾って手を引く時間
+/** 拾う: 置いてある所から、投げ始める所まで。終わりに行き過ぎた手を返して、その勢いで投げる */
+function take(d, u) { const b = d.path.at(0), e = u < .72 ? 1.12 * ss(u / .72) : 1.12 - .12 * ((u - .72) / .28) ** 2, k = Math.min(1, e); return { p: [b.p[0] * e, .5 + (b.p[1] - .5) * k + Math.sin(Math.PI * Math.min(1, u)) * .5, b.p[2] * e], q: D.slerp(D.up(d.old), b.q, ss(u)) }; }
+const ss = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 export function plan(key, o) {
-  drop(key); const sp = SPEED() || 1, MS = 950, seed = o.seed || 1, r = { key, o, sp, t0: performance.now(), rung: 0, d: o.vals.map((v, i) => ({ path: path(v, (o.from ?? Math.PI / 2) + (i % 2 ? .1 : -.06), seed * 5 + i * 3, .3), wait: i * .045 + (i % 2) * .02 })) };
+  drop(key); const sp = SPEED() || 1, MS = 950, seed = o.seed || 1, r = { key, o, sp, t0: performance.now() + (o.after || 0) * sp, rung: 0, d: o.vals.map((v, i) => ({ path: path(v, (o.from ?? Math.PI / 2) + (i % 2 ? .1 : -.06), seed * 5 + i * 3, .3), wait: i * .045 + (i % 2) * .02 + (o.pick ? HOLD : 0), old: o.pick && o.pick[i] })) };
   r.end = Math.max(0, ...r.d.map((d) => d.wait + d.path.dur)) * MS * sp; r.MS = MS * sp; r.hits = r.d.flatMap((d) => d.path.hits.map((h) => ({ t: (h.t + d.wait) * r.MS, k: h.k }))).sort((a, b) => a.t - b.t); live.set(key, r);
-  r.raf = requestAnimationFrame(function step() { if (live.get(key) !== r) return; if (frame(r)) r.raf = requestAnimationFrame(step); else drop(key); }); return r.end / sp;
+  r.raf = requestAnimationFrame(function step() { if (live.get(key) !== r) return; if (frame(r)) r.raf = requestAnimationFrame(step); else drop(key); }); return r.end / sp + (o.after || 0);
 }
 /** 盤を描き直した後: まだ転がっていれば、新しい要素の所へ続ける */
 export function attach(key, els) {
   const r = live.get(key); if (!r || !els.length) return false; const box = document.querySelector('#boardwrap'); if (!box) return false; if (r.cv) r.cv.remove(); const c = r.cv = document.createElement('canvas'), B = box.getBoundingClientRect(), C = (r.o.clip && document.querySelector(r.o.clip) || box).getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  r.els = els; r.d.forEach((d, i) => { const e = els[i]; if (!e) return; const b = e.getBoundingClientRect(); d.s = r.o.size ? r.o.size(e, b) : b.width; d.x = b.left + b.width / 2 - C.left; d.y = b.top + b.height / 2 - C.top; e.style.opacity = 0; });
+  r.els = els; r.d.forEach((d, i) => { const e = els[i]; if (!e) return; const b = (r.o.box ? r.o.box(e) : e).getBoundingClientRect(); d.s = r.o.size ? r.o.size(e, b) : b.width; d.x = b.left + b.width / 2 - C.left; d.y = b.top + b.height / 2 - C.top; e.style.opacity = 0; });
   c.width = Math.round(C.width * dpr); c.height = Math.round(C.height * dpr); c.style.cssText = `position:absolute;left:${C.left - B.left}px;top:${C.top - B.top}px;width:${C.width}px;height:${C.height}px;pointer-events:none;z-index:6`; if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.append(c); r.g = c.getContext('2d'); r.dpr = dpr; r.old = []; frame(r); return true;
 }
 function frame(r) {
   const t = performance.now() - r.t0, g = r.g; if (!r.cv || !r.cv.isConnected) return t < r.end; while (r.rung < r.hits.length && r.hits[r.rung].t <= t) { const h = r.hits[r.rung++]; if (t - h.t < 70) clack(h.k, r.o.floor || 'felt'); }
-  g.setTransform(1, 0, 0, 1, 0, 0); for (const b of r.old) g.clearRect(...b); r.old = []; r.d.forEach((d) => { const x = t / r.MS - d.wait; if (x < 0 || !d.s) return; const o = d.path.at(Math.min(x, d.path.dur)); draw(g, o.p, o.q, d.s, r.o.look || 'html', d.x, d.y, r.dpr); const R = d.s * (1.7 + o.p[1] * .3) * r.dpr; r.old.push([(d.x + o.p[0] * d.s) * r.dpr - R, (d.y + o.p[2] * d.s) * r.dpr - R, R * 2, R * 2]); }); return t < r.end;
+  g.setTransform(1, 0, 0, 1, 0, 0); for (const b of r.old) g.clearRect(...b); r.old = []; r.d.forEach((d) => { const x = t / r.MS - d.wait; if (!d.s || (x < 0 && !d.old)) return; const o = x < 0 ? take(d, 1 + x / d.wait) : d.path.at(Math.min(x, d.path.dur)); draw(g, o.p, o.q, d.s, r.o.look || 'html', d.x, d.y, r.dpr); const R = d.s * (1.7 + o.p[1] * .3) * r.dpr; r.old.push([(d.x + o.p[0] * d.s) * r.dpr - R, (d.y + o.p[2] * d.s) * r.dpr - R, R * 2, R * 2]); }); return t < r.end;
 }
 /** 終わり(または取りやめ): 盤の絵に戻す */
 export function drop(key) { const r = live.get(key); if (!r) return; live.delete(key); cancelAnimationFrame(r.raf); if (r.cv) r.cv.remove(); for (const e of r.els || []) e.style.opacity = ''; }

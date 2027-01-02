@@ -386,7 +386,7 @@
   // ---------------------------------------------------------------- サイコロ(SVG。振ると「ふるふる」)
   const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
   const pips = (v, s, gray) => (PIP[v] || PIP[5]).map(([a, c]) => `<circle cx="${a * s * .27}" cy="${c * s * .27}" r="${s * (v === 1 ? .13 : .085)}" fill="${gray ? '#C9C2B0' : v === 1 ? '#C8362E' : '#15151A'}"/>`).join('');
-  const dieSvg = (x, y, s, v, o = {}) => `<g class="sdie ${o.cls || ''}" data-dv="${v}" data-ds="${s}" transform="translate(${x},${y})" ${o.attr || ''} opacity="${o.dim ? .45 : 1}"><rect x="${-s / 2 + s * .04}" y="${-s / 2 + s * .1}" width="${s}" height="${s}" rx="${s * .2}" fill="#000" opacity=".3"/><rect x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${s * .2}" fill="#FFFDF5" stroke="#B9AC8C" stroke-width="${s * .03}"/><g class="pp">${pips(v || 5, s, !v)}</g></g>`;
+  const dieSvg = (x, y, s, v, o = {}) => `<g class="sdie ${o.cls || ''}" data-dv="${v}" data-ds="${s}" transform="translate(${x},${y})" ${o.attr || ''} opacity="${o.dim ? .45 : 1}"><rect x="${-s / 2 + s * .04}" y="${-s / 2 + s * .1}" width="${s}" height="${s}" rx="${s * .2}" fill="#000" opacity=".3"/><rect class="fc" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${s * .2}" fill="#FFFDF5" stroke="#B9AC8C" stroke-width="${s * .03}"/><g class="pp">${pips(v || 5, s, !v)}</g></g>`;
   function shakeDice(A, sel) {
     document.querySelectorAll(sel).forEach((g, i) => {
       const s = +g.dataset.ds, v = +g.dataset.dv, pp = g.querySelector('.pp'), inner = g;
@@ -480,8 +480,6 @@
   const BASEP = (slot, t) => { const [bx, by] = YARD[slot]; return [bx + 1.75 + (t % 2) * 2.5, by + 1.75 + Math.floor(t / 2) * 2.5]; };
   const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
   const xyOf = (p, slot, t) => p < 0 ? BASEP(slot, t) : p <= 50 ? RING[(slot * 13 + p) % 52] : p <= 55 ? HOMEC[slot](p - 51) : [6.2 + (t % 2) * 1.6 + (slot === 1 || slot === 2 ? 0 : 0), 6.2 + Math.floor(t / 2) * 1.6];
-  const disc = (x, y, U, col, g) => `<circle cx="${x + U * .05}" cy="${y + U * .1}" r="${U * .38}" fill="#000" opacity=".3"/><circle cx="${x}" cy="${y}" r="${U * .38}" fill="url(#${g})" stroke="#FFFDF7" stroke-width="${U * .07}"/><circle cx="${x}" cy="${y}" r="${U * .2}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="${U * .04}"/>`;
-  const pawn = (x, y, U, col, g) => `<ellipse cx="${x}" cy="${y + U * .34}" rx="${U * .34}" ry="${U * .12}" fill="#000" opacity=".3"/><path d="M${x - U * .3} ${y + U * .3}Q${x - U * .28} ${y - U * .02} ${x - U * .11} ${y - U * .1}A${U * .2} ${U * .2} 0 1 1 ${x + U * .11} ${y - U * .1}Q${x + U * .28} ${y - U * .02} ${x + U * .3} ${y + U * .3}Z" fill="url(#${g})" stroke="${col}" stroke-width="${U * .04}" stroke-linejoin="round"/><ellipse cx="${x - U * .07}" cy="${y - U * .3}" rx="${U * .06}" ry="${U * .04}" fill="#fff" opacity=".7"/>`;
   const ludoStrip = (b, A) => {
     A.strip(Array.from({ length: b.n }, (_, k) => `<div class="pl${A.view.toMove === k ? ' turn' : ''}"><span class="dot" style="background:${LC[b.slots[k]]}"></span><span class="who"><span class="nm">${esc(A.name(k))}</span></span><span class="lbadge" title="家の駒"><i class="hm" style="--c:${LC[b.slots[k]]}"></i>${b.pos[k].filter((p) => p < 0).length}</span><span class="lbadge" title="ゴールした駒"><i class="gl"></i>${b.pos[k].filter((p) => p === 56).length}</span></div>`).join(''));
   };
@@ -499,67 +497,54 @@
     return ld.v;
   };
   window.LUDO = { RING, YARD, BASEP, HOMEC, SAFE, LC, xyOf, strip: ludoStrip, die: ludoDie };   // 立体の盤(t3-ludo.mjs)も使う
+  // 平らな盤の駒の動き(flat-move.mjs)とサイコロ(flat-dice.mjs)。読み込めたら描き直す
+  let fmLoad = null; const flatMove = (A) => { if (window.FLATMOVE && window.FLATDICE) return true; const h = A.handle; fmLoad = fmLoad || Promise.all([import('./flat-move.mjs'), window.flatDice()]).then(() => window.FLATMOVE && window.FLATDICE || (prev.noMove = 1), () => (prev.noMove = 1)); fmLoad.then(() => { if (view && A.handle === h) A.redraw(); }); return false; };
+  const cutMs = () => (typeof S !== 'undefined' && S.set.cutin && !S.set.reduce ? 1180 : 200), faceOf = (e) => e.querySelector('.fc') || e;
   function ludo(b, A) {
-    const me = A.mySeat, U = 10, Wd = 15 * U;
+    const U = 10, Wd = 15 * U, cm = 7.5 * U, key = 'ludo', mv = A.view.moves, turn = A.view.toMove;
     ludoStrip(b, A);
-    const legal = new Set(A.view.human ? A.view.legal : []), C = ([x, y]) => [x * U + U / 2, y * U + U / 2];
-    const used = new Set(b.slots);
-    let s = `<svg viewBox="-4 -4 ${Wd + 8} ${Wd + 8}" role="img" aria-label="ルドーの盤"><defs>${DEFS}<clipPath id="ludoClip"><rect x="0" y="0" width="${Wd}" height="${Wd}" rx="6"/></clipPath></defs><rect x="-4" y="-4" width="${Wd + 8}" height="${Wd + 8}" rx="10" fill="#6a4429"/><g clip-path="url(#ludoClip)">`;
+    const legal = new Set(A.view.human ? A.view.legal : []), used = new Set(b.slots), canRoll = legal.has(0), ready = prev.noMove ? false : flatMove(A);
+    // サイコロの皿: 画面の横か下に空きがあれば盤の外。無ければ、ゴールの真ん中に小さく置く(盤の大きさは変えない)
+    const box = document.querySelector('#boardwrap'), ar = box && box.clientHeight ? box.clientWidth / box.clientHeight : 1, at = ar >= 1.5 ? 1 : ar <= .66 ? 2 : 0, tray = 42, ds = at ? 18 : 14, dx = at === 1 ? Wd + 4 + tray / 2 : cm, dy = at === 2 ? Wd + 4 + tray / 2 : cm;
+    let s = `<svg viewBox="-4 -4 ${Wd + 8} ${Wd + 8}" style="overflow:visible" role="img" aria-label="ルドーの盤"><defs>${DEFS}<clipPath id="ludoClip"><rect x="0" y="0" width="${Wd}" height="${Wd}" rx="6"/></clipPath></defs><rect x="-4" y="-4" width="${Wd + 8}" height="${Wd + 8}" rx="10" fill="#6a4429"/><g clip-path="url(#ludoClip)">`;
     for (let k = 0; k < 4; k++) {
       const [bx, by] = YARD[k], on = used.has(k);
       s += `<rect x="${bx * U}" y="${by * U}" width="${6 * U}" height="${6 * U}" fill="${on ? LC[k] : LL[k]}"/><rect x="${bx * U + U}" y="${by * U + U}" width="${4 * U}" height="${4 * U}" rx="${U * .6}" fill="#FFFDF7"/>`;
-      for (let t = 0; t < 4; t++) { const [x, y] = C(BASEP(k, t).map((v) => v - .5)); s += `<circle cx="${x}" cy="${y}" r="${U * .58}" fill="#EFE9DA" stroke="${on ? LC[k] : LL[k]}" stroke-width="${U * .12}"/><circle cx="${x}" cy="${y}" r="${U * .44}" fill="rgba(0,0,0,.07)"/>`; }
+      for (let t = 0; t < 4; t++) { const [x, y] = BASEP(k, t).map((v) => v * U); s += `<circle cx="${x}" cy="${y}" r="${U * .58}" fill="#EFE9DA" stroke="${on ? LC[k] : LL[k]}" stroke-width="${U * .12}"/><circle cx="${x}" cy="${y}" r="${U * .44}" fill="rgba(0,0,0,.07)"/>`; }
     }
     RING.forEach(([x, y], i) => { const start = [0, 13, 26, 39].indexOf(i); s += `<rect x="${x * U}" y="${y * U}" width="${U}" height="${U}" fill="${start >= 0 ? LC[start] : '#FFFDF7'}" stroke="#9A9184" stroke-width=".5"/>`; if (SAFE.has(i)) s += `<path d="${starPath(x * U + U / 2, y * U + U / 2, U * .34)}" fill="${start >= 0 ? '#FFFDF7' : '#C9C2B0'}"/>`; });
     for (let k = 0; k < 4; k++) for (let i = 0; i < 5; i++) { const [x, y] = HOMEC[k](i); s += `<rect x="${x * U}" y="${y * U}" width="${U}" height="${U}" fill="${LC[k]}" stroke="#9A9184" stroke-width=".5"/>`; }
-    const c0 = 6 * U, c1 = 9 * U, cm = 7.5 * U;
-    s += `<polygon points="${c0},${c0} ${c1},${c0} ${cm},${cm}" fill="${LC[1]}"/><polygon points="${c1},${c0} ${c1},${c1} ${cm},${cm}" fill="${LC[2]}"/><polygon points="${c1},${c1} ${c0},${c1} ${cm},${cm}" fill="${LC[3]}"/><polygon points="${c0},${c1} ${c0},${c0} ${cm},${cm}" fill="${LC[0]}"/>`;
-    s += '</g>';
-    // 駒(重なる時は少しずらす)
-    const key = 'ludo', o = prev[key] && prev[key].h === A.handle ? prev[key] : null;
-    prev[key] = { h: A.handle, pos: b.pos.map((p) => p.slice()), die: b.die, last: b.last };
-    // 同じマスの駒: 同じ人なら 1 つにまとめて数を出す。ちがう人なら少しずらす
-    const spots = new Map(); let pcs = '', badges = '';
-    for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) { const p = b.pos[k][t]; if (p < 0 || p > 55) continue; const id = xyOf(p, b.slots[k], t).join(','); if (!spots.has(id)) spots.set(id, []); spots.get(id).push([k, t]); }
-    for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) {
-      const p = b.pos[k][t], slot = b.slots[k], xy = xyOf(p, slot, t), id = xy.join(',');
-      let [x, y] = C(p < 0 ? xy.map((v) => v - .5) : xy);
-      const here = spots.get(id) || [], owners = [...new Set(here.map(([kk]) => kk))], oi = owners.indexOf(k), mineHere = here.filter(([kk]) => kk === k);
-      if (owners.length > 1) { x += (oi - (owners.length - 1) / 2) * U * .42; y += (oi - (owners.length - 1) / 2) * U * .2; }
-      const can = k === A.view.toMove && legal.has(t + 1), first = mineHere.length && mineHere[0][1] === t;
-      if (p >= 0 && p <= 55 && mineHere.length > 1 && !first && !can) continue;
-      pcs += `<g data-tok="${k}-${t}" class="${can ? 'tokcan' : ''}">${disc(x, y, U, LC[slot], LG[slot])}${can ? `<circle cx="${x}" cy="${y}" r="${U * .55}" fill="transparent" data-t="${t + 1}"/>` : ''}</g>`;
-      if (mineHere.length > 1 && first) badges += `<g pointer-events="none"><circle cx="${x + U * .36}" cy="${y - U * .34}" r="${U * .24}" fill="#15151A" stroke="#fff" stroke-width="${U * .05}"/><text x="${x + U * .36}" y="${y - U * .25}" font-size="${U * .3}" font-weight="900" text-anchor="middle" fill="#fff">${mineHere.length}</text></g>`;
+    const c0 = 6 * U, c1 = 9 * U;
+    s += `<polygon points="${c0},${c0} ${c1},${c0} ${cm},${cm}" fill="${LC[1]}"/><polygon points="${c1},${c0} ${c1},${c1} ${cm},${cm}" fill="${LC[2]}"/><polygon points="${c1},${c1} ${c0},${c1} ${cm},${cm}" fill="${LC[3]}"/><polygon points="${c0},${c1} ${c0},${c0} ${cm},${cm}" fill="${LC[0]}"/></g>`;
+    if (at) s += `<circle cx="${dx}" cy="${dy + .8}" r="${tray / 2 - 1.4}" fill="#000" opacity=".28"/><circle cx="${dx}" cy="${dy}" r="${tray / 2 - 1.6}" fill="#4a2c1c"/><circle cx="${dx}" cy="${dy}" r="${tray / 2 - 3}" fill="none" stroke="#c9a878" stroke-width=".7" stroke-dasharray="2.4 1.8"/><circle cx="${dx}" cy="${dy}" r="${tray / 2 - 4.4}" fill="#6b3a26"/>`;
+    // 駒の場所。同じマスに何枚もある時は寄せて並べる(大きさは変えない)。ゴールは外に 3 枚・内に 1 枚
+    const MV = window.LUDOMOVE, GO = (slot, i) => { const [d, o] = (i === 3 && !at ? [1.02, 0] : [[1.19, -.7], [1.19, .7], [1.19, 0], [.5, 0]][i]); return [[-d, o], [o, -d], [d, o], [o, d]][slot].map((v) => cm + v * U); };
+    const cell = (k, t, p) => (p < 0 ? BASEP(b.slots[k], t).map((v) => v * U) : p >= 56 ? GO(b.slots[k], t) : xyOf(p, b.slots[k], t).map((v) => v * U + U / 2)), groups = new Map(), idOf = (k, p) => (p < 0 || p > 55 ? null : xyOf(p, b.slots[k], 0).join());
+    for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) { const id = idOf(k, b.pos[k][t]); if (id) { if (!groups.has(id)) groups.set(id, []); groups.get(id).push(`${k}-${t}`); } }
+    const now = new Map(); for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) { const p = b.pos[k][t], l = groups.get(idOf(k, p)), c = l && MV ? MV.crowd(l.length, l.indexOf(`${k}-${t}`)) : { x: 0, z: 0, s: 1 }, [x, y] = cell(k, t, p); now.set(`${k}-${t}`, [x + c.x * U, y + c.z * U, 0, c.s]); }
+    // 前の局面
+    const o = prev[key] && prev[key].h === A.handle ? prev[key] : null, calm = ready && !A.reduce && !document.hidden, val = ludoDie(b, A) || 1;
+    const fresh = !mv && !A.reduce && !prev.noMove && (!o || o.wait), moved = o && !o.wait && calm && b.pos.some((l, k) => l.some((p, t) => p !== o.pos[k][t])), rolled = o && calm && b.last === 0 && b.die > 0 && mv !== o.mv;
+    let end = o && !o.wait ? o.end : 0; const ms = (t) => Math.max(0, t - performance.now()) / A.speed, wood = (v, r, t) => A.sfx('WOOD', t, { volume: v, rate: r });
+    if (moved) {
+      const go = [], back = [], undo = mv < o.mv; for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) { const a = o.pos[k][t], z = b.pos[k][t]; if (a === z) continue; if (z > a) { const way = []; for (let p = a + 1; p < z; p++) way.push(cell(k, t, p)); go.push({ id: `${k}-${t}`, way, out: a < 0, goal: z === 56, last: z === 56 && b.pos[k].every((p) => p === 56) }); } else back.push(`${k}-${t}`); }
+      const r = FLATMOVE.ludo({ old: o.now, now, go, back, undo: undo || !go.length, U, wood }); FLATMOVE.play(key, r.list, r.end); A.anim(r.end + 30); A.land(-1); end = performance.now() + r.end * A.speed;
+    } else if (fresh && calm) { // 始まり: それぞれの人が、自分の 4 枚を家に置く(上の人は上から、下の人は下から)。そのあとサイコロを皿へ投げ入れる
+      const list = [], t0 = cutMs(); for (let k = 0; k < b.n; k++) { const up = YARD[b.slots[k]][1] === 0; [0, 1, 2, 3].sort((x, y) => (up ? 1 : -1) * (now.get(`${k}-${y}`)[1] - now.get(`${k}-${x}`)[1]) || x - y).forEach((t, j) => { const id = `${k}-${t}`, p = now.get(id), s0 = t0 + j * 115 + k * 18; list.push({ id, t0: s0, t1: s0 + 400, at: FLATMOVE.carry(s0, 400, [p[0], up ? -26 : Wd + 26], p, 9), hide: 1 }); wood(.34, .95 + ((j * 7 + k * 3) % 5) * .03, s0 + 400); }); }
+      end = performance.now() + (t0 + 1000) * A.speed; FLATMOVE.play(key, list, t0 + 1000);
     }
-    pcs += badges;
-    // サイコロ(真ん中)。振れる時はクリックで振る
-    const canRoll = legal.has(0), rolledNow = o && b.die > 0 && (o.die !== b.die || o.last !== b.last) && b.last === 0;
-    const ld = { v: ludoDie(b, A) };
-    const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><rect x="${cm - 15}" y="${cm - 15}" width="30" height="30" rx="7" fill="rgba(255,253,247,.85)"/>${dieSvg(cm, cm, 20, b.die || ld.v, { cls: 'ldie' })}</g>`;
-    A.board(s + pcs + die + '</svg>', (e) => { if (e.roll != null && canRoll) return A.play(0); if (e.t != null && legal.has(+e.t)) A.play(+e.t); });
+    const way = (slot) => (at === 1 ? (slot === 2 || slot === 3 ? Math.PI / 2 : -Math.PI / 2) : at === 2 ? (slot === 0 || slot === 3 ? Math.PI : 0) : [-2.36, -.79, .79, 2.36][slot]);
+    if (rolled || (fresh && calm)) { const t = FLATDICE.plan('ludo', { vals: [val], from: way(b.slots[Math.max(0, Math.min(b.n - 1, rolled ? turn : 0))]), seed: mv * 7 + 3, look: 'svg', box: faceOf, floor: 'felt', pick: rolled ? [o.val || 1] : null, after: rolled ? 0 : cutMs() + 420 }); if (rolled) { A.anim(t + 60); A.land(-1); } end = Math.max(end, performance.now() + t * A.speed); }
+    prev[key] = { h: A.handle, pos: b.pos.map((p) => p.slice()), now, mv, val, end, wait: fresh && !calm };
+    // 駒・押せる印・サイコロ(振れる時は押して振る)
+    let pcs = '', marks = ''; for (const [id, [x, y, , z]] of now) { const [k, t] = id.split('-').map(Number), slot = b.slots[k], can = k === turn && legal.has(t + 1); if (can && A.hints !== false) marks += `<circle cx="${x}" cy="${y}" r="${U * .47 * z}" fill="none" stroke="#1fb6d6" stroke-width="1.3"/>`; pcs += `<g data-mv="${id}" data-tok="${id}" class="${can ? 'tokcan' : ''}" transform="translate(${x} ${y}) scale(${z})"${fresh && !calm ? ' opacity="0"' : ''}>${token(U, LG[slot])}${can ? `<circle r="${U * .55}" fill="transparent" data-t="${t + 1}"/>` : ''}</g>`; }
+    if (canRoll) marks += `<circle cx="${dx}" cy="${dy}" r="${ds * .8}" fill="none" stroke="#4fdcf3" stroke-width="1.4"/>`;
+    const die = `<g data-roll="1" class="${canRoll ? 'bgroll' : ''}"><circle cx="${dx}" cy="${dy}" r="${at ? tray / 2 - 1.6 : 13}" fill="transparent"/>${dieSvg(dx, dy, ds, val, { cls: 'ldie', attr: fresh && !calm ? 'style="opacity:0"' : '' })}</g>`;
+    A.board(`${s}<g class="mks" pointer-events="none">${fresh && !calm ? '' : marks}</g>${at ? '' : die}<g class="men">${pcs}</g>${at ? die : ''}</svg>`, (e) => { if (e.roll != null && canRoll) return A.play(0); if (e.t != null && legal.has(+e.t)) A.play(+e.t); });
     A.acts([{ label: 'サイコロを振る', move: 0, enabled: canRoll }]);
-    if (rolledNow) { shakeDice(A, '#boardwrap .ldie'); }
-    // 動いた駒: 1 マスずつ跳ねて進む。取られた駒は家に戻る
-    // はじかれた駒は、はじいた駒が着いてから家に戻る(前は着く前から動き出していた)
-    let arriveMs = 0;
-    if (o) for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) {
-      const a = o.pos[k][t], z = b.pos[k][t]; if (!(z > a)) continue;
-      arriveMs = Math.max(arriveMs, Math.min(2400, 230 * (z - Math.max(a, -1)) + 60) * A.speed);
-    }
-    if (o) for (let k = 0; k < b.n; k++) for (let t = 0; t < 4; t++) {
-      const a = o.pos[k][t], z = b.pos[k][t]; if (a === z) continue;
-      const slot = b.slots[k], el = q(`[data-tok="${k}-${t}"]`); if (!el) continue;
-      const P0 = (p) => C(p < 0 ? xyOf(p, slot, t).map((v) => v - .5) : xyOf(p, slot, t));
-      let pts;
-      if (z > a) { pts = []; for (let p = Math.max(a, -1); p <= z; p++) { if (p === -1 && a >= 0) continue; pts.push(P0(p)); } } else pts = [P0(a), P0(z)];
-      const ms = Math.min(2400, 230 * (pts.length - 1) + 60) * A.speed;
-      if (z > a) { animHop(el, pts, ms, U * .9); for (let k2 = 1; k2 < pts.length - 1; k2++) A.sfx('WOOD', (ms * k2 / (pts.length - 1)) / A.speed, { volume: .45, rate: 1.2 }); A.land(ms / A.speed - 20); A.anim(ms / A.speed + 80); }
-      else {   // はじかれた駒: 押し出されて高く飛び、家に落ちて弾む
-        const at = arriveMs / A.speed - 40, far = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]), fly = 460 + far * 2.2;
-        el.parentNode.appendChild(el); A.sfx('MARBLE', at, { volume: .8, rate: .8 }); A.sfx('WOOD', FLY.svg(el, pts[0], pts[1], A, { ms: fly, h: 16 + far * .16, grow: .55, bounce: .13, delay: at }), { volume: .7 });
-      }
-    }
+    if (ready) { FLATMOVE.attach(key); if (FLATDICE.rolling('ludo')) FLATDICE.attach('ludo', [q('.ldie')]); if (ms(end) > 1) { const m = q('.mks'); if (m && m.firstChild) m.animate([{ opacity: 0 }, { opacity: 0 }], ms(end) * A.speed); } }
   }
+  const token = (U, g) => `<g class="sh"><circle cx="${U * .05}" cy="${U * .1}" r="${U * .38}" fill="#000" opacity=".3"/></g><g class="bd"><circle r="${U * .38}" fill="url(#${g})" stroke="#FFFDF7" stroke-width="${U * .07}"/><circle r="${U * .2}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="${U * .04}"/></g>`;
   function starPath(x, y, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q2 = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (x + Math.cos(a) * q2).toFixed(1) + ' ' + (y + Math.sin(a) * q2).toFixed(1); } return d + 'Z'; }
 
   window.CHINESE = { path: ccJumpPath };

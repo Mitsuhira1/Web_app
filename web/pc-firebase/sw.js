@@ -342,7 +342,7 @@ const FILES = [
 "./js/boards/cards.js",
 "./js/boards/extra.js",
 "./js/boards/fix.js",
-"./js/boards/flat-dice.mjs",
+"./js/boards/flat-dice.mjs","./js/boards/flat-move.mjs","./js/boards/ludo-move.mjs","./js/boards/dice-hand.mjs",
 "./js/boards/mancala.mjs",
 "./js/boards/mancala-motion.mjs",
 "./assets/mancala/board.webp",

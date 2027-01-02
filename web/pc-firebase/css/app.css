@@ -1192,8 +1192,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-o
 .komadai::after{display:none}
 .stone.drop{animation-duration:.22s}
 .stone.flip{animation-duration:.42s,.42s}
-.tokcan{animation:tokbob 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom;cursor:pointer}
-@keyframes tokbob{50%{transform:translateY(-12%)}}
+.tokcan{cursor:pointer}
 .glow{animation:mpulse 1.3s ease-in-out infinite}
 .bgroll{cursor:pointer}
 .bgroll:hover rect{filter:brightness(1.05)}

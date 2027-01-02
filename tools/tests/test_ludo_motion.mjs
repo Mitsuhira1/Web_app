@@ -1,0 +1,22 @@
+/* ルドーの動き(js/boards/ludo-move.mjs・flat-move.mjs)の試験。node tools/tests/test_ludo_motion.mjs
+ * ①サイコロ: 全部の目を、いろいろな向きから投げ続けて、目が規則と同じ・前に止まった所から始まる・1 コマで飛ばない・鉢から出ない・最後にちゃんと転がる
+ * ②駒: でたらめな盤で 1 手ずつ進めて、途中で飛ばない・ほかの駒に重ならない・決まった所で止まる(立体の倒れる動きと、平らな盤の両方) */
+import * as M from '../../web/pc-firebase/js/boards/ludo-move.mjs'; import * as D from '../../web/pc-firebase/js/boards/dice-sim.mjs'; import '../../web/pc-firebase/js/boards/flat-move.mjs';
+const bad = [], fail = (m) => bad.push(m), len = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), rnd = D.rng(5); let far = 0, ms = 0, slow = 0, n = 0;
+for (const R of [(2.15 - .02) / 1.16, (1.85 - .02) / 1.16]) { let prev = { p: [0, .5, 0], q: D.up(1) }; for (let k = 0; k < 90; k++) { const v = 1 + k % 6, t = performance.now(), S = M.cast(v, prev, (k % 7) / 7 * 6.28, k * 19 + 7, R, .2), e = performance.now() - t, tag = `サイコロ ${v}(${k}・R ${R.toFixed(2)})`; ms += e; slow = Math.max(slow, e); n++;
+  if (!S.good) fail(tag + ': 良い投げ方が無い'); if (D.top(S.rest[0].q).v !== v) fail(tag + ': 目が違う'); if (len(S.f[0][0].p, prev.p) > .03) fail(tag + ': 前の所から始まらない'); const E = S.rest[0]; if (Math.hypot(E.p[0], E.p[2]) > R - .6 || Math.abs(E.p[1] - .5) > .02) fail(tag + ': 鉢の中で平らに止まらない');
+  for (let x = 1; x < S.f.length; x++) { const f = len(S.f[x][0].p, S.f[x - 1][0].p); far = Math.max(far, f); if (f > .45) { fail(tag + ': 1 コマで飛ぶ ' + f.toFixed(2)); break; } } prev = E; } }
+console.log(`サイコロ ${n} 投 1 コマの最大 ${far.toFixed(2)}・計算 平均 ${(ms / n).toFixed(1)}ms 最大 ${slow.toFixed(0)}ms`);
+// ---- 倒れる動き(立体)
+let tipMax = 0; for (let k = 0; k < 60; k++) { const a = rnd() * 6.28, T = M.tip([0, 0], [Math.cos(a), Math.sin(a)], { yaw: k & 1 ? .3 : -.3 }); let p = T.at(0); if (len(p.p, [0, 0, 0]) > .02) fail('倒れる: 立っている所から始まらない'); for (let t = 1 / 120; t <= T.dur; t += 1 / 120) { const q = T.at(t), d = len(q.p, p.p); tipMax = Math.max(tipMax, d); if (q.p[1] < -.01) fail('倒れる: 盤に沈む'); p = q; } } if (tipMax > .12) fail('倒れる: 1 コマで飛ぶ ' + tipMax.toFixed(2));
+// ---- 駒の並び・進み方・平らな盤の 1 手
+for (let c = 2; c < 17; c++) { const l = Array.from({ length: c }, (_, j) => M.crowd(c, j)); for (let i = 0; i < c; i++) for (let j = 0; j < i; j++) if (Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z) < .66 * l[i].s) fail(`${c} 本の並びが重なる`); if (c < 5 && l.some((q) => q.s !== 1)) fail(`${c} 本で駒の大きさが変わる`); }
+const way = (a, k) => Array.from({ length: k + 1 }, (_, i) => [a + i, 0]); { const h = M.hops(way(0, 6), [[2, 0], [3, 0]]); if (h.some((s) => s.b === 2 || s.b === 3)) fail('ほかの駒のいるマスに置いている'); if (!h.some((s) => s.tall)) fail('ほかの駒の上を越えていない'); }
+const U = 10; let step = 0, near = 9; for (let k = 0; k < 400; k++) {
+  const roll = 1 + (rnd() * 6 | 0), x0 = rnd() * 6 | 0, y = (rnd() * 12 | 0) + 1, hit = k % 3 === 0, old = new Map(), now = new Map(), C = (x) => [x * U + 5, y * U + 5, 0, 1], m = '0-0', e = x0 + roll, others = []; for (let i = 0; i < 3; i++) { const x = rnd() * 14 | 0; if (x !== x0 && x !== e && !others.includes(x)) { others.push(x); old.set('1-' + i, C(x)); now.set('1-' + i, C(x)); } }
+  old.set(m, C(x0)); now.set(m, C(e)); if (hit) { old.set('2-0', C(e)); now.set('2-0', [20, 20, 0, 1]); } const r = globalThis.FLATMOVE.ludo({ old, now, U, wood() {}, go: [{ id: m, way: way(x0, roll).slice(1, -1).map(([x]) => C(x)), goal: false }], back: hit ? ['2-0'] : [] });
+  const at = (id, t) => { const o = r.list.find((l) => l.id === id); return o ? o.at(Math.max(o.t0, Math.min(o.t1, t))) : now.get(id); }; for (const o of r.list) { if (len(at(o.id, 0).slice(0, 2), old.get(o.id).slice(0, 2)) > .01) fail(`平ら ${k}: 始まりが違う`); if (len(at(o.id, r.end).slice(0, 2), now.get(o.id).slice(0, 2)) > .01) fail(`平ら ${k}: 終わりが違う`); if (o.t1 > r.end + .01) fail(`平ら ${k}: 終わりの時刻が足りない`); }
+  for (let t = 8; t <= r.end; t += 8) { for (const o of r.list) { const d = len(at(o.id, t).slice(0, 2), at(o.id, t - 8).slice(0, 2)) / U; step = Math.max(step, d); if (d > .5) { fail(`平ら ${k}: 1 コマで飛ぶ ${d.toFixed(2)}`); break; } } const a = at(m, t); if ((a[2] || 0) < .6) for (const id of now.keys()) if (id !== m) { const b = at(id, t); if ((b[2] || 0) > 1.5) continue; const d = len(a.slice(0, 2), b.slice(0, 2)) / U; near = Math.min(near, d); if (d < .6) { fail(`平ら ${k}: 駒に重なる ${id} ${d.toFixed(2)} (${t}ms)`); break; } } }
+}
+console.log(`駒 400 手 1 コマの最大 ${step.toFixed(2)} マス・盤の上で一番近い ${near.toFixed(2)} マス・倒れる 1 コマの最大 ${tipMax.toFixed(3)}`);
+if (bad.length) { console.log([...new Set(bad)].slice(0, 14).join('\n')); console.log(`NG ${bad.length}`); process.exit(1); } console.log('OK ルドーの動き');
