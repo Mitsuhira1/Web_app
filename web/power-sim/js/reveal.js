@@ -18,6 +18,7 @@
   var raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
   var sIv = window.setInterval.bind(window);
   var q = [], qid = 0;
+  window.__ppsRaf = raf;   // 盤を見せる時を決める下の仕組みは、止めている間も動かす(読み終わったことが、外の js/play-host.js に分かるように)
   window.requestAnimationFrame = function (cb) {
     if (!held) return raf(cb);
     qid -= 1; q.push([qid, cb]); return qid;
@@ -41,8 +42,17 @@
 (function () {
   'use strict';
   var root = document.documentElement, shown = false;
-  function show() { if (shown) return; shown = true; root.classList.remove('pps-loading'); }
-  function afterFrames() { requestAnimationFrame(function () { requestAnimationFrame(show); }); }
+  // 号機のページを直接開いた時・マルチプレイでページごと移った時は、読み込みの窓をここで出す(枠の中の時は、外のメニューが出している)
+  var own = false, PL = window.PPSLoad;
+  try { own = !!PL && !(window.parent !== window && window.parent.PPSPlayHost); } catch (e) { own = !!PL; }
+  if (own) {
+    var nm = null;
+    try { nm = JSON.parse(sessionStorage.getItem('pps-load') || 'null'); sessionStorage.removeItem('pps-load'); } catch (e) {}
+    PL.open((nm && nm[0]) || document.title, (nm && nm[1]) || '', window, location.href);
+  }
+  function show() { if (shown) return; shown = true; root.classList.remove('pps-loading'); if (own) PL.close(); }
+  var raf = window.__ppsRaf || window.requestAnimationFrame.bind(window);
+  function afterFrames() { raf(function () { raf(show); }); }
   function ready() {
     var fonts = document.fonts && document.fonts.ready;
     if (!fonts) { afterFrames(); return; }

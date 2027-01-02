@@ -558,10 +558,27 @@
     persistMenuSession();
     return u;
   }
+  // 号機の画面の URL から、読み込みの窓(js/loadwin.js)に出す名前と初期条件を作る
+  function describe(url) {
+    try {
+      var u = new URL(url, location.href), en = state.lang === 'en';
+      var p = PLANTS.filter(function (x) { return new URL(x.url, location.origin + location.pathname).pathname === u.pathname.replace(/index\.html$/, ''); })[0];
+      if (!p) return ['', ''];
+      var ic = p.ics.filter(function (x) { return x.id === u.searchParams.get('ic'); })[0];
+      return [en ? 'Unit ' + p.unitNo + ' ' + p.nameEn : p.unitNo + '号機 ' + p.nameJa, ic ? ic.tag + ' ' + (en ? ic.en : ic.ja) : ''];
+    } catch (e) { return ['', '']; }
+  }
+  // ページごと移る時: 移るまでメニューの上に窓を出しておき、移った先(js/reveal.js)が同じ名前で続きを出す
+  function loadWin(url) {
+    var a = describe(url);
+    if (!a[0] || !window.PPSLoad) return;
+    try { sessionStorage.setItem('pps-load', JSON.stringify(a)); } catch (e) {}
+    window.PPSLoad.open(a[0], a[1]);
+  }
   // 号機の画面を開く。ひとりの時はメニューのページの中で開く(js/play-host.js。先読みしてあるので待たない)。
   // マルチプレイの時は今までどおりページごと移る(メニューの部屋の接続と二重にならないように)
   function launchPlant(url) {
-    if (state.mode === 'multi' || !window.PPSPlayHost) { location.href = url; return; }
+    if (state.mode === 'multi' || !window.PPSPlayHost) { loadWin(url); location.href = url; return; }
     window.PPSPlayHost.launch(url);
   }
   // メニューで選んでいる号機の画面を、裏で先に読み込んでおく(js/play-host.js)
@@ -1242,6 +1259,7 @@
     loadScen();
     // 号機の画面から戻った時(js/play-host.js): 号機の画面で変えた言語・難易度をメニューにも映す
     window.PPSMenu = {
+      describe: describe, loadWin: loadWin,
       onReturn: function () {
         try {
           var l = localStorage.getItem('pps-lang');
@@ -1254,7 +1272,15 @@
       }
     };
     // 読み直し(F5)の前に号機の画面だった時は、それを開き直す
-    if (window.PPSPlayHost) window.PPSPlayHost.resume();
+    if (window.PPSPlayHost && window.PPSPlayHost.resume()) return;
+    // 字がそろったら、読み込みの窓を閉じてメニューを見せる
+    var PL = window.PPSLoad, t0 = performance.now();
+    if (PL && PL.on) (function wait() {
+      if (window.PPSPlayHost && window.PPSPlayHost.isShown()) return;
+      var t = performance.now(), fl = document.fonts && document.fonts.status === 'loading';
+      if (t - PL.t0 < 600 || (fl && t - t0 < 3000)) { setTimeout(wait, 40); return; }
+      PL.close();
+    })();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

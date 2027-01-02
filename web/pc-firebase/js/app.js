@@ -109,6 +109,7 @@ function fits(p) {
   const [lo, hi] = range(p);
   return S.filter === '1人' ? lo === 1 : S.filter === '2人' ? lo <= 2 && hi >= 2 : hi >= 3;
 }
+const PLAY_SCREENS = /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/;
 function go(screen) {
   // 対局の画面から「部屋に戻る」時は、ロビー(部屋の画面)ではなく、部屋の中のゲームを選ぶ画面へ(2026-12-03 ユーザーの指示)
   if (screen === 'room' && typeof roomActive === 'function' && roomActive() && /^(play|slidePlay|minePlay|extraPlay|wolfPlay|bunyoPlay|pakurisPlay)$/.test(S.screen)) screen = 'menu';
@@ -394,6 +395,7 @@ const SOLID_BOARDS = new Set(['go', 'gomoku', 'morris']);
 const turnedBoard = () => mode === 'pass' && !!(pcfg && pcfg.rotate) && ROTATE_GAMES.has(cur.id) && mySeat % 2 === 1;
 // again: 「もう一度」。終えた対局と同じ条件で始める(新しい対局の設定で選んだだけの物は使わない。QA PC-SAVE-03)
 async function startMatch(forceSeat, again = false) {
+  if (S.screen !== 'play') LD.start();
   passResume = false;
   const prevCfg = again && pcfg && cur && cur.id === S.setup.id ? JSON.parse(JSON.stringify(pcfg)) : null;
   pendingClock = null; if (!window.__DEMO__) try { sessionStorage.removeItem('asobi-clock'); } catch (e) {}
@@ -415,6 +417,7 @@ async function startMatch(forceSeat, again = false) {
 }
 async function resume(s) {
   cur = gInfo(s.id); if (!cur) return;
+  if (S.screen !== 'play') LD.start();
   pendingClock = s.clock || null;
   if (!window.__DEMO__) try { const c = JSON.parse(sessionStorage.getItem('asobi-clock') || 'null'); if (c && c.id === s.id && c.moves >= s.moves) pendingClock = c; } catch (e) {}
   S.setup = { id: s.id, online: false }; pcfg = Object.assign(cfg(s.id), s.cfg || {});
@@ -424,7 +427,7 @@ async function resume(s) {
   h = await callW('restoreMatch', s.rec);
   if (h < 0) { // 規則を作り直したゲーム(人生すごろくなど)の前の記録は、もう続けられない。一覧に残すと何度押しても開けないので、外す
     store.set('saved', store.get('saved', []).filter((x) => x.id !== s.id)); if (S.screen === 'menu') render();
-    return toast({ w: 'お知らせ', t: 'ゲームの規則が新しくなったので、前の続きは開けません' });
+    LD.end(); return toast({ w: 'お知らせ', t: 'ゲームの規則が新しくなったので、前の続きは開けません' });
   }
   const v0 = JSON.parse(await call('viewJson', h, 0));
   mySeat = lastSeat = v0.mine >= 0 ? v0.mine : 0;
@@ -444,7 +447,19 @@ async function enterPlay(resumed = false) {
   dealPending = SHUFFLE_GAMES.has(cur.id) && fresh && (!online || isSoloIdleMatch()) ? 1 : 0;
   if (SHUFFLE_GAMES.has(cur.id) && fresh) transientAudio.later(sfxShuffle, 250);
   const myTok = token;
-  if (fresh) setTimeout(() => cut({ text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }), 150);
+  // 「対局開始」は、読み込み画面が消えて盤が見えてから、一拍おいて出す。ひとりで遊ぶ時(席が 1 つ)は対局ではないので出さない
+  if (fresh) LD.after(() => {
+    if (myTok !== token || (view && view.seats.length < 2)) return;
+    const c = { text: '対局開始', tone: 'gold', ms: 1200, soft: true, _tok: myTok }, t0 = performance.now();
+    cutQ.push(c); cutBusy = Math.max(cutBusy, t0 + 400); // 待つ間も列に入れておく(CPU が先に打たないように)
+    const show = () => {
+      if (!cutQ.includes(c)) return;
+      if (!view && myTok === token && performance.now() - t0 < 8000) return setTimeout(show, 50); // 「もう一度」で、盤がまだ届いていない
+      if (myTok !== token || !view || view.seats.length < 2) return cutQ.splice(cutQ.indexOf(c), 1);
+      cut(c);
+    };
+    setTimeout(show, 400);
+  });
   refresh();
 }
 function leavePlay() {
@@ -1683,6 +1698,7 @@ const FONT_OF = (id) => (['shogi', 'gogo', 'go', 'gomoku', 'hanafuda'].includes(
 let cutBusy = 0; const cutQ = [];
 function cut(c) {
   if (c._tok == null) c._tok = token; // 出す前に別の対局に移ったら出さない
+  if (LD.on) { LD.after(() => setTimeout(() => cut(c), 420)); return; } // 読み込み画面の裏では出さない(「対局開始」の次に出す)
   if (c.onShow && !c._soundGuarded) { c.onShow = transientAudio.guard(c.onShow); c._soundGuarded = true; }
   // 出さない時は、待ちの列からも外す(QA FX-01: 待っている間にカットインを切ると列に残り、結果の欄がずっと出なかった)
   const drop = () => { const i = cutQ.indexOf(c); if (i >= 0) cutQ.splice(i, 1); };
@@ -2082,6 +2098,7 @@ function render() {
   window.RULE_DEMO_HOST?.destroy?.();
   if (lastScreen === 'play' && (S.screen !== 'play' || cur?.id !== 'mancala')) window.RENDER.mancala?.leave?.();
   if (typeof clearMatchFlagsAtEnd === 'function') clearMatchFlagsAtEnd();
+  if (PLAY_SCREENS.test(S.screen) && lastScreen && !PLAY_SCREENS.test(lastScreen)) LD.start(); // 始める時は、盤が描けるまで読み込み画面を出す
   if (S.screen !== 'play') window.T3D?.leave();
   if (lastScreen === 'play' && S.screen !== 'play') {
     if (cur?.id === 'roulette') window.RENDER.roulette?.leave?.();
@@ -2193,7 +2210,7 @@ function focusPrimary() { setTimeout(() => { const cancel = $('#sheet .btns [dat
 // 使える高さ(文字と部品の大きさで割った分)が少ない時は、盤の下の操作の説明などをたたむ(QA 2026-12-04: 1024×620・150% でマインスイーパーの盤がとても小さくなった)
 function uiTight() { const z = parseFloat(document.body.style.zoom) || 1; document.documentElement.classList.toggle('uitight', !isMob() && innerHeight / z < 520); }
 addEventListener('resize', () => uiTight());
-function modalPause() { return !online && (!!S.modal || !!$('#sheetwrap')); }
+function modalPause() { return !online && (LD.on || !!S.modal || !!$('#sheetwrap')); }
 
 // ---------------------------------------------------------------- 操作
 // 部屋の参加者だけで遊ぶゲーム(ひとりで遊ぶ・CPU なし)
@@ -2873,7 +2890,7 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     // 一覧は、前もって書き出した js/catalog.js でメニューをすぐ出す。規則の側が読めたら比べて、違えばそちらに差し替える
     const real = callW('catalogJson'), quick = window.__CATALOG;
     if (quick) real.then((r) => { if (r === quick) return; const now = JSON.parse(r), ids = new Set(JSON.parse(quick).map((g) => g.id)); CAT = now.concat(CAT.filter((g) => !ids.has(g.id))); if (/^(menu|records)$/.test(S.screen) && !S.modal && !$('#sheetwrap')) render(); },
-      (e) => { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; });
+      (e) => { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; LD.end(); });
     const [catalog] = await Promise.all([quick || real, window.rouletteReady]);
     CAT = JSON.parse(catalog);
     document.title = APP_NAME;
@@ -2900,8 +2917,9 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
       let room = null, playId = null;
       try { room = sessionStorage.getItem('asobi-fb-room'); playId = sessionStorage.getItem('asobi-play'); } catch (e) {}
       if (room && typeof tryRejoinRoom === 'function') tryRejoinRoom();
-      else if (playId) { const s = store.get('saved', []).find((x) => x.id === playId); if (s) resume(s); }
+      else if (playId) { const s = store.get('saved', []).find((x) => x.id === playId); if (s) await resume(s).catch(() => {}); }
     }
+    LD.booted();
     whenIdle(warmFonts, 100); whenIdle(loadRuleSteps, 2500);
     sfx.init();
     // 起動してすぐ BGM を流す(exe はクリックを待たずに鳴る。ブラウザでは最初のクリックで鳴り始める)
@@ -2909,7 +2927,7 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     // exe: ウィンドウ・タスクバーの × では、確認を出してから終わる(受け取ったことを先に知らせる。知らせが無ければ exe 側で閉じる)
     if (window.__TAURI__ && window.__TAURI__.event) window.__TAURI__.event.listen('asobi-close', () => { window.__TAURI__.core.invoke('close_ack').catch(() => {}); sfx.play('TAP'); askQuitApp(); });
     if (S.set.win === '全画面') setFullscreen(true);
-  } catch (e) { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; }
+  } catch (e) { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; LD.end(); }
 })();
 
 // ---- スマホの下から出る詳細(ゲーム説明)シート: 中を動かしても後ろのメニューを動かさない／横棒を下へ引くと閉じる
