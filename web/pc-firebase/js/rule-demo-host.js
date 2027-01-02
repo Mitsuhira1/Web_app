@@ -122,9 +122,11 @@
       if (active !== st) return;
       st.step = i;
       st.ended = false;
+      st.seeking = false;
       st.paused = !auto || (seekP === 0 && !!reduce);
       btns.forEach((x, k) => x.setAttribute('aria-pressed', String(k === i)));
       setBar(seekP);
+      wrap.classList.remove('is-seeking');
       if (seekP === 0) {
         extCap.innerHTML = '';
         extCap.classList.remove('on');
@@ -141,7 +143,9 @@
       const clamped = Math.min(0.98, Math.max(0, Number(p) || 0));
       const keepPaused = st.paused && !st.ended;
       st.ended = false;
+      st.seeking = true;
       st.paused = keepPaused;
+      wrap.classList.add('is-seeking');
       setBar(clamped);
       syncButtons();
       post({ type: 'demo-seek', gameId, stepIndex: st.step, p: clamped, keepPaused, capMode: st.capMode });
@@ -229,12 +233,12 @@
         syncScale();
         if (st.pending) { const c = st.pending; st.pending = null; c.capMode = st.capMode; post(c); }
       } else if (m.type === 'demo-ready') {
-        if (m.stepIndex === st.step) wrap.classList.remove('is-loading');
+        if (m.stepIndex === st.step) { st.seeking = false; wrap.classList.remove('is-loading', 'is-seeking'); }
       } else if (m.type === 'demo-paused') {
         st.paused = !!m.paused;
         syncButtons();
       } else if (m.type === 'demo-progress') {
-        if (!st.scrubbing) setBar(m.p);
+        if (!st.scrubbing && !st.seeking) setBar(m.p);
       } else if (m.type === 'demo-cap') {
         if (m.html) { extCap.innerHTML = m.html; extCap.classList.add('on'); }
         else { extCap.classList.remove('on'); }
