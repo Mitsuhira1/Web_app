@@ -35,7 +35,7 @@
   }
   // 相手の手札: 裏の札を扇に持っている(枚数が多い時は 13 枚分まで。枚数は名札に出ている)。d = 卓のどちら側の人か
   const fan = (A, s, n, back = pc(-1)) => { if (mb(A) || !n) return ''; const m = Math.min(13, n), d = s.x < 24 ? 'l' : s.x > 76 ? 'r' : 't'; return `<span class="fan ${d}" data-fan="${s.seat}">${Array.from({ length: m }, (_, i) => back.replace('class="pc', `style="--a:${((i - (m - 1) / 2) * Math.min(7, 58 / m)).toFixed(1)}deg" class="pc`)).join('')}</span>`; };
-  const seatHtml = (A, s, o = {}) => `<div class="tseat ${mb(A) ? 'ms-' + (s.p || 'me') : s.x < 24 ? 'sd-l' : s.x > 76 ? 'sd-r' : 'sd-t'} ${A.view.toMove === s.seat && !A.view.outcome ? 'turn' : ''} ${o.dim ? 'dim' : ''}" data-seat="${s.seat}" style="left:${s.x}%;top:${s.y}%">${o.fan || ''}
+  const seatHtml = (A, s, o = {}) => `<div class="tseat ${mb(A) ? 'ms-' + (s.p || 'me') : s.x < 24 ? 'sd-l' : s.x > 76 ? 'sd-r' : 'sd-t'} ${A.view.toMove === s.seat && !A.view.outcome ? 'turn' : ''} ${o.dim ? 'dim' : ''}" data-seat="${s.seat}" ${o.count != null ? `data-n="${o.deal ?? o.count}"` : ''} style="left:${s.x}%;top:${s.y}%">${o.fan || ''}
     <div class="tplate"><span class="face">${esc(A.name(s.seat)[0])}</span><span class="tn">${esc(A.name(s.seat))}</span>${o.count != null ? `<span class="left"><i></i><b class="num">${o.count}</b></span>` : ''}</div>
     ${o.note ? `<small class="tnote ${o.noteCls || ''}">${esc(o.note)}</small>` : ''}${o.extra || ''}</div>`;
   const chip = (n, cls = '') => `<span class="chips ${cls}"><i></i><b class="num">${n}</b></span>`;
@@ -72,17 +72,17 @@
     if (!under) { end = FLY.gather(els, { left: T.left + T.width * .78, top: T.top + T.height * .1, width: 0, height: 0 }, A, { delay: 120, meet: 170, ms: 300, small: .55 }); A.sfx('CARD', 160, { volume: .5 }); }
     setTimeout(() => els.forEach((e) => e.remove()), (end + 30) * A.speed);
   }
-  // 新しく場に出た札を、出した人の席(自分なら手札の方)から飛ばす
-  function fly(A, sel, fromSeat, ms = 400, back) {
-    const root = document.querySelector('#boardwrap .tw'); if (!root || A.reduce) return; const els = [...root.querySelectorAll(sel)], gap = 60;
-    A.anim(ms + 120 + Math.max(0, els.length - 1) * gap);
+  // 新しく場に出た札を、出した人の席(自分なら手札の方、ドラッグなら放した所)から運んで置く。音は、札が机に触れた時に鳴らす
+  function fly(A, sel, fromSeat, ms = 0, back) {
+    const root = document.querySelector('#boardwrap .tw'); if (!root || A.reduce) return 0; const els = [...root.querySelectorAll(sel)];
     // 席 99 = 親の方から配られる札(ポーカーの場札・替えた札)
     if (fromSeat === 99) {
       const T = root.querySelector('.table').getBoundingClientRect(), ctx = DESK.poseCtx(root), snaps = els.map((e) => DESK.measure(e, ctx));
+      ms = ms || 340; A.anim(ms + 120 + Math.max(0, els.length - 1) * 60);
       els.forEach((e, i) => { const snap = snaps[i]; e.style.visibility = 'hidden'; setTimeout(() => { e.style.visibility = ''; }, i * 90 * A.speed); A.flipCard(e, ms * .7, 'pc', i * 90 + ms * .3); DESK.glide(e, { x: T.left + T.width / 2, y: T.top + T.height * .06, w: snap.to.w * .8, rot: 24, z: 1 }, A, { ms, delay: i * 90, lift: .7, snap }); A.sfx('CARD', i * 90, { volume: .45 }); });
       return;
     }
-    DESK.put(els, fromSeat < 0 ? A.mySeat : fromSeat, A, { ms, gap, back });
+    const t = DESK.put(els, fromSeat < 0 ? A.mySeat : fromSeat, A, { ms, back, drop: A.takeDrop() }); if (t) { A.land(t); DESK.moving(A, t); } return t;
   }
   // 山札から引いた札を飛ばす。自分の手札の新しい札は山札から手札の位置へ、ほかの人の分は裏の札を山札から席へ
   function flyFromStock(A, mineSel, others, ms = 400) {
@@ -208,93 +208,132 @@
   }
 
   // ------------------------------------------------------------ 7ならべ
+  // 配り終わった時、7 はだれの手札にあったか。最初の番の人がダイヤの 7。ほかは、配った枚数より減っている人に順に
+  const SEV7 = [5, 18, 44, 31];
+  function sevenOwners(n, first) {
+    const own = n.map(() => []), lack = n.map((v, i) => Math.floor(52 / n.length) + (i < 52 % n.length ? 1 : 0) - v);
+    if (first >= 0 && lack[first] > 0) { own[first].push(31); lack[first]--; } const rest = SEV7.filter((c) => !own.some((o) => o.includes(c)));
+    lack.forEach((k, i) => { while (k-- > 0 && rest.length) own[i].push(rest.shift()); }); return own;
+  }
+  let sev7 = null;
   function sevens(b, A) {
     const t = b.tbl, me = A.mySeat, human = A.view.human, total = t.n.length;
     if (mb(A)) A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}"><span class="dot face"></span><span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">${t.place[i] >= 0 ? `${t.place[i] + 1}位` : t.out[i] ? '失格' : `パス ${t.pass[i]}/${t.max}`}</span></span>${cnt(A, t.n[i])}</div>`).join(''));
     else strip(b, A);
     const hand = b.zones[4].cards, playable = new Set(hand.filter((c) => c.m != null).map((c) => c.id));
     const onTable = []; b.zones.slice(0, 4).forEach((z) => z.cards.forEach((c) => { if (!c.empty) onTable.push(c.id); }));
-    const nf = fresh(A, 'sv', onTable);
+    const nf = fresh(A, 'sv', onTable); sev7 = A.view.moves ? null : sevenOwners(t.n, A.view.toMove);
     // A は 2 のとなりにつながるので、列の左はしに置く(A 2 3 … K。QA PC-SEV-02: 右はしの K の隣に出ていた)
     const aFirst = (row) => { row.unshift(row.pop()); return row; };
-    const grid = b.zones.slice(0, 4).map((z, s) => aFirst(z.cards.map((c, k) => { const id = s * 13 + k; return c.empty ? `<span class="pc slot ${playable.has(id) && human ? 'can' : ''}" ${playable.has(id) && human ? `data-card="${id}"` : ''}><i class="ix">${RK(id)}<br>${SU[s]}</i></span>` : pc(id, nf.includes(id) ? 'new' : ''); })).join('')).join('');
-    const seats = seatsOf(A, total, me, true).map((s) => seatHtml(A, s, { count: t.n[s.seat], note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.out[s.seat] ? '失格' : `パス ${t.pass[s.seat]}/${t.max}`, dim: t.place[s.seat] >= 0 || t.out[s.seat] })).join('');
+    // 置き場の枠は布に織り込んだ物。札が着くまでは見えているように、新しく出た札の下にも描いておく
+    const slot = (id, at, go) => `<span class="pc slot ${go ? 'can' : ''}" style="${at}" ${go ? `data-card="${id}"` : ''}><i class="ix">${RK(id)}<br>${SU[Math.floor(id / 13)]}</i></span>`;
+    const grid = b.zones.slice(0, 4).map((z, s) => aFirst(z.cards.map((c, k) => { const id = s * 13 + k, at = `grid-area:${s + 1}/${(k + 1) % 13 + 1}`; return c.empty ? slot(id, at, playable.has(id) && human) : (nf.includes(id) || sev7 ? slot(id, at) : '') + pc(id, nf.includes(id) ? 'new' : '', `style="${at}"`); })).join('')).join('');
+    const seats = seatsOf(A, total, me, true).map((s) => seatHtml(A, s, { count: t.n[s.seat], deal: t.n[s.seat] + (sev7 ? sev7[s.seat].length : 0), note: t.place[s.seat] >= 0 ? `${t.place[s.seat] + 1}位` : t.out[s.seat] ? '失格' : `パス ${t.pass[s.seat]}/${t.max}`, dim: t.place[s.seat] >= 0 || t.out[s.seat] })).join('');
     const handHtml = handRow(hand, hand.map((c) => pc(c.id, `${human && c.m == null ? 'no' : ''} ${human && c.m != null ? 'tap' : ''}`, c.m != null ? `data-card="${c.id}"` : '')).join(''));
     A.board(wrap('rect sev m2', seats + `<div class="sgrid7">${grid}</div>`, handHtml), (d) => { if (d.card != null && human && playable.has(+d.card)) A.play(+d.card); });
     A.drag({ src: '.hand2 [data-card]', dst: '.feltin', drop: (sEl) => { const id = +sEl.dataset.card; if (playable.has(id)) A.play(id); } });
     const pk = A.handle + ':svn', pn = prev[pk]; prev[pk] = t.n.slice();   // 札が減った人 = 出した人
-    if (nf.length && nf.length < 4) { const from = pn ? pn.findIndex((v, i) => v > t.n[i]) : -1; fly(A, '.sgrid7 .pc.new', from < 0 ? me : from, 340); }
+    if (nf.length && nf.length < 4) { const from = pn ? pn.findIndex((v, i) => v > t.n[i]) : -1; fly(A, '.sgrid7 .pc.new', from < 0 ? me : from); }
     A.acts(b.buttons.map((x) => ({ label: x.label, move: x.m, enabled: human && x.en !== false, cls: '' })));
+  }
+  // 配る時: 7 も入った手札を配り、開いてから、7 を持っていた人が自分の前から場へ出す
+  if (window.DESK) {
+    DESK.HOW.sevens = { skip: '.sgrid7 .pc', ready: (w, A) => {
+      const row = w.querySelectorAll('.hand2 .pc[data-cc]'); if (!sev7 || !row.length) return;
+      for (const id of sev7[A.mySeat] || []) {
+        const d = document.createElement('div'); d.innerHTML = pc(id, 'had7'); const e = d.firstElementChild, next = [...row].find((x) => +x.dataset.cc > id), last = row[row.length - 1], box = (next || last).parentElement;
+        box.insertBefore(e, next || null); for (let n = box; n && n.id !== 'boardwrap'; n = n.parentElement) { const v = +n.style.getPropertyValue('--n'); if (v) { n.style.setProperty('--n', v + 1); e._row = n; break; } }
+      }
+    } };
+    DESK.after.sevens = (w, A, t, { later }) => {
+      if (!sev7) return t; const own = sev7, first = A.view.toMove, order = own.map((c, i) => i).sort((a, b) => (b === first) - (a === first) || (a - first + 9) % 9 - (b - first + 9) % 9), jobs = order.flatMap((s) => own[s].map((c, k) => [s, c, k]));
+      later(t, () => {
+        const had = [...w.querySelectorAll('.had7')], from = new Map(had.map((e) => [+e.dataset.cc, DESK.pose(e)])), mine = [...w.querySelectorAll('.hand2 .pc[data-cc]:not(.had7)')], was = mine.map((e) => DESK.pose(e));
+        had.forEach((e) => { if (e._row) e._row.style.setProperty('--n', +e._row.style.getPropertyValue('--n') - 1); e.remove(); });
+        jobs.forEach(([s, c, k], i) => { const e = w.querySelector(`.sgrid7 .pc[data-cc="${c}"]`), q = from.get(c) || DESK.seatPose(w, s, k); if (!e) return; if (q) { const at = FLY.play(e, q, A, { delay: i * 95, back: from.has(c) ? null : 'pc' }); A.sfx('CARD', at); } else e.style.visibility = ''; });
+        if (had.length) FLY.tidy(mine.map((e, i) => [e, was[i]]), A, { delay: 90, gap: [...from.values()].map((p) => p.x) });
+      });
+      return t + jobs.length * 95 + 440;
+    };
   }
 
   // ------------------------------------------------------------ 神経衰弱
   // 神経衰弱: 規則の側は、取った札も外れた2枚も表のまま送ってくる。画面では
-  //  ・そろった2枚は約1秒見せてから盤から消す(空いた所は空けたまま)
-  //  ・外れた2枚は約1.2秒見せてから裏に戻す(次の人がめくるまで表のまま残さない。戻した札はまためくれる)
+  //  ・そろった2枚は少し見せてから、取った人が重ねて手元へ持って行く(空いた所は空けたまま)
+  //  ・外れた2枚は約1秒見せてから、両手で 1 枚ずつ裏に戻す(次の人がめくるまで表のまま残さない。戻した札はまためくれる)
+  // 前に見えていた面(shown)を覚えておき、面が変わった札だけを返す。速くめくっても、待ったをしても、札が 1 コマで裏表に替わらない
   let memSt = { h: -1 };
   function memory(b, A) {
-    const t = b.tbl, human = A.view.human, z = b.zones[0];
+    const t = b.tbl, human = A.view.human, z = b.zones[0], total = b.scores.length;
     A.strip(b.scores.map((s, i) => `<div class="pl${s.turn ? ' turn' : ''}">${i === A.mySeat ? A.face(24) : `<span class="dot face">${esc(A.name(i)[0])}</span>`}<span class="who"><span class="nm">${esc(A.name(i))}</span><span class="nt">取った組</span></span><span class="num">${esc(s.v)}</span></div>`).join(''));
-    if (memSt.h !== A.handle) memSt = { h: A.handle, hidden: new Set(), pend: -1, moves: -1, missShowAt: -1, missDone: -1, pairHold: null };
-    const up = z.cards.map((c, i) => (c.back ? -1 : i)).filter((i) => i >= 0);
+    if (memSt.h !== A.handle) memSt = { h: A.handle, hidden: new Set(), pend: -1, moves: -1, missShowAt: -1, missDone: -1, pairHold: null, shown: null };
+    const st = memSt, up = z.cards.map((c, i) => (c.back ? -1 : i)).filter((i) => i >= 0);
     const nf = fresh(A, 'mm', up);
-    const moves = A.view.moves, fresh1 = memSt.moves !== moves;
-    if (fresh1 && memSt.moves === -1 && moves > 0) {
+    const moves = A.view.moves, fresh1 = st.moves !== moves; let take = null, miss = null;
+    if (fresh1 && st.moves === -1 && moves > 0) {
       // 続きから・読み込み直しで最初に描く時: この手番の1枚目は表のまま残し(QA B2-MEM-01: 空欄になった)、
       // 前の外れの2枚はもう見せ終えたものとして裏に戻す(QA B2-MEM-02: 表のまま押せなかった)
-      memSt.moves = moves;
-      memSt.pend = t && t.open1 >= 0 ? t.open1 : -1;
-      if (up.some((i) => z.cards[i].hi)) memSt.missDone = moves;
+      st.moves = moves;
+      st.pend = t && t.open1 >= 0 ? t.open1 : -1;
+      if (up.some((i) => z.cards[i].hi)) st.missDone = moves;
     } else if (fresh1) {
-      memSt.moves = moves;
+      st.moves = moves;
       const hi = up.filter((i) => z.cards[i].hi);
       const newNoHi = nf.filter((i) => !z.cards[i].hi);
       // そろった: 前の手でめくった1枚(pend)と、今めくった1枚がどちらも表のまま(外れの印なし)
-      if (memSt.pend >= 0 && newNoHi.length === 1 && !z.cards[memSt.pend].back && !z.cards[memSt.pend].hi) {
-        const pair = [memSt.pend, newNoHi[0]];
-        memSt.pairHold = pair;
-        // そろった 2 枚は、見せてから重なり、取った人の方(自分は手前・相手は向こう側)へ持って行かれる
-        const taker = up.length ? (b.scores.findIndex((s) => s.turn)) : -1, mine = taker === A.mySeat;
-        setTimeout(() => {
-          if (memSt.h !== A.handle || memSt.pairHold !== pair) return;
-          const wr = document.getElementById('boardwrap'), r = wr.getBoundingClientRect(), els = pair.map((i) => wr.querySelector(`[data-pos="${i}"]`));
-          const ms = FLY.gather(els, { left: r.left + r.width * .5, top: mine ? r.bottom - 10 : r.top + 10, width: 0, height: 0 }, A, { meet: 230, ms: 330, small: .6 });
-          if (ms) A.sfx('CARD', 200, { volume: .5 });
-          setTimeout(() => { if (memSt.h === A.handle && memSt.pairHold === pair) { pair.forEach((i) => memSt.hidden.add(i)); memSt.pairHold = null; A.redraw(); } }, ms * A.speed);
-        }, 760 * A.speed);
-        A.anim(1360);
-        memSt.pend = -1;
+      if (st.pend >= 0 && newNoHi.length === 1 && !z.cards[st.pend].back && !z.cards[st.pend].hi) {
+        take = st.pairHold = [st.pend, newNoHi[0]]; st.pend = -1;
       // 前の外れ(表のまま・印つき)が残っていても、新しくめくった1枚はこの手番の1枚目(QA5: 速くめくると
       // 1枚目が「取った札」と見なされて消え、外れて押せる札になっても空欄のままだった)
-      } else memSt.pend = newNoHi.length === 1 ? newNoHi[0] : -1;
+      } else st.pend = newNoHi.length === 1 ? newNoHi[0] : -1;
       // 外れた2枚が出た(今の手で外れの印が付いた)
-      if (hi.length && nf.some((i) => z.cards[i].hi)) {
-        memSt.missShowAt = moves;
-        setTimeout(() => { if (memSt.h === A.handle && memSt.missShowAt === moves) { memSt.missDone = moves; A.redraw(); } }, 1200 * A.speed);
-        A.anim(1300);
-      }
+      if (hi.length && nf.some((i) => z.cards[i].hi)) { st.missShowAt = moves; miss = hi; }
     }
     // 表のままで、そろえて取った札(前の手から残っている物)は消す
     const legal = new Set(A.view.legal || []);
-    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !legal.has(i) && !nf.includes(i) && i !== memSt.pend && !(memSt.pairHold || []).includes(i)) memSt.hidden.add(i); });
+    up.forEach((i) => { const c = z.cards[i]; if (!c.hi && !legal.has(i) && !nf.includes(i) && i !== st.pend && !(st.pairHold || []).includes(i)) st.hidden.add(i); });
     // 外れの印が付いた札・まためくれる札は取った札ではない。消した印が残っていたら戻す
-    up.forEach((i) => { if (z.cards[i].hi || legal.has(i)) memSt.hidden.delete(i); });
-    const missBack = memSt.missDone === moves;
+    up.forEach((i) => { if (z.cards[i].hi || legal.has(i)) st.hidden.delete(i); }); z.cards.forEach((c, i) => { if (c.back) st.hidden.delete(i); });
     // パソコンの横長の卓では、列を増やして札を大きくする(8 列 7 段だと札が小さく、左右が大きく空いていた)。並びは対局の間は変えない
-    if (memSt.cols == null) { const n = z.cards.length, bw = document.getElementById('boardwrap'), W = bw ? bw.clientWidth : 0, H = bw ? bw.clientHeight : 0, mh = mb(A) && A.mob.land, wide = innerWidth > innerHeight * 1.2 && (innerHeight > 540 || mh) && H > 0, room = mh ? 100 * (W - 350) / H : Math.min(150, 100 * W / H) * .86, size = (c) => Math.min(86 / Math.ceil(n / c) * 5 / 7, room / c); memSt.cols = z.cols; if (wide) for (let c = z.cols + 1; c <= 13; c++) if (size(c) > size(memSt.cols) + .2) memSt.cols = c; }
-    const cols = memSt.cols, rows = Math.ceil(z.cards.length / cols);
-    const cells = z.cards.map((c, i) => {
-      if (!c.back && memSt.hidden.has(i)) return `<span class="pc mem-empty" data-pos="${i}"></span>`;
-      if (!c.back && c.hi && missBack) { const can = human && legal.has(i); return pc(-1, can ? 'tap' : '', `data-pos="${i}" ${can ? `data-k="${i}" data-mm="${i}"` : ''}`); }
-      return c.back ? pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`) : pc(c.id, `${nf.includes(i) ? 'flipin' : ''} ${c.hi ? 'miss' : ''}`, `data-pos="${i}"`);
-    }).join('');
-    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${cols};--rows:${rows}">${cells}</div>`, null), (d) => {
+    if (st.cols == null) { const n = z.cards.length, bw = document.getElementById('boardwrap'), W = bw ? bw.clientWidth : 0, H = bw ? bw.clientHeight : 0, mh = mb(A) && A.mob.land, wide = innerWidth > innerHeight * 1.2 && (innerHeight > 540 || mh) && H > 0, room = mh ? 100 * (W - 350) / H : Math.min(150, 100 * W / H) * .86, size = (c) => Math.min(86 / Math.ceil(n / c) * 5 / 7, room / c); st.cols = z.cols; if (wide) for (let c = z.cols + 1; c <= 13; c++) if (size(c) > size(st.cols) + .2) st.cols = c; }
+    const cols = st.cols, rows = Math.ceil(z.cards.length / cols);
+    // 今見えている面: 札の番号(表)・-1(裏)・-2(取られて空いた所)
+    const side = (i) => { const c = z.cards[i]; return c.back || (c.hi && st.missDone === moves) ? -1 : st.hidden.has(i) ? -2 : c.id; };
+    const cell = (i) => {
+      const c = z.cards[i], f = side(i); if (f === -2) return `<span class="pc mem-empty" data-pos="${i}"></span>`; if (f >= 0) return pc(c.id, c.hi && !miss ? 'miss' : '', `data-pos="${i}"`);
+      if (!c.back) { const can = human && legal.has(i); return pc(-1, can ? 'tap' : '', `data-pos="${i}" ${can ? `data-k="${i}" data-mm="${i}"` : ''}`); }
+      return pc(-1, c.m != null && human ? 'tap' : '', `data-pos="${i}" ${c.m != null ? `data-k="${i}"` : ''}`);
+    };
+    A.board(wrap('rect mem', `<div class="mgrid" style="--cols:${cols};--rows:${rows}">${z.cards.map((c, i) => cell(i)).join('')}</div>`, null), (d) => {
       if (d.k == null || !human) return;
       const c = z.cards[+d.k];
       if (c && c.m != null) return A.play(c.m);
       if (d.mm != null && legal.has(+d.mm)) A.play(+d.mm);
     });
-    if (nf.length) A.anim(420);
+    const at = (i) => document.querySelector(`#boardwrap .mgrid [data-pos="${i}"]`), dirOf = (i) => (i % cols) * 2 < cols - 1 ? 1 : -1;   // 左の方の札は右の縁から、右の方の札は左の縁から返す
+    // 卓の外の、その人の手元(取った札の行き先)
+    const edge = (seat) => { const T = document.querySelector('#boardwrap .table').getBoundingClientRect(), c = at(0).getBoundingClientRect(), s = seat === A.mySeat ? { x: 50, y: 110 } : seatsOf(A, total, A.mySeat).find((q) => q.seat === seat) || { x: 50, y: 0 }, x = s.x < 24 ? -4 : s.x > 76 ? 104 : s.x, y = s.y > 90 ? 104 : s.y < 30 ? -4 : s.y; return { x: T.left + T.width * x / 100, y: T.top + T.height * y / 100, w: c.width, h: c.height, rot: x < 0 ? 90 : x > 100 ? -90 : 0, z: 1 }; };
+    // 前に見えていた面と比べて、変わった札だけ動かす
+    const was = st.shown, now = z.cards.map((c, i) => side(i)); let land = 0, k = 0;
+    if (was && was.length === now.length) now.forEach((f, i) => {
+      const o = was[i]; if (o === f || f === -2) return;
+      if (o === -2) land = Math.max(land, FLY.play(at(i), edge(st.taker ?? A.mySeat), A, { delay: k++ * 60 }));      // 待った: 取った札が戻って来る
+      else { const q = FLY.flip(at(i), o < 0 ? 'pc' : pc(o), A, { dir: dirOf(i), delay: f < 0 ? k++ * 70 : 0 }); if (f >= 0) land = q; }
+    });
+    st.shown = now; if (land) A.land(land);
+    const ok = () => memSt === st && st.moves === moves;
+    // そろった 2 枚: 見せてから、取った人がすくって重ね、手元へ持って行く
+    if (take) {
+      // 手は 2 枚目の所にあるので、2 枚目を持って 1 枚目に重ね、そろえて持って行く
+      const pair = take, seat = st.taker = b.scores.findIndex((s) => s.turn), T0 = land + 400; A.anim(T0 + 620);
+      const gone = () => { pair.forEach((i) => { st.hidden.add(i); st.shown[i] = -2; }); st.pairHold = null; };
+      A.later(T0, () => { if (memSt !== st || st.pairHold !== pair) return; const l = pair.map(at), T = A.reduce || l.some((e) => !e) ? 0 : FLY.collect(l.reverse(), edge(seat), A, { pick: true, fade: true, sfx: .5 }); gone(); A.later(T, () => { if (ok()) pair.forEach((i) => { const e = at(i); if (e) e.outerHTML = cell(i); }); }); });
+    }
+    // 外れた 2 枚: 見せてから、裏に戻す
+    if (miss) {
+      const T0 = land + 720; A.anim(T0 + 440); A.later(land, () => { if (ok()) miss.forEach((i) => at(i)?.classList.add('miss')); });
+      A.later(T0, () => { if (!ok() || st.missShowAt !== moves) return; st.missDone = moves; miss.forEach((i, j) => { const e = at(i), o = st.shown[i]; if (!e) return; e.outerHTML = cell(i); st.shown[i] = -1; const q = FLY.flip(at(i), pc(o), A, { dir: dirOf(i), delay: j * 80 }); A.sfx('CARD_FLIP', q, { volume: .5 }); }); });
+    }
     A.acts([]);
   }
 

@@ -86,6 +86,34 @@ html.pcimg .card-turn>:is(.pc,.pcard){left:0;top:0}
 .fly-copy{will-change:transform,opacity;contain:layout style}
 .deal-card>.pc,.deal-card>.pcard{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;transform:none!important;aspect-ratio:auto}
 .back-face{transform:rotateY(180deg)}
+.deal-layer.low{z-index:1}
+/* ---- 飛んでいる札(js/boards/fly.js)。盤の上の 1 枚の層に、着くまでの写しを置く。紙は帯に分けて、しなった形にする */
+.fly-air{position:absolute;inset:0;z-index:12;pointer-events:none}
+.fly-unit{position:absolute;contain:layout style}
+.fly-card{position:absolute;inset:0}
+.fly-strip{position:absolute}
+.fly-strip.one{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.fly-face{position:absolute;left:0;top:0;overflow:hidden;background:rgba(128,128,128,.004)} /* 見えない地の色: 切り抜きが札の絵と一緒に描かれ、描き直しの面が増えない */
+.fly-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.fly-strip .fly-in{opacity:.999} /* 地の白と絵を 1 つにまとめてから切り抜く(帯の継ぎ目に、下の白が細い線で見えないように) */
+.fly-in>*{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;transform:none!important;translate:none!important;rotate:none!important;aspect-ratio:auto!important;transition:none!important;animation:none!important;outline:0!important;filter:none!important}
+.fly-card:not(.plain) .fly-in>*{box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34)!important}
+.fly-shade{position:absolute;opacity:0}
+.fly-shadow,.fly-touch{position:absolute;inset:0;opacity:0}
+.fly-shadow{border-radius:calc(var(--sb,8px)*.6);background:rgba(24,10,2,.3);box-shadow:0 0 var(--sb,8px) calc(var(--sb,8px)*.45) rgba(24,10,2,.3)} /* 浮いている札の影。形は変えず、場所と濃さだけ動かす */
+.fly-touch{border-radius:4px;box-shadow:0 .8px 0 #d9d0bb,0 1.6px 0 #a4977d,0 3px 4px rgba(24,10,2,.42)}
+.fly-side{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 4px 4px;background:repeating-linear-gradient(0deg,#c9bfa6 0 .7px,#fffaf0 .7px 1.6px);transform-origin:50% 100%}
+.fly-edge{position:absolute;background:repeating-linear-gradient(0deg,#c9bfa6 0 .7px,#fffaf0 .7px 1.6px)}
+.fly-shuffle{transform-style:preserve-3d}.fly-shuffle>.fly-card{transform-style:flat}
+.fly-shuffle>.fly-card:first-child>.fly-side,.deal-card.pack>.fly-side{box-shadow:0 1px 1px rgba(24,10,2,.4),0 4px 7px rgba(24,10,2,.34)}
+.packtop .fly-in>*{box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .6px 0 #d9d0bb!important}
+/* 配っている札: 重なった束の縁が黒くならないように、影は 4 枚に 1 枚だけ */
+.deal-card>:is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .6px 0 #b9ad93!important}
+.deal-card.sd>:is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .6px 0 #b9ad93,0 2px 3px rgba(24,10,2,.3)!important}
+/* 動きの間は、次に押せる所の印・出せない札の暗さをまだ出さない(着いてから出す) */
+.boardwrap.moving .pc.no{filter:none!important}
+.stage.desk .boardwrap.moving .pc.slot.can{border:1.5px solid rgba(255,246,228,.42);background:rgba(0,0,0,.09);color:rgba(255,246,228,.5)}
+.boardwrap.opening :is(.hand2,.mp-hand,.piece-row) :is(.pc,.pcard){box-shadow:inset 0 0 0 .7px rgba(70,52,30,.34),0 .8px 0 #c9bfa6!important}
 /* 出せない札は、暗くしすぎない */
 .stage.desk .pc.no,.stage.desk .twelve-scene .pc.muted{filter:brightness(.8) saturate(.8)}
 /* ---- 十二の盤(900×560)の札 */

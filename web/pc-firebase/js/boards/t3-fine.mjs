@@ -101,6 +101,7 @@ function passes(R, t, camera, job, n) {
   } finally {
     back(); L.position.copy(s0.p); L.color.copy(s0.c); L.intensity = s0.i; hemi.intensity = s0.h; sh.radius = s0.r; sh.bias = s0.b; sh.normalBias = s0.n; for (const x of M) x[0].envMapIntensity = x[1];
     camera.setViewOffset(vw.fullWidth, vw.fullHeight, vw.offsetX, vw.offsetY, vw.width, vw.height); camera.updateMatrixWorld(); R.setClearColor(cc, ca); R.autoClear = ac; R.setRenderTarget(null);
+    t.lateShadow = true; // 影の地図は、ずらした明かりの向きで描いた物のまま。次に今までの描き方で描く時は、影から描き直す(描き直さないと、印が変わった所だけ影が違う向きに出る)
   }
 }
 /** 重ね終わった範囲を、取っておく絵へ移す。奥行きも、この時に同じ駒の組で描く(先に描くと、置いた駒が自分の奥行きに隠れる) */
