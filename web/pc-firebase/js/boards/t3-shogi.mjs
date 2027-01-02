@@ -122,7 +122,7 @@ export function render(b, A) {
   const sel = A.sel, human = A.view.human, targets = new Map(); if (sel && human) for (const m of A.view.legal) if (mFrom(m) === sel.from) { const q = mTo(m); (targets.get(q) || targets.set(q, []).get(q)).push(m); }
   const movable = new Set(human ? A.view.legal.map(mFrom) : []), lastTo = b.last >= 0 ? mTo(b.last) : -1, lastFrom = b.last >= 0 ? mFrom(b.last) : -1, own = (v) => (v > 0 ? 0 : 1);
   const kingKind = (o) => (o === 1 ? 15 : 8), keyOf = (v) => { const k = Math.abs(v), o = own(v), bk = k === 8 ? kingKind(o) : base(k); return bk + ':' + (k > 8 ? 1 : 0) + ':' + o; }, parse = (key) => { const [k, u, o] = key.split(':').map(Number); return { k, u: !!u, o, away: o !== me }; };
-  const st = t.state, h = A.handle, moves = A.view.moves, fresh = !!st && st.h === h && t.pieces.size > 0, moved = fresh && moves > st.moves && b.last >= 0, quick = A.reduce, sp = A.speed, now = performance.now();
+  const st = t.state, h = A.handle, moves = A.view.moves, fresh = !!st && st.h === h && t.pieces.size > 0, moved = fresh && moves > st.moves && b.last >= 0, quick = A.reduce || H.still(t, A), sp = A.speed, now = performance.now();
   // 「成りますか」の窓が出ている間は、駒を行き先の手前まで運んで、つまんだまま待つ
   const ask = fresh && !moved && st.ask && human ? st.ask : null;
   // ---- 置き場

@@ -87,7 +87,7 @@ function fallWay(cells, i, seat) {
 
 function chess(b, A) {
   const t = T.show(chessDef, A); if (!t) return false; pair(A, '白', '#F6F2E8;border:1px solid #B9AC8C', '黒', '#15151A');
-  const flip = t.flip = A.mySeat === 1, me = A.mySeat, xz = t.xz = (i) => { let r = i >> 3, c = i & 7; if (flip) { r = 7 - r; c = 7 - c; } return [c - 3.5, r - 3.5]; }, sel = A.sel, human = A.view.human, legal = A.view.legal, out = A.view.outcome, moves = A.view.moves, sp = A.speed, now = performance.now(), quick = A.reduce;
+  const flip = t.flip = A.mySeat === 1, me = A.mySeat, xz = t.xz = (i) => { let r = i >> 3, c = i & 7; if (flip) { r = 7 - r; c = 7 - c; } return [c - 3.5, r - 3.5]; }, sel = A.sel, human = A.view.human, legal = A.view.legal, out = A.view.outcome, moves = A.view.moves, sp = A.speed, now = performance.now(), quick = A.reduce || H.still(t, A);
   const targets = new Map(); if (sel != null && human) for (const m of legal) if (cFrom(m) === sel) { const q = cTo(m); (targets.get(q) || targets.set(q, []).get(q)).push(m); }
   const movable = new Set(human ? legal.map(cFrom) : []), lf = b.last >= 0 ? cFrom(b.last) : -1, lt = b.last >= 0 ? cTo(b.last) : -1;
   // ナイトは、鼻先が斜め前を向く(横顔が見える)
@@ -225,7 +225,7 @@ const checkDef = {
 };
 function checkers(b, A) {
   const t = T.show(checkDef, A); if (!t) return false; pair(A, '黒', '#15151A', '白', '#F6F2E8;border:1px solid #B9AC8C');
-  const flip = t.flip = A.mySeat === 1, me = A.mySeat, xz = t.xz = (i) => { let r = i >> 3, c = i & 7; if (flip) { r = 7 - r; c = 7 - c; } return [c - 3.5, r - 3.5]; }, human = A.view.human, paths = human ? b.paths : [], moves = A.view.moves, sp = A.speed, now = performance.now(), quick = A.reduce;
+  const flip = t.flip = A.mySeat === 1, me = A.mySeat, xz = t.xz = (i) => { let r = i >> 3, c = i & 7; if (flip) { r = 7 - r; c = 7 - c; } return [c - 3.5, r - 3.5]; }, human = A.view.human, paths = human ? b.paths : [], moves = A.view.moves, sp = A.speed, now = performance.now(), quick = A.reduce || H.still(t, A);
   const prefix = Array.isArray(A.sel) && paths.some((p) => A.sel.every((v, j) => p[j] === v)) ? A.sel : null, cand = prefix ? paths.map((p, k) => [p, k]).filter(([p]) => prefix.every((v, j) => p[j] === v)) : [], next = new Set(cand.filter(([p]) => p.length > prefix.length).map(([p]) => p[prefix.length])), starts = new Set(paths.map((p) => p[0]));
   const side = (v) => (v >= 3 ? 1 : 0), king = (v) => v === 2 || v === 4, mk = (o) => () => t.piece(disc(o), '', { foot: 1.02, blobOp: .6 }), own = (o) => (o === me ? 1 : -1), idx = (sl) => +sl.slice(1);
   const heap = (o, i) => { const k = i % 6, l = Math.floor(i / 6), s = -own(o); return t.port ? V(s * (-3.0 + k * 1.0 + l * .5), TY, s * (F + .52 + l * .8)) : V(s * (F + .55 + l * .92), TY, s * (4.2 - k * .92 - l * .46)); };

@@ -99,7 +99,9 @@ export function shift(t, p, to, dur, o = {}) {
 
 const same = (a, b) => a && b && a.p.distanceToSquared(b.p) < 1e-8 && Math.abs((a.q || T.Q0).dot(b.q || T.Q0)) > .99999 && Math.abs((a.s ?? 1) - (b.s ?? 1)) < 1e-4;
 /** もう一度(同じ画面のまま、次の対局が始まる)か */
-export const again = (t, A) => { const st = t.state; return !!st && st.h !== A.handle && t.pieces.size > 0 && st.port === t.port && !A.view.moves && !A.reduce; };
+export const again = (t, A) => { const st = t.state; return !!st && st.h !== A.handle && t.pieces.size > 0 && st.port === t.port && !A.view.moves && !A.reduce && !window.__DEMO__; };
+/** ルール説明のデモ(rule-demo-runner.js)の場面の始まり。「準備しています」の幕の裏なので、並べる動きを省いて待たせない */
+export const still = (t, A) => !!window.__DEMO__ && !A.view.moves && !(t.state && t.state.h === A.handle);
 /** もう一度: 前の対局の駒を、両者が自分に近い物から持ち上げて、手元へ引き上げる。sync の前に呼ぶと、今の駒を置き場から外す。返り値を sync の後に呼ぶと動き出し、次の駒を並べ始めてよい時刻(t.clearTo)を決める */
 export function clear(t, sp, up = .5) {
   for (const p of [...t.pieces.values()]) if (!p.g.visible) t.drop(p); // まだ並べていない駒
