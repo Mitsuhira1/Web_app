@@ -10,7 +10,7 @@ const windowState = require('./window-state');
 
 // 組み立てた後はアプリの中の web/、開発中はリポジトリの Web 版を読む
 const ROOT = app.isPackaged ? path.join(app.getAppPath(), 'web') : path.resolve(__dirname, '../../../web/pc-firebase');
-const GREEN = '#235a41';   // Web 版の読み込み画面(#ld)と同じ緑
+const GROUND = '#f6c65b';   // Web 版の読み込み画面(#ld)と同じ色
 
 app.setPath('userData', process.env.ASOBIBAKO_USER_DATA || path.join(app.getPath('appData'), 'Asobibako'));
 app.setAppUserModelId('io.github.mitsuhira1.asobibako');
@@ -37,7 +37,7 @@ function createWindow() {
     minWidth: 720,      // これより狭いと、Web 版がスマホの形になる
     minHeight: 560,
     show: false,
-    backgroundColor: GREEN,
+    backgroundColor: GROUND,
     icon: path.join(ROOT, 'icons/icon-round-512.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

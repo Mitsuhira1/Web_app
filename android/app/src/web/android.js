@@ -27,7 +27,7 @@
   if (!top) return;
 
   const css = document.createElement('style');
-  css.textContent = 'html[data-theme="dark"] #ld{filter:brightness(.66)}html.ld[data-theme="dark"]{background:#173b2b}' +
+  css.textContent = 'html[data-theme="dark"] #ld{filter:brightness(.66)}html.ld[data-theme="dark"]{background:#a2833c}' +
     // スマホのアプリには無い物
     '.row:has(.ddbtn[aria-label="ウィンドウの大きさ"]),.row:has([data-openfolder]){display:none!important}';
   document.head.append(css);
