@@ -33,8 +33,13 @@ const whenIdle = (fn, ms) => setTimeout(() => (window.requestIdleCallback ? requ
 // ルールの文(330KB)は、開いた時に読む(手が空いた時に先に読んでおく)
 let ruleStepsLoad = null;
 const loadRuleSteps = () => ruleStepsLoad || (ruleStepsLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rules-steps.js'; s.onload = () => ok(); s.onerror = () => { ruleStepsLoad = null; s.remove(); ok(); }; document.head.appendChild(s); }));
-// ライブ描画ルール説明(試作: リバーシ・ハーツ)。該当ゲームのルールを開いた時だけ読む
-const RULE_DEMO_GAMES = new Set(['reversi', 'hearts']);
+// ライブ描画ルール説明。該当ゲームのルールを開いた時だけ読む
+const RULE_DEMO_GAMES = new Set([
+  'reversi', 'hearts', 'dots', 'connect4', 'hare', 'geister', 'ludo', 'pegsolitaire',
+  'chinchiro', 'blokus', 'goita', 'rummikub', 'skull', 'coyote', 'roulette', 'mahjong',
+  'gomoku', 'go', 'hex', 'mancala', 'morris', 'checkers', 'chess', 'shogi', 'gogo',
+  'chinese', 'quarto', 'quoridor', 'hitblow', 'battleship', 'backgammon', 'yacht', 'liarsdice', 'life',
+]);
 let ruleDemoHostLoad = null;
 const loadRuleDemoHost = () => ruleDemoHostLoad || (ruleDemoHostLoad = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/rule-demo-host.js'; s.onload = () => ok(true); s.onerror = () => { ruleDemoHostLoad = null; s.remove(); ok(false); }; document.head.appendChild(s); }));
 let online = false;
@@ -1357,6 +1362,7 @@ function seatCursorHide(seat, ms) {
 }
 
 async function runConcurrent(my) {
+  if (window.__DEMO__) return;
   if (cur.id === 'roulette') return runRouletteCpus(my);
   if (concTimer || h < 0) return;
   const seats = JSON.parse(await call('cpuSeats', h)); if (!seats.length || my !== token) return;

@@ -32,7 +32,7 @@
     background:rgba(255,253,247,.97);color:#2A1C0C;border-radius:18px;padding:14px 26px 15px 22px;border-left:8px solid ${AC};
     font-size:28px;line-height:1.42;font-weight:700;letter-spacing:.02em;box-shadow:0 10px 30px rgba(40,25,10,.28);white-space:nowrap;text-align:left}
   .tut-cap.on{transform:translate(-50%,0)}
-  .tut-cap.tut-side{left:auto;bottom:auto;transform:translateY(8px);white-space:normal;word-break:auto-phrase;line-break:strict;font-size:25px;line-height:1.55;padding:14px 18px 15px 18px;max-width:none}
+  .tut-cap.tut-side{left:auto;bottom:auto;transform:translateY(8px);white-space:normal;word-break:auto-phrase;line-break:strict;font-size:22px;line-height:1.48;padding:11px 16px 12px 16px;max-width:none}
   .tut-cap.tut-side.on{transform:none}
   .tut-cap em{font-style:normal;color:#D9541A;font-weight:900;display:inline;font-size:inherit;margin:0;padding:0}
   .tut-cur{position:absolute;left:0;top:0;width:44px;height:44px;transition:transform 720ms cubic-bezier(.45,.05,.25,1),opacity 260ms ease;opacity:0}
@@ -122,17 +122,39 @@
   };
 
   const setupCapBox = () => {
-    const note = document.querySelector('#sidenote');
-    const side = note && note.closest('.side');
-    if (!note || !side) { capBox = null; return; }
-    const sr = side.getBoundingClientRect(), nr = note.getBoundingClientRect();
-    const last = [...note.children].reduce((b, e) => Math.max(b, e.getBoundingClientRect().bottom), nr.top);
-    capBox = { left: sr.left + 12, top: last + 18, width: sr.width - 24, maxH: sr.bottom - last - 28 };
+    const side = document.querySelector('.play-screen .side, .side');
+    if (!side) { capBox = null; return; }
+    const sr = side.getBoundingClientRect();
+    let last = sr.top;
+    for (const e of side.children) {
+      if (e.id === 'sidenote') {
+        for (const c of e.children) {
+          if (c.classList.contains('lf-side')) {
+            const hand = c.querySelector('.lf-hand');
+            if (hand) {
+              for (const hc of hand.children) {
+                const hr = hc.getBoundingClientRect();
+                if (hr.height > 0 && hr.width > 0) last = Math.max(last, hr.bottom);
+              }
+            }
+          } else {
+            const r = c.getBoundingClientRect();
+            if (r.height > 0 && r.width > 0) last = Math.max(last, r.bottom);
+          }
+        }
+      } else {
+        const r = e.getBoundingClientRect();
+        if (r.height > 0 && r.width > 0) last = Math.max(last, r.bottom);
+      }
+    }
+    const top = Math.min(last + 10, Math.max(sr.top + 10, sr.bottom - 148));
+    capBox = { left: sr.left + 12, top, width: sr.width - 24, maxH: sr.bottom - top - 10 };
   };
 
   const renderInFrameCap = (html) => {
     if (capEl) { fadeOut(capEl); capEl = null; }
     if (!html || capMode === 'external') return;
+    setupCapBox();
     const d = document.createElement('div');
     d.className = 'tut-fade tut-cap';
     if (capBox) {
@@ -222,6 +244,26 @@
       addRingShape(id, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: Math.min(r.width, r.height) * 0.48 }, o);
       return;
     }
+    if (target.sels) {
+      const els = target.sels.map((s) => document.querySelector(s)).filter(Boolean);
+      if (!els.length) return;
+      if (target.each) {
+        els.forEach((el, k) => {
+          const r = el.getBoundingClientRect(), px = target.padX ?? target.pad ?? 4, py = target.padY ?? target.pad ?? 4;
+          if (target.shape === 'circle') {
+            addRingShape(id + k, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: Math.min(r.width, r.height) * (target.scale || 0.52) }, o);
+          } else {
+            addRingShape(id + k, { x: r.left - px, y: r.top - py, w: r.width + px * 2, h: r.height + py * 2, rr: target.rr ?? 10 }, o);
+          }
+        });
+        return;
+      }
+      const rs = els.map((e) => e.getBoundingClientRect()), px = target.padX ?? target.pad ?? 5, py = target.padY ?? target.pad ?? 5;
+      const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+      const r2 = Math.max(...rs.map((r) => r.right)), b = Math.max(...rs.map((r) => r.bottom));
+      addRingShape(id, { x: l - px, y: t - py, w: r2 - l + px * 2, h: b - t + py * 2, rr: target.rr ?? 10 }, o);
+      return;
+    }
     if (target.pieces) {
       const els = target.pieces.map((pid) => findPieceEl(pid, target.prefix)).filter(Boolean);
       if (!els.length) return;
@@ -231,6 +273,15 @@
       addRingShape(id, { x: l - p, y: t - p, w: r2 - l + p * 2, h: b - t + p * 2, rr: target.rr ?? 10 }, o);
       return;
     }
+    if (target.rect) {
+      const [x, y, w, h] = target.rect;
+      if (target.shape === 'circle') {
+        addRingShape(id, { cx: x + w / 2, cy: y + h / 2, r: Math.min(w, h) * 0.5 }, o);
+      } else {
+        addRingShape(id, { x, y, w, h, rr: target.rr ?? 10 }, o);
+      }
+      return;
+    }
     let el = null;
     if (target.el) el = document.querySelector(target.el);
     else if (target.piece != null) el = findPieceEl(target.piece, target.prefix);
@@ -238,8 +289,12 @@
     else if (target.strip != null) el = document.querySelectorAll('#strip .pl')[target.strip] || null;
     else if (target.btn) el = findBtnEl(target.btn);
     if (!el) return;
-    const r = el.getBoundingClientRect(), p = target.pad ?? 6;
-    addRingShape(id, { x: r.left - p, y: r.top - p, w: r.width + p * 2, h: r.height + p * 2, rr: target.rr ?? 12 }, o);
+    const r = el.getBoundingClientRect(), px = target.padX ?? target.pad ?? 6, py = target.padY ?? target.pad ?? 6;
+    if (target.shape === 'circle') {
+      addRingShape(id, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: Math.min(r.width, r.height) * (target.scale || 0.52) }, o);
+    } else {
+      addRingShape(id, { x: r.left - px, y: r.top - py, w: r.width + px * 2, h: r.height + py * 2, rr: target.rr ?? 12 }, o);
+    }
   };
 
   const cursorTo = async (pt, ms, myRun) => {
@@ -248,7 +303,7 @@
     await sleep(ms + 50, myRun);
   };
 
-  const pressEl = async (elFn, myRun) => {
+  const pressEl = async (elFn, myRun, evtName = 'click') => {
     curEl.classList.add('down');
     const r = document.createElement('div');
     r.className = 'tut-rip';
@@ -258,18 +313,18 @@
     setTimeout(() => r.remove(), 650);
     await sleep(120, myRun);
     const el = typeof elFn === 'function' ? elFn() : elFn;
-    if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    if (el) el.dispatchEvent(new MouseEvent(evtName, { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
     await sleep(110, myRun);
     curEl.classList.remove('down');
   };
 
-  const tapTarget = async (elFn, ms, myRun) => {
+  const tapTarget = async (elFn, ms, myRun, evtName = 'click') => {
     const el = elFn();
     if (!el) return;
     on(curEl);
     await cursorTo(midOf(el), ms, myRun);
     await sleep(150, myRun);
-    await pressEl(elFn, myRun);
+    await pressEl(elFn, myRun, evtName);
   };
 
   // ---- CPU 手の差し替えフック (app.js の callT が参照)
@@ -307,15 +362,20 @@
   };
 
   const opDuration = (op) => {
+    if (op.durMs) return op.durMs;
     switch (op.a) {
       case 'sleep': return Math.max(0, op.ms || 0);
       case 'cap': return 160;
       case 'moveCell': return (op.ms || 720) + 520;
+      case 'tapSel': return (op.ms || 560) + (op.calmMs ?? 280) + 240;
+      case 'movePair': return (op.ms || 520) * 2 + (op.calmMs ?? 280) + 380;
       case 'playCard': return (op.ms || 540) + 520;
       case 'tapCard': return (op.ms || 460) + 180;
       case 'tapBtn': return (op.ms || 520) + 220;
+      case 'calm': return op.ms || 260;
       case 'cpu': return 580;
       case 'runUntil': return 1200;
+      case 'showResult': return 1800;
       case 'end': return 400;
       default: return 0;
     }
@@ -348,6 +408,45 @@
         await until(() => view && view.moves > n, myRun);
         break;
       }
+      case 'tapSel': {
+        await until(() => {
+          if (!view || busy || (!op.allowResult && !view.human)) return false;
+          const el = document.querySelector(op.sel);
+          return !!el && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+        }, myRun);
+        const n = view.moves;
+        const el = document.querySelector(op.sel);
+        if (el) {
+          const [ex, ey] = midOf(el);
+          el.dispatchEvent(new MouseEvent(op.event || 'click', { bubbles: true, cancelable: true, clientX: ex, clientY: ey }));
+        }
+        if (op.repeatIfNoMove) {
+          await sleep(60, myRun);
+          if (view && view.moves === n) {
+            const el2 = document.querySelector(op.sel);
+            if (el2 && !el2.disabled && el2.getAttribute('aria-disabled') !== 'true') el2.dispatchEvent(new MouseEvent(op.event || 'click', { bubbles: true, cancelable: true }));
+          }
+        }
+        if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
+        else await sleep(40, myRun);
+        break;
+      }
+      case 'movePair': {
+        await until(() => {
+          if (!view || !view.human || busy) return false;
+          const e1 = document.querySelector(op.fromSel);
+          return !!e1 && !e1.disabled && e1.getAttribute('aria-disabled') !== 'true';
+        }, myRun);
+        const n = view.moves;
+        const e1 = document.querySelector(op.fromSel);
+        if (e1) e1.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await sleep(60, myRun);
+        await until(() => { const e2 = document.querySelector(op.toSel); return !!e2 && !e2.disabled && e2.getAttribute('aria-disabled') !== 'true'; }, myRun);
+        const e2 = document.querySelector(op.toSel);
+        if (e2) e2.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
+        break;
+      }
       case 'playCard':
       case 'tapCard': {
         await until(() => view && !busy && !!findCardEl(op.id, op.prefix), myRun);
@@ -358,11 +457,15 @@
         break;
       }
       case 'tapBtn': {
-        await until(() => view && !busy && !!findBtnEl(op.text), myRun);
+        await until(() => {
+          const el = findBtnEl(op.text);
+          return view && !busy && !!el && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+        }, myRun);
         const n = view.moves;
         const el = findBtnEl(op.text);
         if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        await until(() => view && view.moves > n, myRun);
+        if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
+        else await sleep(40, myRun);
         break;
       }
       case 'cpu': {
@@ -396,6 +499,7 @@
           window.__demoResultPending = null;
           fn();
         }
+        await until(() => { const p = document.querySelector('#result'); return !!p && !p.hidden; }, myRun, 6000).catch(() => {});
         break;
       }
       case 'end': {
@@ -423,6 +527,41 @@
         await calm(myRun, 260);
         break;
       }
+      case 'tapSel': {
+        await until(() => {
+          if (!view || busy || (!op.allowResult && (!view.human || !!document.querySelector('#cutlayer .cutin') || performance.now() <= animUntil))) return false;
+          const el = document.querySelector(op.sel);
+          return !!el && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+        }, myRun);
+        const n = view.moves;
+        const el0 = document.querySelector(op.sel);
+        if (el0 && el0.scrollIntoView) el0.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        await tapTarget(() => document.querySelector(op.sel), op.ms || 560, myRun, op.event || 'click');
+        if (op.repeatIfNoMove) {
+          await sleep(220, myRun);
+          if (view && view.moves === n) await pressEl(() => document.querySelector(op.sel), myRun, op.event || 'click');
+        }
+        if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
+        curEl.classList.remove('on');
+        if (!op.noCalm) await calm(myRun, op.calmMs ?? 280);
+        break;
+      }
+      case 'movePair': {
+        await until(() => {
+          if (!view || !view.human || busy || !!document.querySelector('#cutlayer .cutin') || performance.now() <= animUntil) return false;
+          const e1 = document.querySelector(op.fromSel);
+          return !!e1 && !e1.disabled && e1.getAttribute('aria-disabled') !== 'true';
+        }, myRun);
+        const n = view.moves;
+        await tapTarget(() => document.querySelector(op.fromSel), op.ms || 520, myRun);
+        await sleep(240, myRun);
+        await until(() => { const e2 = document.querySelector(op.toSel); return !!e2 && !e2.disabled && e2.getAttribute('aria-disabled') !== 'true'; }, myRun);
+        await tapTarget(() => document.querySelector(op.toSel), Math.round((op.ms || 520) * 0.85), myRun);
+        if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
+        curEl.classList.remove('on');
+        await calm(myRun, op.calmMs ?? 280);
+        break;
+      }
       case 'playCard': {
         const n = view.moves;
         await tapTarget(() => findCardEl(op.id, op.prefix), op.ms || 540, myRun);
@@ -438,10 +577,20 @@
         break;
       }
       case 'tapBtn': {
+        await until(() => {
+          if (!view || busy || (!op.allowResult && (!!document.querySelector('#cutlayer .cutin') || performance.now() <= animUntil))) return false;
+          const el = findBtnEl(op.text);
+          return !!el && !el.disabled && el.getAttribute('aria-disabled') !== 'true';
+        }, myRun);
         const n = view.moves;
         await tapTarget(() => findBtnEl(op.text), op.ms || 520, myRun);
-        await until(() => view && view.moves > n, myRun);
+        if (op.waitMove !== false) await until(() => view && view.moves !== n, myRun);
         curEl.classList.remove('on');
+        if (!op.noCalm) await calm(myRun, op.calmMs ?? 240);
+        break;
+      }
+      case 'calm': {
+        await calm(myRun, op.ms ?? 260);
         break;
       }
       case 'cpu': {
@@ -477,6 +626,7 @@
           window.__demoResultPending = null;
           fn();
         }
+        await until(() => { const p = document.querySelector('#result'); return !!p && !p.hidden; }, myRun, 9000).catch(() => {});
         break;
       }
       case 'end': {

@@ -12,7 +12,7 @@ svg text { font-family: U; }
 .hit { cursor: pointer; }
 #stage { position: absolute; left: 0; top: 0; width: 1920px; transform-origin: 0 0; overflow: hidden; }
 #room, #menu { position: absolute; inset: 0; }
-#board { position: absolute; left: 0; top: 0; height: 446px; }
+#board { position: absolute; left: 0; top: 0; width: 1920px; height: 446px; }
 
 /* 警報 */
 #alarms { position: absolute; left: 540px; top: 396px; width: 1204px; height: 46px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
@@ -92,7 +92,7 @@ td { border-bottom: 1px solid #d5d8de; } tr.on td { background: #ffe9a0 !importa
 .equip tr.bad.on td { color: #c01818; font-weight: 700; }
 
 /* JR: 長い盤を横に送る。その下に全線の縮小図、警報は 1 段 */
-.jr #board { width: 1920px; height: 650px; } .jr.long #board { height: 472px; } .wall { height: 440px; overflow: auto hidden; scrollbar-width: none; cursor: grab; touch-action: none; } .wall.drag, .wall.drag .hit { cursor: grabbing; } .strip { height: 30px; margin-top: 2px; display: flex; align-items: center; background: #2f3635; color: #f4f5fa; } .strip b { width: 130px; padding-left: 14px; font-size: 16px; } .strip time { flex: 1; text-align: right; padding-right: 14px; font-size: 24px; font-weight: 700; color: inherit; } .ov { cursor: pointer; touch-action: none; }
+.jr #board { width: 1920px; height: 650px; } .jr.long #board { height: 472px; } .wall { height: 440px; overflow: auto; scrollbar-width: none; touch-action: none; } .wall.pan { cursor: grab; } .wall.drag, .wall.drag .hit { cursor: grabbing; } .bz { display: flex; gap: 2px; align-items: center; margin-right: 14px; } .bz span { font-size: 13px; padding-right: 5px; } .bz button { min-width: 30px; } .bz .n { min-width: 58px; } .strip { height: 30px; margin-top: 2px; display: flex; align-items: center; background: #2f3635; color: #f4f5fa; } .strip b { width: 130px; padding-left: 14px; font-size: 16px; } .strip time { flex: 1; text-align: right; padding-right: 14px; font-size: 24px; font-weight: 700; color: inherit; } .ov { cursor: pointer; touch-action: none; }
 .jr.long #alarms { top: 475px; } .jr.long .mon { top: 500px; }
 .jr #alarms { left: 8px; top: 653px; width: 1904px; height: 22px; grid-template-columns: repeat(8, 1fr); } .jr #alarms div { padding: 0 4px; font-size: 11.5px; } .jr #alarms .lg { font-size: 10px; letter-spacing: -.35px; } .jr .mon { top: 679px; } .jr .clk { display: none; }
 #room.jr .bar { height: 30px; padding: 2px 4px; } .jr .dia, .jr .help { margin-bottom: 0; } .jr .ops, .jr .call { padding-bottom: 6px; } .jr .efoot { padding-right: 10px; height: 34px; padding-top: 2px; } .jr .efoot b { width: 230px; white-space: nowrap; }
