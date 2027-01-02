@@ -49,7 +49,7 @@ function crestTex(kind) {
 }
 
 const def = {
-  name: 'hare', ink: ['#2b2118', '#463721'], bg: '#d9a94e',
+  name: 'hare', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#d9a94e',
   light: { at: [-4.8, 10.5, -4.2], key: 2.35, color: '#fff4e4', fill: .55, sky: '#fffaf0', ground: '#b99a6a', env: .44, span: 6, soft: 2.8 },
   need() { for (const k of ['walnut', 'maple', 'rosewood']) T.tex(k); },
   build(sc) {
@@ -72,7 +72,7 @@ const def = {
     sc.add(T.mesh(bars(.056, .04, .002), P.lay(w('maple', 1, '#fff1d6')), { cast: false }));
     sc.add(T.mesh(bars(.034, .03, .004), P.lay(w('walnut', 1, '#3c271d'), 2), { cast: false }));
     // 11 交点: 真ちゅうの輪＋黒檀の浅い皿
-    const rg = T.lathe([[.235, .003], [.228, .016], [.206, .020], [.188, .014], [.182, .002]], 36);
+    const rg = T.lathe([[.235, .003], [.228, .016], [.206, .020], [.188, .014], [.182, .002]], T.sm(36, 24));
     const allN = (g) => T.merge(XX.map((_, i) => { const c = g.clone(), p = pos(i); c.translate(p.x, 0, p.z); return c; }));
     sc.add(T.mesh(allN(rg), brass, { cast: false }));
     sc.add(T.mesh(allN(P.plate(T.circlePts(.185, 28).map((p) => [p[0], p[1]]), { y: .006, uvs: .6 })), P.lay(w('walnut', 1, '#473024'), 3), { cast: false }));
@@ -83,10 +83,10 @@ const def = {
     // 駒の形状(ろくろ挽き木製円盤)
     const R = PR, h = MH / 2, bv = .038;
     const prof = (sg) => { const o = [[R - .01, 0], [R, .016]]; for (const t of [0, .35, .7, 1]) o.push([R - bv + Math.cos(t * Math.PI / 2) * bv, h - bv + Math.sin(t * Math.PI / 2) * bv]); return o.map(([x, y]) => [x, y * sg]); };
-    const sideG = T.lathe([...prof(-1).slice(1).reverse(), ...prof(1)], 44);
+    const sideG = T.lathe([...prof(-1).slice(1).reverse(), ...prof(1)], T.sm(44, 32));
     const u = sideG.attributes.uv, pp = sideG.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 1.1, pp.getY(i) * .45);
-    const topG = P.plate(T.circlePts(R - bv + .002, 44).map((p) => [p[0], p[1]]), { y: h + .001, uvs: 1 / ((R - bv) * 2), off: [.5, .5] });
-    const ringG = T.lathe([[R * .80 + .015, h], [R * .80 + .009, h + .007], [R * .80 - .009, h + .007], [R * .80 - .015, h]], 44);
+    const topG = P.plate(T.circlePts(R - bv + .002, T.sm(44, 32)).map((p) => [p[0], p[1]]), { y: h + .001, uvs: 1 / ((R - bv) * 2), off: [.5, .5] });
+    const ringG = T.lathe([[R * .80 + .015, h], [R * .80 + .009, h + .007], [R * .80 - .009, h + .007], [R * .80 - .015, h]], T.sm(44, 32));
     sc.pG = { sideG, topG, ringG };
     sc.pM = {
       dog: [w('walnut', 1, '#3f2b22'), T.phy({ map: crestTex('dog'), roughness: .42, clearcoat: .32, clearcoatRoughness: .28 })],

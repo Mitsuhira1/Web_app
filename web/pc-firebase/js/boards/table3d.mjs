@@ -131,8 +131,15 @@ export function merge(list) {
 export function merge2(list) { const p = [], n = [], x = []; for (const g of list) { const at = p.length / 3, c = g.attributes.position.count; for (const v of g.attributes.position.array) p.push(v); for (const v of g.attributes.normal.array) n.push(v); if (g.index) for (const i of g.index.array) x.push(at + i); else for (let i = 0; i < c; i++) x.push(at + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(x); return g; }
 export function mesh(geo, mat, { cast = true, recv = true, at = null, parent = null } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; if (at) m.position.set(...at); if (parent) parent.add(m); return m; }
 /** 画面の細かさに合わせた、絵の細かさの倍率(フルHD で 1.3、WQHD で 1.7、4K で 2.2) */
-/** スマホの大きさの画面か(横持ちも)。場面の def に phone を付けた盤だけ、スマホ用の軽い段・影にする(チェス・マンカラ・ルドー)。phone: true = 影の絵 1024、数 = その大きさ */
+/** スマホの大きさの画面か(横持ちも)。場面の def に phone を付けた盤だけ、スマホ用の軽い段・影にする。phone: true = 影の絵 1024、数 = その大きさ */
 export const phone = () => Math.min(screen.width, screen.height) < 500;
+/** 丸みの分け方。スマホでは小さく写るので m、それ以外は n(ふちのずれは 1 画素ほどまで) */
+export const sm = (n, m) => (phone() ? m : n);
+/** 角を丸める前の箱(サイコロ)。s = 1 辺、r = 角の丸み。スマホでは、平らな所は分けずに、丸みの所だけを分ける */
+export function cube(s, r) {
+  const n = sm(14, 6), g = new THREE.BoxGeometry(s, s, s, n, n, n); if (n !== 6) return g;
+  const h = s / 2, at = [-h, r * .586 - h, r - h, 0, h - r, h - r * .586, h], a = g.attributes.position.array; for (let i = 0; i < a.length; i++) a[i] = at[Math.round((a[i] / s + .5) * 6)]; return g;
+}
 export const fineness = () => (lite() ? 1 : clamp(Math.max(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 2) / 1500, 1, 2.2));
 /** 絵(canvas)で描いた面: 盤の線・字など。w×d の大きさ、px = 1 の長さあたりの点の数 */
 export function drawn(w, d, px, draw, o = {}) {

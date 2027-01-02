@@ -201,7 +201,7 @@ export function defOf(n) {
   n = n || 4;
   if (defsCache[n]) return defsCache[n];
   return (defsCache[n] = {
-    name: 'dots' + n, ink: ['#fff6e4', '#ecdcc2'], bg: '#3c5877',
+    name: 'dots' + n, phone: 1536, ink: ['#fff6e4', '#ecdcc2'], bg: '#3c5877',
     light: { at: [-5.4, 13, -4.4], key: 2.25, color: '#fff6e8', fill: .64, sky: '#fffdf8', ground: '#c2a478', env: .42, span: 10, soft: 2.8 },
     need() {  },
     build(sc) {
@@ -227,7 +227,7 @@ export function defOf(n) {
       sc.add(T.mesh(T.flat(PW, PD), T.std({ map: sc.paperTex, roughness: .88, envMapIntensity: .2 }), { cast: false, at: [0, PAPER_Y, 0] }));
 
       // 左端の金属ツインリング(14個)
-      const ringGeo = new THREE.TorusGeometry(.16, .026, 10, 24);
+      const ringGeo = new THREE.TorusGeometry(.16, .026, T.sm(10, 6), T.sm(24, 16));
       const rings = [];
       for (let i = 0; i < 14; i++) {
         const z = -PD / 2 + PD * (.07 + i * (.86 / 13));

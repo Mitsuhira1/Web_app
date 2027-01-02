@@ -23,22 +23,22 @@ const wallGeo = () => WG || (WG = (() => {
 })());
 /** コマ: ろくろで引いた、色漆の木。すそと首に真ちゅうの輪 */
 function pawnGeo() {
-  if (PG) return PG; const head = [], r = .222, y = .9; for (let i = 0; i <= 20; i++) { const a = -Math.PI * .31 + Math.PI * .81 * i / 20; head.push([Math.cos(a) * r, y + Math.sin(a) * r]); }
-  const ring = (R, h, t) => T.lathe(Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + i / 12 * Math.PI; return [R + Math.cos(a) * t, h + Math.sin(a) * t]; }), 48);
-  return PG = { body: T.lathe([...T.curve([[0, 0], [.3, 0, 'c'], [.325, .02], [.33, .05], [.318, .085], [.29, .1, 'c'], [.285, .13], [.268, .165], [.232, .215], [.19, .30], [.16, .42], [.145, .56], [.142, .63, 'c'], [.18, .645], [.192, .665], [.176, .69, 'c']], 6), ...head], 56), gold: T.merge([ring(.292, .112, .02), ring(.146, .625, .021)]) };
+  if (PG) return PG; const head = [], r = .222, y = .9, NH = T.sm(20, 12); for (let i = 0; i <= NH; i++) { const a = -Math.PI * .31 + Math.PI * .81 * i / NH; head.push([Math.cos(a) * r, y + Math.sin(a) * r]); }
+  const ring = (R, h, t) => T.lathe(Array.from({ length: T.sm(12, 6) + 1 }, (_, i) => { const a = -Math.PI / 2 + i / T.sm(12, 6) * Math.PI; return [R + Math.cos(a) * t, h + Math.sin(a) * t]; }), T.sm(48, 30));
+  return PG = { body: T.lathe([...T.curve([[0, 0], [.3, 0, 'c'], [.325, .02], [.33, .05], [.318, .085], [.29, .1, 'c'], [.285, .13], [.268, .165], [.232, .215], [.19, .30], [.16, .42], [.145, .56], [.142, .63, 'c'], [.18, .645], [.192, .665], [.176, .69, 'c']], T.sm(6, 3)), ...head], T.sm(56, 32)), gold: T.merge([ring(.292, .112, .02), ring(.146, .625, .021)]) };
 }
 const pawnMat = (s) => PM[s] || (PM[s] = P.dyed(COL[s], { roughness: .26, clearcoat: 1, clearcoatRoughness: .06 }));
 const pawn = (s) => { const g = new THREE.Group(), G = pawnGeo(); T.mesh(G.body, pawnMat(s), { parent: g }); T.mesh(G.gold, BR || (BR = P.brass()), { parent: g }); return g; };
 /** 三角の象嵌の帯。長さ L・幅 w・歯の数 n。原点が真ん中、三角の先は +z。[下地, 三角] */
 const teeth = (L, w, n) => { const h = L / n, x0 = -L / 2; return [P.inlay([[[x0, -w / 2], [-x0, -w / 2], [-x0, w / 2], [x0, w / 2]]], { y: 0, uvs: .4, turn: true }), P.inlay(Array.from({ length: n }, (_, i) => [[x0 + i * h, -w / 2], [x0 + (i + 1) * h, -w / 2], [x0 + (i + .5) * h, w / 2 - .012]]), { y: .001, uvs: .6 })]; };
 const def = {
-  name: 'quoridor', ink: ['#2b2118', '#463721'], bg: '#e8d9bd', light: { at: [-8, 12.5, -6.5], key: 2.55, color: '#fff0d8', fill: .5, sky: '#fffaf2', ground: '#a98a63', env: .5, span: 11, soft: 2.6 }, finish: { up: 1.08 },
+  name: 'quoridor', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#e8d9bd', light: { at: [-8, 12.5, -6.5], key: 2.55, color: '#fff0d8', fill: .5, sky: '#fffaf2', ground: '#a98a63', env: .5, span: 11, soft: 2.6 }, finish: { up: 1.08 },
   need() { for (const n of ['walnut', 'maple', 'rosewood', 'yosegi']) T.tex(n); },
   build(sc) {
     P.ground(sc, TB, 'linen', '#e8d9bd'); WM = T.phy({ map: T.tex('maple'), color: '#fffaf0', vertexColors: true, roughness: .36, clearcoat: .4, clearcoatRoughness: .2, emissive: '#c08a58', emissiveIntensity: .42, emissiveMap: T.tex('maple') });
     // 溝の底・マス(81 枚。寄せ木の 16 枚から選び、向きを変える)
     sc.add(T.mesh(T.flat(9.2, 9.2), wood('walnut', '#3c2820', { roughness: .85, clearcoat: 0 }), { at: [0, -GD, 0], cast: false }));
-    const g = T.slab(T.rectPts(CW, CW), .05, -GD, 0, .03, { seg: 5, base: false }), all = [], pos = g.attributes.position; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+    const g = T.slab(T.rectPts(CW, CW), .05, -GD, 0, .03, { seg: T.sm(5, 2), base: false }), all = [], pos = g.attributes.position; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
       const c = g.clone(), u = c.attributes.uv, k = Math.floor(T.rnd(x * 11 + y * 5 + 2) * 8), mid = x === 4 && y === 4, lt = !((x + y) % 2), v = mid ? 15 : lt ? 8 + k % 7 : k, f = mid ? 0 : lt ? (T.rnd(x + y * 13) < .5 ? 2 : 0) : Math.floor(T.rnd(x * 3 + y * 7) * 4);
       for (let i = 0; i < u.count; i++) { let a = pos.getX(i) / CW, b = pos.getZ(i) / CW; for (let q = 0; q < f; q++) [a, b] = [-b, a]; u.setXY(i, (v % 4 + .5 + a * .992) / 4, 1 - (Math.floor(v / 4) + .5 + b * .992) / 4); } c.translate(x - 4, 0, y - 4); all.push(c); }
     sc.add(T.mesh(T.merge(all), wood('yosegi', '#fff6ea', { roughness: .34, clearcoat: .5, clearcoatRoughness: .16 })));

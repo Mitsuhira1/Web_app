@@ -20,11 +20,11 @@ const grain = (g, k, ox = 0, oy = 0, rot = false) => { const p = g.attributes.po
 let SG = null, SM = null;
 // 石: 染めた木の六角の駒。上の面に溝を 1 本彫り、角はすれて少し丸い
 const stoneGeo = (port) => { const h = .256, hex = (r) => hexPts(r, port), line = SR - .125; return T.merge([
-  T.loft(T.rounded(hex(SR), .06, 4), [{ y: 0, d: .03, a: -.8 }, { y: .025, d: .004, a: -.3 }, { y: .04, d: 0 }, { y: h - .05, d: 0 }, { y: h - .02, d: .008, a: .5 }, { y: h - .005, d: .028, a: 1.15 }, { y: h, d: .05, a: 1.57 }], { uvs: .55, hole: [hex(line)] }),
+  T.loft(T.rounded(hex(SR), .06, T.sm(4, 2)), [{ y: 0, d: .03, a: -.8 }, { y: .025, d: .004, a: -.3 }, { y: .04, d: 0 }, { y: h - .05, d: 0 }, { y: h - .02, d: .008, a: .5 }, { y: h - .005, d: .028, a: 1.15 }, { y: h, d: .05, a: 1.57 }], { uvs: .55, hole: [hex(line)] }),
   P.inlay([hex(line)], { y: h - .022, uvs: .55 }), T.loft(T.rounded(hex(line - .024), .02, 2), [{ y: h - .022, d: 0 }, { y: h - .008, d: 0 }, { y: h - .002, d: .004, a: .8 }, { y: h, d: .012, a: 1.57 }], { uvs: .55 })]); };
 const defs0 = {};
 const defOf = (n, port) => defs0[n + (port ? 'p' : '')] || (defs0[n + (port ? 'p' : '')] = {
-  name: 'hex' + n + (port ? 'p' : ''), n, /* 大きさごとに別の場面(同じ名前だと、大きさを変えた時に前のカメラのままになる) */ ink: ['#2b2118', '#463721'], bg: '#c3d0d8', light: { at: [-5.6, 11, -4.8], key: 2.35, color: '#fff2df', fill: .55, sky: '#fff8ee', ground: '#b99b74', env: .46, span: n * .95 + 1.5, soft: 2.8 },
+  name: 'hex' + n + (port ? 'p' : ''), n, phone: 1536, /* 大きさごとに別の場面(同じ名前だと、大きさを変えた時に前のカメラのままになる) */ ink: ['#2b2118', '#463721'], bg: '#c3d0d8', light: { at: [-5.6, 11, -4.8], key: 2.35, color: '#fff2df', fill: .55, sky: '#fff8ee', ground: '#b99b74', env: .46, span: n * .95 + 1.5, soft: 2.8 },
   need() { for (const k of ['walnut', 'maple', 'rosewood', 'hexwood']) T.tex(k); },
   build(sc) {
     P.ground(sc, RT, 'linen', '#c3d0d8'); const wood = (name, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(name, { rep: [rep, rep] }), color, roughness: .34, clearcoat: .5, clearcoatRoughness: .16 }, o)), wal = wood('walnut', 1, '#c79c80'), rose = wood('rosewood', 1, '#e3b99c', { clearcoat: .6 }), brass = P.brass(), sw = ([x, z]) => (port ? [z, x] : [x, z]);
@@ -33,7 +33,7 @@ const defOf = (n, port) => defs0[n + (port ? 'p' : '')] || (defs0[n + (port ? 'p
     const [BW, BD] = port ? [hd, hw] : [hw, hd], e = .13; sc.add(T.mesh(grain(T.loft(T.rounded(T.rectPts((BW - e) * 2 + .04, (BD - e) * 2 + .04), .14, 6), [{ y: -.012, d: 0, a: 1.57 }], { uvs: 1, hole: wells.map((w) => ring(WR + .02, w)) }), .13, .2, .1, !port), wal));
     sc.add(T.mesh(P.moulding((BW - e) * 2, (BD - e) * 2, [[0, -.02], [.004, .016], [.03, .034], [.07, .036], [.104, .016], [.12, -.03], [.124, -.06, 1], [.13, -.075, 1], [.13, RT + .2], [.115, RT + .12, 1], [.09, RT + .1], [.08, RT + .05], [.05, RT]], { r0: .13, r1: .26, seg: 8, uvs: .2 }), rose));
     // くぼみ: 真ちゅうの縁と、まわりに三角の象嵌の輪
-    const wellG = T.lathe([[0, -.5], [WR * .62, -.49], [WR * .82, -.4], [WR * .93, -.24], [WR * .97, -.07], [WR * .985, -.02], [WR, -.012]].reverse(), 72), wellM = wood('walnut', 1, '#8a6550', { roughness: .5, clearcoat: .2, clearcoatRoughness: .4 }), rimG = T.lathe([[WR + .035, -.012], [WR + .03, .004], [WR + .015, .01], [WR, .004], [WR - .008, -.02]], 72), N = 36, ang = (i, r, [cx, cz]) => { const a = i / N * Math.PI * 2; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; }, tri = [[], []];
+    const wellG = T.lathe([[0, -.5], [WR * .62, -.49], [WR * .82, -.4], [WR * .93, -.24], [WR * .97, -.07], [WR * .985, -.02], [WR, -.012]].reverse(), T.sm(72, 48)), wellM = wood('walnut', 1, '#8a6550', { roughness: .5, clearcoat: .2, clearcoatRoughness: .4 }), rimG = T.lathe([[WR + .035, -.012], [WR + .03, .004], [WR + .015, .01], [WR, .004], [WR - .008, -.02]], T.sm(72, 48)), N = 36, ang = (i, r, [cx, cz]) => { const a = i / N * Math.PI * 2; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; }, tri = [[], []];
     for (const w of wells) for (let i = 0; i < N; i++) { tri[0].push([ang(i, WR + .052, w), ang(i + 1, WR + .052, w), ang(i + .5, WR + .16, w)]); tri[1].push([ang(i + .5, WR + .16, w), ang(i + 1, WR + .052, w), ang(i + 1.5, WR + .16, w)]); }
     sc.add(T.mesh(P.inlay(tri[0], { y: -.0105, uvs: .8 }), P.lay(wood('maple', 1, '#ffeccc')), { cast: false })); sc.add(T.mesh(P.inlay(tri[1], { y: -.0105, uvs: .8 }), P.lay(wood('walnut', 1, '#5d4030')), { cast: false }));
     // マスを並べる一段高い地板(黒檀)と、ふちの真ちゅうの線

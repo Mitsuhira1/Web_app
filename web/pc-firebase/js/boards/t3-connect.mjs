@@ -16,7 +16,7 @@ const face = (g) => { g.rotateX(Math.PI / 2); return g; }, up = (l) => l.map(([x
 /** 前板: 1 マスずつ作って並べる(大きい 1 枚に穴を 42 個あけると、面の割り方がくずれる)。上の縁は、円盤を入れる所をさらった形 */
 function plate() {
   const ho = HR + .026, sh = new THREE.Shape([[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].map((p) => new THREE.Vector2(...p))), h = new THREE.Path(); h.absarc(0, 0, ho, 0, Math.PI * 2, true); sh.holes.push(h);
-  const f = new THREE.ShapeGeometry(sh, 24), rim = T.lathe([[ho, 0], [HR + .009, -.007], [HR, -.028], [HR, -PT]], 44); rim.rotateX(Math.PI / 2);
+  const f = new THREE.ShapeGeometry(sh, T.sm(24, 16)), rim = T.lathe([[ho, 0], [HR + .009, -.007], [HR, -.028], [HR, -PT]], T.sm(44, 32)); rim.rotateX(Math.PI / 2);
   { const n = rim.attributes.normal, x = rim.index.array, A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0), p = rim.attributes.position; for (let i = 0; i < n.count; i++) if (n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i) > 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); /* 穴の内側を向ける */
     for (let i = 0; i < x.length; i += 3) { A.fromBufferAttribute(p, x[i]); B.fromBufferAttribute(p, x[i + 1]).sub(A); C.fromBufferAttribute(p, x[i + 2]).sub(A); B.cross(C); if (B.x * n.getX(x[i]) + B.y * n.getY(x[i]) + B.z * n.getZ(x[i]) < 0) [x[i + 1], x[i + 2]] = [x[i + 2], x[i + 1]]; } }
   const L = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) for (const q of [f, rim]) { const g = q.clone(); g.translate(cx(c), cy(r), FZ); L.push(g); }
@@ -26,7 +26,7 @@ function plate() {
 }
 /** 穴のまわりの細い線、4 つの穴の間の星、板のまわりの線 */
 function lines() {
-  const z = FZ, ring = new THREE.RingGeometry(HR + .034, HR + .05, 44), R = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) { const g = ring.clone(); g.translate(cx(c), cy(r), z); R.push(g); }
+  const z = FZ, ring = new THREE.RingGeometry(HR + .034, HR + .05, T.sm(44, 32)), R = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) { const g = ring.clone(); g.translate(cx(c), cy(r), z); R.push(g); }
   const st = []; const a0 = Math.asin(.5 / .565), n = 5; for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) { const o = [cx(c) + .5, cy(r) + .5], q = []; for (let k = 0; k < 4; k++) { const cc = [[.5, .5], [-.5, .5], [-.5, -.5], [.5, -.5]][k], b0 = Math.PI * (1.5 + k * .5) - (Math.PI / 2 - a0), b1 = Math.PI * (1 + k * .5) + (Math.PI / 2 - a0); for (let i = 0; i < n; i++) { const t = b0 + (b1 - b0) * i / n; q.push([o[0] + cc[0] + Math.cos(t) * .565, o[1] + cc[1] + Math.sin(t) * .565]); } } st.push(up(q)); }
   const rc = (d) => up([[-3.5 - d, Y0 - .5 - d], [3.5 + d, Y0 - .5 - d], [3.5 + d, Y0 + 5.5 + d], [-3.5 - d, Y0 + 5.5 + d]]);
   return { ring: planar(T.merge(R), .5), star: planar(T.merge(st.map((q) => face(P.plate(q, { y: z })))), .5), edge: face(P.strip(rc(.044), rc(.066), { y: z, uvs: .4 })) };
@@ -34,13 +34,13 @@ function lines() {
 /** 円盤: 縁を残して中を浅くさらい、細い輪を 1 本残した挽き物。木目は板目(1 枚の板から挽いた物) */
 function discGeo() {
   const h = DT / 2, b = .04, half = (s) => [[DR, 0], [DR, h - b], ...[1, 2, 3].map((i) => [DR - b + Math.cos(i * Math.PI / 6) * b, h - b + Math.sin(i * Math.PI / 6) * b]), [.385, h], [.366, h - .008], [.35, h - .03], [.325, h - .038], [.232, h - .034], [.222, h - .022], [.206, h - .018], [.19, h - .022], [.18, h - .033], [.09, h - .029], [0, h - .027]].map(([x, y]) => [x, y * s]);
-  const g = T.lathe([...half(-1).slice(1).reverse(), ...half(1)], 48), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * .42 + .5, (p.getZ(i) + p.getY(i) * .8) * .42 + .3); return g;
+  const g = T.lathe([...half(-1).slice(1).reverse(), ...half(1)], T.sm(48, 32)), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * .42 + .5, (p.getZ(i) + p.getY(i) * .8) * .42 + .3); return g;
 }
 /** 円盤の皿: くぼみが 3 つ */
 function dish() {
   const w = 1.2, d = 3.32, r = .59, b = .05, H = .16, y = .06, hr = DR + .035, inn = T.rounded(T.rectPts(w - 2 * b, d - 2 * b), r - b, 10).map((p) => [p[0], p[1]]), zs = [-1.06, 0, 1.06];
   const side = T.loft(T.rounded(T.rectPts(w, d), r, 10), [{ y: 0, d: .03, a: -.6 }, { y: .03, d: 0 }, ...[0, .35, .7, 1].map((t) => ({ y: H - b + Math.sin(t * Math.PI / 2) * b, d: b - Math.cos(t * Math.PI / 2) * b, a: t * Math.PI / 2 }))], { cap: false, uvs: .3 });
-  const top = P.plate(inn, { y: H, uvs: .3, holes: zs.map((z) => T.circlePts(hr + .02, 40).map((p) => [p[0], p[1] + z]).reverse()) }), well = T.lathe([[0, y], [hr - .03, y], [hr - .006, y + .008], [hr, y + .03], [hr, H - .02], [hr + .02, H]].reverse(), 40);
+  const top = P.plate(inn, { y: H, uvs: .3, holes: zs.map((z) => T.circlePts(hr + .02, T.sm(40, 28)).map((p) => [p[0], p[1] + z]).reverse()) }), well = T.lathe([[0, y], [hr - .03, y], [hr - .006, y + .008], [hr, y + .03], [hr, H - .02], [hr + .02, H]].reverse(), T.sm(40, 28));
   { const n = well.attributes.normal, p = well.attributes.position, x = well.index.array, A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0), u = well.attributes.uv; for (let i = 0; i < n.count; i++) { if (n.getY(i) < -.01 || n.getX(i) * p.getX(i) + n.getZ(i) * p.getZ(i) > .01) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); u.setXY(i, p.getX(i) * .3, (p.getZ(i) + p.getY(i)) * .3); } for (let i = 0; i < x.length; i += 3) { A.fromBufferAttribute(p, x[i]); B.fromBufferAttribute(p, x[i + 1]).sub(A); C.fromBufferAttribute(p, x[i + 2]).sub(A); B.cross(C); const j = x[i], k = x[i + 1], l = x[i + 2]; if (B.x * (n.getX(j) + n.getX(k) + n.getX(l)) + B.y * (n.getY(j) + n.getY(k) + n.getY(l)) + B.z * (n.getZ(j) + n.getZ(k) + n.getZ(l)) < 0) [x[i + 1], x[i + 2]] = [x[i + 2], x[i + 1]]; } }
   return T.merge([side, top, ...zs.map((z) => { const g = well.clone(); g.translate(0, 0, z); return g; })]);
 }
@@ -60,7 +60,7 @@ function fallY(h, t) { let a = Math.sqrt(2 * h / G); if (t < a) return h - G * t
 const fallMs = (h) => { const a = Math.sqrt(2 * h / G); return (a + 2 * a * (E1 + E1 * E1 + E1 * E1 * E1)) * 1000; };
 
 const def = {
-  name: 'connect', ink: ['#2b2118', '#463721'], bg: '#a9c0c6', light: { at: [-5.2, 9.5, 11.5], key: 2.35, color: '#fff1dc', fill: .6, sky: '#fdf6ea', ground: '#7a5a44', env: .46, span: 9.5, soft: 2.8 },
+  name: 'connect', phone: 2048, ink: ['#2b2118', '#463721'], bg: '#a9c0c6', light: { at: [-5.2, 9.5, 11.5], key: 2.35, color: '#fff1dc', fill: .6, sky: '#fdf6ea', ground: '#7a5a44', env: .46, span: 9.5, soft: 2.8 },
   need() { for (const k of ['maple', 'walnut', 'rosewood']) T.tex(k); },
   build(sc) {
     { const m = P.ground(sc, 0, 'linen', '#a9c0c6'); m.position.z = -24;
