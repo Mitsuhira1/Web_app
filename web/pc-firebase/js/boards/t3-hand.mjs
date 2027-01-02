@@ -25,6 +25,7 @@ export function hinge(to, axis, arm, f, p = V(0, 0, 0), q = Q()) {
 }
 
 /** 運ぶ道すじ。a・b = 始めと終わりの姿。時間はすべてミリ秒(速さの設定を掛けた後)
+ *  着く姿の fade = 足もとの影の濃さ(物の上に重なる物は 0)
  *  dur 全体 / top いちばん高い所(中心の y)/ lift 持ち上げ切るまで / lag 横へ動き始める早さ(lift に対する割合)/ brake 触れる前に横を止める長さ(dur に対する割合)/ fall 下ろし始め / hit 着く勢い
  *  put・tilt・axis・arm = 端が触れてから寝かせる時間・角度・軸・端。grip = 運ぶ間の起こし方。lean = 横の加速・減速で傾く大きさ(軸は axis)。bow = [x, z] 途中で横へふくらむ量(間にある物の横を回る時)。rot(h, a, b, q) = 途中の向き。sway = 手首の振れ(縦の軸まわり)。sp = 速さの倍率(lift を決めない時) */
 export function path(a, b, o) {
@@ -76,7 +77,7 @@ export function carry(t, p, to, o) {
   const last = p.segs[p.segs.length - 1], at = Math.max(o.at ?? performance.now(), last ? last.t1 : 0), P = V(0, 0, 0), R = Q(); let f = null; p.adj = false;
   const ease = (k, q, a, b) => {
     const g = q.g, s1 = b.s ?? 1; if (!f) f = path(a, b, o); const h = f(k >= 1 ? o.dur : k * o.dur, P, R); g.position.copy(P); g.quaternion.copy(R); if (s1 !== a.s) g.scale.setScalar(a.s + (s1 - a.s) * h); else if (g.scale.x !== s1) g.scale.setScalar(s1);
-    if (b.floor != null && k > .5) q.floor = b.floor;
+    if (k > .5) { if (b.floor != null) q.floor = b.floor; if (b.fade != null) q.fade = b.fade; }
   };
   const e = at + o.dur; t.go(p, to, { at, dur: o.dur, ease, land: o.land ? (z) => o.land(z, Math.abs(performance.now() - e) < 250) : null, start: o.start }); return e;
 }

@@ -3,6 +3,7 @@
  * 使い方: 物の要素に data-h2="置き場の名前" を付けて、
  *   const s = HAND2D.begin(A);  A.board(html, tap);  s.end(want, {...});
  * 前の盤との違い(物が無くなった置き場・増えた置き場)を組にし、今ある場所から運ぶ。描き直し(選び直しなど)で要素が作り直されても、飛んでいる物は途中から続ける。
+ * 途中の場所を打ちながら進むのは o.hops、一緒に運ぶもう 1 つ(チェッカーのキングの上の 1 枚)は o.and = { P0, P1, at, ms, html … }。
  * 長さ・時刻は「速さ」の設定を掛ける前のミリ秒。場所は画面の px。 */
 window.HAND2D = (() => {
   const mj = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (10 + x * (6 * x - 15)));
@@ -30,6 +31,13 @@ window.HAND2D = (() => {
     }
     fr.half = half; return fr;
   }
+  /** 途中の場所を 1 つずつ打ちながら進む(チェッカーの連続で跳ぶ手)。o.hops = [{ P0, P1, ms, h, … }]。o.ms はその合計 */
+  function steps(P1, z, o) {
+    const fr = []; let t = 0;
+    for (const q of o.hops) { const s = q.P1.w / P1.w, dx = n2((q.P1.x - P1.x) / z), dy = n2((q.P1.y - P1.y) / z); frames(q.P0, q.P1, z, { ...o, ...q }).forEach((f, i) => { if (t && !i) return; fr.push({ ...f, offset: Math.min(1, (t + f.offset * q.ms) / o.ms), transform: `translate(${dx}px,${dy}px) ${f.transform === 'none' ? '' : f.transform} scale(${n2(s)})` }); }); t += q.ms; }
+    fr.half = .5; return fr;
+  }
+  const path = (P0, P1, z, o) => (o.hops ? steps(P1, z, o) : frames(P0, P1, z, o));
   const play = (A, e, fr, ms, delay, more) => e.animate(fr, { duration: Math.max(1, ms * A.speed), delay: delay * A.speed, fill: 'backwards', ...more });
   /** 動いている間(ms)だけ、ほかの物より手前に出す(SVG の中では、並びの最後へ移し、着いたら元の順へ戻す) */
   const sortBack = (e) => { if (e.isConnected) e.parentNode.insertBefore(e, [...e.parentNode.children].find((q) => q !== e && !q.h2up && q.h2n > e.h2n) || null); };
@@ -37,7 +45,7 @@ window.HAND2D = (() => {
   const hide = (A, e, ms) => { if (e && ms > 0) e.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: ms * A.speed }); };
   /** 入れ物をまたぐ物・着いた所に残らない物は、写しを画面に重ねて運ぶ */
   function ghost(A, P0, P1, o) {
-    const st = stage(), r = st.getBoundingClientRect(), z = zoom(), g = document.createElement('div'), fr = frames(P0, P1, z, o); g.className = 'h2fly ' + (o.cls || ''); g.innerHTML = o.html;
+    const st = stage(), r = st.getBoundingClientRect(), z = zoom(), g = document.createElement('div'), fr = path(P0, P1, z, o); g.className = 'h2fly ' + (o.cls || ''); g.innerHTML = o.html;
     Object.assign(g.style, { left: (P1.x - P1.w / 2 - r.left) / z + 'px', top: (P1.y - P1.h / 2 - r.top) / z + 'px', width: P1.w / z + 'px', height: P1.h / z + 'px' }); st.append(g);
     const a = play(A, g, fr, o.ms, o.at, { fill: 'both', endDelay: (o.stay || 0) * A.speed }), [c0, c1] = g.children;
     if (c1) { const f = fr.half, w = o.roll ? .012 : .07, e = Math.min(.99, f + w); play(A, c0, [{ opacity: 1 }, { opacity: 1, offset: e }, { opacity: 0, offset: e }, { opacity: 0 }], o.ms, o.at, { fill: 'both' }); play(A, c1, [{ opacity: 0 }, { opacity: 0, offset: Math.max(0, f - w) }, { opacity: 1, offset: e }, { opacity: 1 }], o.ms, o.at, { fill: 'both' }); } // 下の絵は、上の絵が出切るまで残す(透けない)
@@ -45,10 +53,10 @@ window.HAND2D = (() => {
   }
   /** m.to(着いた所の要素 e)へ、P0 から P1 へ運ぶ */
   function go(A, m, e, P0, P1, o) {
-    const t0 = now(), f = { key: m.b, t0, end: t0 + (o.at + o.ms) * A.speed, g: null, again: null };
+    const t0 = now(), f = { key: m.b, t0, end: t0 + (o.at + o.ms + (m.to && o.html ? o.stay || 0 : 0)) * A.speed, g: null, and: null, again: null };
     if (o.html) { f.g = ghost(A, P0, P1, o); f.again = (q) => { const ms = (f.end - now()) / A.speed; if (o.hold) o.hold(q, ms); else hide(A, q, ms); }; }
-    else if (e) { const z = unit(e), fr = frames(P0, P1, z, { shade: !e.ownerSVGElement, ...o }); f.again = (q) => { if (q.ownerSVGElement) { q.style.transformBox = 'fill-box'; q.style.transformOrigin = 'center'; } const at1 = o.at - (now() - t0) / A.speed; play(A, q, fr, o.ms, at1); front(A, q, at1 + o.ms); if (o.wait === false) hide(A, q, at1); }; }
-    if (m.to) live.set(m.to, f); if (e && f.again) f.again(e); until = Math.max(until, f.end); if (o.sound) A.sfx(o.sound[0], o.at + o.ms, { volume: o.sound[1], rate: o.sound[2] ?? 1 });
+    else if (e) { const z = unit(e), fr = path(P0, P1, z, { shade: !e.ownerSVGElement, ...o }); f.again = (q) => { if (q.ownerSVGElement) { q.style.transformBox = 'fill-box'; q.style.transformOrigin = 'center'; } const at1 = o.at - (now() - t0) / A.speed; play(A, q, fr, o.ms, at1); front(A, q, at1 + o.ms); if (o.wait === false) hide(A, q, at1); }; }
+    if (o.and) f.and = ghost(A, o.and.P0, o.and.P1, o.and); if (m.to) live.set(m.to, f); if (e && f.again) f.again(e); until = Math.max(until, f.end); const say = (q, t) => { if (q && q.sound) A.sfx(q.sound[0], t, { volume: q.sound[1], rate: q.sound[2] ?? 1 }); }; say(o, o.at + o.ms); if (o.and) say(o.and, o.and.at + o.and.ms); let t = o.at; for (const q of o.hops || []) say(q, t += q.ms);
   }
   const clear = () => { document.querySelectorAll('.h2fly').forEach((g) => g.remove()); live.clear(); until = 0; };
 
@@ -74,7 +82,7 @@ window.HAND2D = (() => {
   function end(A, was, box, want, o) {
     const old = last && last.h === A.handle ? last : null, W = document.querySelector('#boardwrap'), b1 = W.getBoundingClientRect(), els = new Map(), base = (s) => s.split('/')[0]; document.querySelectorAll('.stage [data-h2]').forEach((e, n) => { e.h2n = n; els.set(e.dataset.h2, e); }); last = { h: A.handle, want };
     const same = old && (was.size || !old.want.size) && !A.reduce && box && Math.abs(box.width - b1.width) < 1 && Math.abs(box.height - b1.height) < 1, el = (s) => (s ? els.get(base(s)) : null);
-    for (const [s, f] of [...live]) { const e = el(s); if (now() > f.end - 4 || !same || want.get(s) !== f.key || !e) { live.delete(s); if (f.g && (!same || want.get(s) !== f.key)) f.g.remove(); } else f.again(e); }
+    for (const [s, f] of [...live]) { const e = el(s); if (now() > f.end - 4 || !same || want.get(s) !== f.key || !e) { live.delete(s); if (!same || want.get(s) !== f.key) for (const g of [f.g, f.and]) if (g) g.remove(); } else f.again(e); }
     const out = { list: [], ms: 0, els, el, late: (q) => { const ms = (until - now()) / A.speed; if (ms > 8 && !A.reduce) document.querySelectorAll('.stage ' + q).forEach((e) => hide(A, e, ms)); } };
     if (!same) { until = 0; if (!old && o.start && !A.reduce) for (const [s, k] of want) { const e = el(s); if (!e) continue; const P = at(e), q = o.start(s, k, P); if (q) { go(A, { to: s, b: k }, e, q.from, P, { at: 0, ...q }); out.ms = Math.max(out.ms, q.at + q.ms); } } return out; }
     const list = out.list = diff(old.want, want, o.cost);
@@ -96,5 +104,7 @@ window.HAND2D = (() => {
   const outside = (side, x, P) => { const r = stage().getBoundingClientRect(); return { x, y: side > 0 ? r.bottom + P.h * .7 : r.top - P.h * .7, w: P.w, h: P.h }; };
   /** 組に入らない動きを 1 つ足す(昇格する歩を、置いた後に下げる時など)。o.at = 始める時刻、o.html = 絵 */
   const fly = (A, P0, P1, o) => { until = Math.max(until, now() + (o.at + o.ms) * A.speed); return ghost(A, P0, P1, o); };
-  return { begin, diff, settle, pick, slide, fly, outside, at, hide, clear, zoom, mj, busy: () => until - now() };
+  /** 手番の変わらない間に、盤の上の物を運ぶ(途中のマスまで進める・やめて戻す)。slot = 今の置き場 */
+  const move = (A, slot, key, e, P0, o) => { e.getAnimations().forEach((a) => a.cancel()); go(A, { to: slot, b: key }, e, P0, at(e), { at: 0, ...o }); return o.ms; };
+  return { begin, diff, settle, pick, slide, move, fly, outside, at, hide, clear, zoom, mj, busy: () => until - now() };
 })();
