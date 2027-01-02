@@ -73,7 +73,7 @@ window.HAND2D = (() => {
   /** want = Map(置き場 → 種類)。cost は diff と同じ。style(m, 距離 px) = その動き(frames の o と、at・html・cls・hold・stay・sound。now = 始める時刻を、行き先が空くのを待たずに決める)。from(m)・to(m) = 盤の外の場所。start(置き場, 種類, 場所) = 対局の始めに並べる動き(style と同じ物 + from) */
   function end(A, was, box, want, o) {
     const old = last && last.h === A.handle ? last : null, W = document.querySelector('#boardwrap'), b1 = W.getBoundingClientRect(), els = new Map(), base = (s) => s.split('/')[0]; document.querySelectorAll('.stage [data-h2]').forEach((e, n) => { e.h2n = n; els.set(e.dataset.h2, e); }); last = { h: A.handle, want };
-    const same = old && !A.reduce && box && Math.abs(box.width - b1.width) < 1 && Math.abs(box.height - b1.height) < 1, el = (s) => (s ? els.get(base(s)) : null);
+    const same = old && (was.size || !old.want.size) && !A.reduce && box && Math.abs(box.width - b1.width) < 1 && Math.abs(box.height - b1.height) < 1, el = (s) => (s ? els.get(base(s)) : null);
     for (const [s, f] of [...live]) { const e = el(s); if (now() > f.end - 4 || !same || want.get(s) !== f.key || !e) { live.delete(s); if (f.g && (!same || want.get(s) !== f.key)) f.g.remove(); } else f.again(e); }
     const out = { list: [], ms: 0, els, el, late: (q) => { const ms = (until - now()) / A.speed; if (ms > 8 && !A.reduce) document.querySelectorAll('.stage ' + q).forEach((e) => hide(A, e, ms)); } };
     if (!same) { until = 0; if (!old && o.start && !A.reduce) for (const [s, k] of want) { const e = el(s); if (!e) continue; const P = at(e), q = o.start(s, k, P); if (q) { go(A, { to: s, b: k }, e, q.from, P, { at: 0, ...q }); out.ms = Math.max(out.ms, q.at + q.ms); } } return out; }
