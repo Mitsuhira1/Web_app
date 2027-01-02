@@ -235,6 +235,15 @@ html.lite .boardwrap.k-reversi>.board::before{display:block}
 .cc4.mob .cc3-seat{zoom:.72}
 .cc4.mob.many .cc3-seat{zoom:.62}
 .cc4.mob .cc-settle{zoom:.72}
+/* そろった列の金の線と、流れる光(五目ならべ・モリスの立体の盤。js/boards/t3-stones.mjs の streak)。光は transform だけで動かす(盤は描き直さない) */
+.t3wl{position:absolute;transform-origin:0 50%;pointer-events:none}
+.t3wl span{position:absolute;inset:0;overflow:hidden;border-radius:99px;background:linear-gradient(#ffe39a,#f5b83d 45%,#c98a1c);box-shadow:0 0 0 1px rgba(74,42,0,.5),0 2px 3px rgba(0,0,0,.4);animation:t3wl var(--g) cubic-bezier(.4,0,.5,1) var(--t) both}
+.t3wl i{position:absolute;inset:0 auto 0 0;width:28%;background:linear-gradient(90deg,rgba(255,252,236,0),#fffcec 50%,rgba(255,252,236,0));transform:translateX(-110%);animation:t3wl-i 1.15s linear calc(var(--t) + var(--g)) infinite}
+.t3wl.out{animation:t3wl-o .22s ease-in var(--o) both}
+@keyframes t3wl{from{clip-path:inset(-5px 102% -5px 0)}to{clip-path:inset(-5px)}}
+@keyframes t3wl-i{from{transform:translateX(-110%)}to{transform:translateX(380%)}}
+@keyframes t3wl-o{from{opacity:1}to{opacity:0}}
+html.reduce .t3wl span,html.reduce .t3wl i{animation:none}
 /* マンカラの石の数(盤の外の札) */
 .mc-n{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:4px;background:#fbf3df;color:#2b2118;font:700 16px/24px var(--font,inherit);font-variant-numeric:tabular-nums;text-align:center;box-shadow:0 1px 3px rgba(20,10,0,.45);pointer-events:none}
 .mc-n[hidden]{display:none}.mc-n.s0,.mc-n.s1{min-width:36px;height:30px;font-size:20px;line-height:30px;color:#fff8ea}.mc-n.s0{background:#2b4f8c}.mc-n.s1{background:#b23a2e}

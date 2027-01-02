@@ -112,7 +112,7 @@ function chess(b, A) {
   const at = (i, y = .006) => { const [x, z] = xz(i); return V(x, y, z); }, enemy = (i) => b.board[i] && (b.board[i] > 0) !== (me === 0);
   let html = ''; for (let i = 0; i < 64; i++) { const [x, z] = xz(i); html += T.hit(`data-i="${i}"`, [x, 0, z, 1, 1], human && (targets.has(i) || movable.has(i)), 'abcdefgh'[i & 7] + (8 - (i >> 3))); }
   const moveTo = (from, to) => {
-    const ms = from != null ? legal.filter((m) => cFrom(m) === from && cTo(m) === to) : []; if (!ms.length) return false; if (ms.length === 1) { A.sel = null; A.play(ms[0]); return true; }
+    const ms = from != null ? legal.filter((m) => cFrom(m) === from && cTo(m) === to) : []; if (!ms.length) return false; if (ms.length === 1) { A.sel = null; return H.play(A, ms[0]); }
     // 歩を行き先まで運んでから聞く(窓を開いている間は、対局の時計も動きも止まる)
     const a0 = t.state.ask; if (a0 && a0.from === from && a0.to === to) return true; const q = t.state.ask = { from, to, at: 0 }, mine = () => t.state && t.state.ask === q; A.sel = from; A.redraw();
     const open = () => { if (mine()) A.sheet(`<h2>何に変えますか</h2><div class="btns promo">${ms.map((m) => `<button class="btn" data-m="${m}">${CN[cPro(m)] || '成らない'}</button>`).join('')}</div>`, (el) => {
@@ -241,11 +241,11 @@ function checkers(b, A) {
   const st = t.state, lp = b.lastPath || [], fresh = !!st && st.h === A.handle && t.pieces.size > 0 && st.port === t.port, moved = fresh && moves > st.moves && lp.length > 1, at = (i) => { const [x, z] = xz(i); return V(x, .006, z); };
   // ---- 押す所
   let html = ''; for (let i = 0; i < 64; i++) { const [x, z] = xz(i); html += T.hit(`data-i="${i}"`, [x, 0, z, 1, 1], human && (next.has(i) || starts.has(i)), 'abcdefgh'[i & 7] + (8 - (i >> 3))); }
-  const play = (np, redraw = true) => { const done = paths.findIndex((p) => p.length === np.length && p.every((v, j) => v === np[j])), longer = paths.some((p) => p.length > np.length && np.every((v, j) => p[j] === v)); if (done >= 0 && !longer) { A.sel = null; A.play(done); } else { A.sel = np; if (redraw) A.redraw(); } };
+  const play = (np, redraw = true) => { const done = paths.findIndex((p) => p.length === np.length && p.every((v, j) => v === np[j])), longer = paths.some((p) => p.length > np.length && np.every((v, j) => p[j] === v)); if (done >= 0 && !longer) { const s0 = A.sel; A.sel = null; if (H.play(A, done)) return true; A.sel = s0; return false; } A.sel = np; if (redraw) A.redraw(); return true; };
   const code = (k) => +k.slice(1), cur = (k) => (prefix && prefix.length > 1 ? prefix : [code(k)]), drag = human ? { lift: .35, cellAt: (p, t) => cell(p, t), can: (k) => (prefix && prefix.length > 1 ? code(k) === prefix[0] : starts.has(code(k))), ok: (k, to) => { const pre = cur(k); return paths.some((p) => pre.every((v, j) => p[j] === v) && p[pre.length] === code(to)); },
     start: (k) => { const pre = cur(k); A.sel = pre; t.state.pre = pre; const l = [...t.marks.children].filter((m) => !/can|sel|able/.test(m.userData.mark)), seen = new Set(); l.push(T.mark('sel', at(pre[pre.length - 1]))); for (const p of paths) if (p.length > pre.length && pre.every((v, j) => p[j] === v)) seen.add(p[pre.length]); for (const i of seen) l.push(T.mark('can', at(i), { op: .5 })); t.setMarks(l); },
     to: (p, x, y, z) => { let top = y; for (const q of solids(p)) if (q.r) top = Math.max(top, y + (q.top + .06 - y) * T.ss(1.2, .82, Math.hypot(q.x - x, q.z - z))); H.follow(t, p, x, top, z, p.home.q); riding(); },
-    drop: (k, to, p) => { p.goal = null; t.state.pre = cur(k); play(cur(k).concat(code(to))); return true; }, back: (k, p) => { p.goal = null; if (!(prefix && prefix.length > 1)) A.sel = null; A.redraw(); if (!p.segs.length) lay(p); } } : null;
+    drop: (k, to, p) => { p.goal = null; t.state.pre = cur(k); return play(cur(k).concat(code(to))); }, back: (k, p) => { p.goal = null; if (!(prefix && prefix.length > 1)) A.sel = null; A.redraw(); if (!p.segs.length) lay(p); } } : null;
   T.board(t, A, html, (e) => { if (e.i == null || !human) return; const i = +e.i; if (prefix && next.has(i)) return play(prefix.concat(i)); A.sel = starts.has(i) && !(prefix && prefix[0] === i && prefix.length === 1) ? [i] : null; A.redraw(); }, { drag });
   // ---- 動き: 平たい駒は縁をつまんで低く運び、後ろの縁から触れてパタッと寝かせる。跳ぶ時は、跳んだ先のマスを 1 つずつ打つ
   const riding = () => { t.ride = t.ride || (() => ride(t)); H.every(t, t.ride); };

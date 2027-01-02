@@ -86,6 +86,8 @@ export const from = (p) => (p.segs.length && !p.adj ? p.home : { p: p.g.position
 export const dist = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
 /** 丸い底の物が先に触れる縁と、起こす軸。運ぶ向き (dx, dz) の後ろの縁から触れる(止まる時に足もとが先へ出るので、上は後ろへ傾く)。r = 底の半径。front = 前の縁から */
 export function rim(dx, dz, r, front = false) { const d = Math.hypot(dx, dz), x = d > .05 ? dx / d : 0, z = d > .05 ? dz / d : -1, s = front ? -1 : 1; return { axis: V(-z * s, 0, x * s), arm: V(-x * r * s, 0, -z * r * s) }; }
+/** 手を指す。返り値 = 受け付けられたか。前の人の駒がまだ動いている間・カットインの間の手は app.js が捨てるので、持っていた駒を元の所へ戻す(戻さないと、離した所に浮いたまま残った) */
+export function play(A, m) { if (typeof humanMoving === 'undefined') { A.play(m); return true; } const was = humanMoving; A.play(m); return !was && humanMoving; }
 /** その場で持ち上げる・下ろす・少しずらす(選んだ時、やめた時、駒台の並べ直し)。次の手が来たら、途中から続けられる */
 export function shift(t, p, to, dur, o = {}) {
   const was = p.adj || !p.segs.length, at = free(p, performance.now()), e = at + dur;
