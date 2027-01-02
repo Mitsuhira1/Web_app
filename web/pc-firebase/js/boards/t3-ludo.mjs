@@ -7,6 +7,7 @@ import * as P from './t3-parts.mjs';
 import * as K from './t3-dice.mjs';
 const { THREE, V, ss } = T, SIM = K.sim, L = window.LUDO;
 const FR = .66, TY = -.62, DYE = ['#a32d20', '#2f6f46', '#cf8e22', '#295c92'], DEEP = ['#741d14', '#1e4c30', '#925c14', '#1a3f69'], PAWN = ['#a3241a', '#1c6a3a', '#d98f16', '#1b5597'], PALE = ['#e9d6b0', '#dcc296', '#f0e2c4'];
+const SM = T.phone(); // スマホでは駒が小さく写るので、丸みの分け方を粗くする(ふちのずれは 1 画素より小さい)
 const DS = 1.16, BH = TY + .1; // サイコロの大きさ・鉢の底の高さ
 // 鉢: 横長の画面は盤の右の手前、縦長は盤の手前
 const bowlAt = (port) => (port ? V(0, BH, 7.5 + FR + 2.5) : V(7.5 + FR + 2.75, BH, 5.0)), bowlR = (port) => (port ? 1.85 : 2.15);
@@ -19,9 +20,9 @@ const grain = (g, k, ox = 0, oy = 0, rot = false) => { const p = g.attributes.po
 let BODY = null;
 /** 駒: 胴と頭 = 染め木、すその輪と首の輪 = 生地のまま */
 function pawnGeo() {
-  if (BODY) return BODY; const y = .862, r = .205, head = []; for (let i = 0; i <= 16; i++) { const a = -Math.PI * .33 + (Math.PI * .83) * i / 16; head.push([Math.cos(a) * r, y + Math.sin(a) * r * .97]); }
+  if (BODY) return BODY; const y = .862, r = .205, head = [], hn = SM ? 9 : 16; for (let i = 0; i <= hn; i++) { const a = -Math.PI * .33 + (Math.PI * .83) * i / hn; head.push([Math.cos(a) * r, y + Math.sin(a) * r * .97]); }
   const foot = [[0, 0], [.285, 0, 'c'], [.325, .014], [.345, .05], [.34, .09], [.318, .118, 'c']], waist = [[.296, .172, 'c'], [.292, .19], [.262, .225], [.21, .3], [.172, .4], [.148, .5], [.136, .585, 'c']];
-  const G = (l) => turned(T.lathe(T.curve(l, 5), 36)), body = T.merge([G(foot), G(waist), turned(T.lathe(head, 36))]), ring = T.merge([G([[.318, .118, 'c'], [.327, .13], [.322, .156], [.296, .172, 'c']]), G([[.136, .585, 'c'], [.186, .596], [.206, .628], [.19, .662], [.12, .682, 'c']])]);
+  const G = (l) => turned(T.lathe(T.curve(l, SM ? 2 : 5), SM ? 22 : 36)), body = T.merge([G(foot), G(waist), turned(T.lathe(head, SM ? 22 : 36))]), ring = T.merge([G([[.318, .118, 'c'], [.327, .13], [.322, .156], [.296, .172, 'c']]), G([[.136, .585, 'c'], [.186, .596], [.206, .628], [.19, .662], [.12, .682, 'c']])]);
   return (BODY = { body, ring });
 }
 const pawn = (t, slot) => { const g = new THREE.Group(), q = pawnGeo(); T.mesh(q.body, t.pm[slot], { parent: g }); T.mesh(q.ring, t.pm.ring, { parent: g }); return g; };
@@ -64,7 +65,7 @@ function board(g) {
   return lots;
 }
 const def = {
-  name: 'ludo', ink: ['#2b2118', '#463721'], bg: '#f2e8d4', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
+  name: 'ludo', phone: 1536, ink: ['#2b2118', '#463721'], bg: '#f2e8d4', light: { at: [-8, 16, -6.5], key: 2.35, color: '#fff4e2', fill: .62, ground: '#c4a677', env: .5, span: 13, soft: 2.6 },
   need() { for (const k of ['walnut', 'maple', 'rosewood', 'leather']) T.tex(k); T.tex('leather-n', { color: false }); },
   build(sc) {
     BODY = null; P.ground(sc, TY, 'linen', '#f2e8d4'); const wood = (n, rep, color, o = {}) => T.phy(Object.assign({ map: T.tex(n, { rep: [rep, rep] }), color, roughness: .42, clearcoat: .35, clearcoatRoughness: .25 }, o)), dye = (c, o) => P.dyed(c, Object.assign({ map: T.tex('maple', { rep: [1, 1] }) }, o));
@@ -73,12 +74,12 @@ const def = {
     g.add(T.mesh(grain(T.flat(15.04, 15.04), .16), wood('walnut', 1, '#3d291f'), { at: [0, -.045, 0], cast: false })); for (const [k, l] of Object.entries(board(g))) g.add(T.mesh(T.merge(l), M[k], { cast: false }));
     g.add(T.mesh(P.moulding(15, 15, [[0, -.05], [0, .012], [.012, .028], [.036, .032], [.056, .02, 1], [.304, .02, 1], [.316, .038], [.346, .05], [.38, .046], [.404, .022, 1], [.412, .002, 1], [.45, -.006], [.52, -.05], [.575, -.13], [.6, -.24, 1], [.62, -.25, 1], [.655, -.275], [.66, -.31], [.66, TY + .1], [.62, TY + .02, 1], [.6, TY]], { r0: .04, r1: .42, seg: 10, uvs: .13 }), wood('rosewood', 1, '#dcb098')));
     // 家の、駒を立てる丸い台: 挽き物の輪と、木口の底
-    const dish = T.lathe(T.curve([[.505, 0], [.503, .02], [.488, .042], [.462, .05], [.436, .04], [.424, .018], [.418, .003, 'c']], 3), 44), plug = T.lathe([[.42, .003], [0, .003]], 40), rims = [], plugs = []; { const n = plug.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+    const dish = T.lathe(T.curve([[.505, 0], [.503, .02], [.488, .042], [.462, .05], [.436, .04], [.424, .018], [.418, .003, 'c']], SM ? 2 : 3), SM ? 28 : 44), plug = T.lathe([[.42, .003], [0, .003]], SM ? 28 : 40), rims = [], plugs = []; { const n = plug.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
     for (let k = 0; k < 4; k++) for (let t = 0; t < 4; t++) { const [x, y] = L.BASEP(k, t), a = grain(dish.clone(), .4, T.rnd(t + k * 4), .3), b = grain(plug.clone(), .8, .5 + T.rnd(k * 4 + t) * .3, .5 + T.rnd(k * 4 + t + 40) * .3); a.translate(x - 7.5, 0, y - 7.5); b.translate(x - 7.5, 0, y - 7.5); rims.push(a); plugs.push(b); } g.add(T.mesh(T.merge(rims), wood('walnut', 1, '#8a5f48'))); g.add(T.mesh(T.merge(plugs), T.phy({ map: T.tex('endgrain'), color: '#cfa67c', roughness: .6 }), { cast: false }));
     sc.pm = PAWN.map((c) => dye(c, { grain: 3.4, roughness: .5, clearcoat: .6, clearcoatRoughness: .3 })); sc.pm.ring = wood('maple', 1, '#ffeccb');
     // サイコロの鉢: 挽き物に象嵌の帯、底は革
     const lea = T.phy({ map: T.tex('leather', { rep: [1, 1] }), normalMap: T.tex('leather-n', { color: false, rep: [1, 1] }), normalScale: new THREE.Vector2(.5, .5), color: '#6b3a26', roughness: .6, clearcoat: .12, clearcoatRoughness: .5 }), wal = wood('walnut', 1, '#b98a6a'), pale = P.lay(wood('maple', 1, '#fff0d2')), dk = P.lay(wood('walnut', 1, '#4a3226'), 2);
-    const bowl = (R) => { const b = new THREE.Group(); T.mesh(grain(T.lathe(T.curve([[R - .4, -.1], [R + .06, -.1, 'c'], [R + .16, -.07], [R + .29, .12], [R + .33, .36], [R + .31, .56, 'c'], [R + .3, .6], [R + .24, .66], [R + .2, .67, 'c'], [R + .04, .67, 'c'], [R - .01, .65], [R - .03, .58], [R - .005, .3], [R - .08, .02], [R - .12, .004, 'c']], 4), 84), .2, .2, .4), wal, { parent: b });
+    const bowl = (R) => { const b = new THREE.Group(); T.mesh(grain(T.lathe(T.curve([[R - .4, -.1], [R + .06, -.1, 'c'], [R + .16, -.07], [R + .29, .12], [R + .33, .36], [R + .31, .56, 'c'], [R + .3, .6], [R + .24, .66], [R + .2, .67, 'c'], [R + .04, .67, 'c'], [R - .01, .65], [R - .03, .58], [R - .005, .3], [R - .08, .02], [R - .12, .004, 'c']], SM ? 3 : 4), SM ? 52 : 84), .2, .2, .4), wal, { parent: b });
       const q = [[], []], N = 56; for (let i = 0; i < N; i++) { const a = (u, r) => [Math.cos((i + u) / N * Math.PI * 2) * r, Math.sin((i + u) / N * Math.PI * 2) * r]; q[i & 1].push([a(0, R + .065), a(1, R + .065), a(1.5, R + .175), a(.5, R + .175)]); } T.mesh(P.inlay(q[0], { y: .6712, uvs: .6 }), pale, { parent: b, cast: false }); T.mesh(P.inlay(q[1], { y: .6712, uvs: .6 }), dk, { parent: b, cast: false });
       const f = grain(T.lathe([[R - .1, .003], [0, .003]], 56), .55), n = f.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); T.mesh(f, lea, { parent: b, cast: false }); sc.add(b); return b; };
     sc.bowls = [false, true].map((p) => { const b = bowl(bowlR(p)); b.position.copy(bowlAt(p)); return b; });

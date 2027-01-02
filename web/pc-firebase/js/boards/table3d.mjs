@@ -131,6 +131,8 @@ export function merge(list) {
 export function merge2(list) { const p = [], n = [], x = []; for (const g of list) { const at = p.length / 3, c = g.attributes.position.count; for (const v of g.attributes.position.array) p.push(v); for (const v of g.attributes.normal.array) n.push(v); if (g.index) for (const i of g.index.array) x.push(at + i); else for (let i = 0; i < c; i++) x.push(at + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(x); return g; }
 export function mesh(geo, mat, { cast = true, recv = true, at = null, parent = null } = {}) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = recv; if (at) m.position.set(...at); if (parent) parent.add(m); return m; }
 /** 画面の細かさに合わせた、絵の細かさの倍率(フルHD で 1.3、WQHD で 1.7、4K で 2.2) */
+/** スマホの大きさの画面か(横持ちも)。場面の def に phone を付けた盤だけ、スマホ用の軽い段・影にする(チェス・マンカラ・ルドー)。phone: true = 影の絵 1024、数 = その大きさ */
+export const phone = () => Math.min(screen.width, screen.height) < 500;
 export const fineness = () => (lite() ? 1 : clamp(Math.max(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 2) / 1500, 1, 2.2));
 /** 絵(canvas)で描いた面: 盤の線・字など。w×d の大きさ、px = 1 の長さあたりの点の数 */
 export function drawn(w, d, px, draw, o = {}) {
@@ -202,7 +204,7 @@ export class Table {
     this.def = def; this.scene = new THREE.Scene(); this.scene.environment = env; this.pieces = new Map(); this.marks = new THREE.Group(); this.hover = null; this.btn = new Map(); this.nid = 1; this.busyTo = 0; this.state = null; this.badges = []; this.still = true;
     this.scene.add(this.marks); this.root = new THREE.Group(); this.scene.add(this.root);
     const L = Object.assign({ at: [-5.5, 11, -5], color: '#fff1da', key: 2.35, sky: '#fffaf2', ground: '#b99b74', fill: .55, env: .4, span: 9 }, def.light);
-    const k = this.key = new THREE.DirectionalLight(L.color, L.key); k.position.set(...L.at); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); const c = k.shadow.camera, s = L.span; Object.assign(c, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 }); k.shadow.bias = -.0004; k.shadow.normalBias = .018; k.shadow.radius = L.soft || 3.4; this.scene.add(k, k.target);
+    const k = this.key = new THREE.DirectionalLight(L.color, L.key); k.position.set(...L.at); k.castShadow = true; { const m = phone() && def.phone ? (def.phone === true ? 1024 : def.phone) : 2048; k.shadow.mapSize.set(m, m); } const c = k.shadow.camera, s = L.span; Object.assign(c, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 }); k.shadow.bias = -.0004; k.shadow.normalBias = .018; k.shadow.radius = L.soft || 3.4; this.scene.add(k, k.target);
     this.scene.add(new THREE.HemisphereLight(L.sky, L.ground, L.fill)); this.envK = L.env; this.bg = def.bg || '#cbb999';
     def.build(this); this.applyEnv(this.scene);
   }
@@ -279,13 +281,13 @@ let lastFit = '';
 /** 画面の画素とちょうど同じ細かさになる倍率。g.z = 「文字と部品の大きさ」(body の zoom)で広がる分 */
 const sharp = (g) => Math.min(devicePixelRatio || 1, 2) * (g.z || 1) * (window.__t3px || 1);
 /** 今の段で描く倍率。still = 止まっている間(動きが無いので、遅い機械でも本来の細かさで描く) */
-function ratio(g, still) { const L = LV[lv], light = lite(), px = light ? 1.1e6 : still ? L.still : L.px; return Math.min(light ? 1 : sharp(g), Math.sqrt(px / (g.W * g.H))); }
+function ratio(g, still) { const L = lvs()[lv], light = lite(), px = light ? 1.1e6 : still ? L.still : L.px; return Math.min(light ? 1 : sharp(g), Math.sqrt(px / (g.W * g.H))); }
 /** 動きが始まったら軽い細かさへ、止まったら本来の細かさへ(段が 0 の機械は、いつも本来の細かさなので切り替わらない) */
 let stillT = 0;
 function setStill(on) {
   clearTimeout(stillT); stillT = 0; if (!cur || !cur.region || !!cur.still === on) return; cur.still = on;
   const k = ratio(cur.region, on), ch = Math.abs(k - R.getPixelRatio()) >= .01;
-  if (!ch && LV[lv].ao) return;
+  if (!ch && lvs()[lv].ao) return;
   if (ch) { R.setPixelRatio(k); R.setSize(cur.region.W, cur.region.H, false); }
   whole = true; cur.baseOk = false; cur.zSnap = null;
 }
@@ -470,7 +472,7 @@ export const badge = (n, at, cls = '') => `<b class="t3n ${cls}" data-at="${at.m
 // ------------------------------------------------------------ 1 コマ
 const fsz = new THREE.Vector2();
 function frame() {
-  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, mk = cur.fadeMarks(now), L = LV[lv], light = lite();
+  raf = 0; if (!cur || !canvas.isConnected || !cur.ok) return; const now = performance.now(), zLive = stepZoom(cur, now), live = cur.step(now) | cur.showLate(now), ex = cur.def.tick ? cur.def.tick(cur, now) : false, fx = cur.fx ? cur.fx(now) : false, mk = cur.fadeMarks(now), L = lvs()[lv], light = lite();
   need = false; if ((live || ex || fx || dragging || cur.zFast) && !fineOn(cur)) setStill(false); if (cur.def.before) cur.def.before(R, cur, camera, light); const w = whole, cm = camDirty; whole = false; camDirty = false;
   const fast = !w && !!cur.zFast, anim = !!(live || ex || fx || dragging), ao = !light && (L.ao || !!cur.still);
   let drew = false, fm = false;
@@ -489,7 +491,7 @@ function frame() {
     const k = R.getPixelRatio(), ms = light ? 2 : samples(L, k);
     // 重ね描き(def.fine の場面だけ): 取っておいた絵で描けるコマは、ふつうの描き方をしない
     if (w || cm) fineReset(cur); let fr = null;
-    if (cur.def.fine && !light && !w && !cm) { R.getDrawingBufferSize(fsz); fr = fine(R, cur, camera, { W: fsz.x, H: fsz.y, now, samples: ms, lv, quiet: !anim, still: cur.still || LV[lv].px === LV[lv].still, drag: !!dragging }); if (fr) { fm = fr.more; if (!fr.old) drew = fr.drew; } else if (cur.fnWas) whole = true; }
+    if (cur.def.fine && !light && !w && !cm) { R.getDrawingBufferSize(fsz); fr = fine(R, cur, camera, { W: fsz.x, H: fsz.y, now, samples: ms, lv, phone: small(), quiet: !anim, still: cur.still || lvs()[lv].px === lvs()[lv].still, drag: !!dragging }); if (fr) { fm = fr.more; if (!fr.old) drew = fr.drew; } else if (cur.fnWas) whole = true; }
     const was = cur.fnWas; cur.fnWas = fineOn(cur);
     if (!cur.fnWas) drew = draw(R, cur, camera, { whole: w || whole || (was && !cur.fnWas), camOnly: cm && !w, lite: light, ao, fast, samples: ms }); whole = false;
     if (cur.def.fine && !light && !fr && !anim && !cur.fineNo) { clearTimeout(cur.fnT); const t = cur; cur.fnT = setTimeout(() => { if (cur === t) dirty(); }, 320); }
@@ -505,6 +507,11 @@ function frame() {
 // ---- 機械に合わせる: 動きの間のコマの間かくを測り、遅ければ、動きが終わった後に細かさを 1 段下げる。下げた段は、その機械で 3 日覚えておく(その時だけ混んでいたかもしれないので、3 日たったら 1 段上げて試す)
 // 段 0 は、4K でも画面の画素とちょうど同じ細かさ。下げるのは動いている間だけで、止まれば still の細かさで描き直す
 const LV = [{ px: 9e6, still: 9e6, ms: 4, ao: true }, { px: 3.8e6, still: 9e6, ms: 4, ao: true }, { px: 2.2e6, still: 9e6, ms: 2, ao: true }, { px: 1.4e6, still: 6e6, ms: 2, ao: true }, { px: .9e6, still: 2.6e6, ms: 2, ao: false }], KEY = 'asobi-t3lv3';
+// スマホ用。画面全体でも 130 万画素ほどしか無く、上の表では 3 段下げても細かさが変わらないので、初めから動きの間だけ細かさを下げる
+const LVM = [{ px: .8e6, still: 9e6, ms: 2, ao: true }, { px: .6e6, still: 9e6, ms: 2, ao: true }, { px: .5e6, still: 1e6, ms: 2, ao: false }, { px: .42e6, still: .8e6, ms: 2, ao: false }, { px: .33e6, still: .8e6, ms: 2, ao: false }];
+// 重ね描き(fine)をしない盤は、動くたびに全体を描き直して引っかからないように、遅い機械でだけ細かさを下げる
+const LVN = [{ px: 9e6, still: 9e6, ms: 2, ao: true }, LVM[0], LVM[1], LVM[2], LVM[4]];
+const small = () => !!(cur && cur.def.phone && phone()), lvs = () => (small() ? (cur.def.fine ? LVM : LVN) : LV);
 const samples = (L, k) => (stageEl && stageEl.closest('.mp') && k >= 1.45 ? Math.min(L.ms, 2) : L.ms);
 let lv = 0, last = 0, probe = 0, wasMore = false; const keep = () => { if (window.__DEMO__) return; try { localStorage.setItem(KEY, lv + ' ' + Date.now()); } catch (e) { } };
 if (!window.__DEMO__) { try { localStorage.removeItem('asobi-t3lv'); localStorage.removeItem('asobi-t3lv2'); const [v, at] = (localStorage.getItem(KEY) || '').split(' '); lv = clamp(+v || 0, 0, LV.length - 1); if (lv && Date.now() - (+at || 0) > 2592e5) { lv--; keep(); } } catch (e) { } }
