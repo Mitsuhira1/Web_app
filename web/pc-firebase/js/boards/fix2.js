@@ -339,7 +339,7 @@
         if (!moved) return;
         if (typeof dragJust !== 'undefined') { dragJust = true; setTimeout(() => { dragJust = false; }, 0); }
         // 駒は放した所に置いたまま(次に描く時、そこから行き先へ下ろす・元のマスへ戻す)
-        pc.style.pointerEvents = ''; prevCh.ask = null; if (ev.type === 'pointercancel') return A.redraw();
+        pc.style.pointerEvents = ''; prevCh.ask = null; prevCh.drag = from; if (ev.type === 'pointercancel') return A.redraw();
         // 放した所は、駒の足元のマスで決める(駒の頭をつかんで動かした時も、見た目どおりに置ける)。そこへ行けない時は、指した所のマス
         const base = C(from), g = CHB.cam.inv((base.x + (ev.clientX - sx) / ctm.a) / B3.U, (base.y + (ev.clientY - sy) / ctm.d) / B3.U), c1 = Math.floor(g.x + 4), r1 = Math.floor(4 - g.y);
         const under = c1 >= 0 && c1 < 8 && r1 >= 0 && r1 < 8 ? (flip ? (7 - r1) * 8 + 7 - c1 : r1 * 8 + c1) : -1;
@@ -355,7 +355,8 @@
     const time = (k, d, held) => Math.max(150, (206 + 116 * Math.sqrt(d) + 15 * Math.max(0, d - 5)) * (.85 + .2 * CH_MASS[k]) - (held ? 46 : 0)), snd = (k, v) => ['CHESS', v * (.72 + .26 * CH_MASS[k]), CH_RATE[k]], spot = (sl) => { const e = document.querySelector(`#boardwrap [data-h2="${sl}"]`); return e && HD.at(e); };
     const offAt = (sd, P) => HD.outside(sd, box.left + box.width / 2 + (P.x - box.left - box.width / 2) * .4, P); // その人の手元(画面の外)
     const v0 = ahead ? old.cells[lastF] : 0, v1 = ahead ? b.board[lastT] : 0, pro = ahead && !!v0 && kind(v0) !== kind(v1), ep = ahead && kind(v0) === 1 && !old.cells[lastT] && (lastF & 7) !== (lastT & 7) ? (lastF & 56) | (lastT & 7) : -1, capAt = ep >= 0 ? ep : lastT, one = ahead && moves === old.moves + 1, castle = one && kind(v1) === 6 && Math.abs((lastF & 7) - (lastT & 7)) === 2;
-    const P0 = ahead && hs.was.get('c' + lastF), P1 = ahead && spot('c' + lastT), held = !!P0 && old.sel === lastF, near = !!P0 && !!P1 && Math.hypot(P0.x - P1.x, P0.y - P1.y) < cell * .8 && Math.hypot(rc('c' + lastF)[0] - rc('c' + lastT)[0], rc('c' + lastF)[1] - rc('c' + lastT)[1]) > .8, main = P0 && P1 ? time(kind(v0), Math.hypot(P0.x - P1.x, P0.y - P1.y) / cell, held || near) * (near ? .8 : 1) : 0, wait = near && ahead && old.cells[capAt] ? 150 : 0;
+    if (moved && old.flip !== flip) { const m = svgEl.getScreenCTM(), O = B3.SPR.chess; for (const k of [...hs.was.keys()]) { const q = C(+k.slice(1)); hs.was.set(k, { x: m.e + m.a * (q.x + (O.w / 2 - O.ax) * q.s), y: m.f + m.d * (q.y + (O.h / 2 - O.ay) * q.s), w: m.a * O.w * q.s, h: m.d * O.h * q.s }); } } // 盤の向きが変わった時は、今の向きで始める
+    const P0 = ahead && hs.was.get('c' + lastF), P1 = ahead && spot('c' + lastT), held = !!P0 && old.sel === lastF && old.flip === flip, near = !!P0 && !!P1 && Math.hypot(P0.x - P1.x, P0.y - P1.y) < cell * .8 && Math.hypot(rc('c' + lastF)[0] - rc('c' + lastT)[0], rc('c' + lastF)[1] - rc('c' + lastT)[1]) > .8, main = P0 && P1 ? time(kind(v0), Math.hypot(P0.x - P1.x, P0.y - P1.y) / cell, held || near) * (near ? .8 : 1) : 0, wait = near && ahead && old.cells[capAt] ? 150 : 0;
     let n = 0; const mover = ahead ? side(v1) : 0;
     const style = (m, px) => {
       const k = kind(m.a || m.b), d = px / cell, i0 = m.from ? +m.from.slice(1) : -1, i1 = m.to ? +m.to.slice(1) : -1, hv = CH_MASS[k], lean = (dx) => (Math.abs(dx) > cell * .3 ? -Math.sign(dx) * Math.min(5, 1.6 * Math.abs(dx) / cell) : 0), o = { lift: 120, lag: .34, hit: .6 - .2 * hv, grow: .06, h: cell * (.1 + Math.min(7, d) * .012) };
@@ -383,9 +384,9 @@
       }
     }
     // 選んで持ち上げる・やめて下ろす・放した所から戻す
-    if (old && !moved && !A.reduce) for (const i of new Set([old.sel, sel, ask && ask.from, old.ask0])) { const e = i != null && res.els.get('c' + i), P = e && hs.was.get('c' + i); if (!P || (HD.busy() > 0 && !ask)) continue; const q = HD.at(e), d = Math.hypot(P.x - q.x, P.y - q.y) / cell; if (d < .02) continue; const ms = d < .35 ? 125 : time(kind(b.board[i]), d, true); HD.slide(A, e, P, ms, '', d < .35 ? 0 : cell * .12); if (ask && ask.from === i && !ask.ms) ask.ms = ms; }
+    if (old && !moved && !A.reduce) for (const i of new Set([old.sel, sel, ask && ask.from, old.ask0, old.drag])) { const e = i != null && res.els.get('c' + i), P = e && hs.was.get('c' + i); if (!P || (HD.busy() > 0 && !ask)) continue; const q = HD.at(e), d = Math.hypot(P.x - q.x, P.y - q.y) / cell; if (d < .02) continue; const ms = d < .35 ? 125 : time(kind(b.board[i]), d, true); HD.slide(A, e, P, ms, '', d < .35 ? 0 : cell * .12); if (ask && ask.from === i && !ask.ms) ask.ms = ms; }
     if (end) { A.anim(end + 30); if (moved || (old && old.lie !== lie)) A.land(-1); } res.late('.q-last'); res.late('.q-chk');
-    prevCh = { h: A.handle, moves, cells: b.board.slice(), sel: human ? sel : null, ask, ask0: ask ? ask.from : null, lie };
+    prevCh = { h: A.handle, moves, cells: b.board.slice(), sel: human ? sel : null, ask, ask0: ask ? ask.from : null, lie, flip };
   }
 
   // ---------------------------------------------------------------- チャイニーズチェッカー(木の盤・くぼみ・ガラス玉)

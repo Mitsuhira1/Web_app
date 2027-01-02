@@ -172,7 +172,7 @@
       const s = +s1[1]; return inHand(s0) ? (+s0[1] === s ? .5 : 1e9) : (back ? x.o === s : x.o !== s) ? 2 : 1e9;
     };
     const style = (m, px1) => {
-      if (!m.from) return null; const x = parse(m.a), y = m.to && parse(m.b); if (!m.to) return null; const d = px1, fromH = inHand(m.from), toH = inHand(m.to), main = ahead && m.to === 'c' + lastTo, held = old.sel != null && m.from === (old.sel < N ? 'c' + old.sel : `h${me}-${old.sel - N}/${(old.hands[me * 8 + old.sel - N] || 1) - 1}`), away0 = fromH ? +m.from[1] !== me : x.away, away1 = toH ? +m.to[1] !== me : y.away;
+      if (!m.from) return null; const x = parse(m.a), y = m.to && parse(m.b); if (!m.to) return null; const d = px1, fromH = inHand(m.from), toH = inHand(m.to), main = ahead && m.to === 'c' + lastTo, held = old.flip === flip && old.sel != null && m.from === (old.sel < N ? 'c' + old.sel : `h${me}-${old.sel - N}/${(old.hands[me * 8 + old.sel - N] || 1) - 1}`), away0 = fromH ? +m.from[1] !== me : x.away, away1 = toH ? +m.to[1] !== me : y.away;
       const turn = away0 !== away1, roll = x.u !== y.u, near = held && d < cellW * .9, lift = (v) => cellW * v * HS, o = { lift: 130, hit: .88, h0: held ? cellW * .06 : 0 };
       if (main) { o.ms = span(d, (roll ? 372 : fromH ? 262 : 236) - (held ? 46 : 0), roll ? 108 : 128); if (near && !roll) o.ms = Math.max(190, o.ms * .62); o.h = lift((roll ? .34 : .16) + Math.min(5, d / cellW) * .024 + (mate ? .07 : 0)); if (mate) { o.ms += 130; o.fall = .34; o.hit = 1; } o.sound = ['KOMA', mate ? 1 : .92, mate ? .95 : 1]; }
       else { o.ms = span(d, 262, 112); o.h = lift(toH && ahead ? .42 : .24); o.hit = .4; o.sound = ['KOMA', toH ? .5 : .4, toH ? .9 : 1]; o.at = m.after ? 0 : hs.n * 70; } hs.n++;
@@ -182,6 +182,10 @@
       if (toH) { const n = +m.to.split('/')[1]; gains.set(m.to.split('/')[0], n); o.hold = (e, ms) => (n ? count(e, n, ms) : HD.hide(A, e, ms)); }
       return o;
     };
+    if (moved && old.flip !== flip) { // 盤の向きが変わった時は、今の向きで始める(持ち駒は、今の駒台・札の上から)
+      const B = document.querySelector('#boardwrap .s3board').getBoundingClientRect(), K = B.width / KAYA.W, cx = B.left + B.width / 2, cy = B.top + B.height / 2;
+      for (const [s, P] of [...hs.was]) { const e = inHand(s) && document.querySelector(`.stage [data-h2="${s}"]`); if (inHand(s)) { hs.was.set(s, e ? HD.at(e) : { ...P, x: A.mob ? P.x : 2 * cx - P.x, y: 2 * cy - P.y }); continue; } const i = +s.slice(1), [r, c] = disp(i), q = mid(r, c, (old.cells[i] > 0 ? 0 : 1) !== me), u = q.s * CW * K; hs.was.set(s, { x: B.left + q.x * K + (KS.w / 2 - KS.ax) * u, y: B.top + q.y * K + (KS.h / 2 - KS.ay) * u, w: KS.w * u, h: KS.h * u }); }
+    }
     const count = (e, n, ms) => { const t = e.querySelector('b'); if (!t || ms <= 0) return; const n1 = t.textContent; t.textContent = n; t.style.visibility = n > 1 ? '' : 'hidden'; A.later(ms, () => { t.textContent = n1; t.style.visibility = ''; }); };
     // 始まり: 大橋流の順(玉 → 金・銀・桂・香 → 角 → 飛 → 歩)に、両者が手元から並べる
     const order = new Map(); if (!old && !moves) for (const o of [0, 1]) { const L = []; b.cells.forEach((v, i) => { if (v && (v > 0 ? 0 : 1) === o) L.push({ i, k: Math.abs(v), c: o ? W - 1 - i % W : i % W, r: o ? W - 1 - Math.floor(i / W) : Math.floor(i / W) }); }); const kc = (L.find((q) => q.k === 8) || { c: 4 }).c, f = (q) => Math.abs(q.c - (q.r === W - 1 ? kc : q.r === W - 2 ? -9 : (W - 1) / 2)); L.sort((x, y) => y.r - x.r || f(x) - f(y) || x.c - y.c).forEach((q, n) => order.set('c' + q.i, [n, q.r])); }
@@ -200,7 +204,7 @@
         queueMicrotask(() => document.querySelectorAll('#boardwrap .hk[data-h2]').forEach((e) => { const s = e.dataset.h2, n = drops.get(s); if (res.els.get(s) === e) return; if (n != null) { const t = e.querySelector('b'); if (!n) e.style.visibility = 'hidden'; else if (t) { t.textContent = n; if (n < 2) t.style.visibility = 'hidden'; } } const d = x1.has(s) ? (x1.get(s) - (e.getBoundingClientRect().left - box(e))) / HD.zoom() : 0; if (Math.abs(d) > 1) e.animate([{ translate: '0 0' }, { translate: `${d}px 0` }], { duration: 200 * A.speed, delay: Math.min(180, res.ms * .4) * A.speed, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' }); }));
       }
     }
-    prevSh = { h: A.handle, moves, hands: b.hands.slice(), sel: sel && A.view.human ? sel.from : null, ask };
+    prevSh = { h: A.handle, moves, cells: b.cells.slice(), hands: b.hands.slice(), sel: sel && A.view.human ? sel.from : null, ask, flip };
   }
 
 
