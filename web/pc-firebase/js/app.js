@@ -53,6 +53,8 @@ const APP_NAME = `あそび箱${ORDER.length}`;
 const ART_ID = { gogo: 'minishogi' };
 const BREAK = { morris: 'ナインメンズ<wbr>モリス', chinese: 'チャイニーズ<wbr>チェッカー', dots: 'ドット＆<wbr>ボックス', holdem: 'テキサス<wbr>ポーカー', yacht: 'ヨット', blackjack: 'ブラック<wbr>ジャック', backgammon: 'バック<wbr>ギャモン', hitblow: 'ヒット＆<wbr>ブロー', life: '人生<wbr>すごろく' };
 let CAT = [];
+/** 盤の色に合わせた手番の名前。規則の側(core の Catalog.kt)は「青(後手)」のまま */
+const catFix = (l) => { const g = l.find((g) => g.id === 'connect4'); if (g) g.seatNames = ['赤(先手)', '黄(後手)']; return l; };
 const gInfo = (id) => CAT.find((g) => g.id === id);
 const artOf = (id) => art(ART_ID[id] || id) || '';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2889,10 +2891,10 @@ toastEl.addEventListener('pointercancel', () => { drag = null; toastHide(); });
     }
     // 一覧は、前もって書き出した js/catalog.js でメニューをすぐ出す。規則の側が読めたら比べて、違えばそちらに差し替える
     const real = callW('catalogJson'), quick = window.__CATALOG;
-    if (quick) real.then((r) => { if (r === quick) return; const now = JSON.parse(r), ids = new Set(JSON.parse(quick).map((g) => g.id)); CAT = now.concat(CAT.filter((g) => !ids.has(g.id))); if (/^(menu|records)$/.test(S.screen) && !S.modal && !$('#sheetwrap')) render(); },
+    if (quick) real.then((r) => { if (r === quick) return; const now = JSON.parse(r), ids = new Set(JSON.parse(quick).map((g) => g.id)); CAT = catFix(now).concat(CAT.filter((g) => !ids.has(g.id))); if (/^(menu|records)$/.test(S.screen) && !S.modal && !$('#sheetwrap')) render(); },
       (e) => { app.innerHTML = `<div class="empty">読み込みに失敗しました: ${esc(e.message)}</div>`; LD.end(); });
     const [catalog] = await Promise.all([quick || real, window.rouletteReady]);
-    CAT = JSON.parse(catalog);
+    CAT = catFix(JSON.parse(catalog));
     document.title = APP_NAME;
     CAT.push({id:'slide',name:'スライドパズル',intro:'1枚の絵をそろえよう。',players:'1〜6人',category:'BOARD',options:[]});
     CAT.push({id:'bunyo',name:'ぶにょぶにょ',intro:'同じ色を4個つなげて消そう。',players:'1〜4人',category:'BOARD',options:[]});
